@@ -29,14 +29,13 @@ final class CloudApi implements ClientWhatsapp
                     'messaging_product' => 'whatsapp',
                     'to' => ltrim($numero, '+'),
                     'type' => 'template',
-                    'template' => [
-                        'name' => $modele,
-                        'language' => ['code' => $langue],
+                    'template' => ['name' => $modele, 'language' => ['code' => $langue]] + ([] === $parametres ? [] : [
+                        // Sans paramètre (hello_world), Meta refuse un corps vide.
                         'components' => [[
                             'type' => 'body',
                             'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parametres),
                         ]],
-                    ],
+                    ]),
                 ],
             ]);
             $donnees = json_decode($reponse->getContent(false), true);

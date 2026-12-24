@@ -10,6 +10,9 @@ final class ReglagesWhatsapp
     public const MODELE_PAR_DEFAUT = 'rappel_planning';
     public const LANGUE = 'fr';
 
+    /** Modèle fourni par Meta à chaque compte, en anglais et sans paramètre : pour un premier essai. */
+    public const MODELE_DE_META = 'hello_world';
+
     public function __construct(private readonly Reglages $reglages)
     {
     }

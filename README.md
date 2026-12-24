@@ -153,6 +153,13 @@ sur https://developers.facebook.com :
    numéro (Phone number ID) et le jeton, chiffré en base comme le secret
    Google, puis envoyer un essai.
 
+**Pour un premier essai, sans attendre :** Meta fournit un numéro de test
+gratuit et un jeton temporaire (24 heures) dans **WhatsApp › Configuration de
+l'API**. Ajoutez votre numéro dans la liste « À », puis saisissez dans
+Paramètres le modèle `hello_world`, l'identifiant du numéro de test et ce
+jeton. L'essai envoie alors le message « Hello World » de Meta, en anglais.
+Remettez `rappel_planning` une fois votre modèle approuvé.
+
 Ensuite, le lien **Rappels** de chaque samedi du planning montre les messages
 avant l'envoi. Seules les personnes qui ont un numéro et dont l'accord est
 coché dans **Personnes** peuvent en recevoir. L'application ne reçoit pas les

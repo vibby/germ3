@@ -69,6 +69,18 @@ final class WhatsappTest extends WebTestCase
         self::assertSame(['+33639980009', 'rappel_planning', 'fr'], \array_slice($this->whatsapp->messages[0], 0, 3));
     }
 
+    public function testEssaiAvecLeModeleHelloWorldDeMeta(): void
+    {
+        $crawler = $this->client->request('GET', '/parametres');
+        $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['id_numero' => '123456789', 'jeton' => 'jeton-secret', 'modele' => 'hello_world']));
+        $this->client->followRedirect();
+
+        $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-succes', 'essai accepté');
+        self::assertSame(['+33639980009', 'hello_world', 'en_US', []], $this->whatsapp->messages[0]);
+    }
+
     public function testSansReglagesRienNePart(): void
     {
         $crawler = $this->client->request('GET', $this->adresse);

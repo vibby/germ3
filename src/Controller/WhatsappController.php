@@ -99,7 +99,11 @@ final class WhatsappController extends AbstractController
             if (null === $numero) {
                 throw new EnvoiRefuse('Ce numéro de téléphone n’est pas valable.');
             }
-            $client->envoyerModele($numero, $this->reglages->modele(), ReglagesWhatsapp::LANGUE, ['Camille', 'samedi 1 janv.', 'sonorisation (essai)']);
+            if (ReglagesWhatsapp::MODELE_DE_META === $this->reglages->modele()) {
+                $client->envoyerModele($numero, ReglagesWhatsapp::MODELE_DE_META, 'en_US', []);
+            } else {
+                $client->envoyerModele($numero, $this->reglages->modele(), ReglagesWhatsapp::LANGUE, ['Camille', 'samedi 1 janv.', 'sonorisation (essai)']);
+            }
             $this->addFlash('succes', 'Message d’essai accepté par WhatsApp. Il doit arriver dans quelques secondes.');
         } catch (EnvoiRefuse $e) {
             $this->addFlash('erreur', $e->getMessage());

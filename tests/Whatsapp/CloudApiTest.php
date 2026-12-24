@@ -45,6 +45,17 @@ final class CloudApiTest extends KernelTestCase
         ], json_decode($reponse->getRequestOptions()['body'], true));
     }
 
+    public function testModeleSansParametre(): void
+    {
+        $reponse = new MockResponse('{"messages":[{"id":"wamid.Y"}]}');
+        (new CloudApi(new MockHttpClient($reponse), $this->reglages))->envoyerModele('+33639980001', 'hello_world', 'en_US', []);
+
+        self::assertSame(
+            ['name' => 'hello_world', 'language' => ['code' => 'en_US']],
+            json_decode($reponse->getRequestOptions()['body'], true)['template'],
+        );
+    }
+
     public function testExpliqueUnRefus(): void
     {
         $reponse = new MockResponse('{"error":{"message":"(#132001) Template name does not exist","code":132001}}', ['http_code' => 404]);
