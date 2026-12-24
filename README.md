@@ -77,7 +77,7 @@ Environments › beauvivre ; le job de déploiement le nomme) :
 
 - variables : `FTP_SERVER` (par exemple `ftp.clusterXXX.hosting.ovh.net`),
   et si besoin `FTP_DIR` (par défaut `/germ/`) et `FTP_PROTOCOL` (par défaut
-  `ftps`) ;
+  `ftp` : OVH Perso refuse le FTPS) ;
 - secrets :
   - `FTP_USERNAME`, `FTP_PASSWORD` ;
   - `APP_SECRET` : une longue chaîne aléatoire ;

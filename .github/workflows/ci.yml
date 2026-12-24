@@ -109,7 +109,7 @@ jobs:
           port: ${{ vars.FTP_PORT || 21 }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftp' }}  # OVH Perso n'accepte pas le FTPS
           server-dir: ${{ vars.FTP_DIR || '/germ/' }}
           exclude: |
             **/.git*
