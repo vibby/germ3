@@ -37,6 +37,34 @@ final class ReglagesWhatsapp
         return '' !== $this->idNumero() && '' !== $this->jeton();
     }
 
+    /** Clé secrète de l'application Meta, qui signe les notifications. */
+    public function secretApplication(): string
+    {
+        return $this->reglages->lire('whatsapp_secret_application') ?? '';
+    }
+
+    /** Jeton inventé par l'application, à recopier chez Meta. */
+    public function jetonVerification(): string
+    {
+        return $this->reglages->lire('whatsapp_jeton_verification') ?? '';
+    }
+
+    public function peutRecevoir(): bool
+    {
+        return '' !== $this->secretApplication() && '' !== $this->jetonVerification();
+    }
+
+    /** Un secret vide garde l'ancien ; le jeton de vérification est créé une seule fois. */
+    public function enregistrerReception(string $secret): void
+    {
+        if ('' !== $secret) {
+            $this->reglages->ecrire('whatsapp_secret_application', $secret, secret: true);
+        }
+        if ('' === $this->jetonVerification()) {
+            $this->reglages->ecrire('whatsapp_jeton_verification', bin2hex(random_bytes(20)), secret: true);
+        }
+    }
+
     /** Un jeton vide garde l'ancien. */
     public function enregistrer(string $idNumero, string $jeton, string $modele): void
     {

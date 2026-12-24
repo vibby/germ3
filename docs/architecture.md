@@ -67,6 +67,21 @@ culte du samedi matin).
   **à faire** : notifications de l'API Drive vers `/webhook/drive` pour réagir
   tout de suite à une modification, la tâche horaire renouvelant l'abonnement.
 
+## Webhook WhatsApp
+
+- `GET /webhook/whatsapp` répond au défi de Meta si le jeton de vérification est
+  le bon ; `POST` reçoit messages et états de remise.
+- Adresse sans compte : chaque `POST` doit porter `X-Hub-Signature-256`, calculé
+  sur le corps brut avec la clé secrète de l'application Meta. Sinon, 403.
+- Meta peut répéter ou mélanger les notifications : un message est unique par
+  identifiant, et un état ne revient jamais en arrière.
+- **Réponses** (`src/Whatsapp/Reponses.php`) : boutons du rappel et quelques
+  réponses courtes exactes, rien d'autre. Le rappel cité donne la personne et le
+  samedi ; sans lui, il faut un seul samedi à venir rappelé et un numéro non
+  partagé. La réponse écrite en dernier l'emporte. Elle change le statut en
+  base, jamais le Sheet ; un désistement crée une alerte.
+- **À faire** : proposer un remplaçant après un désistement.
+
 ## Hébergement de test : OVH Perso
 
 - `https://germ.beauvivre.fr`, multisite pointant vers le dossier `germ/public`.

@@ -17,6 +17,10 @@ security:
         deploiement:
             pattern: ^/_deploiement/
             security: false
+        # Appelé par Meta : protégé par un jeton et une signature.
+        webhook:
+            pattern: ^/webhook/whatsapp$
+            security: false
         main:
             lazy: true
             provider: responsables

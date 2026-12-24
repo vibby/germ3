@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Affectation;
 use App\Entity\Alerte;
 use App\Entity\CelluleSynchronisee;
+use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
@@ -21,7 +22,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class OutilsDevController extends AbstractController
 {
     /** Dans l'ordre où on peut les supprimer. Les rôles, les réglages et le compte Google restent. */
-    private const A_VIDER = [MessageWhatsapp::class, Affectation::class, CelluleSynchronisee::class, Alerte::class, Trimestre::class, Personne::class];
+    private const A_VIDER = [MessageRecu::class, MessageWhatsapp::class, Affectation::class, CelluleSynchronisee::class, Alerte::class, Trimestre::class, Personne::class];
 
     public function __construct(
         #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] private readonly bool $actifs,

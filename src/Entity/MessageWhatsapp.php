@@ -10,6 +10,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Entity(repositoryClass: MessageWhatsappRepository::class)]
 class MessageWhatsapp
 {
+    /** États annoncés par Meta, du moins au plus avancé. */
+    private const ETATS = ['sent' => 'envoyé', 'failed' => 'non remis', 'delivered' => 'remis', 'read' => 'lu'];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -32,6 +35,10 @@ class MessageWhatsapp
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $erreur = null;
 
+    /** Dernier état connu ; null tant que Meta n'a rien annoncé. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $etat = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
 
@@ -51,6 +58,23 @@ class MessageWhatsapp
     public function echoue(string $erreur): void
     {
         $this->erreur = $erreur;
+    }
+
+    /** Les états arrivent parfois dans le désordre : on ne revient jamais en arrière. */
+    public function suivre(string $etat, string $erreur): void
+    {
+        $ordre = array_keys(self::ETATS);
+        $rang = array_search($etat, $ordre, true);
+        if (false === $rang || (null !== $this->etat && $rang <= array_search($this->etat, $ordre, true))) {
+            return;
+        }
+        $this->etat = $etat;
+        $this->erreur = 'failed' === $etat ? $erreur : null;
+    }
+
+    public function getEtatLisible(): string
+    {
+        return self::ETATS[$this->etat ?? 'sent'];
     }
 
     public function getId(): ?int

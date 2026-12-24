@@ -37,6 +37,7 @@
             <summary style="cursor:pointer;font-size:14px;font-weight:500">Accès à l’API{{ whatsapp.estConfigure ? '' : ' : à renseigner' }}</summary>
             <p class="g-muted" style="font-size:14px">Dans WhatsApp Manager, créez un modèle de catégorie « Utilitaire », en français, avec exactement ce texte :</p>
             <p style="font-size:14px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md)">{{ whatsapp_texte }}</p>
+            <p class="g-muted" style="font-size:14px">Ajoutez-y deux boutons « Réponse rapide » : {% for b in whatsapp_boutons %}<strong>{{ b }}</strong>{{ loop.last ? '.' : ' et ' }}{% endfor %}</p>
             <form method="post" action="{{ path('parametres_whatsapp') }}" style="display:flex;flex-direction:column;gap:12px">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
                 <label class="g-field">Nom du modèle
@@ -51,6 +52,22 @@
                 </label>
                 <div><button class="g-btn is-secondary" type="submit">Enregistrer WhatsApp</button></div>
             </form>
+        </details>
+        <details style="margin:0 0 16px">
+            <summary style="cursor:pointer;font-size:14px;font-weight:500">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
+            <form method="post" action="{{ path('parametres_whatsapp_reception') }}" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+                <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reception') }}">
+                <label class="g-field">Clé secrète de l’application Meta
+                    <input name="secret" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="secret-aide" {{ whatsapp_a_un_secret ? 'placeholder="Enregistrée. Laissez vide pour la garder."' : 'required' }}>
+                    <span id="secret-aide" class="g-muted" style="font-weight:400">Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès.</span>
+                </label>
+                <div><button class="g-btn is-secondary" type="submit">Enregistrer la réception</button></div>
+            </form>
+            {% if whatsapp.peutRecevoir %}
+                <p style="font-size:14px">Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
+                <p style="font-size:14px">URL de rappel :<br><code style="word-break:break-all">{{ whatsapp_webhook }}</code></p>
+                <p style="font-size:14px">Jeton de vérification :<br><code style="word-break:break-all">{{ whatsapp.jetonVerification }}</code></p>
+            {% endif %}
         </details>
         {% if whatsapp.estConfigure %}
             <form method="post" action="{{ path('parametres_whatsapp_essai') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">

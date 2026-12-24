@@ -157,7 +157,8 @@ sur https://developers.facebook.com :
    Meta facture chaque message.
 3. Dans **WhatsApp Manager › Modèles de message**, créer le modèle
    `rappel_planning`, catégorie « Utilitaire », langue « Français », avec le
-   texte affiché dans la page Paramètres. Attendre qu'il soit approuvé.
+   texte et les deux boutons « Réponse rapide » affichés dans la page
+   Paramètres. Attendre qu'il soit approuvé.
 4. Dans les paramètres de l'entreprise, créer un **utilisateur système** qui a
    accès à l'application et au compte WhatsApp, et générer un jeton permanent
    avec l'autorisation `whatsapp_business_messaging`.
@@ -174,8 +175,28 @@ Remettez `rappel_planning` une fois votre modèle approuvé.
 
 Ensuite, le lien **Rappels** de chaque samedi du planning montre les messages
 avant l'envoi. Seules les personnes qui ont un numéro et dont l'accord est
-coché dans **Personnes** peuvent en recevoir. L'application ne reçoit pas les
-réponses ni les accusés de remise.
+coché dans **Personnes** peuvent en recevoir.
+
+**Recevoir les réponses**, sur le site en ligne seulement (Meta doit pouvoir
+l'appeler en HTTPS) :
+
+1. Dans **Paramètres › WhatsApp › Réception des messages**, saisir la clé
+   secrète de l'application Meta. L'application crée un jeton de vérification.
+2. Chez Meta, **WhatsApp › Configuration** : coller l'URL de rappel
+   (`/webhook/whatsapp`) et le jeton, valider, puis s'abonner au champ
+   `messages`.
+3. Passer l'application Meta en mode « Live » : en développement, certaines
+   notifications ne sont pas envoyées.
+
+Les messages arrivent dans la page **Messages**, et la page des rappels indique
+s'ils sont remis, lus ou refusés. Une notification sans signature valable est
+refusée.
+
+Les boutons du rappel, ou une réponse courte comme « oui » ou « je ne peux
+pas », changent le statut de la personne dans la page Planning. Un désistement
+est aussi signalé dans « À vérifier ». Les autres messages sont à lire par le
+responsable. L'application ne répond pas et ne modifie pas le Google Sheet.
+Un modèle déjà approuvé sans boutons continue de marcher.
 
 ### Outils de développement
 

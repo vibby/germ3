@@ -5,6 +5,7 @@ namespace App\Whatsapp;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
+use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\AffectationRepository;
 use App\Repository\MessageWhatsappRepository;
@@ -31,15 +32,16 @@ final class Rappels
     /**
      * Un rappel par personne, même si elle tient plusieurs rôles.
      *
-     * @return array<int, array{personne: Personne, parametres: list<string>, texte: string, empechement: ?string, dernier: ?MessageWhatsapp}>
+     * @return array<int, array{personne: Personne, parametres: list<string>, texte: string, empechement: ?string, statut: Statut, dernier: ?MessageWhatsapp, echec: ?string}>
      */
     public function preparer(Trimestre $trimestre, string $date): array
     {
         $jour = new \DateTimeImmutable($date);
-        $roles = $personnes = [];
+        $roles = $personnes = $statuts = [];
         foreach ($this->affectations->findBy(['trimestre' => $trimestre, 'date' => $jour]) as $a) {
             if (null !== $p = $a->getPersonne()) {
                 $personnes[$p->getId()] = $p;
+                $statuts[$p->getId()][$a->getStatut()->value] = $a->getStatut();
                 $roles[$p->getId()][$a->getRole()->getOrdre().'-'.$a->getRole()->getId()] = mb_strtolower($a->getRole()->getLibelle());
             }
         }
@@ -49,6 +51,7 @@ final class Rappels
         foreach ($personnes as $id => $personne) {
             ksort($roles[$id], \SORT_NATURAL);
             $parametres = [mb_convert_case($personne->getNom(), \MB_CASE_TITLE), Synchroniseur::dateLisible($date), implode(' et ', array_unique($roles[$id]))];
+            $plusRecent = $this->messages->findOneBy(['personne' => $personne, 'date' => $jour], ['id' => 'DESC']);
             $rappels[$id] = [
                 'personne' => $personne,
                 'parametres' => $parametres,
@@ -58,7 +61,9 @@ final class Rappels
                     null === $personne->getAccordWhatsappLe() => 'n’a pas donné son accord',
                     default => null,
                 },
+                'statut' => 1 === \count($statuts[$id]) ? reset($statuts[$id]) : Statut::Planifie,
                 'dernier' => $this->messages->findOneBy(['personne' => $personne, 'date' => $jour, 'erreur' => null], ['id' => 'DESC']),
+                'echec' => $plusRecent?->getErreur(),
             ];
         }
 

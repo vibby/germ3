@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Trimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Telephone;
+use App\Repository\MessageRecuRepository;
 use App\Whatsapp\ClientWhatsapp;
 use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\Rappels;
@@ -17,6 +18,8 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class WhatsappController extends AbstractController
 {
+    private const MESSAGES_MAX = 100;
+
     public function __construct(private readonly ReglagesWhatsapp $reglages)
     {
     }
@@ -63,6 +66,34 @@ final class WhatsappController extends AbstractController
             'configure' => $this->reglages->estConfigure(),
             'passe' => $passe,
         ]);
+    }
+
+    /** Les derniers messages reçus. */
+    #[Route('/messages', name: 'messages', methods: ['GET'])]
+    public function messages(MessageRecuRepository $recus): Response
+    {
+        return $this->render('messages/liste.html.twig', [
+            'messages' => $recus->findBy([], ['envoyeLe' => 'DESC', 'id' => 'DESC'], self::MESSAGES_MAX),
+            'max' => self::MESSAGES_MAX,
+            'whatsapp' => $this->reglages,
+        ]);
+    }
+
+    #[Route('/parametres/whatsapp/reception', name: 'parametres_whatsapp_reception', methods: ['POST'])]
+    public function reception(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('whatsapp_reception', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $secret = trim((string) $request->request->get('secret'));
+        if ('' === $secret ? '' === $this->reglages->secretApplication() : !preg_match('/^[0-9a-f]{32}$/i', $secret)) {
+            $this->addFlash('erreur', 'La clé secrète de l’application Meta compte 32 caractères, chiffres et lettres de a à f.');
+        } else {
+            $this->reglages->enregistrerReception($secret);
+            $this->addFlash('succes', 'Réception enregistrée. Recopiez l’adresse et le jeton de vérification chez Meta.');
+        }
+
+        return $this->redirectToRoute('parametres');
     }
 
     #[Route('/parametres/whatsapp', name: 'parametres_whatsapp', methods: ['POST'])]

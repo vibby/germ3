@@ -18,10 +18,12 @@
             <input type="hidden" name="_token" value="{{ csrf_token('rappels') }}">
             {% for id, r in rappels %}
                 <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)">
-                    <input type="checkbox" name="personnes[]" value="{{ id }}" style="width:22px;height:22px;margin:0;flex:none" {{ r.empechement ? 'disabled' : (r.dernier ? '' : 'checked') }}>
+                    <input type="checkbox" name="personnes[]" value="{{ id }}" style="width:22px;height:22px;margin:0;flex:none" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
                     <span style="font-size:14px">
                         <strong>{{ r.personne.nom|title }}</strong>
-                        {% if r.empechement %}<span class="g-badge">{{ r.empechement }}</span>{% elseif r.dernier %}<span class="g-muted">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}
+                        {% if r.statut.value != 'planifie' %}<span class="g-badge">{{ r.statut.libelle }}</span>{% endif %}
+                        {% if r.empechement %}<span class="g-badge">{{ r.empechement }}</span>{% elseif r.dernier %}<span class="g-muted">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
+                        {% if r.echec %}<span class="g-note">Dernier essai : {{ r.echec }}</span>{% endif %}
                         <span class="g-note">{{ r.texte }}</span>
                     </span>
                 </label>

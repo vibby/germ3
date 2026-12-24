@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Messages · germ{% endblock %}
+
+{% block body %}
+    <h1 class="g-display">Messages reçus</h1>
+    {% if not whatsapp.peutRecevoir %}
+        <p class="g-flash" style="margin-top:var(--space-4);max-width:760px">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
+    {% endif %}
+    {% if messages is empty %}
+        <p class="g-card" style="margin-top:var(--space-6);max-width:760px">Aucun message reçu.</p>
+    {% else %}
+        <p class="g-muted" style="font-size:14px">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne peux pas » en réponse à un rappel ; le reste est à lire. Elle ne répond pas.</p>
+        <div class="g-card" style="max-width:760px">
+            {% for m in messages %}
+                <article style="padding:12px 0;border-bottom:1px solid var(--line);font-size:14px">
+                    <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
+                    {% if not m.personne %}<span class="g-badge">pas dans Personnes</span>{% endif %}
+                    <span class="g-muted">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
+                    {% if m.reponse %}<span class="g-badge">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</span>{% endif %}
+                    <p style="margin:4px 0 0;white-space:pre-line;overflow-wrap:anywhere">{{ m.texte }}</p>
+                </article>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endblock %}

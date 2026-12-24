@@ -9,6 +9,8 @@
         <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>{{ a.nomDansLeSheet|title }}</span><span class="g-sr"> : nom inconnu</span></span>
     {% elseif a.statut.value == 'confirme' %}
         <span class="g-chip is-ok {{ a.modifieePar == 'agent' ? 'is-replaced' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>{{ a.personne.nom|title }}</span><span class="g-sr"> : confirmé</span></span>
+    {% elseif a.statut.value == 'refuse' %}
+        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>{{ a.personne.nom|title }} (désisté)</span></span>
     {% else %}
         <span class="g-chip is-wait"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{{ a.personne.nom|title }}</span><span class="g-sr"> : sans réponse</span></span>
     {% endif %}

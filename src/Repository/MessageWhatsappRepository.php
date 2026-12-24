@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\MessageWhatsapp;
+use App\Entity\Personne;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /** @extends ServiceEntityRepository<MessageWhatsapp> */
@@ -12,5 +14,18 @@ class MessageWhatsappRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MessageWhatsapp::class);
+    }
+
+    /** @return list<\DateTimeImmutable> les samedis à venir déjà rappelés à cette personne */
+    public function joursRappeles(Personne $personne, \DateTimeImmutable $depuis): array
+    {
+        $lignes = $this->createQueryBuilder('m')
+            ->select('DISTINCT m.date AS jour')
+            ->where('m.personne = :personne AND m.date >= :depuis AND m.erreur IS NULL')
+            ->setParameter('personne', $personne)
+            ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
+            ->getQuery()->getResult();
+
+        return array_column($lignes, 'jour');
     }
 }

@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Whatsapp;
+
+use App\Entity\Affectation;
+use App\Entity\Alerte;
+use App\Entity\MessageRecu;
+use App\Entity\MessageWhatsapp;
+use App\Planning\Grille\Texte;
+use App\Planning\Statut;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Repository\AffectationRepository;
+use App\Repository\MessageRecuRepository;
+use App\Repository\MessageWhatsappRepository;
+use App\Repository\PersonneRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
+
+/**
+ * Comprend les réponses aux rappels : confirmation ou désistement.
+ *
+ * Seuls les boutons et quelques réponses courtes sont reconnus. Au moindre
+ * doute, le message reste à lire par le responsable. Le Sheet n'est pas modifié.
+ */
+final class Reponses
+{
+    /** Boutons « réponse rapide » du modèle de rappel. */
+    public const BOUTON_OUI = 'Je confirme';
+    public const BOUTON_NON = 'Je ne peux pas';
+
+    /** Message entier, sans accents ni ponctuation. */
+    private const OUI = ['JE CONFIRME', 'OUI', 'OUI JE CONFIRME', 'OK', 'D ACCORD'];
+    private const NON = ['JE NE PEUX PAS', 'JE PEUX PAS', 'NON', 'NON JE NE PEUX PAS'];
+
+    public function __construct(
+        private readonly MessageRecuRepository $recus,
+        private readonly MessageWhatsappRepository $envoyes,
+        private readonly AffectationRepository $affectations,
+        private readonly PersonneRepository $personnes,
+        private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $horloge,
+    ) {
+    }
+
+    /**
+     * À appeler avant d'enregistrer le message.
+     *
+     * @param bool             $cite   le message répond à un message précis
+     * @param ?MessageWhatsapp $rappel ce message, si c'est un de nos rappels
+     */
+    public function traiter(MessageRecu $message, bool $cite, ?MessageWhatsapp $rappel): void
+    {
+        $reponse = self::comprendre($message->getTexte());
+        $personne = $message->getPersonne();
+        if (null === $reponse || null === $personne || ($cite && null === $rappel)) {
+            return;
+        }
+        $aujourdhui = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
+        $jour = $rappel?->getDate() ?? $this->seulJourRappele($message, $aujourdhui);
+        if (null === $jour || $jour < $aujourdhui) {
+            return;
+        }
+        $places = $this->affectations->findBy(['personne' => $personne, 'date' => $jour]);
+        $precedente = $this->recus->derniereReponse($personne, $jour);
+        // Un « ok » isolé après une première réponse peut parler d'autre chose.
+        if ([] === $places || (null !== $precedente && !$cite && Statut::Confirme === $reponse)) {
+            return;
+        }
+
+        $message->comprendre($reponse, $jour);
+        // Meta peut livrer dans le désordre : la réponse écrite en dernier l'emporte.
+        if (null === $precedente || $precedente->getEnvoyeLe() <= $message->getEnvoyeLe()) {
+            $this->appliquer($places, $reponse);
+        }
+    }
+
+    private static function comprendre(string $texte): ?Statut
+    {
+        $texte = trim((string) preg_replace('/[^\p{L}\p{N}\[\]]+/u', ' ', Texte::cle($texte)));
+
+        return match (true) {
+            \in_array($texte, self::OUI, true) => Statut::Confirme,
+            \in_array($texte, self::NON, true) => Statut::Refuse,
+            default => null,
+        };
+    }
+
+    /** Sans rappel cité, il faut un seul samedi possible et un numéro qui n'est pas partagé. */
+    private function seulJourRappele(MessageRecu $message, \DateTimeImmutable $aujourdhui): ?\DateTimeImmutable
+    {
+        $numero = $message->getNumero() ?? $message->getPersonne()->getTelephone();
+        if (null !== $numero && $this->personnes->count(['telephone' => $numero]) > 1) {
+            return null;
+        }
+        $jours = $this->envoyes->joursRappeles($message->getPersonne(), $aujourdhui);
+
+        return 1 === \count($jours) ? $jours[0] : null;
+    }
+
+    /** @param non-empty-list<Affectation> $places de la même personne, le même jour */
+    private function appliquer(array $places, Statut $reponse): void
+    {
+        $roles = [];
+        $etaitDesistee = false;
+        foreach ($places as $place) {
+            if ($reponse === $place->getStatut()) {
+                continue;
+            }
+            $etaitDesistee = $etaitDesistee || Statut::Refuse === $place->getStatut();
+            $place->setStatut($reponse);
+            $roles[] = mb_strtolower($place->getRole()->getLibelle());
+        }
+        if ([] === $roles || (Statut::Confirme === $reponse && !$etaitDesistee)) {
+            return;
+        }
+        $this->em->persist(new Alerte($places[0]->getTrimestre(), sprintf(
+            Statut::Refuse === $reponse
+                ? 'Le %s, %s : %s ne peut pas venir. Trouvez un remplaçant et corrigez le Google Sheet.'
+                : 'Le %s, %s : %s est finalement disponible.',
+            Synchroniseur::dateLisible($places[0]->getDate()->format('Y-m-d')),
+            implode(' et ', array_unique($roles)),
+            mb_convert_case($places[0]->getPersonne()->getNom(), \MB_CASE_TITLE),
+        )));
+    }
+}

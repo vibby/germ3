@@ -16,6 +16,7 @@
                 <a href="{{ path('trimestres') }}" {% if app.request.attributes.get('_route') == 'trimestres' %}aria-current="page"{% endif %}>Trimestres</a>
                 <a href="{{ path('personnes') }}" {% if app.request.attributes.get('_route') starts with 'personne' %}aria-current="page"{% endif %}>Personnes</a>
                 <a href="{{ path('roles') }}" {% if app.request.attributes.get('_route') starts with 'role' %}aria-current="page"{% endif %}>Rôles</a>
+                <a href="{{ path('messages') }}" {% if app.request.attributes.get('_route') == 'messages' %}aria-current="page"{% endif %}>Messages</a>
                 <a href="{{ path('parametres') }}" {% if app.request.attributes.get('_route') == 'parametres' %}aria-current="page"{% endif %}>Paramètres</a>
             </nav>
         </div>

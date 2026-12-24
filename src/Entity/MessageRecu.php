@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Entity;
+
+use App\Planning\Statut;
+use App\Repository\MessageRecuRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+/** Message WhatsApp reçu, d'une personne connue ou non. */
+#[ORM\Entity(repositoryClass: MessageRecuRepository::class)]
+class MessageRecu
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?Personne $personne;
+
+    /** Identifiant chez Meta, qui peut envoyer deux fois le même message. */
+    #[ORM\Column(length: 255, unique: true)]
+    private string $identifiant;
+
+    /** Format international ; absent si l'expéditeur a choisi un nom d'utilisateur. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $numero;
+
+    /** Identifiant de l'expéditeur chez Meta, qui reste quand le numéro manque. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $expediteur;
+
+    /** Nom affiché par WhatsApp, choisi par l'expéditeur. */
+    #[ORM\Column(length: 255)]
+    private string $nomProfil;
+
+    #[ORM\Column(type: Types::TEXT)]
+    private string $texte;
+
+    #[ORM\Column]
+    private \DateTimeImmutable $envoyeLe;
+
+    /** Confirmation ou désistement ; null si le message n'a pas été compris. */
+    #[ORM\Column(length: 20, nullable: true, enumType: Statut::class)]
+    private ?Statut $reponse = null;
+
+    /** Le samedi dont parle la réponse. */
+    #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $jour = null;
+
+    public function __construct(string $identifiant, ?Personne $personne, ?string $numero, ?string $expediteur, string $nomProfil, string $texte, \DateTimeImmutable $envoyeLe)
+    {
+        $this->identifiant = $identifiant;
+        $this->personne = $personne;
+        $this->numero = $numero;
+        $this->expediteur = $expediteur;
+        $this->nomProfil = $nomProfil;
+        $this->texte = $texte;
+        $this->envoyeLe = $envoyeLe;
+    }
+
+    public function comprendre(Statut $reponse, \DateTimeImmutable $jour): void
+    {
+        $this->reponse = $reponse;
+        $this->jour = $jour;
+    }
+
+    public function getReponse(): ?Statut
+    {
+        return $this->reponse;
+    }
+
+    public function getJour(): ?\DateTimeImmutable
+    {
+        return $this->jour;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getIdentifiant(): string
+    {
+        return $this->identifiant;
+    }
+
+    public function getPersonne(): ?Personne
+    {
+        return $this->personne;
+    }
+
+    public function getNumero(): ?string
+    {
+        return $this->numero;
+    }
+
+    public function getExpediteur(): ?string
+    {
+        return $this->expediteur;
+    }
+
+    public function getNomProfil(): string
+    {
+        return $this->nomProfil;
+    }
+
+    public function getTexte(): string
+    {
+        return $this->texte;
+    }
+
+    public function getEnvoyeLe(): \DateTimeImmutable
+    {
+        return $this->envoyeLe;
+    }
+}
