@@ -12,14 +12,30 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      DATABASE_URL: "mysql://root:root@127.0.0.1:3306/germ?serverVersion=8.0.32&charset=utf8mb4"
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-          extensions: intl, pdo_sqlite
+          extensions: intl, pdo_mysql
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
+      - name: Base de test et migrations
+        run: |
+          php bin/console doctrine:database:create --env=test --if-not-exists
+          php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
       - run: php bin/phpunit
       - name: Tests de l'import Python
         run: python3 -m unittest
@@ -44,6 +60,7 @@ jobs:
         env:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           GERM_ADMIN_PASSWORD_HASH: ${{ secrets.GERM_ADMIN_PASSWORD_HASH }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
           git rev-parse --short=12 HEAD > REVISION
           {
@@ -52,6 +69,7 @@ jobs:
             echo "APP_SECRET=${APP_SECRET}"
             echo "DEFAULT_URI=https://germ.beauvivre.fr"
             echo "GERM_ADMIN_PASSWORD_HASH='${GERM_ADMIN_PASSWORD_HASH}'"
+            echo "DATABASE_URL='${DATABASE_URL}'"
           } > .env.local
       - name: Envoi par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

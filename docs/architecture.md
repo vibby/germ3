@@ -8,20 +8,24 @@ culte du samedi matin).
 - **Symfony 7.4** (LTS), PHP 8.2 ou plus ; PHP 8.3 en développement et en test.
 - **Twig** pour l'interface, avec la feuille de style du design system germ
   (`public/css/germ.css`, générée depuis ses jetons). Pas de framework JavaScript.
-- **SQLite** via Doctrine, dans `var/germ.db` : un seul fichier, pas de serveur
-  de base de données. Choisi plutôt qu'un fichier JSON parce que plusieurs
-  écritures peuvent arriver en même temps (réponse WhatsApp, agent, responsable)
-  et que la règle de répartition s'écrit en une requête.
+- **MySQL 8.0** via Doctrine : la base fournie avec l'hébergement OVH (version
+  à confirmer dans l'espace client), et un conteneur de même version en
+  développement et dans la CI. Une base plutôt qu'un fichier JSON parce que
+  plusieurs écritures peuvent arriver en même temps (réponse WhatsApp, agent,
+  responsable) et que la règle de répartition s'écrit en une requête. MySQL
+  plutôt que SQLite parce que SQLite déconseille les systèmes de fichiers
+  réseau, probables sur un hébergement mutualisé, et que la base OVH est
+  sauvegardée par l'hébergeur.
 
 ## Données : qui détient quoi
 
 | Donnée | Où | Pourquoi |
 | --- | --- | --- |
 | Qui est placé sur quelle place, quel samedi | **Google Sheet** du trimestre | les responsables le modifient comme aujourd'hui |
-| Statuts (confirmé, sans réponse, remplacé) | SQLite | n'existent pas dans le Sheet |
-| Disponibilités, historique de service | SQLite | |
-| Numéros WhatsApp, accords des personnes | SQLite | données personnelles, hors du Sheet |
-| Journal des messages et des remplacements | SQLite | traçabilité |
+| Statuts (confirmé, sans réponse, remplacé) | MySQL | n'existent pas dans le Sheet |
+| Disponibilités, historique de service | MySQL | |
+| Numéros WhatsApp, accords des personnes | MySQL | données personnelles, hors du Sheet |
+| Journal des messages et des remplacements | MySQL | traçabilité |
 
 ## Synchronisation avec Google Sheets
 

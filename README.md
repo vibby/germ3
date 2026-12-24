@@ -15,8 +15,8 @@ Les choix techniques et leurs raisons sont dans
 
 Ce dépôt est **public**. Les plannings réels contiennent des noms, des
 numéros de téléphone et, par nature, une appartenance religieuse : une donnée
-sensible au sens du RGPD. Ils ne doivent jamais être commités, pas plus que la
-base SQLite ni les clés Google ou WhatsApp. Le fichier `.gitignore` les
+sensible au sens du RGPD. Ils ne doivent jamais être commités, pas plus que les
+exports de la base ni les clés Google ou WhatsApp. Le fichier `.gitignore` les
 exclut ; les tests n'utilisent que des prénoms inventés.
 
 ## Développement avec Docker
@@ -28,8 +28,10 @@ docker compose up --build
 L'application répond sur http://localhost:8000, avec le compte `admin` et le
 mot de passe `germ` (développement seulement). Le code est monté dans le
 conteneur : une modification se voit au rechargement de la page. Au
-démarrage, le conteneur installe les dépendances si besoin et met la base
-SQLite (`var/germ.db`) à jour.
+démarrage, le conteneur installe les dépendances si besoin et met la base à
+jour. La base MySQL 8.0 tourne dans un second conteneur ; ses données sont
+gardées dans un volume Docker. Elle est aussi accessible depuis votre poste
+sur le port 3307 (utilisateur `germ`, mot de passe `germ`).
 
 Sous Linux, si votre identifiant n'est pas 1000 :
 
@@ -49,7 +51,8 @@ docker compose exec app php bin/phpunit
 
 ## Développement sans Docker
 
-PHP 8.2 ou plus avec `pdo_sqlite` et `intl`, et Composer :
+PHP 8.2 ou plus avec `pdo_mysql` et `intl`, Composer, et un MySQL 8.0 local
+dont l'adresse va dans `.env.local` (`DATABASE_URL`) :
 
 ```bash
 composer install
@@ -66,6 +69,8 @@ Une fois, dans l'espace client OVH :
 1. **Multisite** : ajouter `germ.beauvivre.fr`, dossier racine `germ/public`,
    avec le certificat SSL.
 2. **FTP** : noter le serveur, l'identifiant et le mot de passe.
+3. **Base de données** : noter l'adresse du serveur MySQL, le nom de la base,
+   l'utilisateur et le mot de passe, ainsi que la version de MySQL.
 
 Une fois, dans les réglages du dépôt GitHub (Settings › Secrets and variables
 › Actions) :
@@ -74,8 +79,11 @@ Une fois, dans les réglages du dépôt GitHub (Settings › Secrets and variabl
   et si besoin `FTP_DIR` (par défaut `/germ/`) et `FTP_PROTOCOL` (par défaut
   `ftps`) ;
 - secrets : `FTP_USERNAME`, `FTP_PASSWORD`, `APP_SECRET` (une longue chaîne
-  aléatoire) et `GERM_ADMIN_PASSWORD_HASH` (calculé avec
-  `php bin/console security:hash-password`).
+  aléatoire), `GERM_ADMIN_PASSWORD_HASH` (calculé avec
+  `php bin/console security:hash-password`) et `DATABASE_URL`, de la forme
+  `mysql://UTILISATEUR:MOT_DE_PASSE@SERVEUR:3306/BASE?serverVersion=8.0.32&charset=utf8mb4`
+  (un caractère spécial du mot de passe s'écrit encodé, par exemple `%40`
+  pour `@`).
 
 Ensuite, chaque push sur `main` lance les tests puis, s'ils passent, envoie
 l'application par FTP. Tant que `FTP_SERVER` n'est pas défini, le

@@ -9,8 +9,35 @@ services:
       - .:/var/www/html
     environment:
       APP_ENV: dev
-      # Apache tourne sous votre identifiant : les fichiers qu'il crée
-      # (cache, base SQLite) vous appartiennent. Sous Linux, si votre
-      # identifiant n'est pas 1000, lancez : UID=$(id -u) GID=$(id -g) docker compose up
+      DATABASE_URL: "mysql://germ:germ@database:3306/germ?serverVersion=8.0.32&charset=utf8mb4"
+      # Apache tourne sous votre identifiant : les fichiers qu'il crée (cache,
+      # journaux) vous appartiennent. Sous Linux, si votre identifiant n'est
+      # pas 1000, lancez : UID=$(id -u) GID=$(id -g) docker compose up
       APACHE_RUN_USER: "#${UID:-1000}"
       APACHE_RUN_GROUP: "#${GID:-1000}"
+    depends_on:
+      database:
+        condition: service_healthy
+
+  # Même version que la base de l'hébergement OVH (à confirmer dans l'espace client).
+  database:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: germ
+      MYSQL_USER: germ
+      MYSQL_PASSWORD: germ
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql:/docker-entrypoint-initdb.d:ro
+    ports:
+      # Accessible depuis votre poste (client SQL) sur le port 3307.
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  mysql_data:
