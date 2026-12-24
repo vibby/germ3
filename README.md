@@ -134,6 +134,15 @@ Google**, puis relier le Sheet du trimestre avec son adresse. Le premier
 import crée les personnes ; ensuite, un nom inconnu dans le Sheet est
 signalé dans « À vérifier ».
 
+### Outils de développement
+
+Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Trimestres
+propose **Vider la base** : supprime trimestres, planning, personnes et
+alertes, garde les identifiants et le compte Google, ne touche pas aux
+Google Sheets. Sur l'hébergement, l'activer en ajoutant la variable
+`GERM_OUTILS_DEV` = `1` dans l'environnement GitHub `beauvivre`, puis en
+redéployant ; à retirer avant d'y mettre de vraies données.
+
 ### Trimestre suivant
 
 Sur la page Planning d'un trimestre, **Préparer …** crée le Google Sheet du

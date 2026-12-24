@@ -10,6 +10,7 @@ use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Repository\TrimestreRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -24,9 +25,10 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres', name: 'trimestres', methods: ['GET'])]
-    public function liste(AutorisationGoogle $google): Response
+    public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('trimestres/liste.html.twig', [
+            'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
             'google_client_id' => $google->clientId(),
             'google_a_un_secret' => $google->aUnSecret(),

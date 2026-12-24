@@ -56,4 +56,15 @@
             {% endfor %}
         </ul>
     {% endif %}
+
+    {% if outils_dev %}
+        <section class="g-card" style="margin-top:var(--space-8);max-width:640px;border-color:var(--danger)" aria-labelledby="dev">
+            <h2 id="dev" style="margin:0 0 8px;font-size:16px">Outils de développement</h2>
+            <p class="g-muted" style="margin:0 0 12px;font-size:14px">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
+            <form method="post" action="{{ path('dev_vider') }}" onsubmit="return confirm('Vider toute la base ?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('dev_vider') }}">
+                <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Vider la base</button>
+            </form>
+        </section>
+    {% endif %}
 {% endblock %}

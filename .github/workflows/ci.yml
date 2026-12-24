@@ -101,6 +101,7 @@ jobs:
             echo "GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}'"
             echo "GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}'"
             echo "DEPLOIEMENT_JETON='${DEPLOIEMENT_JETON}'"
+            echo "GERM_OUTILS_DEV=${{ vars.GERM_OUTILS_DEV == '1' && '1' || '0' }}"
           } > .env.local
       - name: Envoi par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
