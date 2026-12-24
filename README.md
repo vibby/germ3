@@ -91,8 +91,10 @@ Une fois, dans les réglages du dépôt GitHub (Settings › Secrets and variabl
 
 Ensuite, chaque push sur `main` lance les tests puis, s'ils passent, envoie
 l'application par FTP et passe les migrations de la base (la CI appelle
-`/_deploiement/migrations` avec le jeton). Tant que `FTP_SERVER` n'est pas
-défini, le déploiement est simplement ignoré.
+`/_deploiement/migrations` avec le jeton). Tant que la configuration est
+incomplète, l'étape « Vérification de la configuration » du déploiement
+échoue en indiquant ce qui manque. Pour relancer un déploiement sans
+commit : onglet **Actions › Tests et déploiement › Run workflow**.
 
 Enfin, dans l'espace client OVH, **Tâches planifiées - Cron** : ajouter
 `germ/bin/cron.php`, langage PHP 8.3, toutes les heures. Elle relit les

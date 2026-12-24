@@ -42,13 +42,36 @@ jobs:
         working-directory: outils/import-python
 
   deploiement:
-    # Ne part que de main, et seulement une fois l'hébergement configuré
-    # (variable FTP_SERVER définie dans les réglages du dépôt).
+    # Part de main. S'arrête en erreur, avec la liste de ce qui manque, tant
+    # que l'hébergement n'est pas configuré dans les réglages du dépôt.
     needs: tests
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.FTP_SERVER != ''
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     concurrency: deploiement
     steps:
+      - name: Vérification de la configuration
+        env:
+          FTP_SERVER: ${{ vars.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          GERM_ADMIN_PASSWORD_HASH: ${{ secrets.GERM_ADMIN_PASSWORD_HASH }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
+        run: |
+          manque=0
+          for nom in FTP_SERVER FTP_USERNAME FTP_PASSWORD APP_SECRET GERM_ADMIN_PASSWORD_HASH DATABASE_URL DEPLOIEMENT_JETON; do
+            if [ -z "${!nom}" ]; then
+              echo "::error::${nom} n'est pas défini (Settings › Secrets and variables › Actions ; FTP_SERVER va dans l'onglet Variables, les autres dans Secrets)."
+              manque=1
+            fi
+          done
+          if [ -n "${DEPLOIEMENT_JETON}" ] && [ ${#DEPLOIEMENT_JETON} -lt 32 ]; then
+            echo "::error::DEPLOIEMENT_JETON doit faire au moins 32 caractères."
+            manque=1
+          fi
+          case "${FTP_SERVER}" in *://*|*/*) echo "::error::FTP_SERVER doit être un nom d'hôte seul, par exemple ftp.cluster0XX.hosting.ovh.net, sans ftp:// ni chemin."; manque=1;; esac
+          exit $manque
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
@@ -81,6 +104,7 @@ jobs:
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ vars.FTP_SERVER }}
+          port: ${{ vars.FTP_PORT || 21 }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
           protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
