@@ -1,0 +1,12 @@
+# Données réelles : noms, téléphones, appartenance religieuse.
+# Le dépôt est public : elles ne doivent jamais y entrer.
+*.xlsx
+*.xls
+*.csv
+*.ods
+donnees/
+alias*.json
+planning*.json
+
+__pycache__/
+*.pyc
