@@ -22,9 +22,9 @@ final class GoogleController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (!$this->autorisation->estConfiguree()) {
-            $this->addFlash('erreur', 'Renseignez d’abord GOOGLE_CLIENT_ID et GOOGLE_CLIENT_SECRET dans la configuration.');
+            $this->addFlash('erreur', 'Renseignez d’abord les identifiants de l’application Google.');
 
-            return $this->redirectToRoute('trimestres');
+            return $this->redirectToRoute('parametres');
         }
         $etat = bin2hex(random_bytes(16));
         $request->getSession()->set('google_etat', $etat);
@@ -43,12 +43,12 @@ final class GoogleController extends AbstractController
         if (!preg_match('/^[\w.-]+\.apps\.googleusercontent\.com$/', $clientId)) {
             $this->addFlash('erreur', 'L’ID client doit se terminer par .apps.googleusercontent.com.');
 
-            return $this->redirectToRoute('trimestres');
+            return $this->redirectToRoute('parametres');
         }
         if ('' === $secret && !$this->autorisation->aUnSecret()) {
             $this->addFlash('erreur', 'Indiquez le code secret du client.');
 
-            return $this->redirectToRoute('trimestres');
+            return $this->redirectToRoute('parametres');
         }
         $avait = $this->autorisation->estConnectee();
         $this->autorisation->changerIdentifiants($clientId, $secret);
@@ -56,7 +56,7 @@ final class GoogleController extends AbstractController
             ? 'Identifiants Google enregistrés. L’ID client a changé : reconnectez le compte Google.'
             : 'Identifiants Google enregistrés.');
 
-        return $this->redirectToRoute('trimestres');
+        return $this->redirectToRoute('parametres');
     }
 
     #[Route('/google/retour', name: 'google_retour', methods: ['GET'])]
@@ -66,12 +66,12 @@ final class GoogleController extends AbstractController
         if (!$etat || !hash_equals($etat, (string) $request->query->get('state'))) {
             $this->addFlash('erreur', 'La connexion à Google n’a pas abouti. Recommencez.');
 
-            return $this->redirectToRoute('trimestres');
+            return $this->redirectToRoute('parametres');
         }
         if ($request->query->has('error')) {
             $this->addFlash('erreur', 'Google a refusé l’autorisation : '.$request->query->get('error'));
 
-            return $this->redirectToRoute('trimestres');
+            return $this->redirectToRoute('parametres');
         }
 
         try {
@@ -81,7 +81,7 @@ final class GoogleController extends AbstractController
             $this->addFlash('erreur', 'Google a refusé l’échange du code : '.$e->getMessage());
         }
 
-        return $this->redirectToRoute('trimestres');
+        return $this->redirectToRoute('parametres');
     }
 
     private function adresseDeRetour(): string

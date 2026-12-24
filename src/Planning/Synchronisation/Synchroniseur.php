@@ -11,11 +11,12 @@ use App\Google\SheetsClient;
 use App\Planning\Grille\GrilleLue;
 use App\Planning\Grille\LecteurGrille;
 use App\Planning\Grille\Texte;
-use App\Planning\Role;
+use App\Entity\Role;
 use App\Planning\Statut;
 use App\Repository\AffectationRepository;
 use App\Repository\CelluleSynchroniseeRepository;
 use App\Repository\PersonneRepository;
+use App\Repository\RoleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -39,6 +40,7 @@ final class Synchroniseur
         private readonly CelluleSynchroniseeRepository $cellules,
         private readonly AffectationRepository $affectations,
         private readonly PersonneRepository $personnes,
+        private readonly RoleRepository $roles,
     ) {
     }
 
@@ -46,17 +48,22 @@ final class Synchroniseur
     public function tirer(Trimestre $trimestre): Rapport
     {
         $rapport = new Rapport();
-        $rapport->premiereSynchro = null === $trimestre->getDerniereSynchro();
-        $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()));
+        // Tant que la base ne connaît personne (Sheet créé vierge, pas encore
+        // rempli), on reste au premier import : les noms créent les personnes.
+        $rapport->premiereSynchro = null === $trimestre->getDerniereSynchro() || 0 === $this->personnes->count([]);
+        $roles = $this->roles->enOrdre();
+        $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $roles);
 
         $trimestre->setSamedis($grille->samedis());
         $trimestre->setProgrammes($grille->programmes);
 
-        foreach (Role::cases() as $role) {
-            if (!isset($grille->lignes[$role->value])) {
-                $this->alerter($trimestre, $rapport, sprintf('La ligne « %s » est introuvable dans le Sheet.', $role->libelle()));
+        foreach ($roles as $role) {
+            if (!isset($grille->lignes[$role->getCle()])) {
+                $this->alerter($trimestre, $rapport, sprintf('La ligne « %s » est introuvable dans le Sheet.', $role->getLibelle()));
                 continue;
             }
+            // Un rôle ajouté après coup est importé comme un nouveau trimestre.
+            $premierImport = $rapport->premiereSynchro || 0 === $this->cellules->count(['trimestre' => $trimestre, 'role' => $role]);
             foreach ($grille->samedis() as $date) {
                 ++$rapport->cellulesLues;
                 $texte = $grille->texte($role, $date);
@@ -64,7 +71,7 @@ final class Synchroniseur
                 if (null !== $copie && $copie->getValeur() === $texte) {
                     continue;
                 }
-                $this->appliquer($trimestre, $role, $date, $texte, $rapport);
+                $this->appliquer($trimestre, $role, $date, self::nomsDuRole($texte, $role, $roles), $rapport, $premierImport);
                 ($copie ?? $this->nouvelleCopie($trimestre, $role, $date))->setValeur($texte);
             }
         }
@@ -87,19 +94,23 @@ final class Synchroniseur
         $trimestre = $affectation->getTrimestre();
         $role = $affectation->getRole();
         $date = $affectation->getDate()->format('Y-m-d');
+        if (!$remplacant->aLeRole($role)) {
+            throw new \DomainException(sprintf('%s n’a pas le rôle « %s ».', $remplacant->getNom(), $role->getLibelle()));
+        }
 
-        $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()));
+        $roles = $this->roles->enOrdre();
+        $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $roles);
         $texte = $grille->texte($role, $date);
         $copie = $this->copie($trimestre, $role, $date);
         $a1 = $grille->a1($role, $date);
 
-        $noms = array_map([Texte::class, 'nom'], Texte::decouper($texte, $role->places()));
+        $noms = array_map(fn (?string $n) => Texte::nom($n ?? ''), self::nomsDuRole($texte, $role, $roles));
         $index = array_search(Texte::nom($affectation->getNomDansLeSheet()), $noms, true);
 
         if (null === $a1 || null === $copie || $copie->getValeur() !== $texte || false === $index) {
             $this->em->persist(new Alerte($trimestre, sprintf(
                 'Le %s, %s : le Sheet a été modifié entre-temps, le remplacement de %s par %s n’a pas été écrit. La modification du Sheet est conservée.',
-                self::dateLisible($date), mb_strtolower($role->libelle()), $affectation->getNomDansLeSheet(), $remplacant->getNom(),
+                self::dateLisible($date), mb_strtolower($role->getLibelle()), $affectation->getNomDansLeSheet(), $remplacant->getNom(),
             )));
             $this->em->flush();
             $this->tirer($trimestre);
@@ -107,23 +118,60 @@ final class Synchroniseur
             return false;
         }
 
-        $lignes = Texte::decouper($texte, $role->places());
+        $groupe = self::groupe($role, $roles);
+        $lignes = Texte::parPlace($texte, array_sum(array_map(fn (Role $r) => $r->getPlaces(), $groupe)));
         $lignes[$index] = $remplacant->getNom();
         $nouveauTexte = Texte::joindre($lignes);
 
         $this->sheets->ecrire($trimestre->getSpreadsheetId(), $a1, $nouveauTexte);
-        $copie->setValeur($nouveauTexte);
+        foreach ($groupe as $r) {
+            $this->copie($trimestre, $r, $date)?->setValeur($nouveauTexte);
+        }
         $affectation->placer($remplacant, $remplacant->getNom(), Affectation::PAR_AGENT, $statut);
-        $remplacant->ajouterRole($role->value);
         $this->em->flush();
 
         return true;
     }
 
-    private function appliquer(Trimestre $trimestre, Role $role, string $date, string $texte, Rapport $rapport): void
+    /**
+     * Les noms d'une case qui reviennent à un rôle. Quand plusieurs rôles ont la
+     * même ligne, chacun prend ses places dans l'ordre d'affichage ; le dernier
+     * prend aussi les noms en trop.
+     *
+     * @param list<Role> $roles dans l'ordre d'affichage
+     *
+     * @return array<int, ?string> rang dans la case => nom
+     */
+    private static function nomsDuRole(string $texte, Role $role, array $roles): array
+    {
+        $groupe = self::groupe($role, $roles);
+        $debut = 0;
+        foreach ($groupe as $autre) {
+            if ($autre === $role) {
+                break;
+            }
+            $debut += $autre->getPlaces();
+        }
+        $total = array_sum(array_map(fn (Role $r) => $r->getPlaces(), $groupe));
+
+        return \array_slice(Texte::parPlace($texte, $total), $debut, $role === end($groupe) ? null : $role->getPlaces(), true);
+    }
+
+    /**
+     * @param list<Role> $roles
+     *
+     * @return list<Role> les rôles qui se partagent la même ligne
+     */
+    private static function groupe(Role $role, array $roles): array
+    {
+        return array_values(array_filter($roles, fn (Role $r) => $r->partageSaLigneAvec($role)));
+    }
+
+    /** @param array<int, ?string> $cases */
+    private function appliquer(Trimestre $trimestre, Role $role, string $date, array $cases, Rapport $rapport, bool $premierImport): void
     {
         $noms = array_values(array_filter(
-            array_map([Texte::class, 'nom'], Texte::decouper($texte, $role->places())),
+            array_map([Texte::class, 'nom'], array_filter($cases, static fn (?string $n) => null !== $n)),
             [Texte::class, 'estUnePersonne'],
         ));
         $existantes = $this->affectations->findBy(
@@ -146,7 +194,7 @@ final class Synchroniseur
             if (null !== $affectation && null !== $nom && Texte::nom($avant) === $nom) {
                 continue;
             }
-            if (!$rapport->premiereSynchro) {
+            if (!$premierImport) {
                 $rapport->changements[] = new Changement($date, $role, $avant, $nom);
             }
             if (null === $nom) {
@@ -157,30 +205,43 @@ final class Synchroniseur
                 $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $role, $p);
                 $this->em->persist($affectation);
             }
-            $affectation->placer($this->personne($nom, $role, $trimestre, $date, $rapport), $nom, Affectation::PAR_SHEET);
+            $affectation->placer($this->personne($nom, $role, $trimestre, $date, $rapport, $premierImport), $nom, Affectation::PAR_SHEET);
         }
     }
 
     /**
-     * À la première synchronisation d'un trimestre, les noms inconnus créent
-     * les personnes. Ensuite, un nom inconnu est signalé, jamais inventé.
+     * Au premier import d'un trimestre ou d'un rôle, ou tant que la base ne
+     * connaît personne, les noms inconnus créent les personnes et chacun reçoit
+     * le rôle qu'il tient ; un nom presque identique à un autre est signalé, au
+     * cas où ce serait une faute de frappe. Ensuite, un nom inconnu est signalé, jamais inventé,
+     * et une personne placée sans avoir le rôle est signalée aussi.
      */
-    private function personne(string $nom, Role $role, Trimestre $trimestre, string $date, Rapport $rapport): ?Personne
+    private function personne(string $nom, Role $role, Trimestre $trimestre, string $date, Rapport $rapport, bool $premierImport): ?Personne
     {
         $personne = $this->trouverPersonne($nom);
-        if (null === $personne && $rapport->premiereSynchro) {
+        if (null === $personne && $premierImport && null === $this->personnes->laPlusProche($nom)) {
             $personne = new Personne($nom);
             $this->em->persist($personne);
         }
         if (null === $personne) {
-            $this->alerter($trimestre, $rapport, sprintf(
-                'Le %s, %s : « %s » ne correspond à personne de connu. Vérifiez l’orthographe dans le Sheet, ou ajoutez cette personne.',
-                self::dateLisible($date), mb_strtolower($role->libelle()), $nom,
-            ));
+            // Pas d'alerte en base : la page Planning propose de créer la personne ou
+            // de l'associer, tant que la place n'a personne (voir NomsInconnus).
+            $rapport->alertes[] = sprintf(
+                'Le %s, %s : « %s » ne correspond à personne de connu.',
+                self::dateLisible($date), mb_strtolower($role->getLibelle()), $nom,
+            );
 
             return null;
         }
-        $personne->ajouterRole($role->value);
+        if ($premierImport) {
+            $personne->ajouterRole($role);
+        } elseif (!$personne->aLeRole($role)) {
+            // Comme pour un nom inconnu, la page Planning propose quoi faire (voir RolesManquants).
+            $rapport->alertes[] = sprintf(
+                'Le %s, %s : %s n’a pas ce rôle.',
+                self::dateLisible($date), mb_strtolower($role->getLibelle()), $personne->getNom(),
+            );
+        }
         $personne->ajouterAlias($nom);
 
         return $personne;

@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Personne;
+use App\Entity\Role;
+use App\Planning\Grille\Texte;
+use App\Planning\Synchronisation\NomsInconnus;
+use App\Planning\Synchronisation\RolesManquants;
+use App\Repository\AffectationRepository;
+use App\Repository\PersonneRepository;
+use App\Repository\RoleRepository;
+use App\Repository\TrimestreRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/personnes')]
+final class PersonneController extends AbstractController
+{
+    public function __construct(
+        private readonly PersonneRepository $personnes,
+        private readonly RoleRepository $roles,
+        private readonly AffectationRepository $affectations,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    #[Route('', name: 'personnes', methods: ['GET'])]
+    public function liste(): Response
+    {
+        return $this->render('personnes/liste.html.twig', ['personnes' => $this->personnes->findBy([], ['nom' => 'ASC'])]);
+    }
+
+    #[Route('/nouvelle', name: 'personne_nouvelle', methods: ['GET', 'POST'])]
+    public function nouvelle(Request $request): Response
+    {
+        return $this->formulaire($request, null);
+    }
+
+    /** Depuis « À vérifier » : à qui correspond ce nom du Sheet ? */
+    #[Route('/identifier', name: 'personne_identifier', methods: ['POST'])]
+    public function identifier(Request $request, NomsInconnus $inconnus): Response
+    {
+        if (!$this->isCsrfTokenValid('personne_identifier', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $nom = (string) $request->request->get('nom');
+        try {
+            if ('creer' === $request->request->get('action')) {
+                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes.', $inconnus->creer($nom)->getNom()));
+            } else {
+                $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
+                $inconnus->associer($nom, $personne, $request->request->getBoolean('avec_roles'));
+                $this->addFlash('succes', sprintf('« %s » est maintenant reconnu comme %s.', $nom, $personne->getNom()));
+            }
+        } catch (\DomainException $e) {
+            $this->addFlash('erreur', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('accueil', ['trimestre' => $request->request->getInt('trimestre')]);
+    }
+
+    /** Depuis « À vérifier » : une personne placée sur un rôle qu'elle n'a pas. */
+    #[Route('/{id}/role-manquant', name: 'personne_role_manquant', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function roleManquant(Personne $personne, Request $request, RolesManquants $manquants, TrimestreRepository $trimestres): Response
+    {
+        if (!$this->isCsrfTokenValid('role_manquant', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $role = $this->roles->find($request->request->getInt('role')) ?? throw $this->createNotFoundException();
+        $trimestre = $trimestres->find($request->request->getInt('trimestre')) ?? throw $this->createNotFoundException();
+        if ('ajouter' === $request->request->get('action')) {
+            $manquants->ajouterLeRole($personne, $role);
+            $this->addFlash('succes', sprintf('%s a maintenant le rôle « %s ».', $personne->getNom(), $role->getLibelle()));
+        } else {
+            $manquants->accepter($personne, $role, $trimestre);
+            $this->addFlash('succes', sprintf('%s reste au planning sans avoir le rôle « %s ».', $personne->getNom(), $role->getLibelle()));
+        }
+
+        return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+    }
+
+    #[Route('/{id}', name: 'personne_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function modifier(Personne $personne, Request $request): Response
+    {
+        return $this->formulaire($request, $personne);
+    }
+
+    #[Route('/{id}/supprimer', name: 'personne_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function supprimer(Personne $personne, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('personne_supprimer', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $this->em->remove($personne);
+        $this->em->flush();
+        $this->addFlash('succes', sprintf('%s a été supprimé de la liste. Le Google Sheet n’a pas été touché.', $personne->getNom()));
+
+        return $this->redirectToRoute('personnes');
+    }
+
+    private function formulaire(Request $request, ?Personne $personne): Response
+    {
+        $saisie = [
+            'nom' => $personne?->getNom() ?? '',
+            'alias' => implode(', ', $personne?->getAlias() ?? []),
+            'roles' => array_map(fn (Role $r) => $r->getId(), $personne?->getRoles() ?? []),
+        ];
+        $erreur = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('personne', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $saisie = [
+                'nom' => Texte::nom((string) $request->request->get('nom')),
+                'alias' => trim((string) $request->request->get('alias')),
+                'roles' => array_map('intval', $request->request->all('roles')),
+            ];
+            $alias = array_values(array_filter(array_map([Texte::class, 'nom'], preg_split('/[,\n]/', $saisie['alias']) ?: [])));
+            $erreur = $this->erreur($personne, $saisie['nom'], $alias);
+            if (null === $erreur) {
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles']);
+            }
+        }
+
+        return $this->render('personnes/formulaire.html.twig', [
+            'personne' => $personne,
+            'saisie' => $saisie,
+            'erreur' => $erreur,
+            'roles' => $this->roles->enOrdre(),
+        ], new Response(status: null === $erreur ? 200 : 422));
+    }
+
+    /** @param list<string> $alias */
+    private function erreur(?Personne $personne, string $nom, array $alias): ?string
+    {
+        if ('' === $nom) {
+            return 'Indiquez un nom.';
+        }
+        foreach ([$nom, ...$alias] as $n) {
+            if (mb_strlen($n) > 100) {
+                return 'Un nom ne peut pas dépasser 100 caractères.';
+            }
+            if (!Texte::estUnePersonne($n)) {
+                return sprintf('« %s » n’est pas un nom de personne dans le planning.', $n);
+            }
+            foreach ($this->personnes->findAll() as $autre) {
+                if ($autre !== $personne && $autre->repondA($n)) {
+                    return sprintf('« %s » désigne déjà %s. Deux personnes ne peuvent pas avoir le même nom : ajoutez une initiale.', $n, $autre->getNom());
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param list<string> $alias
+     * @param list<int>    $idRoles
+     */
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles): Response
+    {
+        if (null === $personne) {
+            $personne = new Personne($nom);
+            $this->em->persist($personne);
+        }
+        $personne->setAlias($alias);
+        $personne->renommer($nom);
+        $personne->setRoles([] === $idRoles ? [] : $this->roles->findBy(['id' => $idRoles]));
+        // Les noms du planning restés inconnus jusqu'ici.
+        foreach ($this->affectations->findBy(['personne' => null]) as $affectation) {
+            if ($personne->repondA($affectation->getNomDansLeSheet())) {
+                $affectation->reconnaitre($personne);
+            }
+        }
+        $this->em->flush();
+        $this->addFlash('succes', sprintf('%s est enregistré.', $personne->getNom()));
+
+        return $this->redirectToRoute('personnes');
+    }
+}

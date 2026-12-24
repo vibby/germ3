@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% set titre = personne ? personne.nom|title : 'Ajouter une personne' %}
+{% block title %}{{ titre }} · germ{% endblock %}
+
+{% block body %}
+    <p style="margin:0;font-size:14px"><a href="{{ path('personnes') }}">Personnes</a></p>
+    <h1 class="g-display">{{ titre }}</h1>
+    {% if erreur %}<p class="g-flash is-erreur" role="alert" style="margin-top:var(--space-4);max-width:640px">{{ erreur }}</p>{% endif %}
+
+    <form method="post" class="g-card" style="margin-top:var(--space-6);max-width:640px;display:flex;flex-direction:column;gap:16px">
+        <input type="hidden" name="_token" value="{{ csrf_token('personne') }}">
+        <label class="g-field">Nom, comme dans le Google Sheet
+            <input name="nom" required maxlength="100" value="{{ saisie.nom }}" autocomplete="off">
+        </label>
+        <label class="g-field">Autres orthographes, séparées par des virgules
+            <input name="alias" value="{{ saisie.alias }}" autocomplete="off">
+            <span class="g-note">Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici.</span>
+        </label>
+        <fieldset style="border:0;padding:0;margin:0">
+            <legend style="font-size:14px;font-weight:500;padding:0">Rôles : les tâches que cette personne peut prendre</legend>
+            {% for r in roles %}
+                <label class="g-dispo" style="justify-content:flex-start"><input type="checkbox" name="roles[]" value="{{ r.id }}" {{ r.id in saisie.roles ? 'checked' }}> {{ r.libelle }}</label>
+            {% else %}
+                <p class="g-muted" style="font-size:14px">Aucun rôle. <a href="{{ path('role_nouveau') }}">Ajouter un rôle</a></p>
+            {% endfor %}
+        </fieldset>
+        <div><button class="g-btn is-primary" type="submit">Enregistrer</button></div>
+    </form>
+
+    {% if personne %}
+        <form method="post" action="{{ path('personne_supprimer', {id: personne.id}) }}" style="margin-top:var(--space-6);max-width:640px" onsubmit="return confirm('Supprimer cette personne ?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('personne_supprimer') }}">
+            <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Supprimer</button>
+            <span class="g-note">Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.</span>
+        </form>
+    {% endif %}
+{% endblock %}

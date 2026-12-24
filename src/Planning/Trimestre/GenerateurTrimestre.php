@@ -17,6 +17,8 @@ use Doctrine\ORM\EntityManagerInterface;
  *
  * N'utilise que l'API Sheets : le nouveau fichier est créé à la racine du
  * Drive du compte connecté et n'est partagé avec personne.
+ *
+ * Peut aussi créer un Sheet vierge, sans trimestre de départ.
  */
 final class GenerateurTrimestre
 {
@@ -26,6 +28,7 @@ final class GenerateurTrimestre
         private readonly Synchroniseur $synchroniseur,
         private readonly TrimestreRepository $trimestres,
         private readonly EntityManagerInterface $em,
+        private readonly Departements $departements,
     ) {
     }
 
@@ -40,9 +43,23 @@ final class GenerateurTrimestre
     {
         $periode = $this->periodeSuivante($source);
 
-        if (null === $periode) {
-            return null;
+        return null === $periode ? null : $this->trimestreDe($periode);
+    }
+
+    /** Le prochain trimestre civil qui n'a pas encore de Google Sheet relié. */
+    public function prochainePeriode(?\DateTimeImmutable $aujourdhui = null): PeriodeTrimestre
+    {
+        $aujourdhui ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        $periode = PeriodeTrimestre::contenant($aujourdhui->format('Y-m-d'))->suivant();
+        while (null !== $this->trimestreDe($periode)) {
+            $periode = $periode->suivant();
         }
+
+        return $periode;
+    }
+
+    private function trimestreDe(PeriodeTrimestre $periode): ?Trimestre
+    {
         // Repéré par ses dates : le nom donné à un trimestre est libre.
         $premierSamedi = $periode->samedis()[0];
         foreach ($this->trimestres->findAll() as $t) {
@@ -73,6 +90,7 @@ final class GenerateurTrimestre
         $apres = \count($samedis);
         $nbLignes = max(\count($valeurs), $ligneDates + 1);
         $lignesDeDates = $this->lignesDeDates($valeurs, $ligneDates, $colonnes);
+        $finGrille = $this->finDeLaGrille($valeurs, $ligneDates, max(array_keys($lignesDeDates)), $nbLignes);
 
         $structure = $this->sheets->structure($source->getSpreadsheetId());
         $nouveau = $this->sheets->creer($periode->nomDeFichier());
@@ -87,13 +105,13 @@ final class GenerateurTrimestre
         ];
         // Les fusions dans la grille (un événement sur plusieurs lignes) sont propres au trimestre.
         foreach ($structure['fusions'] as $f) {
-            if ($f['startRowIndex'] > $ligneDates && $f['startColumnIndex'] >= $premiere) {
+            if ($f['startRowIndex'] > $ligneDates && $f['startRowIndex'] < $finGrille && $f['startColumnIndex'] >= $premiere) {
                 $requetes[] = ['unmergeCells' => ['range' => $zone($f['startRowIndex'], $f['endRowIndex'], $f['startColumnIndex'], $f['endColumnIndex'])]];
             }
         }
         // Vide la grille sous la ligne des samedis ; la mise en forme reste.
-        if ($nbLignes > $ligneDates + 1) {
-            $requetes[] = ['updateCells' => ['range' => $zone($ligneDates + 1, $nbLignes, $premiere, $derniere + 1), 'fields' => 'userEnteredValue']];
+        if ($finGrille > $ligneDates + 1) {
+            $requetes[] = ['updateCells' => ['range' => $zone($ligneDates + 1, $finGrille, $premiere, $derniere + 1), 'fields' => 'userEnteredValue']];
         }
         // 13 ou 14 samedis : on ajuste le nombre de colonnes. L'ajout se fait
         // avant la dernière colonne, pour que les titres fusionnés suivent.
@@ -107,7 +125,7 @@ final class GenerateurTrimestre
         $cellules = [];
         foreach ($lignesDeDates as $ligne => $ecart) {
             foreach ($samedis as $i => $samedi) {
-                $cellules[GrilleLue::lettres($premiere + $i).($ligne + 1)] = self::serie($samedi) + $ecart;
+                $cellules[GrilleLue::lettres($premiere + $i).($ligne + 1)] = LecteurGrille::serieDepuisDate($samedi) + $ecart;
             }
         }
         $titre = $this->celluleDuTitre($valeurs, $ligneDates);
@@ -116,7 +134,29 @@ final class GenerateurTrimestre
         }
         $this->sheets->ecrirePlusieurs($nouveau['id'], $cellules);
 
-        $trimestre = new Trimestre($periode->libelle(), $nouveau['id']);
+        return $this->relier($periode, $nouveau['id']);
+    }
+
+    /**
+     * Crée un Google Sheet sans partir d'un trimestre existant, avec la mise en
+     * page habituelle (voir ModeleVierge) et une grille vide.
+     */
+    public function genererVierge(PeriodeTrimestre $periode): Trimestre
+    {
+        if (null !== $this->trimestreDe($periode)) {
+            throw new \RuntimeException(sprintf('Le trimestre « %s » existe déjà.', $periode->libelle()));
+        }
+
+        $nouveau = $this->sheets->creer($periode->nomDeFichier());
+        $this->sheets->modifier($nouveau['id'], ModeleVierge::miseEnPage($nouveau['sheetId'], $periode));
+        $this->sheets->ecrirePlusieurs($nouveau['id'], ModeleVierge::cellules($periode, $this->departements->parLigne()));
+
+        return $this->relier($periode, $nouveau['id']);
+    }
+
+    private function relier(PeriodeTrimestre $periode, string $spreadsheetId): Trimestre
+    {
+        $trimestre = new Trimestre($periode->libelle(), $spreadsheetId);
         $this->em->persist($trimestre);
         $this->em->flush();
         $this->synchroniseur->tirer($trimestre);
@@ -142,7 +182,7 @@ final class GenerateurTrimestre
             foreach ($colonnes as $samedi => $c) {
                 $v = $ligne[$c] ?? null;
                 if ((\is_int($v) || \is_float($v)) && $v >= 36526 && $v <= 73051) {
-                    $ecart = (int) $v - self::serie($samedi);
+                    $ecart = (int) $v - LecteurGrille::serieDepuisDate($samedi);
                     if ($ecart >= -6 && $ecart <= 6) {
                         $ecarts[] = $ecart;
                     }
@@ -158,6 +198,24 @@ final class GenerateurTrimestre
         return $lignes;
     }
 
+    /**
+     * Le bas de page (version, réunions, coordonnées) est gardé. Il commence à
+     * la première ligne vide après la dernière ligne de dates de la semaine.
+     */
+    private function finDeLaGrille(array $valeurs, int $ligneDates, int $derniereLigneDeDates, int $nbLignes): int
+    {
+        if ($derniereLigneDeDates === $ligneDates) {
+            return $nbLignes;
+        }
+        for ($l = $derniereLigneDeDates + 1; $l < $nbLignes; ++$l) {
+            if ([] === array_filter($valeurs[$l] ?? [], fn ($v) => null !== $v && '' !== $v)) {
+                return $l;
+            }
+        }
+
+        return $nbLignes;
+    }
+
     /** La cellule « PLANNING … » au-dessus des dates. */
     private function celluleDuTitre(array $valeurs, int $ligneDates): ?string
     {
@@ -170,10 +228,5 @@ final class GenerateurTrimestre
         }
 
         return null;
-    }
-
-    private static function serie(string $date): int
-    {
-        return (int) (new \DateTimeImmutable('1899-12-30'))->diff(new \DateTimeImmutable($date))->days;
     }
 }

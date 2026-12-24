@@ -7,6 +7,13 @@ use PHPUnit\Framework\TestCase;
 
 final class TexteTest extends TestCase
 {
+    public function testInitialesDifferentes(): void
+    {
+        self::assertTrue(Texte::initialesDifferentes('PASCAL P.', 'Pascal G'));
+        self::assertFalse(Texte::initialesDifferentes('PASCAL P.', 'PASCAL P'));
+        self::assertFalse(Texte::initialesDifferentes('GASPAR', 'GASPARD'));
+    }
+
     public function testRetourALaLigneEtBarre(): void
     {
         self::assertSame(['A', 'B', 'C'], Texte::decouper("A\nB / C", 3));

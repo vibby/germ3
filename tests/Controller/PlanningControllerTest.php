@@ -2,15 +2,19 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\Personne;
+use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\FauxSheets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class PlanningControllerTest extends WebTestCase
 {
     use BaseVide;
+    use ClockSensitiveTrait;
 
     private const ADRESSE = 'https://docs.google.com/spreadsheets/d/sheet-de-test-0000000000/edit#gid=0';
 
@@ -71,7 +75,7 @@ final class PlanningControllerTest extends WebTestCase
         self::assertStringContainsString('Gaspard', $premiere);
         // Le 9 janvier, une seule personne en projection : une place non pourvue.
         self::assertStringContainsString('Non pourvu', $crawler->filter('tbody tr')->eq(1)->text());
-        self::assertStringContainsString('Sainte cène', $crawler->filter('tbody tr')->eq(2)->text());
+        self::assertSelectorTextNotContains('thead', 'Programme');
     }
 
     public function testSynchroniserReprendLesModificationsDuSheet(): void
@@ -88,9 +92,87 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', '1 changement(s) repris du Google Sheet. 1 point(s) à vérifier.');
         self::assertStringContainsString('« ZOÉ » ne correspond à personne', $crawler->filter('section')->text());
 
-        $client->submit($crawler->selectButton('C’est vu')->form());
+        $client->submit($crawler->selectButton('Créer Zoé')->form());
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
+        self::assertStringContainsString('Zoé', $crawler->filter('tbody tr')->eq(1)->text());
+        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+    }
+
+    public function testAssocierUnNomInconnuAUnePersonneExistante(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $crawler = $client->followRedirect();
+        $sheets = static::getContainer()->get(FauxSheets::class);
+        // Une faute de frappe : Karl, qui ne faisait que la sono.
+        $sheets->taper('sheet-de-test-0000000000', 'D8', "HUGO\nKARLL");
+        $client->submit($crawler->selectButton('Synchroniser')->form());
+        $crawler = $client->followRedirect();
+
+        // La personne au nom le plus proche est déjà choisie.
+        self::assertSame('Karl', $crawler->filter('select[name=personne] option[selected]')->text());
+        $formulaire = $crawler->selectButton('Associer')->form();
+        $client->submit($formulaire);
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', '« KARLL » est maintenant reconnu comme KARL');
+        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+
+        $karl = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'KARL']);
+        self::assertSame(['KARLL'], $karl->getAlias());
+        self::assertCount(2, $karl->getRoles());
+
+        // Le même formulaire renvoyé ne fait rien.
+        $client->submit($formulaire);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.is-erreur', 'n’est plus un nom inconnu');
+
+        // La synchronisation suivante le reconnaît ailleurs.
+        $sheets->taper('sheet-de-test-0000000000', 'C9', "IRIS\nKARLL");
+        $client->submit($client->request('GET', '/')->selectButton('Synchroniser')->form());
+        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+    }
+
+    public function testUnePersonneSansLeRole(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $crawler = $client->followRedirect();
+        $sheets = static::getContainer()->get(FauxSheets::class);
+        $gaspard = fn () => static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'GASPARD']);
+        $synchroniser = function () use ($client) {
+            $client->submit($client->request('GET', '/')->selectButton('Synchroniser')->form());
+
+            return $client->followRedirect();
+        };
+
+        // Gaspard fait le diaporama et la vidéo, pas la sono : on le garde sans le rôle.
+        $sheets->taper('sheet-de-test-0000000000', 'D9', "JULES\nGASPARD");
+        $crawler = $synchroniser();
+        self::assertStringContainsString('Gaspard n’a pas le rôle Sonorisation (samedi 9 janv.)', $crawler->filter('section')->text());
+        $client->submit($crawler->selectButton('Garder sans le rôle')->form());
         $crawler = $client->followRedirect();
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertStringContainsString('Gaspard', $crawler->filter('tbody tr')->eq(1)->text());
+        self::assertCount(2, $gaspard()->getRoles());
+        self::assertSame(0, $synchroniser()->filter('#a-traiter')->count());
+
+        // Une nouvelle place est signalée ; cette fois on lui ajoute le rôle.
+        $sheets->taper('sheet-de-test-0000000000', 'C9', "IRIS\nGASPARD");
+        $client->submit($synchroniser()->selectButton('Lui ajouter le rôle')->form());
+        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+        self::assertCount(3, $gaspard()->getRoles());
+
+        // Associer un nom inconnu sans donner le rôle.
+        $sheets->taper('sheet-de-test-0000000000', 'D8', "HUGO\nIRISS");
+        $formulaire = $synchroniser()->selectButton('Associer')->form();
+        $formulaire['avec_roles']->untick();
+        $client->submit($formulaire);
+        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+        $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        self::assertCount(1, $iris->getRoles());
     }
 
     public function testPreparerLeTrimestreSuivant(): void
@@ -98,15 +180,78 @@ final class PlanningControllerTest extends WebTestCase
         $client = $this->connecte();
         $crawler = $client->request('GET', '/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
-        $crawler = $client->followRedirect();
+        // Trop tôt : le trimestre d'avril commence dans plus de deux mois.
+        self::mockTime('2027-01-31 12:00');
+        $client->followRedirect();
+        self::assertSelectorTextNotContains('main', 'n’existe pas encore');
 
+        self::mockTime('2027-02-01 12:00');
+        $crawler = $client->request('GET', '/');
         $client->submit($crawler->selectButton('Préparer avril – juin 2027')->form());
         $crawler = $client->followRedirect();
 
         self::assertSelectorTextContains('h1', 'Avril – juin 2027');
         self::assertSelectorTextContains('.g-flash', 'est prêt');
         self::assertStringContainsString('Samedi 3 avr.', $crawler->filter('tbody tr')->first()->text());
-        self::assertSelectorTextContains('main', 'Préparer juillet – septembre 2027');
+        self::assertSelectorTextNotContains('main', 'Préparer juillet');
+        // Le lien vers un trimestre déjà créé reste affiché.
+        $client->request('GET', '/?trimestre=1');
+        self::assertSelectorTextContains('main', 'Trimestre suivant : Avril – juin 2027');
+    }
+
+    public function testCreerUnSheetViergePuisLeRemplir(): void
+    {
+        $client = $this->connecte();
+        $prochain = static::getContainer()->get(GenerateurTrimestre::class)->prochainePeriode();
+        $crawler = $client->request('GET', '/trimestres');
+        $formulaire = $crawler->selectButton('Créer '.mb_strtolower($prochain->libelle()))->form();
+        $client->submit($formulaire);
+        $crawler = $client->followRedirect();
+
+        self::assertSelectorTextContains('h1', $prochain->libelle());
+        self::assertSelectorTextContains('.g-flash', 'est prêt');
+        self::assertCount(\count($prochain->samedis()), $crawler->filter('tbody tr'));
+
+        // Aucune personne connue : les premiers noms saisis créent les personnes.
+        $sheets = static::getContainer()->get(FauxSheets::class);
+        $sheets->taper((string) array_key_first($sheets->noms), 'C9', "IRIS\nJULES");
+        $client->submit($crawler->selectButton('Synchroniser')->form());
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('Iris', $crawler->filter('tbody tr')->first()->text());
+        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+
+        // Le même formulaire renvoyé ne crée pas un deuxième fichier.
+        $client->submit($formulaire);
+        $client->followRedirect();
+        self::assertSelectorTextContains('.g-flash.is-erreur', 'a déjà un Google Sheet');
+        self::assertCount(1, $sheets->noms);
+    }
+
+    public function testLesDepartementsChoisisSontEcritsDansLeSheetVierge(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/parametres');
+        $formulaire = $crawler->selectButton('Enregistrer les départements')->form();
+        self::assertSame('LITURGIE', $formulaire['departements[LECTURE BIBLIQUE]']->getValue());
+        $client->submit($formulaire, [
+            'departements[SONORISATION]' => ' Multimédia ',
+            'departements[LECTURE BIBLIQUE]' => '',
+            'departements[MERCREDI 19H30]' => 'Prière',
+        ]);
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', 'Départements enregistrés');
+        self::assertSame('MULTIMÉDIA', $crawler->selectButton('Enregistrer les départements')->form()['departements[SONORISATION]']->getValue());
+
+        $crawler = $client->request('GET', '/trimestres');
+        $prochain = static::getContainer()->get(GenerateurTrimestre::class)->prochainePeriode();
+        $client->submit($crawler->selectButton('Créer '.mb_strtolower($prochain->libelle()))->form());
+
+        $sheets = static::getContainer()->get(FauxSheets::class);
+        $valeurs = $sheets->lire((string) array_key_first($sheets->noms));
+        self::assertSame(['MULTIMÉDIA', 'SONORISATION'], [$valeurs[8][0], $valeurs[8][1]]);
+        self::assertSame('CORPS PASTORAL', $valeurs[14][0]);
+        self::assertArrayNotHasKey(0, $valeurs[15]);
+        self::assertSame('PRIÈRE', $valeurs[24][0]);
     }
 
     public function testAdresseInvalideRefusee(): void

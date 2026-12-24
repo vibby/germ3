@@ -27,7 +27,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     private function enregistrer(string $id, string $secret): void
     {
-        $crawler = $this->client->request('GET', '/trimestres');
+        $crawler = $this->client->request('GET', '/parametres');
         $this->client->submit($crawler->selectButton('Enregistrer les identifiants')->form([
             'client_id' => $id,
             'client_secret' => $secret,
@@ -37,11 +37,25 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     public function testSansIdentifiantsLeFormulaireEstOuvertEtDonneLAdresseDeRetour(): void
     {
-        $crawler = $this->client->request('GET', '/trimestres');
+        $crawler = $this->client->request('GET', '/parametres');
 
         self::assertNotNull($crawler->filter('details')->attr('open'));
         self::assertSelectorTextContains('details', 'http://localhost/google/retour');
         self::assertSelectorNotExists('button:contains("Connecter le compte Google")');
+    }
+
+    public function testLaPageTrimestresRenvoieVersLesParametresSansCompteConnecte(): void
+    {
+        $this->client->request('GET', '/trimestres');
+        self::assertSelectorExists('main a[href="/parametres"]');
+        self::assertSelectorNotExists('input[name="client_id"]');
+
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->persist(new CompteGoogle('jeton-de-renouvellement'));
+        $em->flush();
+
+        $this->client->request('GET', '/trimestres');
+        self::assertSelectorNotExists('main a[href="/parametres"]');
     }
 
     public function testEnregistrerLesIdentifiantsChiffreLeSecret(): void

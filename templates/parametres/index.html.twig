@@ -1,0 +1,60 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Paramètres · germ{% endblock %}
+
+{% block body %}
+    <h1 class="g-display">Paramètres</h1>
+
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="google">
+        <h2 id="google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
+        <details {{ google_configure ? '' : 'open' }} style="margin:0 0 16px">
+            <summary style="cursor:pointer;font-size:14px;font-weight:500">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
+            <p class="g-muted" style="font-size:14px">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
+            <form method="post" action="{{ path('google_identifiants') }}" style="display:flex;flex-direction:column;gap:12px">
+                <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
+                <label class="g-field">ID client
+                    <input name="client_id" required value="{{ google_client_id }}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="g-field">Code secret du client
+                    <input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" {{ google_a_un_secret ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
+                </label>
+                <div><button class="g-btn is-secondary" type="submit">Enregistrer les identifiants</button></div>
+            </form>
+        </details>
+        {% if google_configure %}
+            <p style="margin:0 0 12px">{{ google_connecte ? 'Connecté. L’application lit et modifie vos Google Sheets du planning.' : 'Pas encore connecté.' }}</p>
+            <form method="post" action="{{ path('google_connexion') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
+                <button class="g-btn {{ google_connecte ? 'is-secondary' : 'is-primary' }}" type="submit">{{ google_connecte ? 'Reconnecter le compte Google' : 'Connecter le compte Google' }}</button>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="departements">
+        <h2 id="departements" style="margin:0 0 8px;font-size:16px">Départements du planning</h2>
+        <p class="g-muted" style="margin:0 0 16px;font-size:14px">Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.</p>
+        <form method="post" action="{{ path('parametres_departements') }}" style="display:flex;flex-direction:column;gap:12px">
+            <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
+            <datalist id="liste-departements">
+                {% for d in departements|filter(d => d)|reduce((vus, d) => d in vus ? vus : vus|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
+            </datalist>
+            {% for cle, ligne in lignes %}
+                <label class="g-field">{{ ligne.libelle }}
+                    <input name="departements[{{ cle }}]" value="{{ departements[cle] }}" maxlength="{{ departement_max }}" list="liste-departements" autocomplete="off">
+                </label>
+            {% endfor %}
+            <div><button class="g-btn is-secondary" type="submit">Enregistrer les départements</button></div>
+        </form>
+    </section>
+
+    {% if outils_dev %}
+        <section class="g-card" style="margin-top:var(--space-8);max-width:640px;border-color:var(--danger)" aria-labelledby="dev">
+            <h2 id="dev" style="margin:0 0 8px;font-size:16px">Outils de développement</h2>
+            <p class="g-muted" style="margin:0 0 12px;font-size:14px">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les rôles, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
+            <form method="post" action="{{ path('dev_vider') }}" onsubmit="return confirm('Vider toute la base ?')">
+                <input type="hidden" name="_token" value="{{ csrf_token('dev_vider') }}">
+                <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Vider la base</button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

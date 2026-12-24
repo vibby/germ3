@@ -5,8 +5,8 @@ namespace App\Tests\Planning;
 use App\Entity\Affectation;
 use App\Entity\Alerte;
 use App\Entity\Personne;
+use App\Entity\Role;
 use App\Entity\Trimestre;
-use App\Planning\Role;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Tests\Support\BaseVide;
@@ -44,9 +44,10 @@ final class SynchroniseurTest extends KernelTestCase
     {
         $this->em->clear();
         $resultat = [];
-        foreach ($this->em->getRepository(Affectation::class)->findBy([], ['date' => 'ASC', 'role' => 'ASC', 'position' => 'ASC']) as $a) {
-            $resultat[$a->getDate()->format('Y-m-d').' '.$a->getRole()->value][] = $a->getPersonne()?->getNom() ?? '?'.$a->getNomDansLeSheet();
+        foreach ($this->em->getRepository(Affectation::class)->findBy([], ['date' => 'ASC', 'position' => 'ASC']) as $a) {
+            $resultat[$a->getDate()->format('Y-m-d').' '.$a->getRole()->getCle()][] = $a->getPersonne()?->getNom() ?? '?'.$a->getNomDansLeSheet();
         }
+        ksort($resultat);
 
         return $resultat;
     }
@@ -63,16 +64,18 @@ final class SynchroniseurTest extends KernelTestCase
         self::assertTrue($rapport->premiereSynchro);
         self::assertSame([], $rapport->changements);
         self::assertSame([
-            '2027-01-02 projection_video' => ['FÉLIX', 'GASPARD'],
+            '2027-01-02 diaporama' => ['FÉLIX'],
             '2027-01-02 sonorisation' => ['IRIS', 'JULES'],
-            '2027-01-09 projection_video' => ['HUGO'],
+            '2027-01-02 video' => ['GASPARD'],
+            '2027-01-09 diaporama' => ['HUGO'],
             '2027-01-09 sonorisation' => ['JULES', 'KARL'],
-            '2027-01-16 projection_video' => ['GASPARD', 'FÉLIX'],
+            '2027-01-16 diaporama' => ['GASPARD'],
             '2027-01-16 sonorisation' => ['IRIS', 'HUGO'],
+            '2027-01-16 video' => ['FÉLIX'],
         ], $this->planningEnBase());
 
         $hugo = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'HUGO']);
-        self::assertEqualsCanonicalizing(['projection_video', 'sonorisation'], $hugo->getRoles());
+        self::assertEqualsCanonicalizing(['diaporama', 'sonorisation'], array_map(fn (Role $r) => $r->getCle(), $hugo->getRoles()));
         // L'entretien ne fait pas partie de la V1.
         self::assertNull($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ALINE']));
 
@@ -99,7 +102,7 @@ final class SynchroniseurTest extends KernelTestCase
 
         self::assertCount(1, $rapport->changements);
         self::assertSame('2027-01-09', $rapport->changements[0]->date);
-        self::assertSame(Role::Sonorisation, $rapport->changements[0]->role);
+        self::assertSame('sonorisation', $rapport->changements[0]->role->getCle());
         self::assertSame('KARL', $rapport->changements[0]->avant);
         self::assertSame('IRIS', $rapport->changements[0]->apres);
         self::assertSame(['JULES', 'IRIS'], $this->planningEnBase()['2027-01-09 sonorisation']);
@@ -117,7 +120,7 @@ final class SynchroniseurTest extends KernelTestCase
         self::assertSame(['IRIS'], $this->planningEnBase()['2027-01-02 sonorisation']);
     }
 
-    public function testNomInconnuApresLaPremiereSynchroDeclencheUneAlerte(): void
+    public function testNomInconnuApresLaPremiereSynchroEstSignale(): void
     {
         $this->synchro->tirer($this->trimestre);
         $this->sheets->taper(self::ID, 'D8', "HUGO\nZOÉ");
@@ -125,9 +128,35 @@ final class SynchroniseurTest extends KernelTestCase
         $rapport = $this->synchro->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
 
         self::assertCount(1, $rapport->alertes);
-        self::assertStringContainsString('« ZOÉ » ne correspond à personne', $this->alertes()[0]);
-        self::assertSame(['HUGO', '?ZOÉ'], $this->planningEnBase()['2027-01-09 projection_video']);
+        self::assertStringContainsString('« ZOÉ » ne correspond à personne', $rapport->alertes[0]);
+        self::assertSame([], $this->alertes());
+        self::assertSame(['?ZOÉ'], $this->planningEnBase()['2027-01-09 video']);
         self::assertNull($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']));
+    }
+
+    public function testAuPremierImportUnNomPresqueIdentiqueEstSignale(): void
+    {
+        $this->sheets->taper(self::ID, 'D9', "JULES P.\nJULES G.");
+        $this->sheets->taper(self::ID, 'D8', "HUGO\nGASPAR");
+
+        $rapport = $this->synchro->tirer($this->trimestre);
+
+        self::assertTrue($rapport->premiereSynchro);
+        self::assertCount(1, $rapport->alertes);
+        self::assertStringContainsString('« GASPAR »', $rapport->alertes[0]);
+        $planning = $this->planningEnBase();
+        self::assertSame(['?GASPAR'], $planning['2027-01-09 video']);
+        // Deux initiales différentes : deux personnes.
+        self::assertSame(['JULES P.', 'JULES G.'], $planning['2027-01-09 sonorisation']);
+    }
+
+    public function testAuPremierImportLaPremiereOrthographeLueSertDeReference(): void
+    {
+        // La sono est lue avant la projection, où Gaspard est bien écrit deux fois.
+        $this->sheets->taper(self::ID, 'E9', "IRIS\nGASPAR");
+
+        self::assertCount(2, $this->synchro->tirer($this->trimestre)->alertes);
+        self::assertSame(['?GASPARD'], $this->planningEnBase()['2027-01-16 diaporama']);
     }
 
     public function testUneVarianteSansAccentEstLaMemePersonne(): void
@@ -153,21 +182,21 @@ final class SynchroniseurTest extends KernelTestCase
 
         $this->synchro->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
 
-        self::assertSame(['HUGO', 'FÉLIX'], $this->planningEnBase()['2027-01-09 projection_video']);
+        self::assertSame(['FÉLIX'], $this->planningEnBase()['2027-01-09 video']);
         self::assertSame([], $this->alertes());
     }
 
     public function testLAgentRemplaceDansLeSheetQuandPersonneNYATouche(): void
     {
         $this->synchro->tirer($this->trimestre);
-        $karl = $this->trouverAffectation('2027-01-09', Role::Sonorisation, 1);
+        $karl = $this->trouverAffectation('2027-01-09', 'sonorisation', 1);
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
 
         self::assertTrue($this->synchro->remplacer($karl, $iris));
 
         self::assertSame([[self::ID, 'D9', "JULES\nIRIS"]], $this->sheets->ecritures);
         $this->em->clear();
-        $affectation = $this->trouverAffectation('2027-01-09', Role::Sonorisation, 1);
+        $affectation = $this->trouverAffectation('2027-01-09', 'sonorisation', 1);
         self::assertSame('IRIS', $affectation->getPersonne()->getNom());
         self::assertSame(Statut::Confirme, $affectation->getStatut());
         self::assertSame(Affectation::PAR_AGENT, $affectation->getModifieePar());
@@ -180,7 +209,7 @@ final class SynchroniseurTest extends KernelTestCase
     public function testConflitLaModificationDuResponsableLEmporte(): void
     {
         $this->synchro->tirer($this->trimestre);
-        $karl = $this->trouverAffectation('2027-01-09', Role::Sonorisation, 1);
+        $karl = $this->trouverAffectation('2027-01-09', 'sonorisation', 1);
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
         // Pendant ce temps, un responsable a déjà mis Hugo à la place de Karl.
         $this->sheets->taper(self::ID, 'D9', "JULES\nHUGO");
@@ -192,10 +221,53 @@ final class SynchroniseurTest extends KernelTestCase
         self::assertStringContainsString('le Sheet a été modifié entre-temps', $this->alertes()[0]);
     }
 
-    private function trouverAffectation(string $date, Role $role, int $position): Affectation
+    public function testUnePersonneSansLeRoleEstSignaleeEtNePeutPasRemplacer(): void
+    {
+        $this->synchro->tirer($this->trimestre);
+        // Gaspard ne fait que la projection.
+        $this->sheets->taper(self::ID, 'D9', "JULES\nGASPARD");
+
+        $rapport = $this->synchro->tirer($this->trimestre);
+
+        self::assertStringContainsString('GASPARD n’a pas ce rôle', $rapport->alertes[0]);
+        self::assertSame(['JULES', 'GASPARD'], $this->planningEnBase()['2027-01-09 sonorisation']);
+
+        $jules = $this->trouverAffectation('2027-01-09', 'sonorisation', 0);
+        $gaspard = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'GASPARD']);
+        $this->expectException(\DomainException::class);
+        $this->synchro->remplacer($jules, $gaspard);
+    }
+
+    public function testUnTiretLaisseLeDiaporamaLibre(): void
+    {
+        $this->synchro->tirer($this->trimestre);
+        $this->sheets->taper(self::ID, 'C8', "-\nGASPARD");
+
+        $rapport = $this->synchro->tirer($this->trimestre);
+
+        self::assertCount(1, $rapport->changements);
+        $planning = $this->planningEnBase();
+        self::assertArrayNotHasKey('2027-01-02 diaporama', $planning);
+        self::assertSame(['GASPARD'], $planning['2027-01-02 video']);
+    }
+
+    public function testRemplacerDansUneCasePartageeGardeLAutreRole(): void
+    {
+        $this->synchro->tirer($this->trimestre);
+        $personnes = $this->em->getRepository(Personne::class);
+
+        self::assertTrue($this->synchro->remplacer($this->trouverAffectation('2027-01-02', 'video', 0), $personnes->findOneBy(['nom' => 'FÉLIX'])));
+        // La case a changé, mais pas de la main d'un responsable : pas de conflit pour l'autre rôle.
+        self::assertTrue($this->synchro->remplacer($this->trouverAffectation('2027-01-02', 'diaporama', 0), $personnes->findOneBy(['nom' => 'HUGO'])));
+
+        self::assertSame([[self::ID, 'C8', "FÉLIX\nFÉLIX"], [self::ID, 'C8', "HUGO\nFÉLIX"]], $this->sheets->ecritures);
+        self::assertSame([], $this->synchro->tirer($this->trimestre)->changements);
+    }
+
+    private function trouverAffectation(string $date, string $role, int $position): Affectation
     {
         return $this->em->getRepository(Affectation::class)->findOneBy([
-            'date' => new \DateTimeImmutable($date), 'role' => $role, 'position' => $position,
+            'date' => new \DateTimeImmutable($date), 'role' => $this->em->getRepository(Role::class)->findOneBy(['cle' => $role]), 'position' => $position,
         ]);
     }
 }

@@ -38,6 +38,14 @@ final class Texte
         return mb_strtoupper(self::sansAccents(self::nom($nom)));
     }
 
+    /** « Pascal P. » et « Pascal G. » : l'initiale est là pour distinguer deux personnes. */
+    public static function initialesDifferentes(string $a, string $b): bool
+    {
+        $initiale = static fn (string $nom) => preg_match('/ (\p{L})\.?$/u', self::cle($nom), $m) ? $m[1] : null;
+
+        return null !== $initiale($a) && null !== $initiale($b) && $initiale($a) !== $initiale($b);
+    }
+
     public static function estUnePersonne(string $nom): bool
     {
         return !\in_array(self::libelle($nom), self::NON_PERSONNES, true);
@@ -84,9 +92,26 @@ final class Texte
         return $resultat;
     }
 
-    /** Écrit une liste de noms dans le format du Sheet : un nom par ligne. */
+    /**
+     * Les noms d'une cellule, place par place. Une ligne vide ou « - » avant un
+     * nom laisse la place libre : dans une case partagée par deux rôles,
+     * « -⏎NOAH » place Noah dans le deuxième.
+     *
+     * @return list<?string>
+     */
+    public static function parPlace(string $cellule, int $places): array
+    {
+        $lignes = array_map('trim', preg_split('#[\n/]#u', rtrim($cellule)) ?: []);
+        if (1 === \count($lignes) || [] === array_intersect($lignes, ['', '-'])) {
+            return '-' === trim($cellule) ? [] : self::decouper($cellule, $places);
+        }
+
+        return array_map(static fn (string $l) => \in_array($l, ['', '-'], true) ? null : $l, $lignes);
+    }
+
+    /** Écrit une liste de noms dans le format du Sheet : un nom par ligne, « - » pour une place libre. */
     public static function joindre(array $noms): string
     {
-        return implode("\n", $noms);
+        return implode("\n", array_map(static fn (?string $n) => $n ?? '-', $noms));
     }
 }

@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Planning\Role;
 use App\Repository\CelluleSynchroniseeRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -13,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
  * responsable ; l'agent n'écrit dans une cellule que si elle n'a pas changé.
  */
 #[ORM\Entity(repositoryClass: CelluleSynchroniseeRepository::class)]
-#[ORM\UniqueConstraint(name: 'cellule_place', columns: ['trimestre_id', 'role', 'date'])]
+#[ORM\UniqueConstraint(name: 'cellule_place', columns: ['trimestre_id', 'role_id', 'date'])]
 class CelluleSynchronisee
 {
     #[ORM\Id]
@@ -25,7 +24,8 @@ class CelluleSynchronisee
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Trimestre $trimestre;
 
-    #[ORM\Column(length: 30, enumType: Role::class)]
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Role $role;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]

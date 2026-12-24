@@ -4,6 +4,8 @@ namespace App\Entity;
 
 use App\Planning\Grille\Texte;
 use App\Repository\PersonneRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -23,9 +25,10 @@ class Personne
     #[ORM\Column(type: Types::JSON)]
     private array $alias = [];
 
-    /** Rôles que la personne sait tenir (valeurs de App\Planning\Role). @var list<string> */
-    #[ORM\Column(type: Types::JSON)]
-    private array $roles = [];
+    /** Rôles que la personne peut tenir. @var Collection<int, Role> */
+    #[ORM\ManyToMany(targetEntity: Role::class)]
+    #[ORM\OrderBy(['ordre' => 'ASC'])]
+    private Collection $roles;
 
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
@@ -33,6 +36,7 @@ class Personne
     public function __construct(string $nom)
     {
         $this->nom = Texte::nom($nom);
+        $this->roles = new ArrayCollection();
         $this->creeeLe = new \DateTimeImmutable();
     }
 
@@ -46,10 +50,30 @@ class Personne
         return $this->nom;
     }
 
+    /** L'ancien nom reste reconnu : il est peut-être encore dans le Sheet. */
+    public function renommer(string $nom): void
+    {
+        $ancien = $this->nom;
+        $this->nom = Texte::nom($nom);
+        $this->setAlias($this->alias);
+        if (!$this->repondA($ancien)) {
+            $this->alias[] = $ancien;
+        }
+    }
+
     /** @return list<string> */
     public function getAlias(): array
     {
         return $this->alias;
+    }
+
+    /** @param list<string> $alias */
+    public function setAlias(array $alias): void
+    {
+        $this->alias = [];
+        foreach ($alias as $a) {
+            $this->ajouterAlias($a);
+        }
     }
 
     public function ajouterAlias(string $alias): void
@@ -76,17 +100,33 @@ class Personne
         return false;
     }
 
-    /** @return list<string> */
+    /** @return list<Role> */
     public function getRoles(): array
     {
-        return $this->roles;
+        return array_values($this->roles->toArray());
     }
 
-    public function ajouterRole(string $role): void
+    public function aLeRole(Role $role): bool
     {
-        if (!\in_array($role, $this->roles, true)) {
-            $this->roles[] = $role;
+        return $this->roles->contains($role);
+    }
+
+    public function ajouterRole(Role $role): void
+    {
+        if (!$this->roles->contains($role)) {
+            $this->roles->add($role);
         }
+    }
+
+    /** @param list<Role> $roles */
+    public function setRoles(array $roles): void
+    {
+        foreach ($this->getRoles() as $role) {
+            if (!\in_array($role, $roles, true)) {
+                $this->roles->removeElement($role);
+            }
+        }
+        array_map($this->ajouterRole(...), $roles);
     }
 
     public function getCreeeLe(): \DateTimeImmutable

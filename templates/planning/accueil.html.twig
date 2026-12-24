@@ -40,7 +40,7 @@
             </div>
         </div>
 
-        {% if suivant %}
+        {% if suivant_existe or suivant_proche %}
             <div class="g-card" style="margin-top:var(--space-6);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
                 {% if suivant_existe %}
                     <span style="font-size:14px">Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
@@ -54,9 +54,49 @@
             </div>
         {% endif %}
 
-        {% if alertes is not empty %}
+        {% if alertes is not empty or inconnus is not empty or manquants is not empty %}
             <section class="g-card" style="margin-top:var(--space-6)" aria-labelledby="a-traiter">
                 <h2 id="a-traiter" style="margin:0 0 12px;font-size:16px">À vérifier</h2>
+                {% for inconnu in inconnus %}
+                    <div style="padding:12px 0;border-top:1px solid var(--line);font-size:14px">
+                        <p style="margin:0 0 8px"><strong>« {{ inconnu.nom }} »</strong> ne correspond à personne de connu <span class="g-muted">({{ inconnu.places|join(' ; ') }})</span></p>
+                        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+                            <form method="post" action="{{ path('personne_identifier') }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('personne_identifier') }}">
+                                <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
+                                <input type="hidden" name="nom" value="{{ inconnu.nom }}">
+                                <button class="g-btn is-secondary" type="submit" name="action" value="creer">Créer {{ inconnu.nom|title }}</button>
+                            </form>
+                            {% if personnes is not empty %}
+                                <span class="g-muted">ou</span>
+                                <form method="post" action="{{ path('personne_identifier') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                                    <input type="hidden" name="_token" value="{{ csrf_token('personne_identifier') }}">
+                                    <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
+                                    <input type="hidden" name="nom" value="{{ inconnu.nom }}">
+                                    <select class="g-select" name="personne" required aria-label="Personne à associer à {{ inconnu.nom }}">
+                                        <option value="">Choisir une personne</option>
+                                        {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
+                                    </select>
+                                    <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="avec_roles" value="1" checked> lui donner {{ inconnu.roles|length > 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.roles|join(', ') }}</label>
+                                    <button class="g-btn is-secondary" type="submit" name="action" value="associer">Associer</button>
+                                </form>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+                {% if inconnus is not empty %}<p class="g-note" style="margin:0 0 12px">Une personne créée reçoit les rôles tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
+                {% for m in manquants %}
+                    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:14px">
+                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.role.libelle }} <span class="g-muted">({{ m.dates|join(' ; ') }})</span></span>
+                        <form method="post" action="{{ path('personne_role_manquant', {id: m.personne.id}) }}" style="display:flex;flex-wrap:wrap;gap:8px">
+                            <input type="hidden" name="_token" value="{{ csrf_token('role_manquant') }}">
+                            <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
+                            <input type="hidden" name="role" value="{{ m.role.id }}">
+                            <button class="g-btn is-secondary" type="submit" name="action" value="ajouter">Lui ajouter le rôle</button>
+                            <button class="g-btn is-secondary" type="submit" name="action" value="accepter">Garder sans le rôle</button>
+                        </form>
+                    </div>
+                {% endfor %}
                 {% for alerte in alertes %}
                     <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px">
                         <span>{{ alerte.message }}</span>
@@ -70,14 +110,12 @@
         {% endif %}
 
         <div style="overflow-x:auto;margin-top:var(--space-6)">
-            <table class="g-table" style="min-width:760px">
+            <table class="g-table" style="min-width:{{ 120 + 135 * roles|reduce((total, r) => total + r.places, 0) }}px">
                 <thead>
                     <tr>
                         <th scope="col" style="width:16%">Samedi</th>
-                        <th scope="col" style="width:12%">Programme</th>
                         {% for role in roles %}
-                            <th scope="col" style="width:18%">{{ role.libelle }} 1</th>
-                            <th scope="col" style="width:18%">{{ role.libelle }} 2</th>
+                            {% for place in 1..role.places %}<th scope="col">{{ role.libelle }}{{ role.places > 1 ? ' ' ~ place }}</th>{% endfor %}
                         {% endfor %}
                     </tr>
                 </thead>
@@ -85,9 +123,6 @@
                     {% for ligne in lignes %}
                         <tr>
                             <th scope="row">{{ ligne.date|capitalize }}</th>
-                            <td>
-                                {% for p in ligne.programmes %}<span class="g-badge">{{ p == 'sainte_cene' ? 'Sainte cène' : 'Retraite' }}</span> {% endfor %}
-                            </td>
                             {% for a in ligne.cellules %}<td>{{ _self.chip(a) }}</td>{% endfor %}
                         </tr>
                     {% endfor %}

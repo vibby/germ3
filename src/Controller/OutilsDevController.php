@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class OutilsDevController extends AbstractController
 {
-    /** Dans l'ordre où on peut les supprimer. Les réglages et le compte Google restent. */
+    /** Dans l'ordre où on peut les supprimer. Les rôles, les réglages et le compte Google restent. */
     private const A_VIDER = [Affectation::class, CelluleSynchronisee::class, Alerte::class, Trimestre::class, Personne::class];
 
     public function __construct(
@@ -45,6 +45,6 @@ final class OutilsDevController extends AbstractController
         });
         $this->addFlash('succes', sprintf('Base vidée (%d ligne(s)). Les Google Sheets n’ont pas été touchés.', $total));
 
-        return $this->redirectToRoute('trimestres');
+        return $this->redirectToRoute('parametres');
     }
 }

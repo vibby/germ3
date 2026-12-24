@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Rôles · germ{% endblock %}
+
+{% block body %}
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+        <div>
+            <h1 class="g-display">Rôles</h1>
+            <p class="g-muted" style="max-width:640px;margin-bottom:0">Chaque rôle est une ligne du Google Sheet, dans la partie culte du samedi matin. Seules les lignes de ces rôles sont lues.</p>
+        </div>
+        <a class="g-btn is-primary" href="{{ path('role_nouveau') }}">Ajouter un rôle</a>
+    </div>
+
+    {% if roles is empty %}
+        <p class="g-card" style="margin-top:var(--space-6);max-width:640px">Aucun rôle : le planning ne lit aucune ligne du Google Sheet.</p>
+    {% else %}
+        <div style="overflow-x:auto;margin-top:var(--space-6)">
+            <table class="g-table">
+                <thead><tr><th scope="col">Rôle</th><th scope="col">Ligne du Sheet</th><th scope="col">Personnes par samedi</th><th scope="col">Personnes qui ont ce rôle</th></tr></thead>
+                <tbody>
+                    {% for r in roles %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('role_modifier', {id: r.id}) }}">{{ r.libelle }}</a></th>
+                            <td>{{ r.libelleSheet }}</td>
+                            <td>{{ r.places }}</td>
+                            <td>{{ nombre[r.id] ?? 0 }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

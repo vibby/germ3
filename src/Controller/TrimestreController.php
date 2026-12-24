@@ -25,15 +25,12 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres', name: 'trimestres', methods: ['GET'])]
-    public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev, GenerateurTrimestre $generateur): Response
     {
         return $this->render('trimestres/liste.html.twig', [
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
-            'google_client_id' => $google->clientId(),
-            'google_a_un_secret' => $google->aUnSecret(),
-            'google_retour' => $this->generateUrl('google_retour', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL),
-            'google_configure' => $google->estConfiguree(),
+            'prochain' => $generateur->prochainePeriode(),
             'google_connecte' => $google->estConnectee(),
         ]);
     }
@@ -64,6 +61,30 @@ final class TrimestreController extends AbstractController
         return $this->synchroniserEtRevenir($trimestre);
     }
 
+    #[Route('/trimestres/vierge', name: 'trimestre_vierge', methods: ['POST'])]
+    public function creerVierge(Request $request, GenerateurTrimestre $generateur): Response
+    {
+        if (!$this->isCsrfTokenValid('vierge', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $periode = $generateur->prochainePeriode();
+        // Un double envoi du formulaire ne doit pas créer aussi le trimestre d'après.
+        if ($periode->code() !== $request->request->get('periode')) {
+            $this->addFlash('erreur', 'Ce trimestre a déjà un Google Sheet, ou la page n’était plus à jour. Vérifiez la liste avant de recommencer.');
+
+            return $this->redirectToRoute('trimestres');
+        }
+        try {
+            $nouveau = $generateur->genererVierge($periode);
+        } catch (\Throwable $e) {
+            $this->addFlash('erreur', 'Le Google Sheet vierge n’a pas pu être créé : '.$e->getMessage());
+
+            return $this->redirectToRoute('trimestres');
+        }
+
+        return $this->annoncerLeNouveau($nouveau);
+    }
+
     #[Route('/trimestres/{id}/synchroniser', name: 'trimestre_synchroniser', methods: ['POST'])]
     public function synchroniser(Trimestre $trimestre, Request $request): Response
     {
@@ -87,6 +108,12 @@ final class TrimestreController extends AbstractController
 
             return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
         }
+
+        return $this->annoncerLeNouveau($nouveau);
+    }
+
+    private function annoncerLeNouveau(Trimestre $nouveau): Response
+    {
         $this->addFlash('succes', sprintf(
             'Le Google Sheet « %s » est prêt, à la racine de votre Google Drive. Rangez-le avec les autres et partagez-le avec les responsables.',
             $nouveau->getLibelle(),

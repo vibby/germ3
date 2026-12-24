@@ -3,6 +3,7 @@
 namespace App\Tests\Planning;
 
 use App\Entity\Affectation;
+use App\Entity\Alerte;
 use App\Entity\Trimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
@@ -53,6 +54,15 @@ final class GenerateurTrimestreTest extends KernelTestCase
         // Le 1er juillet 2028 est un samedi : 14 samedis.
         self::assertCount(14, (new PeriodeTrimestre(2028, 3))->samedis());
         self::assertSame('2028-07-01', (new PeriodeTrimestre(2028, 3))->samedis()[0]);
+    }
+
+    public function testUnTrimestreEstProcheDeuxMoisAvant(): void
+    {
+        $avril = new PeriodeTrimestre(2027, 2);
+
+        self::assertFalse($avril->estProche(new \DateTimeImmutable('2027-01-31')));
+        self::assertTrue($avril->estProche(new \DateTimeImmutable('2027-02-01')));
+        self::assertTrue($avril->estProche(new \DateTimeImmutable('2027-05-01')));
     }
 
     public function testGenereLeSheetDuTrimestreSuivant(): void
@@ -107,6 +117,61 @@ final class GenerateurTrimestreTest extends KernelTestCase
         $valeurs = $this->sheets->lire($nouveau->getSpreadsheetId());
         self::assertSame(FauxSheets::serie('2028-09-30'), $valeurs[3][15]);
         self::assertSame('SONORISATION', $valeurs[8][1]);
+    }
+
+    public function testProchainePeriodeSauteLesTrimestresDejaRelies(): void
+    {
+        // Le premier trimestre 2027 est déjà relié.
+        self::assertSame('2027-T2', $this->generateur->prochainePeriode(new \DateTimeImmutable('2026-12-24'))->code());
+        self::assertSame('2026-T4', $this->generateur->prochainePeriode(new \DateTimeImmutable('2026-09-30'))->code());
+    }
+
+    public function testCreeUnSheetViergeQuiServiraDeModele(): void
+    {
+        // 14 samedis.
+        $nouveau = $this->generateur->genererVierge(new PeriodeTrimestre(2028, 3));
+
+        $id = $nouveau->getSpreadsheetId();
+        self::assertSame('PLANNING-2028-T3-JUILLET-AOUT-SEPTEMBRE', $this->sheets->noms[$id]);
+        self::assertSame((new PeriodeTrimestre(2028, 3))->samedis(), $nouveau->getSamedis());
+        self::assertSame('PLANNING JUILLET AOÛT SEPTEMBRE 2028', $this->sheets->lire($id)[1][1]);
+        self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['trimestre' => $nouveau]));
+        // La grille habituelle, avec les dates de la semaine.
+        $valeurs = $this->sheets->lire($id);
+        self::assertSame('ENTRETIEN', $valeurs[4][1]);
+        self::assertSame("SABBAT\nAPRÈS-MIDI", $valeurs[20][1]);
+        self::assertSame(FauxSheets::serie('2028-07-02'), $valeurs[22][2]);
+        self::assertSame(FauxSheets::serie('2028-07-05'), $valeurs[24][2]);
+        // Les deux lignes de rôles sont reconnues.
+        self::assertSame(0, $this->em->getRepository(Alerte::class)->count(['trimestre' => $nouveau]));
+
+        $suivant = $this->generateur->generer($nouveau);
+        self::assertSame('Octobre – décembre 2028', $suivant->getLibelle());
+        self::assertSame(0, $this->em->getRepository(Alerte::class)->count(['trimestre' => $suivant]));
+        $valeurs = $this->sheets->lire($suivant->getSpreadsheetId());
+        self::assertSame(FauxSheets::serie('2028-10-08'), $valeurs[22][2]);
+        self::assertSame('Version', $valeurs[27][6]);
+    }
+
+    public function testPreparerGardeLeBasDePage(): void
+    {
+        $grille = FauxSheets::planning();
+        $grille[] = [];
+        $grille[] = [null, 'RÉUNION', 'code inventé'];
+        $this->sheets->fichiers[self::ID] = $grille;
+        $this->sheets->fusions[self::ID][] = ['startRowIndex' => 18, 'endRowIndex' => 19, 'startColumnIndex' => 3, 'endColumnIndex' => 5];
+
+        $valeurs = $this->sheets->lire($this->generateur->generer($this->source)->getSpreadsheetId());
+
+        self::assertSame('code inventé', $valeurs[18][2]);
+        self::assertSame('', $valeurs[14][2]);
+        self::assertCount(1, array_filter(array_column($this->sheets->requetes, 'unmergeCells')));
+    }
+
+    public function testRefuseUnSheetViergePourUnTrimestreDejaRelie(): void
+    {
+        $this->expectExceptionMessage('existe déjà');
+        $this->generateur->genererVierge(new PeriodeTrimestre(2027, 1));
     }
 
     public function testRefuseDeGenererDeuxFois(): void

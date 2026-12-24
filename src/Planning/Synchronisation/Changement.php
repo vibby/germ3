@@ -2,7 +2,7 @@
 
 namespace App\Planning\Synchronisation;
 
-use App\Planning\Role;
+use App\Entity\Role;
 
 /** Une place modifiée dans le Sheet par un responsable. */
 final class Changement

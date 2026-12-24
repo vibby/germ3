@@ -5,7 +5,7 @@ namespace App\Tests\Support;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 
-/** Repart d'une base vide à chaque test. */
+/** Repart à chaque test d'une base vide, avec les rôles de départ. */
 trait BaseVide
 {
     protected function viderLaBase(EntityManagerInterface $em): void
@@ -14,5 +14,7 @@ trait BaseVide
         $metadonnees = $em->getMetadataFactory()->getAllMetadata();
         $outil->dropSchema($metadonnees);
         $outil->createSchema($metadonnees);
+        array_map($em->persist(...), RolesDeDepart::tous());
+        $em->flush();
     }
 }

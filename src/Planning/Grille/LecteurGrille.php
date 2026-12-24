@@ -2,7 +2,7 @@
 
 namespace App\Planning\Grille;
 
-use App\Planning\Role;
+use App\Entity\Role;
 
 /**
  * Lit la grille d'un Sheet trimestriel : un samedi par colonne, un rôle par
@@ -25,8 +25,9 @@ final class LecteurGrille
     /**
      * @param list<list<mixed>> $valeurs lignes du Sheet, telles que les renvoie l'API
      *                                   (valueRenderOption=UNFORMATTED_VALUE, dates en numéros de série)
+     * @param list<Role>        $roles   rôles dont on lit la ligne
      */
-    public function lire(array $valeurs): GrilleLue
+    public function lire(array $valeurs, array $roles): GrilleLue
     {
         [$ligneDates, $colonnes] = $this->trouverLesDates($valeurs);
 
@@ -42,9 +43,10 @@ final class LecteurGrille
                 break;
             }
             $lignesCulte[] = $l;
-            $role = Role::depuisLibelle($norme);
-            if (null !== $role && !isset($lignes[$role->value])) {
-                $lignes[$role->value] = $l;
+            foreach ($roles as $role) {
+                if ($role->correspondA($norme)) {
+                    $lignes[$role->getCle()] ??= $l;
+                }
             }
         }
 
@@ -96,6 +98,11 @@ final class LecteurGrille
         }
 
         throw new \RuntimeException('Aucune ligne de dates trouvée dans le Sheet.');
+    }
+
+    public static function serieDepuisDate(string $date): int
+    {
+        return (int) (new \DateTimeImmutable('1899-12-30'))->diff(new \DateTimeImmutable($date))->days;
     }
 
     public static function dateDepuisSerie(int|float $serie): string

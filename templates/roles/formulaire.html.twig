@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{% set titre = role ? role.libelle : 'Ajouter un rôle' %}
+{% block title %}{{ titre }} · germ{% endblock %}
+
+{% block body %}
+    <p style="margin:0;font-size:14px"><a href="{{ path('roles') }}">Rôles</a></p>
+    <h1 class="g-display">{{ titre }}</h1>
+    {% if erreur %}<p class="g-flash is-erreur" role="alert" style="margin-top:var(--space-4);max-width:640px">{{ erreur }}</p>{% endif %}
+
+    <form method="post" class="g-card" style="margin-top:var(--space-6);max-width:640px;display:flex;flex-direction:column;gap:16px">
+        <input type="hidden" name="_token" value="{{ csrf_token('role') }}">
+        <label class="g-field">Nom du rôle
+            <input name="libelle" required maxlength="100" value="{{ saisie.libelle }}" placeholder="Chantres">
+        </label>
+        <label class="g-field">Libellé de sa ligne dans le Google Sheet (colonne B)
+            <input name="libelle_sheet" required maxlength="100" value="{{ saisie.libelle_sheet }}" placeholder="CHANTRES">
+            <span class="g-note">Les accents, les majuscules et les retours à la ligne ne comptent pas. Une étoile à la fin accepte n’importe quelle suite : DIAPORAMA* reconnaît « DIAPORAMAS PROD. VIDÉO ». Des rôles qui ont le même libellé se partagent la case : les noms leur reviennent dans l’ordre du planning.</span>
+        </label>
+        <label class="g-field">Nombre de personnes chaque samedi
+            <input name="places" type="number" min="1" max="{{ places_max }}" required value="{{ saisie.places }}">
+        </label>
+        <label class="g-field">Ordre dans le planning
+            <input name="ordre" type="number" min="0" max="1000" required value="{{ saisie.ordre }}">
+        </label>
+        <div><button class="g-btn is-primary" type="submit">Enregistrer</button></div>
+    </form>
+
+    {% if role %}
+        <form method="post" action="{{ path('role_supprimer', {id: role.id}) }}" style="margin-top:var(--space-6);max-width:640px" onsubmit="return confirm('Supprimer ce rôle et son planning dans l’application ?')">
+            <input type="hidden" name="_token" value="{{ csrf_token('role_supprimer') }}">
+            <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Supprimer</button>
+            <span class="g-note">Supprime aussi de l’application le planning de ce rôle et ses confirmations. Le Google Sheet n’est pas touché.</span>
+        </form>
+    {% endif %}
+{% endblock %}

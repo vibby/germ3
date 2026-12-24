@@ -45,6 +45,8 @@ final class FauxSheets implements SheetsClient
     {
         foreach ($valeurs as $a1 => $valeur) {
             [$l, $c] = self::position($a1);
+            // Comme l'API : les lignes vides intermédiaires existent.
+            $this->fichiers[$spreadsheetId] = array_replace(array_fill(0, $l + 1, []), $this->fichiers[$spreadsheetId]);
             $this->fichiers[$spreadsheetId][$l][$c] = $valeur;
         }
     }

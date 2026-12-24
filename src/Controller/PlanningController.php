@@ -4,14 +4,18 @@ namespace App\Controller;
 
 use App\Entity\Alerte;
 use App\Entity\Trimestre;
-use App\Planning\Role;
+use App\Planning\Synchronisation\NomsInconnus;
+use App\Planning\Synchronisation\RolesManquants;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Repository\AffectationRepository;
 use App\Repository\AlerteRepository;
+use App\Repository\PersonneRepository;
+use App\Repository\RoleRepository;
 use App\Repository\TrimestreRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -19,39 +23,46 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PlanningController extends AbstractController
 {
     #[Route('/', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, GenerateurTrimestre $generateur): Response
+    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, RoleRepository $roles, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, RolesManquants $manquants, PersonneRepository $personnes): Response
     {
         $trimestre = $request->query->has('trimestre')
             ? $trimestres->find($request->query->getInt('trimestre'))
             : $trimestres->findOneBy([], ['id' => 'DESC']);
 
         $lignes = [];
+        $listeRoles = [];
         if (null !== $trimestre) {
             $places = [];
+            $listeRoles = $roles->enOrdre();
             foreach ($affectations->findBy(['trimestre' => $trimestre]) as $a) {
-                $places[$a->getDate()->format('Y-m-d')][$a->getRole()->value][$a->getPosition()] = $a;
+                $places[$a->getDate()->format('Y-m-d')][$a->getRole()->getCle()][$a->getPosition()] = $a;
             }
             foreach ($trimestre->getSamedis() as $date) {
                 $cellules = [];
-                foreach (Role::cases() as $role) {
-                    for ($p = 0; $p < $role->places(); ++$p) {
-                        $cellules[] = $places[$date][$role->value][$p] ?? null;
+                foreach ($listeRoles as $role) {
+                    for ($p = 0; $p < $role->getPlaces(); ++$p) {
+                        $cellules[] = $places[$date][$role->getCle()][$p] ?? null;
                     }
                 }
                 $lignes[] = [
                     'date' => Synchroniseur::dateLisible($date),
-                    'programmes' => $trimestre->getProgrammes()[$date] ?? [],
                     'cellules' => $cellules,
                 ];
             }
         }
 
+        $suivant = null === $trimestre ? null : $generateur->periodeSuivante($trimestre);
+
         return $this->render('planning/accueil.html.twig', [
             'trimestre' => $trimestre,
-            'roles' => Role::cases(),
-            'suivant' => null === $trimestre ? null : $generateur->periodeSuivante($trimestre),
+            'roles' => $listeRoles,
+            'suivant' => $suivant,
+            'suivant_proche' => $suivant?->estProche($horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))) ?? false,
             'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
             'lignes' => $lignes,
+            'inconnus' => null === $trimestre ? [] : $inconnus->du($trimestre),
+            'manquants' => null === $trimestre ? [] : $manquants->du($trimestre),
+            'personnes' => $personnes->findBy([], ['nom' => 'ASC']),
             'alertes' => null === $trimestre ? [] : $alertes->findBy(['trimestre' => $trimestre, 'traiteeLe' => null], ['id' => 'DESC']),
         ]);
     }

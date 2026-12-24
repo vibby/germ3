@@ -26,10 +26,21 @@ final class PeriodeTrimestre
         return 4 === $this->numero ? new self($this->annee + 1, 1) : new self($this->annee, $this->numero + 1);
     }
 
+    public function debut(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable(sprintf('%d-%02d-01', $this->annee, ($this->numero - 1) * 3 + 1));
+    }
+
+    /** Commence dans deux mois ou moins, ou a déjà commencé. */
+    public function estProche(\DateTimeImmutable $aujourdhui): bool
+    {
+        return $this->debut()->modify('-2 months')->format('Y-m-d') <= $aujourdhui->format('Y-m-d');
+    }
+
     /** @return list<string> Y-m-d */
     public function samedis(): array
     {
-        $debut = new \DateTimeImmutable(sprintf('%d-%02d-01', $this->annee, ($this->numero - 1) * 3 + 1));
+        $debut = $this->debut();
         $fin = $debut->modify('+3 months');
         $samedis = [];
         for ($d = $debut->modify('saturday this week'); $d < $fin; $d = $d->modify('+7 days')) {
@@ -45,6 +56,12 @@ final class PeriodeTrimestre
     public function mois(): array
     {
         return \array_slice(self::MOIS, ($this->numero - 1) * 3, 3);
+    }
+
+    /** « 2027-T1 » */
+    public function code(): string
+    {
+        return sprintf('%d-T%d', $this->annee, $this->numero);
     }
 
     /** « Janvier – mars 2027 » */

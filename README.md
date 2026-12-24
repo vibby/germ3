@@ -120,7 +120,7 @@ Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
    ces URI de redirection autorisés :
    - `https://germ.beauvivre.fr/google/retour`
    - `http://localhost:8000/google/retour`
-5. Dans l'application, page **Trimestres**, rubrique « Identifiants de
+5. Dans l'application, page **Paramètres**, rubrique « Identifiants de
    l'application Google » : coller l'ID client et le code secret. Le secret
    est chiffré en base avec une clé tirée d'`APP_SECRET` (si `APP_SECRET`
    change, il faut le ressaisir) et n'est jamais réaffiché. Changer d'ID
@@ -129,24 +129,44 @@ Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
    À défaut, l'application prend `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`
    de la configuration du serveur (facultatif).
 
-Ensuite, dans l'application, page **Trimestres** : **Connecter le compte
-Google**, puis relier le Sheet du trimestre avec son adresse. Le premier
-import crée les personnes ; ensuite, un nom inconnu dans le Sheet est
-signalé dans « À vérifier ».
+Ensuite, toujours page **Paramètres** : **Connecter le compte Google**, puis,
+page **Trimestres**, relier le Sheet du trimestre avec son adresse. Le premier
+import crée les personnes, sauf si un nom est presque identique à un autre ; ensuite, un nom inconnu dans le Sheet est
+signalé dans « À vérifier », où l'on peut créer la personne ou associer ce nom
+à une personne existante.
 
 ### Outils de développement
 
-Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Trimestres
+Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Paramètres
 propose **Vider la base** : supprime trimestres, planning, personnes et
-alertes, garde les identifiants et le compte Google, ne touche pas aux
+alertes, garde les rôles, les identifiants et le compte Google, ne touche pas aux
 Google Sheets. Sur l'hébergement, l'activer en ajoutant la variable
 `GERM_OUTILS_DEV` = `1` dans l'environnement GitHub `beauvivre`, puis en
 redéployant ; à retirer avant d'y mettre de vraies données.
 
+### Personnes et rôles
+
+- Page **Rôles** : ajouter, modifier ou supprimer une tâche. Un rôle a un nom,
+  le libellé de sa ligne dans le Sheet (colonne B, partie culte du samedi
+  matin) et un nombre de personnes par samedi. Sonorisation, Diaporama et Vidéo
+  existent au départ. Des rôles de même libellé se partagent la case : pour
+  « DIAPORAMAS PROD. VIDÉO », le premier nom est au diaporama, le deuxième à la
+  vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau rôle
+  importe sa ligne et crée les personnes qu'il ne connaît pas.
+- Page **Personnes** : ajouter, modifier ou supprimer une personne, ses autres
+  orthographes et ses rôles, c'est-à-dire les tâches qu'elle peut prendre. Une
+  personne placée dans le Sheet sans avoir le rôle est signalée dans « À
+  vérifier » : on lui ajoute le rôle, ou on la garde à cette place sans le lui
+  donner. L'application, elle, refuse de la prendre comme remplaçante.
+
+Ce sont les personnes du planning, pas des comptes : la connexion se fait
+toujours avec le seul compte `admin`.
+
 ### Trimestre suivant
 
 Sur la page Planning d'un trimestre, **Préparer …** crée le Google Sheet du
-trimestre suivant (par exemple `PLANNING-2027-T2-AVRIL-MAI-JUIN`) :
+trimestre suivant (par exemple `PLANNING-2027-T2-AVRIL-MAI-JUIN`). Le bouton
+apparaît deux mois avant le début de ce trimestre :
 
 - même mise en page, mêmes responsables (colonne A) et mêmes libellés
   (colonne B) ;
@@ -155,9 +175,21 @@ trimestre suivant (par exemple `PLANNING-2027-T2-AVRIL-MAI-JUIN`) :
   13 ou 14), et les lignes de dates de la semaine (dimanche, mercredi…)
   recalées de la même façon ;
 - grille vidée sous les samedis, cellules fusionnées de la grille défaites ;
-  les couleurs de fond sont gardées, à revoir à la main.
+  les couleurs de fond sont gardées, à revoir à la main ;
+- bas de page gardé tel quel (vacances scolaires à mettre à jour).
 
-Le fichier est créé à la racine du Google Drive du compte connecté et n'est
+Sans trimestre de départ, la page Trimestres propose **Créer un Google Sheet
+vierge** pour le prochain trimestre civil qui n'en a pas encore : la mise en
+page habituelle du planning (`src/Planning/Trimestre/ModeleVierge.php`), les
+dates et une grille vide. Le département de chaque ligne (colonne A)
+se choisit dans la page **Paramètres**. Le nom de l'église et les coordonnées
+du bas de page ne sont pas dans ce dépôt public : il faut les
+saisir une fois dans le Sheet, puis **Préparer …** les reprend chaque trimestre.
+Si l'application ne connaît encore personne, la première synchronisation qui trouve des noms crée les
+personnes : remplissez la grille d'une traite, car les noms inconnus ajoutés
+ensuite sont signalés dans « À vérifier ».
+
+Dans les deux cas, le fichier est créé à la racine du Google Drive du compte connecté et n'est
 partagé avec personne : il faut le ranger et le partager avec les
 responsables (cela éviterait de demander l'accès à tout le Drive).
 

@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Controller;
+
+use App\Google\AutorisationGoogle;
+use App\Planning\Trimestre\Departements;
+use App\Planning\Trimestre\ModeleVierge;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+final class ParametresController extends AbstractController
+{
+    #[Route('/parametres', name: 'parametres', methods: ['GET'])]
+    public function index(AutorisationGoogle $google, Departements $departements, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    {
+        return $this->render('parametres/index.html.twig', [
+            'google_client_id' => $google->clientId(),
+            'google_a_un_secret' => $google->aUnSecret(),
+            'google_retour' => $this->generateUrl('google_retour', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'google_configure' => $google->estConfiguree(),
+            'google_connecte' => $google->estConnectee(),
+            'outils_dev' => $outilsDev,
+            'lignes' => ModeleVierge::lignes(),
+            'departements' => $departements->parLigne(),
+            'departement_max' => Departements::LONGUEUR_MAX,
+        ]);
+    }
+
+    #[Route('/parametres/departements', name: 'parametres_departements', methods: ['POST'])]
+    public function departements(Request $request, Departements $departements): Response
+    {
+        if (!$this->isCsrfTokenValid('departements', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $departements->enregistrer($request->request->all('departements'));
+        $this->addFlash('succes', 'Départements enregistrés. Ils seront écrits dans les prochains Google Sheets vierges.');
+
+        return $this->redirectToRoute('parametres');
+    }
+}

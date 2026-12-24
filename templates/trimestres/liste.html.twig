@@ -6,30 +6,9 @@
     <h1 class="g-display">Trimestres</h1>
     <p class="g-muted" style="max-width:640px">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="google">
-        <h2 id="google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
-        <details {{ google_configure ? '' : 'open' }} style="margin:0 0 16px">
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
-            <p class="g-muted" style="font-size:14px">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
-            <form method="post" action="{{ path('google_identifiants') }}" style="display:flex;flex-direction:column;gap:12px">
-                <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
-                <label class="g-field">ID client
-                    <input name="client_id" required value="{{ google_client_id }}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-                </label>
-                <label class="g-field">Code secret du client
-                    <input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" {{ google_a_un_secret ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
-                </label>
-                <div><button class="g-btn is-secondary" type="submit">Enregistrer les identifiants</button></div>
-            </form>
-        </details>
-        {% if google_configure %}
-            <p style="margin:0 0 12px">{{ google_connecte ? 'Connecté. L’application lit et modifie vos Google Sheets du planning.' : 'Pas encore connecté.' }}</p>
-            <form method="post" action="{{ path('google_connexion') }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
-                <button class="g-btn {{ google_connecte ? 'is-secondary' : 'is-primary' }}" type="submit">{{ google_connecte ? 'Reconnecter le compte Google' : 'Connecter le compte Google' }}</button>
-            </form>
-        {% endif %}
-    </section>
+    {% if not google_connecte %}
+        <p class="g-flash" style="margin-top:var(--space-6);max-width:640px">Pour relier ou créer un trimestre, connectez d’abord le compte Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
+    {% endif %}
 
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="ajout">
         <h2 id="ajout" style="margin:0 0 12px;font-size:16px">Relier un trimestre</h2>
@@ -45,6 +24,16 @@
         </form>
     </section>
 
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="vierge">
+        <h2 id="vierge" style="margin:0 0 8px;font-size:16px">Créer un Google Sheet vierge</h2>
+        <p class="g-muted" style="margin:0 0 12px;font-size:14px">Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier. Pour reprendre plutôt la mise en page et les responsables d’un trimestre existant, utilisez « Préparer » sur sa page Planning.</p>
+        <form method="post" action="{{ path('trimestre_vierge') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('vierge') }}">
+            <input type="hidden" name="periode" value="{{ prochain.code }}">
+            <button class="g-btn is-secondary" type="submit" {{ google_connecte ? '' : 'disabled' }}>Créer {{ prochain.libelle|lower }}</button>
+        </form>
+    </section>
+
     {% if trimestres is not empty %}
         <h2 style="margin:var(--space-8) 0 12px;font-size:20px">Trimestres reliés</h2>
         <ul style="list-style:none;padding:0;margin:0;max-width:640px">
@@ -55,16 +44,5 @@
                 </li>
             {% endfor %}
         </ul>
-    {% endif %}
-
-    {% if outils_dev %}
-        <section class="g-card" style="margin-top:var(--space-8);max-width:640px;border-color:var(--danger)" aria-labelledby="dev">
-            <h2 id="dev" style="margin:0 0 8px;font-size:16px">Outils de développement</h2>
-            <p class="g-muted" style="margin:0 0 12px;font-size:14px">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
-            <form method="post" action="{{ path('dev_vider') }}" onsubmit="return confirm('Vider toute la base ?')">
-                <input type="hidden" name="_token" value="{{ csrf_token('dev_vider') }}">
-                <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Vider la base</button>
-            </form>
-        </section>
     {% endif %}
 {% endblock %}

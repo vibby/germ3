@@ -32,7 +32,7 @@ final class OutilsDevControllerTest extends WebTestCase
         $c->get(Synchroniseur::class)->tirer($trimestre);
         self::assertGreaterThan(0, $em->getRepository(Affectation::class)->count([]));
 
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/parametres');
         $client->submit($crawler->selectButton('Vider la base')->form());
         $client->followRedirect();
 

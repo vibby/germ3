@@ -22,6 +22,7 @@ culte du samedi matin).
 | Donnée | Où | Pourquoi |
 | --- | --- | --- |
 | Qui est placé sur quelle place, quel samedi | **Google Sheet** du trimestre | les responsables le modifient comme aujourd'hui |
+| Personnes, rôles et qui peut tenir quel rôle | MySQL | pages Personnes et Rôles |
 | Statuts (confirmé, sans réponse, remplacé) | MySQL | n'existent pas dans le Sheet |
 | Disponibilités, historique de service | MySQL | |
 | Numéros WhatsApp, accords des personnes | MySQL | données personnelles, hors du Sheet |
@@ -33,7 +34,7 @@ culte du samedi matin).
   trimestre suivant, l'application crée le nouveau fichier en copiant le dernier.
 - **Seuls les responsables modifient le Sheet.**
 - **Accès** : OAuth avec le compte Google du propriétaire des fichiers
-  (autorisation donnée une fois depuis la page Trimestres, jeton de
+  (autorisation donnée une fois depuis la page Paramètres, jeton de
   renouvellement gardé en base, jeton d'accès en cache 50 minutes). Un compte
   de service n'a probablement pas d'espace Drive à lui et ne pourrait pas
   créer les fichiers trimestriels dans un Drive personnel. Portée demandée :
@@ -49,13 +50,14 @@ culte du samedi matin).
 - **Noms** : comparés sans tenir compte des accents (« Célestin » =
   « Celestin »), comme MySQL. Une variante rencontrée est gardée comme alias.
 - **Repérage** : lignes par leur libellé (« SONORISATION »), colonnes par leur
-  date, jamais par leur position. En V1, l'application n'écrit que dans les
-  lignes Sono et Diaporama / vidéo.
+  date, jamais par leur position. L'application ne lit et n'écrit que les
+  lignes des rôles définis dans la page Rôles (au départ, Sono et Diaporama /
+  vidéo).
 - **Sheet → application** : l'application garde une copie de chaque cellule à
   la dernière synchronisation. Une cellule différente = une modification d'un
   responsable, enregistrée comme telle (la nouvelle personne reçoit la demande,
-  l'ancienne est prévenue). Un nom inconnu déclenche une alerte, jamais une
-  création automatique.
+  l'ancienne est prévenue). Un nom inconnu est signalé, jamais créé
+  automatiquement : le responsable crée la personne ou l'associe à une autre.
 - **Application → Sheet** : l'agent n'écrit une cellule que si elle est encore
   identique à la copie. Sinon, la modification humaine l'emporte et le
   responsable est prévenu.

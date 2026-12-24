@@ -2,7 +2,6 @@
 
 namespace App\Entity;
 
-use App\Planning\Role;
 use App\Planning\Statut;
 use App\Repository\AffectationRepository;
 use Doctrine\DBAL\Types\Types;
@@ -10,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** Une place d'un rôle, un samedi. */
 #[ORM\Entity(repositoryClass: AffectationRepository::class)]
-#[ORM\UniqueConstraint(name: 'affectation_place', columns: ['trimestre_id', 'date', 'role', 'position'])]
+#[ORM\UniqueConstraint(name: 'affectation_place', columns: ['trimestre_id', 'date', 'role_id', 'position'])]
 class Affectation
 {
     public const PAR_SHEET = 'sheet';
@@ -28,7 +27,8 @@ class Affectation
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
 
-    #[ORM\Column(length: 30, enumType: Role::class)]
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Role $role;
 
     /** 0 pour la première place du rôle, 1 pour la deuxième… */
@@ -50,6 +50,10 @@ class Affectation
     #[ORM\Column(length: 20)]
     private string $modifieePar = self::PAR_SHEET;
 
+    /** Un responsable garde la personne à cette place bien qu'elle n'ait pas le rôle. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $sansRoleAccepte = false;
+
     #[ORM\Column]
     private \DateTimeImmutable $modifieeLe;
 
@@ -68,7 +72,19 @@ class Affectation
         $this->nomDansLeSheet = $nomDansLeSheet;
         $this->modifieePar = $par;
         $this->statut = $statut;
+        $this->sansRoleAccepte = false;
         $this->modifieeLe = new \DateTimeImmutable();
+    }
+
+    public function accepterSansRole(): void
+    {
+        $this->sansRoleAccepte = true;
+    }
+
+    /** Un nom resté inconnu correspond finalement à cette personne. */
+    public function reconnaitre(Personne $personne): void
+    {
+        $this->personne = $personne;
     }
 
     public function getId(): ?int

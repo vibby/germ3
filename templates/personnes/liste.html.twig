@@ -1,0 +1,32 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Personnes · germ{% endblock %}
+
+{% block body %}
+    <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+        <div>
+            <h1 class="g-display">Personnes</h1>
+            <p class="g-muted" style="max-width:640px;margin-bottom:0">Les rôles d’une personne disent quelles tâches elle peut prendre dans le planning.</p>
+        </div>
+        <a class="g-btn is-primary" href="{{ path('personne_nouvelle') }}">Ajouter une personne</a>
+    </div>
+
+    {% if personnes is empty %}
+        <p class="g-card" style="margin-top:var(--space-6);max-width:640px">Personne pour l’instant. Ajoutez quelqu’un, ou reliez un Google Sheet rempli : ses noms créent les personnes.</p>
+    {% else %}
+        <div style="overflow-x:auto;margin-top:var(--space-6)">
+            <table class="g-table">
+                <thead><tr><th scope="col">Nom</th><th scope="col">Rôles</th><th scope="col">Autres orthographes</th></tr></thead>
+                <tbody>
+                    {% for p in personnes %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a></th>
+                            <td>{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="g-muted">Aucun rôle</span>{% endfor %}</td>
+                            <td>{{ p.alias|join(', ')|title }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}

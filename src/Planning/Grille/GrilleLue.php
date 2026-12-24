@@ -2,10 +2,10 @@
 
 namespace App\Planning\Grille;
 
-use App\Planning\Role;
+use App\Entity\Role;
 
 /**
- * Ce qu'on lit d'un Sheet trimestriel, pour les rôles de la V1.
+ * Ce qu'on lit d'un Sheet trimestriel, pour les rôles administrés dans l'application.
  */
 final class GrilleLue
 {
@@ -31,17 +31,17 @@ final class GrilleLue
 
     public function texte(Role $role, string $date): string
     {
-        return $this->cellules[$role->value][$date] ?? '';
+        return $this->cellules[$role->getCle()][$date] ?? '';
     }
 
     /** Adresse A1 de la cellule d'un rôle pour un samedi. */
     public function a1(Role $role, string $date): ?string
     {
-        if (!isset($this->lignes[$role->value], $this->colonnes[$date])) {
+        if (!isset($this->lignes[$role->getCle()], $this->colonnes[$date])) {
             return null;
         }
 
-        return self::lettres($this->colonnes[$date]).($this->lignes[$role->value] + 1);
+        return self::lettres($this->colonnes[$date]).($this->lignes[$role->getCle()] + 1);
     }
 
     public static function lettres(int $colonne): string
