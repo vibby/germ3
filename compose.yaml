@@ -9,7 +9,7 @@ services:
       - .:/var/www/html
     environment:
       APP_ENV: dev
-      DATABASE_URL: "mysql://germ:germ@database:3306/germ?serverVersion=8.0.32&charset=utf8mb4"
+      DATABASE_URL: "mysql://germ:germ@database:3306/germ?serverVersion=8.4.0&charset=utf8mb4"
       # Apache tourne sous votre identifiant : les fichiers qu'il crée (cache,
       # journaux) vous appartiennent. Sous Linux, si votre identifiant n'est
       # pas 1000, lancez : UID=$(id -u) GID=$(id -g) docker compose up
@@ -21,7 +21,7 @@ services:
 
   # Même version que la base de l'hébergement OVH (à confirmer dans l'espace client).
   database:
-    image: mysql:8.0
+    image: mysql:8.4
     environment:
       MYSQL_DATABASE: germ
       MYSQL_USER: germ

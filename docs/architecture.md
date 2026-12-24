@@ -8,8 +8,8 @@ culte du samedi matin).
 - **Symfony 7.4** (LTS), PHP 8.2 ou plus ; PHP 8.3 en développement et en test.
 - **Twig** pour l'interface, avec la feuille de style du design system germ
   (`public/css/germ.css`, générée depuis ses jetons). Pas de framework JavaScript.
-- **MySQL 8.0** via Doctrine : la base fournie avec l'hébergement OVH (version
-  à confirmer dans l'espace client), et un conteneur de même version en
+- **MySQL 8.4** via Doctrine : la base fournie avec l'hébergement OVH, et un
+  conteneur de même version en
   développement et dans la CI. Une base plutôt qu'un fichier JSON parce que
   plusieurs écritures peuvent arriver en même temps (réponse WhatsApp, agent,
   responsable) et que la règle de répartition s'écrit en une requête. MySQL

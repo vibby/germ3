@@ -29,7 +29,7 @@ L'application répond sur http://localhost:8000, avec le compte `admin` et le
 mot de passe `germ` (développement seulement). Le code est monté dans le
 conteneur : une modification se voit au rechargement de la page. Au
 démarrage, le conteneur installe les dépendances si besoin et met la base à
-jour. La base MySQL 8.0 tourne dans un second conteneur ; ses données sont
+jour. La base MySQL 8.4 tourne dans un second conteneur ; ses données sont
 gardées dans un volume Docker. Elle est aussi accessible depuis votre poste
 sur le port 3307 (utilisateur `germ`, mot de passe `germ`).
 
@@ -51,7 +51,7 @@ docker compose exec app php bin/phpunit
 
 ## Développement sans Docker
 
-PHP 8.2 ou plus avec `pdo_mysql` et `intl`, Composer, et un MySQL 8.0 local
+PHP 8.2 ou plus avec `pdo_mysql` et `intl`, Composer, et un MySQL 8.4 local
 dont l'adresse va dans `.env.local` (`DATABASE_URL`) :
 
 ```bash
@@ -83,8 +83,11 @@ Environments › beauvivre ; le job de déploiement le nomme) :
   - `APP_SECRET` : une longue chaîne aléatoire ;
   - `GERM_ADMIN_PASSWORD_HASH` : calculé avec `php bin/console security:hash-password` ;
   - `DATABASE_URL`, de la forme
-    `mysql://UTILISATEUR:MOT_DE_PASSE@SERVEUR:3306/BASE?serverVersion=8.0.32&charset=utf8mb4`
-    (un caractère spécial du mot de passe s'écrit encodé, par exemple `%40` pour `@`) ;
+    `mysql://UTILISATEUR:MOT_DE_PASSE@SERVEUR:3306/BASE?serverVersion=8.4.0&charset=utf8mb4`.
+    Attention, l'écran Bases de données d'OVH est trompeur : le serveur est
+    la valeur de la colonne « Nom de la base » (`UTILISATEUR.mysql.db`), la
+    base porte le nom de l'utilisateur, et « Adresse du serveur »
+    (`mysql3xx.eu0xx`) ne sert pas à la connexion. Un caractère spécial du mot de passe s'écrit encodé, par exemple `%40` pour `@` ;
   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (voir plus bas) ;
   - `DEPLOIEMENT_JETON` : une chaîne aléatoire d'au moins 32 caractères, par
     exemple obtenue avec `openssl rand -hex 32`.
