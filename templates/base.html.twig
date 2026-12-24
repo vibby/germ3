@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}germ{% endblock %}</title>
+    <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
+    {% block stylesheets %}{% endblock %}
+</head>
+<body>
+    <header class="g-header">
+        <a class="g-brand" href="{{ path('accueil') }}">germ</a>
+        <span class="g-muted" style="font-size:14px">{% if app.user %}{{ app.user.userIdentifier }}{% endif %}</span>
+    </header>
+    <main class="g-main">
+        {% block body %}{% endblock %}
+    </main>
+</body>
+</html>

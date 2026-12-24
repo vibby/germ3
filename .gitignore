@@ -4,9 +4,25 @@
 *.xls
 *.csv
 *.ods
+*.db
+*.sqlite
 donnees/
 alias*.json
 planning*.json
+/var/
+# Clés et secrets (Google, WhatsApp)
+/.env.local
+/.env.local.php
+/.env.*.local
+/config/secrets/prod/prod.decrypt.private.php
+*credentials*.json
+
+/public/bundles/
+/vendor/
+/REVISION
+
+/phpunit.xml
+/.phpunit.cache/
 
 __pycache__/
 *.pyc

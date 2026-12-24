@@ -1,0 +1,78 @@
+name: Tests et déploiement
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_sqlite
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - run: php bin/phpunit
+      - name: Tests de l'import Python
+        run: python3 -m unittest
+        working-directory: outils/import-python
+
+  deploiement:
+    # Ne part que de main, et seulement une fois l'hébergement configuré
+    # (variable FTP_SERVER définie dans les réglages du dépôt).
+    needs: tests
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.FTP_SERVER != ''
+    runs-on: ubuntu-latest
+    concurrency: deploiement
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+      - name: Dépendances de production
+        run: composer install --no-dev --no-interaction --no-progress --no-scripts --optimize-autoloader --classmap-authoritative
+      - name: Version et configuration de production
+        env:
+          APP_SECRET: ${{ secrets.APP_SECRET }}
+          GERM_ADMIN_PASSWORD_HASH: ${{ secrets.GERM_ADMIN_PASSWORD_HASH }}
+        run: |
+          git rev-parse --short=12 HEAD > REVISION
+          {
+            echo "APP_ENV=prod"
+            echo "APP_DEBUG=0"
+            echo "APP_SECRET=${APP_SECRET}"
+            echo "DEFAULT_URI=https://germ.beauvivre.fr"
+            echo "GERM_ADMIN_PASSWORD_HASH='${GERM_ADMIN_PASSWORD_HASH}'"
+          } > .env.local
+      - name: Envoi par FTP
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ vars.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftps' }}
+          server-dir: ${{ vars.FTP_DIR || '/germ/' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            var/**
+            tests/**
+            outils/**
+            docker/**
+            docs/**
+            Dockerfile
+            compose.yaml
+            phpunit.dist.xml
+            .env.dev
+            .env.test
+            .editorconfig

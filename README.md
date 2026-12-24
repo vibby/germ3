@@ -2,58 +2,108 @@
 
 Outil de planning pour une église : proposer qui sert à chaque culte,
 faire valider par le responsable d'équipe, prévenir les personnes par
-WhatsApp et réorganiser quand quelqu'un se désiste.
+WhatsApp et réorganiser quand quelqu'un se désiste. Le planning reste dans
+un Google Sheet, synchronisé dans les deux sens.
 
-## Première version
+La première version couvre l'équipe technique du culte du samedi matin :
+sonorisation, projection (diaporama) et vidéo.
 
-Elle couvre uniquement l'équipe technique du culte du samedi matin :
-
-- sonorisation ;
-- projection (diaporama) et vidéo.
-
-Les autres équipes (diaconat, musique, liturgie…) viendront ensuite.
+Les choix techniques et leurs raisons sont dans
+[docs/architecture.md](docs/architecture.md).
 
 ## Données personnelles
 
 Ce dépôt est **public**. Les plannings réels contiennent des noms, des
 numéros de téléphone et, par nature, une appartenance religieuse : une donnée
-sensible au sens du RGPD. Ils ne doivent jamais être commités. Le fichier
-`.gitignore` exclut les classeurs, les exports JSON et les fichiers d'alias ;
-les tests n'utilisent que des prénoms inventés.
+sensible au sens du RGPD. Ils ne doivent jamais être commités, pas plus que la
+base SQLite ni les clés Google ou WhatsApp. Le fichier `.gitignore` les
+exclut ; les tests n'utilisent que des prénoms inventés.
 
-## Import du planning existant
+## Développement avec Docker
 
-`germ/import_planning.py` lit le planning trimestriel tenu à la main
-(un samedi par colonne, un rôle par ligne) et en tire les affectations et
-l'historique de chaque personne : nombre de samedis servis, dernier samedi,
-rôles tenus. C'est la base de la règle « priorité à qui a le moins servi ».
+```bash
+docker compose up --build
+```
 
-Il n'utilise que la bibliothèque standard de Python (3.9 ou plus).
+L'application répond sur http://localhost:8000, avec le compte `admin` et le
+mot de passe `germ` (développement seulement). Le code est monté dans le
+conteneur : une modification se voit au rechargement de la page. Au
+démarrage, le conteneur installe les dépendances si besoin et met la base
+SQLite (`var/germ.db`) à jour.
+
+Sous Linux, si votre identifiant n'est pas 1000 :
+
+```bash
+UID=$(id -u) GID=$(id -g) docker compose up --build
+```
+
+Commandes utiles, dans le conteneur :
+
+```bash
+docker compose exec app php bin/console
+```
+
+```bash
+docker compose exec app php bin/phpunit
+```
+
+## Développement sans Docker
+
+PHP 8.2 ou plus avec `pdo_sqlite` et `intl`, et Composer :
+
+```bash
+composer install
+```
+
+```bash
+php -S localhost:8000 -t public
+```
+
+## Hébergement de test (OVH Perso)
+
+Une fois, dans l'espace client OVH :
+
+1. **Multisite** : ajouter `germ.beauvivre.fr`, dossier racine `germ/public`,
+   avec le certificat SSL.
+2. **FTP** : noter le serveur, l'identifiant et le mot de passe.
+
+Une fois, dans les réglages du dépôt GitHub (Settings › Secrets and variables
+› Actions) :
+
+- variables : `FTP_SERVER` (par exemple `ftp.clusterXXX.hosting.ovh.net`),
+  et si besoin `FTP_DIR` (par défaut `/germ/`) et `FTP_PROTOCOL` (par défaut
+  `ftps`) ;
+- secrets : `FTP_USERNAME`, `FTP_PASSWORD`, `APP_SECRET` (une longue chaîne
+  aléatoire) et `GERM_ADMIN_PASSWORD_HASH` (calculé avec
+  `php bin/console security:hash-password`).
+
+Ensuite, chaque push sur `main` lance les tests puis, s'ils passent, envoie
+l'application par FTP. Tant que `FTP_SERVER` n'est pas défini, le
+déploiement est simplement ignoré.
+
+## Tests
+
+```bash
+php bin/phpunit
+```
+
+## Import d'un planning XLSX
+
+`outils/import-python/` contient un premier outil, en Python, qui lit le
+planning trimestriel exporté en XLSX (un samedi par colonne, un rôle par
+ligne) et en tire les affectations et l'historique de chaque personne. Sa
+logique de découpage des cellules servira à lire le Google Sheet.
+
+```bash
+cd outils/import-python
+```
 
 ```bash
 python3 -m germ.import_planning ~/Téléchargements/PLANNING.xlsx --resume
 ```
 
-Options :
-
-- `--sortie planning.json` écrit toutes les données en JSON ;
-- `--alias alias.json` fusionne des variantes d'orthographe, par exemple
-  `{"Raphael": "Raphaël"}` ;
-- `--tous-les-roles` lit aussi les rôles hors première version.
-
-Ce que l'import sait traiter :
-
-- noms séparés par un retour à la ligne, par « / », ou par un simple espace
-  quand la cellule contient moins de noms que de places ;
-- initiales gardées avec le prénom (« Lucas T. ») ;
-- valeurs qui ne sont pas des personnes (« Pasteur », « Santé ») ;
-- programmes particuliers repérés dans la colonne : sainte cène, retraite ;
-- lignes des autres lieux de culte ignorées ;
-- alertes sur les noms proches (une lettre d'écart, même prénom avec
-  initiale différente), à confirmer puis à fusionner avec `--alias`.
-
-## Tests
-
-```bash
-python3 -m unittest
-```
+Il sait traiter les noms séparés par un retour à la ligne, par « / » ou par
+un espace, les initiales (« Lucas T. »), les valeurs qui ne sont pas des
+personnes (« Pasteur », « Santé »), les programmes particuliers (sainte cène,
+retraite) et signale les noms très proches. Options : `--sortie`,
+`--alias`, `--tous-les-roles`. Tests : `python3 -m unittest`.

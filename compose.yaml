@@ -1,0 +1,16 @@
+# Développement local : docker compose up --build, puis http://localhost:8000
+# (compte admin, mot de passe « germ »).
+services:
+  app:
+    build: .
+    ports:
+      - "8000:80"
+    volumes:
+      - .:/var/www/html
+    environment:
+      APP_ENV: dev
+      # Apache tourne sous votre identifiant : les fichiers qu'il crée
+      # (cache, base SQLite) vous appartiennent. Sous Linux, si votre
+      # identifiant n'est pas 1000, lancez : UID=$(id -u) GID=$(id -g) docker compose up
+      APACHE_RUN_USER: "#${UID:-1000}"
+      APACHE_RUN_GROUP: "#${GID:-1000}"

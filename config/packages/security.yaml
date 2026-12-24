@@ -1,0 +1,33 @@
+security:
+    password_hashers:
+        Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
+
+    # Version de test : un seul compte, défini par GERM_ADMIN_PASSWORD_HASH
+    # dans .env.local. Les comptes des responsables viendront ensuite.
+    providers:
+        responsables:
+            memory:
+                users:
+                    admin: { password: '%env(GERM_ADMIN_PASSWORD_HASH)%', roles: ['ROLE_ADMIN'] }
+
+    firewalls:
+        dev:
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build|css)/)
+            security: false
+        main:
+            lazy: true
+            provider: responsables
+            http_basic:
+                realm: germ
+
+    access_control:
+        - { path: ^/, roles: ROLE_ADMIN }
+
+when@test:
+    security:
+        password_hashers:
+            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
+                algorithm: auto
+                cost: 4
+                time_cost: 3
+                memory_cost: 10
