@@ -88,7 +88,8 @@ Environments › beauvivre ; le job de déploiement le nomme) :
     la valeur de la colonne « Nom de la base » (`UTILISATEUR.mysql.db`), la
     base porte le nom de l'utilisateur, et « Adresse du serveur »
     (`mysql3xx.eu0xx`) ne sert pas à la connexion. Un caractère spécial du mot de passe s'écrit encodé, par exemple `%40` pour `@` ;
-  - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (voir plus bas) ;
+  - facultatif : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, qui se saisissent
+    plutôt dans l'application (voir plus bas) ;
   - `DEPLOIEMENT_JETON` : une chaîne aléatoire d'au moins 32 caractères, par
     exemple obtenue avec `openssl rand -hex 32`.
 
@@ -119,9 +120,14 @@ Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
    ces URI de redirection autorisés :
    - `https://germ.beauvivre.fr/google/retour`
    - `http://localhost:8000/google/retour`
-5. Mettre l'ID client et le code secret dans `GOOGLE_CLIENT_ID` et
-   `GOOGLE_CLIENT_SECRET` : dans `.env.local` en développement, dans les
-   secrets GitHub pour l'hébergement.
+5. Dans l'application, page **Trimestres**, rubrique « Identifiants de
+   l'application Google » : coller l'ID client et le code secret. Le secret
+   est chiffré en base avec une clé tirée d'`APP_SECRET` (si `APP_SECRET`
+   change, il faut le ressaisir) et n'est jamais réaffiché. Changer d'ID
+   client déconnecte le compte Google.
+
+   À défaut, l'application prend `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`
+   de la configuration du serveur (facultatif).
 
 Ensuite, dans l'application, page **Trimestres** : **Connecter le compte
 Google**, puis relier le Sheet du trimestre avec son adresse. Le premier

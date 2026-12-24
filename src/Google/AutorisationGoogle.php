@@ -3,6 +3,7 @@
 namespace App\Google;
 
 use App\Entity\CompteGoogle;
+use App\Reglages\Reglages;
 use App\Repository\CompteGoogleRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -17,20 +18,70 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 final class AutorisationGoogle
 {
     public const PORTEES = ['https://www.googleapis.com/auth/spreadsheets'];
+    public const REGLAGE_ID = 'google_client_id';
+    public const REGLAGE_SECRET = 'google_client_secret';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly CacheInterface $cache,
         private readonly CompteGoogleRepository $comptes,
         private readonly EntityManagerInterface $em,
-        #[Autowire('%env(GOOGLE_CLIENT_ID)%')] private readonly string $clientId,
-        #[Autowire('%env(GOOGLE_CLIENT_SECRET)%')] private readonly string $clientSecret,
+        private readonly Reglages $reglages,
+        #[Autowire('%env(GOOGLE_CLIENT_ID)%')] private readonly string $clientIdParDefaut,
+        #[Autowire('%env(GOOGLE_CLIENT_SECRET)%')] private readonly string $clientSecretParDefaut,
     ) {
+    }
+
+    /**
+     * Identifiants saisis dans l'application ; à défaut, ceux de la
+     * configuration du serveur (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET).
+     */
+    public function clientId(): string
+    {
+        return $this->reglages->lire(self::REGLAGE_ID) ?: $this->clientIdParDefaut;
+    }
+
+    private function clientSecret(): string
+    {
+        return $this->reglages->lire(self::REGLAGE_SECRET) ?: $this->clientSecretParDefaut;
+    }
+
+    public function aUnSecret(): bool
+    {
+        return '' !== $this->clientSecret();
     }
 
     public function estConfiguree(): bool
     {
-        return '' !== $this->clientId && '' !== $this->clientSecret;
+        return '' !== $this->clientId() && '' !== $this->clientSecret();
+    }
+
+    /**
+     * Enregistre de nouveaux identifiants. Un secret vide garde l'ancien.
+     * Changer d'ID client déconnecte le compte : l'autorisation donnée à
+     * l'ancien client ne vaut pas pour le nouveau.
+     */
+    public function changerIdentifiants(string $clientId, string $clientSecret): void
+    {
+        $clientId = trim($clientId);
+        $clientSecret = trim($clientSecret);
+        if ($clientId !== $this->clientId()) {
+            $this->deconnecter();
+        }
+        $this->reglages->ecrire(self::REGLAGE_ID, $clientId);
+        if ('' !== $clientSecret) {
+            $this->reglages->ecrire(self::REGLAGE_SECRET, $clientSecret, secret: true);
+        }
+        $this->cache->delete('google_jeton_acces');
+    }
+
+    public function deconnecter(): void
+    {
+        foreach ($this->comptes->findAll() as $compte) {
+            $this->em->remove($compte);
+        }
+        $this->em->flush();
+        $this->cache->delete('google_jeton_acces');
     }
 
     public function estConnectee(): bool
@@ -41,7 +92,7 @@ final class AutorisationGoogle
     public function urlDeConsentement(string $redirectUri, string $etat): string
     {
         return 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
-            'client_id' => $this->clientId,
+            'client_id' => $this->clientId(),
             'redirect_uri' => $redirectUri,
             'response_type' => 'code',
             'scope' => implode(' ', self::PORTEES),
@@ -64,9 +115,7 @@ final class AutorisationGoogle
             throw new \RuntimeException('Google n’a pas renvoyé de jeton de renouvellement.');
         }
 
-        foreach ($this->comptes->findAll() as $ancien) {
-            $this->em->remove($ancien);
-        }
+        $this->deconnecter();
         $this->em->persist(new CompteGoogle($reponse['refresh_token']));
         $this->em->flush();
         $this->cache->delete('google_jeton_acces');
@@ -96,7 +145,7 @@ final class AutorisationGoogle
     private function jeton(array $parametres): array
     {
         $reponse = $this->httpClient->request('POST', 'https://oauth2.googleapis.com/token', [
-            'body' => $parametres + ['client_id' => $this->clientId, 'client_secret' => $this->clientSecret],
+            'body' => $parametres + ['client_id' => $this->clientId(), 'client_secret' => $this->clientSecret()],
         ]);
 
         return $reponse->toArray();

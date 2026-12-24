@@ -27,6 +27,9 @@ final class TrimestreController extends AbstractController
     {
         return $this->render('trimestres/liste.html.twig', [
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
+            'google_client_id' => $google->clientId(),
+            'google_a_un_secret' => $google->aUnSecret(),
+            'google_retour' => $this->generateUrl('google_retour', [], \Symfony\Component\Routing\Generator\UrlGeneratorInterface::ABSOLUTE_URL),
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
         ]);

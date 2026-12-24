@@ -32,6 +32,33 @@ final class GoogleController extends AbstractController
         return $this->redirect($this->autorisation->urlDeConsentement($this->adresseDeRetour(), $etat));
     }
 
+    #[Route('/google/identifiants', name: 'google_identifiants', methods: ['POST'])]
+    public function identifiants(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('google_identifiants', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $clientId = trim((string) $request->request->get('client_id'));
+        $secret = trim((string) $request->request->get('client_secret'));
+        if (!preg_match('/^[\w.-]+\.apps\.googleusercontent\.com$/', $clientId)) {
+            $this->addFlash('erreur', 'L’ID client doit se terminer par .apps.googleusercontent.com.');
+
+            return $this->redirectToRoute('trimestres');
+        }
+        if ('' === $secret && !$this->autorisation->aUnSecret()) {
+            $this->addFlash('erreur', 'Indiquez le code secret du client.');
+
+            return $this->redirectToRoute('trimestres');
+        }
+        $avait = $this->autorisation->estConnectee();
+        $this->autorisation->changerIdentifiants($clientId, $secret);
+        $this->addFlash('succes', $avait && !$this->autorisation->estConnectee()
+            ? 'Identifiants Google enregistrés. L’ID client a changé : reconnectez le compte Google.'
+            : 'Identifiants Google enregistrés.');
+
+        return $this->redirectToRoute('trimestres');
+    }
+
     #[Route('/google/retour', name: 'google_retour', methods: ['GET'])]
     public function retourDeGoogle(Request $request): Response
     {

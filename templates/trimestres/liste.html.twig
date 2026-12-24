@@ -8,9 +8,21 @@
 
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="google">
         <h2 id="google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
-        {% if not google_configure %}
-            <p style="margin:0">Pas encore configuré : renseignez <code>GOOGLE_CLIENT_ID</code> et <code>GOOGLE_CLIENT_SECRET</code>.</p>
-        {% else %}
+        <details {{ google_configure ? '' : 'open' }} style="margin:0 0 16px">
+            <summary style="cursor:pointer;font-size:14px;font-weight:500">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
+            <p class="g-muted" style="font-size:14px">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
+            <form method="post" action="{{ path('google_identifiants') }}" style="display:flex;flex-direction:column;gap:12px">
+                <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
+                <label class="g-field">ID client
+                    <input name="client_id" required value="{{ google_client_id }}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+                </label>
+                <label class="g-field">Code secret du client
+                    <input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" {{ google_a_un_secret ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
+                </label>
+                <div><button class="g-btn is-secondary" type="submit">Enregistrer les identifiants</button></div>
+            </form>
+        </details>
+        {% if google_configure %}
             <p style="margin:0 0 12px">{{ google_connecte ? 'Connecté. L’application lit et modifie vos Google Sheets du planning.' : 'Pas encore connecté.' }}</p>
             <form method="post" action="{{ path('google_connexion') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
