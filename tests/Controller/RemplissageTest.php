@@ -1,0 +1,162 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Affectation;
+use App\Entity\Personne;
+use App\Entity\Role;
+use App\Entity\Trimestre;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Tests\Support\BaseVide;
+use App\Tests\Support\FauxSheets;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class RemplissageTest extends WebTestCase
+{
+    use BaseVide;
+    use ClockSensitiveTrait;
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+    private FauxSheets $sheets;
+    private Trimestre $trimestre;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client->disableReboot();
+        self::mockTime('2026-12-24 12:00');
+        $c = static::getContainer();
+        $this->em = $c->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+        $this->sheets = $c->get(FauxSheets::class);
+        $roles = [];
+        foreach ($this->em->getRepository(Role::class)->findAll() as $role) {
+            $roles[$role->getCle()] = $role;
+        }
+        foreach ([
+            'IRIS' => ['sonorisation'], 'JULES' => ['sonorisation'], 'KARL' => ['sonorisation'], 'LÉA' => ['sonorisation'], 'MONA' => ['sonorisation', 'video'], 'NILS' => ['sonorisation', 'diaporama'],
+            'FÉLIX' => ['diaporama'], 'GASPARD' => ['diaporama', 'video'], 'HUGO' => ['diaporama'], 'OLGA' => ['video'], 'JEAN PAUL' => ['video'], 'ALINE' => [],
+        ] as $nom => $cles) {
+            $personne = new Personne($nom);
+            $personne->setRoles(array_map(fn (string $cle) => $roles[$cle], $cles));
+            $this->em->persist($personne);
+        }
+        $this->em->flush();
+        $this->trimestre = $c->get(GenerateurTrimestre::class)->genererVierge(new PeriodeTrimestre(2027, 1));
+    }
+
+    private function synchroniser(): void
+    {
+        static::getContainer()->get(Synchroniseur::class)->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
+    }
+
+    /** @return array<string, list<string>> date => noms */
+    private function parDate(): array
+    {
+        $this->em->clear();
+        $resultat = [];
+        foreach ($this->em->getRepository(Affectation::class)->findBy([], ['date' => 'ASC']) as $a) {
+            self::assertTrue($a->getPersonne()->aLeRole($a->getRole()));
+            $resultat[$a->getDate()->format('Y-m-d')][] = $a->getPersonne()->getNom();
+        }
+
+        return $resultat;
+    }
+
+    public function testRemplitLeTrimestre(): void
+    {
+        $id = $this->trimestre->getSpreadsheetId();
+        // Déjà choisi par un responsable le 9 janvier.
+        $this->sheets->taper($id, 'D9', 'IRIS');
+        $this->synchroniser();
+
+        $crawler = $this->client->request('GET', '/');
+        $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
+        self::assertResponseIsSuccessful();
+        self::assertSame(51, $crawler->filter('select')->count());
+        self::assertCount(1, $this->parDate(), 'L’aperçu n’écrit rien.');
+        $formulaire = $crawler->selectButton('Écrire dans le Google Sheet')->form();
+        $this->client->submit($formulaire);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-succes', '51 place(s) remplie(s)');
+
+        $parDate = $this->parDate();
+        self::assertCount(13, $parDate);
+        $nombre = [];
+        $avant = [];
+        foreach ($parDate as $noms) {
+            self::assertCount(4, array_unique($noms), 'Une seule place par samedi.');
+            self::assertSame([], array_intersect($noms, $avant), 'Jamais deux samedis de suite.');
+            $avant = $noms;
+            foreach ($noms as $nom) {
+                $nombre[$nom] = ($nombre[$nom] ?? 0) + 1;
+            }
+        }
+        self::assertCount(11, $nombre);
+        self::assertLessThanOrEqual(2, max($nombre) - min($nombre));
+        self::assertStringStartsWith("IRIS\n", $this->sheets->lire($id)[8][3]);
+
+        // Le Sheet relu donne exactement le même planning.
+        $rapport = static::getContainer()->get(Synchroniseur::class)->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
+        self::assertSame([], $rapport->changements);
+        self::assertSame([], $rapport->alertes);
+
+        // Un deuxième envoi ne change rien, et il n'y a plus rien à proposer.
+        $feuille = $this->sheets->lire($id);
+        $this->client->submit($formulaire);
+        self::assertSame($feuille, $this->sheets->lire($id));
+        $this->client->request('GET', '/');
+        self::assertSelectorTextNotContains('main', 'Proposer un remplissage');
+    }
+
+    public function testRespecteCeQuUnResponsableVientDEcrire(): void
+    {
+        $id = $this->trimestre->getSpreadsheetId();
+        $formulaire = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->selectButton('Écrire dans le Google Sheet')->form();
+        // Pendant l'aperçu, quelqu'un remplit la case du 2 janvier.
+        $this->sheets->taper($id, 'C9', "KARL\nLÉA");
+        $this->client->submit($formulaire);
+        $this->client->followRedirect();
+
+        self::assertSelectorTextContains('.is-succes', '50 place(s) remplie(s) dans le Google Sheet. 2 laissée(s) de côté');
+        self::assertSame("KARL\nLÉA", $this->sheets->lire($id)[8][2]);
+    }
+
+    public function testChoixModifiesAvantDEcrire(): void
+    {
+        $id = $this->trimestre->getSpreadsheetId();
+        $trouver = fn (string $classe, array $criteres) => (string) $this->em->getRepository($classe)->findOneBy($criteres)->getId();
+        [$diaporama, $video] = [$trouver(Role::class, ['cle' => 'diaporama']), $trouver(Role::class, ['cle' => 'video'])];
+        $formulaire = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->selectButton('Écrire dans le Google Sheet')->form();
+        // Le 2 : personne au diaporama. Le 9 : un prénom composé, seul dans la case.
+        foreach (['2027-01-02' => 'OLGA', '2027-01-09' => 'JEAN PAUL'] as $date => $nom) {
+            $formulaire["choix[$date][$diaporama][0]"]->setValue('');
+            $formulaire["choix[$date][$video][0]"]->setValue($trouver(Personne::class, ['nom' => $nom]));
+        }
+        $this->client->submit($formulaire);
+
+        self::assertSame("-\nOLGA", $this->sheets->lire($id)[7][2]);
+        self::assertSame("-\nJEAN PAUL", $this->sheets->lire($id)[7][3]);
+        $this->synchroniser();
+        self::assertContains('JEAN PAUL', $this->parDate()['2027-01-09']);
+    }
+
+    public function testNiSamediPasseNiRetraite(): void
+    {
+        self::mockTime('2027-01-10 12:00');
+        // Une retraite le 16 janvier.
+        $this->sheets->taper($this->trimestre->getSpreadsheetId(), 'E10', "RETRAITE\nSPIRITUELLE");
+        $this->synchroniser();
+
+        $lignes = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->filter('tbody th')->each(fn ($th) => $th->text());
+
+        self::assertCount(10, $lignes);
+        self::assertSame('Samedi 23 janv.', $lignes[0]);
+    }
+}

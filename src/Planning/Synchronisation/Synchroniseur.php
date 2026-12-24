@@ -134,6 +134,96 @@ final class Synchroniseur
     }
 
     /**
+     * base → Sheet : ajoute des personnes aux places libres, en une seule écriture.
+     *
+     * Relit d'abord le Sheet. Un nom déjà écrit n'est jamais remplacé : une
+     * personne pour qui il ne reste plus de place est laissée de côté.
+     *
+     * @param array<string, array<int, list<Personne>>> $choix date => identifiant de rôle => personnes
+     *
+     * @return array{ecrites: int, ignorees: int}
+     */
+    public function remplir(Trimestre $trimestre, array $choix): array
+    {
+        $this->tirer($trimestre);
+        $roles = $this->roles->enOrdre();
+        $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $roles);
+        $cellules = $copies = $nouvelles = [];
+        $ignorees = 0;
+        foreach ($choix as $date => $parRole) {
+            foreach ($roles as $role) {
+                $groupe = self::groupe($role, $roles);
+                $demandes = array_sum(array_map(fn (Role $r) => \count($parRole[$r->getId()] ?? []), $groupe));
+                // Une case partagée est traitée une fois, avec son premier rôle.
+                if ($groupe[0] !== $role || 0 === $demandes) {
+                    continue;
+                }
+                $a1 = $grille->a1($role, $date);
+                $texte = $grille->texte($role, $date);
+                if (null === $a1 || $this->copie($trimestre, $role, $date)?->getValeur() !== $texte) {
+                    $ignorees += $demandes;
+                    continue;
+                }
+                $case = [];
+                $ajouts = [];
+                foreach ($groupe as $r) {
+                    $noms = array_values(array_filter(self::nomsDuRole($texte, $r, $roles), static fn (?string $n) => null !== $n));
+                    foreach ($parRole[$r->getId()] ?? [] as $personne) {
+                        if (\count($noms) >= $r->getPlaces() || \in_array($personne->getNom(), array_map([Texte::class, 'nom'], $noms), true)) {
+                            ++$ignorees;
+                            continue;
+                        }
+                        $ajouts[] = [$r, $date, \count(array_filter($noms, [Texte::class, 'estUnePersonne'])), $personne];
+                        $noms[] = $personne->getNom();
+                    }
+                    array_push($case, ...array_pad($noms, $r->getPlaces(), null));
+                }
+                if ([] === $ajouts) {
+                    continue;
+                }
+                $cellules[$a1] = self::texteDeLaCase($case);
+                array_push($nouvelles, ...$ajouts);
+                foreach ($groupe as $r) {
+                    $copies[] = [$this->copie($trimestre, $r, $date), $cellules[$a1]];
+                }
+            }
+        }
+        if ([] === $cellules) {
+            return ['ecrites' => 0, 'ignorees' => $ignorees];
+        }
+
+        $this->sheets->ecrirePlusieurs($trimestre->getSpreadsheetId(), $cellules);
+        foreach ($copies as [$copie, $valeur]) {
+            $copie?->setValeur($valeur);
+        }
+        foreach ($nouvelles as [$role, $date, $position, $personne]) {
+            $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $role, $position);
+            $affectation->placer($personne, $personne->getNom(), Affectation::PAR_AGENT);
+            $this->em->persist($affectation);
+        }
+        $this->em->flush();
+
+        return ['ecrites' => \count($nouvelles), 'ignorees' => $ignorees];
+    }
+
+    /**
+     * Sans tiret inutile à la fin, sauf s'il évite qu'un prénom composé seul
+     * dans la case soit relu comme deux personnes.
+     *
+     * @param list<?string> $noms un par place
+     */
+    private static function texteDeLaCase(array $noms): string
+    {
+        $courts = $noms;
+        while ([] !== $courts && null === end($courts)) {
+            array_pop($courts);
+        }
+        $texte = Texte::joindre($courts);
+
+        return Texte::parPlace($texte, \count($noms)) === $courts ? $texte : Texte::joindre($noms);
+    }
+
+    /**
      * Les noms d'une case qui reviennent à un rôle. Quand plusieurs rôles ont la
      * même ligne, chacun prend ses places dans l'ordre d'affichage ; le dernier
      * prend aussi les noms en trop.

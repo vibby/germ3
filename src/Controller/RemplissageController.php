@@ -1,0 +1,99 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Trimestre;
+use App\Planning\Remplissage\Proposition;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Repository\AffectationRepository;
+use App\Repository\PersonneRepository;
+use App\Repository\RoleRepository;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Clock\ClockInterface;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/** Aperçu modifiable d'un remplissage, puis écriture dans le Google Sheet. */
+final class RemplissageController extends AbstractController
+{
+    #[Route('/remplissage/{id}', name: 'remplissage', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function remplir(Trimestre $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, RoleRepository $roles, PersonneRepository $personnes, AffectationRepository $affectations, ClockInterface $horloge): Response
+    {
+        $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
+        $listeRoles = $roles->enOrdre();
+        $listePersonnes = $personnes->findBy([], ['nom' => 'ASC']);
+        $erreur = null;
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('remplissage', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $parId = [];
+            foreach ($listePersonnes as $p) {
+                $parId[$p->getId()] = $p;
+            }
+            $saisie = $request->request->all('choix');
+            $choix = $aEcrire = [];
+            foreach ($proposition->placesLibres($trimestre, $aujourdhui) as $date => $parRole) {
+                foreach ($listeRoles as $role) {
+                    for ($i = 0; $i < ($parRole[$role->getId()] ?? 0); ++$i) {
+                        $personne = $parId[(int) ($saisie[$date][$role->getId()][$i] ?? 0)] ?? null;
+                        $personne = $personne?->aLeRole($role) ? $personne : null;
+                        $choix[$date][$role->getId()][] = $personne;
+                        if (null !== $personne) {
+                            $aEcrire[$date][$role->getId()][] = $personne;
+                        }
+                    }
+                }
+            }
+            try {
+                $resultat = $synchroniseur->remplir($trimestre, $aEcrire);
+                $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', sprintf('%d place(s) remplie(s) dans le Google Sheet.', $resultat['ecrites'])
+                    .($resultat['ignorees'] > 0 ? sprintf(' %d laissée(s) de côté : la case a été remplie entre-temps, contient un autre texte, ou n’existe pas dans le Sheet.', $resultat['ignorees']) : ''));
+
+                return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+            } catch (\Throwable $e) {
+                // On garde les choix à l'écran.
+                $erreur = 'Le Google Sheet n’a pas pu être rempli : '.$e->getMessage();
+            }
+        } else {
+            $choix = $proposition->proposer($trimestre, $aujourdhui);
+        }
+
+        $dejaPlaces = $total = [];
+        foreach ($affectations->findBy(['trimestre' => $trimestre], ['position' => 'ASC']) as $a) {
+            $dejaPlaces[$a->getDate()->format('Y-m-d')][$a->getRole()->getId()][] = $a->getPersonne()?->getNom() ?? $a->getNomDansLeSheet();
+            if (null !== $a->getPersonne()) {
+                $total[$a->getPersonne()->getNom()] = ($total[$a->getPersonne()->getNom()] ?? 0) + 1;
+            }
+        }
+        $manque = 0;
+        foreach ($choix as $parRole) {
+            foreach (array_merge(...array_values($parRole)) as $personne) {
+                if (null === $personne) {
+                    ++$manque;
+                } else {
+                    $total[$personne->getNom()] = ($total[$personne->getNom()] ?? 0) + 1;
+                }
+            }
+        }
+        arsort($total);
+        $dates = [];
+        foreach (array_keys($choix) as $date) {
+            $dates[$date] = Synchroniseur::dateLisible($date);
+        }
+
+        return $this->render('remplissage/apercu.html.twig', [
+            'trimestre' => $trimestre,
+            'roles' => $listeRoles,
+            'personnes' => $listePersonnes,
+            'choix' => $choix,
+            'dates' => $dates,
+            'deja' => $dejaPlaces,
+            'total' => $total,
+            'manque' => $manque,
+            'erreur' => $erreur,
+        ], new Response(status: null === $erreur ? 200 : 502));
+    }
+}

@@ -135,6 +135,18 @@ import crée les personnes, sauf si un nom est presque identique à un autre ; e
 signalé dans « À vérifier », où l'on peut créer la personne ou associer ce nom
 à une personne existante.
 
+### Remplir le planning
+
+Sur la page Planning d'un trimestre, **Proposer un remplissage** cherche qui
+mettre aux places libres des samedis à venir, pour tous les rôles de la page
+Rôles. Chacun n'est proposé que pour ses rôles, une seule fois par samedi, en
+évitant les samedis rapprochés et en partageant les services, trimestre
+précédent compris. Les samedis de retraite sont laissés vides.
+
+La proposition est modifiable et rien n'est écrit avant la validation. Les noms
+déjà présents dans le Sheet ne sont jamais remplacés. Les absences ne sont pas
+encore gérées : il faut les corriger dans l'aperçu.
+
 ### Rappels WhatsApp
 
 L'application envoie les rappels avec l'API WhatsApp Cloud de Meta. Une fois,

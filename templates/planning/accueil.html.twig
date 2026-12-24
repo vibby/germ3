@@ -33,6 +33,7 @@
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap">
                 <a class="g-btn is-secondary" href="{{ trimestre.adresse }}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>
+                {% if a_remplir %}<a class="g-btn is-secondary" href="{{ path('remplissage', {id: trimestre.id}) }}">Proposer un remplissage</a>{% endif %}
                 <form method="post" action="{{ path('trimestre_synchroniser', {id: trimestre.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('synchroniser') }}">
                     <button class="g-btn is-primary" type="submit">Synchroniser</button>

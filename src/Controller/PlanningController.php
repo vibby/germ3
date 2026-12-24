@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Alerte;
 use App\Entity\Trimestre;
+use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\NomsInconnus;
 use App\Planning\Synchronisation\RolesManquants;
 use App\Planning\Synchronisation\Synchroniseur;
@@ -23,7 +24,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PlanningController extends AbstractController
 {
     #[Route('/', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, RoleRepository $roles, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, RolesManquants $manquants, PersonneRepository $personnes): Response
+    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, RoleRepository $roles, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, RolesManquants $manquants, Proposition $proposition, PersonneRepository $personnes): Response
     {
         $trimestre = $request->query->has('trimestre')
             ? $trimestres->find($request->query->getInt('trimestre'))
@@ -65,6 +66,7 @@ final class PlanningController extends AbstractController
             'lignes' => $lignes,
             'inconnus' => null === $trimestre ? [] : $inconnus->du($trimestre),
             'manquants' => null === $trimestre ? [] : $manquants->du($trimestre),
+            'a_remplir' => null !== $trimestre && [] !== $proposition->placesLibres($trimestre, $aujourdhui),
             'personnes' => $personnes->findBy([], ['nom' => 'ASC']),
             'alertes' => null === $trimestre ? [] : $alertes->findBy(['trimestre' => $trimestre, 'traiteeLe' => null], ['id' => 'DESC']),
         ]);
