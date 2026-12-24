@@ -61,6 +61,9 @@ jobs:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           GERM_ADMIN_PASSWORD_HASH: ${{ secrets.GERM_ADMIN_PASSWORD_HASH }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
         run: |
           git rev-parse --short=12 HEAD > REVISION
           {
@@ -70,6 +73,9 @@ jobs:
             echo "DEFAULT_URI=https://germ.beauvivre.fr"
             echo "GERM_ADMIN_PASSWORD_HASH='${GERM_ADMIN_PASSWORD_HASH}'"
             echo "DATABASE_URL='${DATABASE_URL}'"
+            echo "GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}'"
+            echo "GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}'"
+            echo "DEPLOIEMENT_JETON='${DEPLOIEMENT_JETON}'"
           } > .env.local
       - name: Envoi par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
@@ -94,3 +100,10 @@ jobs:
             .env.dev
             .env.test
             .editorconfig
+      - name: Migrations de la base
+        env:
+          DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
+        run: |
+          curl --fail-with-body --silent --show-error -X POST \
+            -H "X-Deploiement-Jeton: ${DEPLOIEMENT_JETON}" \
+            "${{ vars.APP_URL || 'https://germ.beauvivre.fr' }}/_deploiement/migrations"

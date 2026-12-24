@@ -6,14 +6,24 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}germ{% endblock %}</title>
     <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
-    {% block stylesheets %}{% endblock %}
 </head>
 <body>
     <header class="g-header">
-        <a class="g-brand" href="{{ path('accueil') }}">germ</a>
+        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+            <a class="g-brand" href="{{ path('accueil') }}">germ</a>
+            <nav aria-label="Navigation" class="g-nav">
+                <a href="{{ path('accueil') }}" {% if app.request.attributes.get('_route') == 'accueil' %}aria-current="page"{% endif %}>Planning</a>
+                <a href="{{ path('trimestres') }}" {% if app.request.attributes.get('_route') == 'trimestres' %}aria-current="page"{% endif %}>Trimestres</a>
+            </nav>
+        </div>
         <span class="g-muted" style="font-size:14px">{% if app.user %}{{ app.user.userIdentifier }}{% endif %}</span>
     </header>
     <main class="g-main">
+        {% for type, messages in app.flashes %}
+            {% for message in messages %}
+                <p class="g-flash is-{{ type }}" role="status">{{ message }}</p>
+            {% endfor %}
+        {% endfor %}
         {% block body %}{% endblock %}
     </main>
 </body>

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Trimestre;
+use App\Google\AutorisationGoogle;
+use App\Planning\Synchronisation\Rapport;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Repository\TrimestreRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class TrimestreController extends AbstractController
+{
+    public function __construct(
+        private readonly TrimestreRepository $trimestres,
+        private readonly Synchroniseur $synchroniseur,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    #[Route('/trimestres', name: 'trimestres', methods: ['GET'])]
+    public function liste(AutorisationGoogle $google): Response
+    {
+        return $this->render('trimestres/liste.html.twig', [
+            'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
+            'google_configure' => $google->estConfiguree(),
+            'google_connecte' => $google->estConnectee(),
+        ]);
+    }
+
+    #[Route('/trimestres', name: 'trimestre_ajouter', methods: ['POST'])]
+    public function ajouter(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('trimestre', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $libelle = trim((string) $request->request->get('libelle'));
+        $id = Trimestre::identifiantDepuisAdresse((string) $request->request->get('adresse'));
+        if ('' === $libelle || null === $id) {
+            $this->addFlash('erreur', 'Indiquez un nom et l’adresse du Google Sheet (elle contient /spreadsheets/d/…).');
+
+            return $this->redirectToRoute('trimestres');
+        }
+        if (null !== $this->trimestres->findOneBy(['spreadsheetId' => $id])) {
+            $this->addFlash('erreur', 'Ce Google Sheet est déjà relié à un trimestre.');
+
+            return $this->redirectToRoute('trimestres');
+        }
+
+        $trimestre = new Trimestre($libelle, $id);
+        $this->em->persist($trimestre);
+        $this->em->flush();
+
+        return $this->synchroniserEtRevenir($trimestre);
+    }
+
+    #[Route('/trimestres/{id}/synchroniser', name: 'trimestre_synchroniser', methods: ['POST'])]
+    public function synchroniser(Trimestre $trimestre, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('synchroniser', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+
+        return $this->synchroniserEtRevenir($trimestre);
+    }
+
+    private function synchroniserEtRevenir(Trimestre $trimestre): Response
+    {
+        try {
+            $this->addFlash('succes', self::resume($this->synchroniseur->tirer($trimestre)));
+        } catch (\Throwable $e) {
+            $this->addFlash('erreur', 'La lecture du Google Sheet a échoué : '.$e->getMessage());
+        }
+
+        return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+    }
+
+    public static function resume(Rapport $rapport): string
+    {
+        if ($rapport->premiereSynchro) {
+            $texte = 'Planning importé depuis le Google Sheet.';
+        } elseif ([] === $rapport->changements) {
+            $texte = 'Synchronisé : aucun changement dans le Google Sheet.';
+        } else {
+            $texte = sprintf('Synchronisé : %d changement(s) repris du Google Sheet.', \count($rapport->changements));
+        }
+        if ([] !== $rapport->alertes) {
+            $texte .= sprintf(' %d point(s) à vérifier.', \count($rapport->alertes));
+        }
+
+        return $texte;
+    }
+}

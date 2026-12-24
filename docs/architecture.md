@@ -32,11 +32,18 @@ culte du samedi matin).
 - **Un fichier par trimestre**, dans un dossier Drive. Au moment de proposer le
   trimestre suivant, l'application crée le nouveau fichier en copiant le dernier.
 - **Seuls les responsables modifient le Sheet.**
-- **Accès** : l'application se connecte avec le compte Google du propriétaire du
-  dossier (autorisation donnée une fois, jeton de renouvellement gardé sur le
-  serveur). Un compte de service n'a probablement pas d'espace Drive à lui et ne
-  pourrait pas créer les fichiers trimestriels dans un Drive personnel : à
-  confirmer lors de la mise en place.
+- **Accès** : OAuth avec le compte Google du propriétaire des fichiers
+  (autorisation donnée une fois depuis la page Trimestres, jeton de
+  renouvellement gardé en base, jeton d'accès en cache 50 minutes). Un compte
+  de service n'a probablement pas d'espace Drive à lui et ne pourrait pas
+  créer les fichiers trimestriels dans un Drive personnel. Portée demandée :
+  `spreadsheets` ; la copie des fichiers trimestriels demandera aussi `drive`.
+- **Code** : `src/Planning/Grille/` lit la grille (repris de l'import Python),
+  `src/Planning/Synchronisation/Synchroniseur.php` fait la synchronisation,
+  `src/Google/` parle à l'API. Les tests utilisent un faux Sheet en mémoire
+  (`tests/Support/FauxSheets.php`).
+- **Noms** : comparés sans tenir compte des accents (« Célestin » =
+  « Celestin »), comme MySQL. Une variante rencontrée est gardée comme alias.
 - **Repérage** : lignes par leur libellé (« SONORISATION »), colonnes par leur
   date, jamais par leur position. En V1, l'application n'écrit que dans les
   lignes Sono et Diaporama / vidéo.
@@ -48,11 +55,11 @@ culte du samedi matin).
 - **Application → Sheet** : l'agent n'écrit une cellule que si elle est encore
   identique à la copie. Sinon, la modification humaine l'emporte et le
   responsable est prévenu.
-- **Déclenchement** : l'hébergement mutualisé ne lance une tâche planifiée
-  qu'une fois par heure. Google prévient donc l'application d'un changement
-  (notifications de l'API Drive vers `/webhook/drive`) ; la tâche horaire
-  renouvelle l'abonnement et fait une relecture de sécurité ; l'agent relit
-  toujours le Sheet avant d'agir.
+- **Déclenchement** : aujourd'hui, la tâche horaire, le bouton
+  « Synchroniser », et une relecture avant chaque écriture de l'agent.
+  L'hébergement mutualisé ne lance une tâche planifiée qu'une fois par heure ;
+  **à faire** : notifications de l'API Drive vers `/webhook/drive` pour réagir
+  tout de suite à une modification, la tâche horaire renouvelant l'abonnement.
 
 ## Hébergement de test : OVH Perso
 
@@ -63,7 +70,9 @@ culte du samedi matin).
   (`REVISION`, voir `src/Kernel.php`), puisqu'on ne peut pas vider le cache.
 - **Pas de processus permanent** : tout se fait pendant les requêtes (webhooks
   WhatsApp et Drive) ou dans la tâche horaire.
-- **À faire** : lancer les migrations Doctrine sans SSH (point d'entrée protégé
-  appelé par la CI après l'envoi, ou tâche horaire).
+- **Migrations sans SSH** : après l'envoi FTP, la CI appelle
+  `POST /_deploiement/migrations` avec l'en-tête `X-Deploiement-Jeton`. Sans
+  jeton valide (32 caractères ou plus), l'adresse répond 404.
+- **Tâche horaire** : `bin/cron.php` lance `germ:synchroniser`.
 - La version de test est protégée par un compte. Données inventées, ou vraies
   personnes de l'équipe technique seulement avec leur accord.

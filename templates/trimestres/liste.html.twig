@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Trimestres · germ{% endblock %}
+
+{% block body %}
+    <h1 class="g-display">Trimestres</h1>
+    <p class="g-muted" style="max-width:640px">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
+
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="google">
+        <h2 id="google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
+        {% if not google_configure %}
+            <p style="margin:0">Pas encore configuré : renseignez <code>GOOGLE_CLIENT_ID</code> et <code>GOOGLE_CLIENT_SECRET</code>.</p>
+        {% else %}
+            <p style="margin:0 0 12px">{{ google_connecte ? 'Connecté. L’application lit et modifie vos Google Sheets du planning.' : 'Pas encore connecté.' }}</p>
+            <form method="post" action="{{ path('google_connexion') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
+                <button class="g-btn {{ google_connecte ? 'is-secondary' : 'is-primary' }}" type="submit">{{ google_connecte ? 'Reconnecter le compte Google' : 'Connecter le compte Google' }}</button>
+            </form>
+        {% endif %}
+    </section>
+
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="ajout">
+        <h2 id="ajout" style="margin:0 0 12px;font-size:16px">Relier un trimestre</h2>
+        <form method="post" action="{{ path('trimestre_ajouter') }}" style="display:flex;flex-direction:column;gap:12px">
+            <input type="hidden" name="_token" value="{{ csrf_token('trimestre') }}">
+            <label class="g-field">Nom du trimestre
+                <input name="libelle" required placeholder="Janvier – mars 2027">
+            </label>
+            <label class="g-field">Adresse du Google Sheet
+                <input name="adresse" required placeholder="https://docs.google.com/spreadsheets/d/…">
+            </label>
+            <div><button class="g-btn is-primary" type="submit" {{ google_connecte ? '' : 'disabled' }}>Relier et importer</button></div>
+        </form>
+    </section>
+
+    {% if trimestres is not empty %}
+        <h2 style="margin:var(--space-8) 0 12px;font-size:20px">Trimestres reliés</h2>
+        <ul style="list-style:none;padding:0;margin:0;max-width:640px">
+            {% for t in trimestres %}
+                <li style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)">
+                    <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
+                    <span class="g-muted" style="font-size:14px">{{ t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</span>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

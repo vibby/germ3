@@ -1,0 +1,8 @@
+# En test, le Google Sheet est un faux, en mémoire.
+services:
+    App\Tests\Support\FauxSheets:
+        public: true
+    App\Google\SheetsClient: '@App\Tests\Support\FauxSheets'
+    App\Planning\Synchronisation\Synchroniseur:
+        autowire: true
+        public: true

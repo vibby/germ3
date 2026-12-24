@@ -78,16 +78,55 @@ Une fois, dans les réglages du dépôt GitHub (Settings › Secrets and variabl
 - variables : `FTP_SERVER` (par exemple `ftp.clusterXXX.hosting.ovh.net`),
   et si besoin `FTP_DIR` (par défaut `/germ/`) et `FTP_PROTOCOL` (par défaut
   `ftps`) ;
-- secrets : `FTP_USERNAME`, `FTP_PASSWORD`, `APP_SECRET` (une longue chaîne
-  aléatoire), `GERM_ADMIN_PASSWORD_HASH` (calculé avec
-  `php bin/console security:hash-password`) et `DATABASE_URL`, de la forme
-  `mysql://UTILISATEUR:MOT_DE_PASSE@SERVEUR:3306/BASE?serverVersion=8.0.32&charset=utf8mb4`
-  (un caractère spécial du mot de passe s'écrit encodé, par exemple `%40`
-  pour `@`).
+- secrets :
+  - `FTP_USERNAME`, `FTP_PASSWORD` ;
+  - `APP_SECRET` : une longue chaîne aléatoire ;
+  - `GERM_ADMIN_PASSWORD_HASH` : calculé avec `php bin/console security:hash-password` ;
+  - `DATABASE_URL`, de la forme
+    `mysql://UTILISATEUR:MOT_DE_PASSE@SERVEUR:3306/BASE?serverVersion=8.0.32&charset=utf8mb4`
+    (un caractère spécial du mot de passe s'écrit encodé, par exemple `%40` pour `@`) ;
+  - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (voir plus bas) ;
+  - `DEPLOIEMENT_JETON` : une chaîne aléatoire d'au moins 32 caractères, par
+    exemple obtenue avec `openssl rand -hex 32`.
 
 Ensuite, chaque push sur `main` lance les tests puis, s'ils passent, envoie
-l'application par FTP. Tant que `FTP_SERVER` n'est pas défini, le
-déploiement est simplement ignoré.
+l'application par FTP et passe les migrations de la base (la CI appelle
+`/_deploiement/migrations` avec le jeton). Tant que `FTP_SERVER` n'est pas
+défini, le déploiement est simplement ignoré.
+
+Enfin, dans l'espace client OVH, **Tâches planifiées - Cron** : ajouter
+`germ/bin/cron.php`, langage PHP 8.3, toutes les heures. Elle relit les
+Google Sheets des trimestres en cours.
+
+## Connexion à Google Sheets
+
+L'application lit et modifie les Google Sheets du planning avec le compte
+Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
+
+1. Créer un projet, par exemple « germ ».
+2. **API et services › Bibliothèque** : activer **Google Sheets API**.
+3. **Écran de consentement OAuth** : type « Externe », nom « germ », votre
+   adresse. Puis **publier l'application** (statut « En production ») : en
+   statut « Test », Google invalide l'autorisation au bout de 7 jours. Google
+   affichera un avertissement « application non validée » à la connexion :
+   c'est normal pour une application que vous êtes seul à autoriser.
+4. **Identifiants › Créer › ID client OAuth**, type « Application Web », avec
+   ces URI de redirection autorisés :
+   - `https://germ.beauvivre.fr/google/retour`
+   - `http://localhost:8000/google/retour`
+5. Mettre l'ID client et le code secret dans `GOOGLE_CLIENT_ID` et
+   `GOOGLE_CLIENT_SECRET` : dans `.env.local` en développement, dans les
+   secrets GitHub pour l'hébergement.
+
+Ensuite, dans l'application, page **Trimestres** : **Connecter le compte
+Google**, puis relier le Sheet du trimestre avec son adresse. Le premier
+import crée les personnes ; ensuite, un nom inconnu dans le Sheet est
+signalé dans « À vérifier ».
+
+L'autorisation demandée (`spreadsheets`) donne accès à tous les Google Sheets
+du compte, pas seulement à ceux du planning : Google ne propose pas plus
+étroit pour des fichiers existants. Pour la limiter, utilisez un compte
+Google dédié au planning, propriétaire des fichiers trimestriels.
 
 ## Tests
 
