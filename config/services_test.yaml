@@ -9,3 +9,10 @@ services:
     App\Planning\Trimestre\GenerateurTrimestre:
         autowire: true
         public: true
+    # Aucun message WhatsApp ne part pendant les tests.
+    App\Tests\Support\FauxWhatsapp:
+        public: true
+    App\Whatsapp\ClientWhatsapp: '@App\Tests\Support\FauxWhatsapp'
+    App\Whatsapp\ReglagesWhatsapp:
+        autowire: true
+        public: true

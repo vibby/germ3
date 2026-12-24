@@ -122,7 +122,7 @@
                 <tbody>
                     {% for ligne in lignes %}
                         <tr>
-                            <th scope="row">{{ ligne.date|capitalize }}</th>
+                            <th scope="row">{{ ligne.date|capitalize }}{% if ligne.a_venir %}<a class="g-note" href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a>{% endif %}</th>
                             {% for a in ligne.cellules %}<td>{{ _self.chip(a) }}</td>{% endfor %}
                         </tr>
                     {% endfor %}

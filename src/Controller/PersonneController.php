@@ -7,6 +7,7 @@ use App\Entity\Role;
 use App\Planning\Grille\Texte;
 use App\Planning\Synchronisation\NomsInconnus;
 use App\Planning\Synchronisation\RolesManquants;
+use App\Planning\Telephone;
 use App\Repository\AffectationRepository;
 use App\Repository\PersonneRepository;
 use App\Repository\RoleRepository;
@@ -107,6 +108,8 @@ final class PersonneController extends AbstractController
         $saisie = [
             'nom' => $personne?->getNom() ?? '',
             'alias' => implode(', ', $personne?->getAlias() ?? []),
+            'telephone' => $personne?->getTelephoneLisible() ?? '',
+            'accord_whatsapp' => null !== $personne?->getAccordWhatsappLe(),
             'roles' => array_map(fn (Role $r) => $r->getId(), $personne?->getRoles() ?? []),
         ];
         $erreur = null;
@@ -117,12 +120,18 @@ final class PersonneController extends AbstractController
             $saisie = [
                 'nom' => Texte::nom((string) $request->request->get('nom')),
                 'alias' => trim((string) $request->request->get('alias')),
+                'telephone' => trim((string) $request->request->get('telephone')),
+                'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
                 'roles' => array_map('intval', $request->request->all('roles')),
             ];
             $alias = array_values(array_filter(array_map([Texte::class, 'nom'], preg_split('/[,\n]/', $saisie['alias']) ?: [])));
+            $telephone = Telephone::normaliser($saisie['telephone']);
             $erreur = $this->erreur($personne, $saisie['nom'], $alias);
+            if (null === $erreur && '' !== $saisie['telephone'] && null === $telephone) {
+                $erreur = 'Ce numéro de téléphone n’est pas valable. Exemples : 06 39 98 00 01, ou +44 7700 900123 pour l’étranger.';
+            }
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles']);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $telephone, $saisie['accord_whatsapp']);
             }
         }
 
@@ -161,7 +170,7 @@ final class PersonneController extends AbstractController
      * @param list<string> $alias
      * @param list<int>    $idRoles
      */
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, ?string $telephone, bool $accordWhatsapp): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -169,6 +178,8 @@ final class PersonneController extends AbstractController
         }
         $personne->setAlias($alias);
         $personne->renommer($nom);
+        $personne->setTelephone($telephone);
+        $personne->donnerAccordWhatsapp($accordWhatsapp);
         $personne->setRoles([] === $idRoles ? [] : $this->roles->findBy(['id' => $idRoles]));
         // Les noms du planning restés inconnus jusqu'ici.
         foreach ($this->affectations->findBy(['personne' => null]) as $affectation) {

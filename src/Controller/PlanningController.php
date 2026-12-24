@@ -29,6 +29,7 @@ final class PlanningController extends AbstractController
             ? $trimestres->find($request->query->getInt('trimestre'))
             : $trimestres->findOneBy([], ['id' => 'DESC']);
 
+        $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         $lignes = [];
         $listeRoles = [];
         if (null !== $trimestre) {
@@ -46,6 +47,8 @@ final class PlanningController extends AbstractController
                 }
                 $lignes[] = [
                     'date' => Synchroniseur::dateLisible($date),
+                    'jour' => $date,
+                    'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
                     'cellules' => $cellules,
                 ];
             }
@@ -57,7 +60,7 @@ final class PlanningController extends AbstractController
             'trimestre' => $trimestre,
             'roles' => $listeRoles,
             'suivant' => $suivant,
-            'suivant_proche' => $suivant?->estProche($horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))) ?? false,
+            'suivant_proche' => $suivant?->estProche($aujourdhui) ?? false,
             'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
             'lignes' => $lignes,
             'inconnus' => null === $trimestre ? [] : $inconnus->du($trimestre),

@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use App\Planning\Grille\Texte;
+use App\Planning\Telephone;
 use App\Repository\PersonneRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -29,6 +30,14 @@ class Personne
     #[ORM\ManyToMany(targetEntity: Role::class)]
     #[ORM\OrderBy(['ordre' => 'ASC'])]
     private Collection $roles;
+
+    /** Au format international (« +33… »), pour WhatsApp. */
+    #[ORM\Column(length: 16, nullable: true)]
+    private ?string $telephone = null;
+
+    /** Date à laquelle la personne a accepté de recevoir des messages WhatsApp. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $accordWhatsappLe = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
@@ -127,6 +136,38 @@ class Personne
             }
         }
         array_map($this->ajouterRole(...), $roles);
+    }
+
+    public function getTelephone(): ?string
+    {
+        return $this->telephone;
+    }
+
+    public function getTelephoneLisible(): ?string
+    {
+        return null === $this->telephone ? null : Telephone::lisible($this->telephone);
+    }
+
+    /** @param ?string $telephone numéro passé par Telephone::normaliser() */
+    public function setTelephone(?string $telephone): void
+    {
+        $this->telephone = $telephone;
+    }
+
+    public function getAccordWhatsappLe(): ?\DateTimeImmutable
+    {
+        return $this->accordWhatsappLe;
+    }
+
+    public function donnerAccordWhatsapp(bool $accord): void
+    {
+        $this->accordWhatsappLe = $accord ? $this->accordWhatsappLe ?? new \DateTimeImmutable() : null;
+    }
+
+    /** Ouvre une conversation avec la personne, dans WhatsApp ou WhatsApp Web. */
+    public function getAdresseWhatsapp(): ?string
+    {
+        return null === $this->telephone ? null : 'https://wa.me/'.ltrim($this->telephone, '+');
     }
 
     public function getCreeeLe(): \DateTimeImmutable

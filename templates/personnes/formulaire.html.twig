@@ -17,6 +17,11 @@
             <input name="alias" value="{{ saisie.alias }}" autocomplete="off">
             <span class="g-note">Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici.</span>
         </label>
+        <label class="g-field">Téléphone (WhatsApp)
+            <input name="telephone" type="tel" maxlength="30" value="{{ saisie.telephone }}" placeholder="06 39 98 00 01" autocomplete="off">
+            <span class="g-note">Facultatif. Reste dans l’application, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays.</span>
+        </label>
+        <label class="g-dispo" style="justify-content:flex-start"><input type="checkbox" name="accord_whatsapp" value="1" {{ saisie.accord_whatsapp ? 'checked' }}> Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} (accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }}){% endif %}</label>
         <fieldset style="border:0;padding:0;margin:0">
             <legend style="font-size:14px;font-weight:500;padding:0">Rôles : les tâches que cette personne peut prendre</legend>
             {% for r in roles %}

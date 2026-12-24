@@ -85,6 +85,24 @@ final class PersonnesEtRolesTest extends WebTestCase
         self::assertSame(0, $this->em->getRepository(Personne::class)->count([]));
     }
 
+    public function testTelephoneEtLienWhatsapp(): void
+    {
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'telephone' => '06 39 98']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.is-erreur', 'numéro de téléphone');
+        self::assertInputValueSame('telephone', '06 39 98');
+
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'telephone' => '06.39.98.00.01']);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('tbody', '06 39 98 00 01');
+        self::assertSame('https://wa.me/33639980001', $crawler->filter('tbody a[href*="wa.me"]')->attr('href'));
+
+        $zoe = $this->personne('ZOÉ');
+        self::assertSame('+33639980001', $zoe->getTelephone());
+        $this->enregistrer('/personnes/'.$zoe->getId(), ['telephone' => '']);
+        self::assertNull($this->personne('ZOÉ')->getTelephone());
+    }
+
     public function testDeuxPersonnesNePeuventPasAvoirLeMemeNom(): void
     {
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Félix', 'alias' => 'Féfé']);

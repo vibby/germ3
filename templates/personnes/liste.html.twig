@@ -16,12 +16,13 @@
     {% else %}
         <div style="overflow-x:auto;margin-top:var(--space-6)">
             <table class="g-table">
-                <thead><tr><th scope="col">Nom</th><th scope="col">Rôles</th><th scope="col">Autres orthographes</th></tr></thead>
+                <thead><tr><th scope="col">Nom</th><th scope="col">Rôles</th><th scope="col">Téléphone</th><th scope="col">Autres orthographes</th></tr></thead>
                 <tbody>
                     {% for p in personnes %}
                         <tr>
                             <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a></th>
                             <td>{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="g-muted">Aucun rôle</span>{% endfor %}</td>
+                            <td>{% if p.telephone %}<span style="white-space:nowrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% endif %}</td>
                             <td>{{ p.alias|join(', ')|title }}</td>
                         </tr>
                     {% endfor %}

@@ -5,6 +5,8 @@ namespace App\Controller;
 use App\Google\AutorisationGoogle;
 use App\Planning\Trimestre\Departements;
 use App\Planning\Trimestre\ModeleVierge;
+use App\Whatsapp\Rappels;
+use App\Whatsapp\ReglagesWhatsapp;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -15,7 +17,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ParametresController extends AbstractController
 {
     #[Route('/parametres', name: 'parametres', methods: ['GET'])]
-    public function index(AutorisationGoogle $google, Departements $departements, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
@@ -24,6 +26,9 @@ final class ParametresController extends AbstractController
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
             'outils_dev' => $outilsDev,
+            'whatsapp' => $whatsapp,
+            'whatsapp_a_un_jeton' => '' !== $whatsapp->jeton(),
+            'whatsapp_texte' => Rappels::TEXTE,
             'lignes' => ModeleVierge::lignes(),
             'departements' => $departements->parLigne(),
             'departement_max' => Departements::LONGUEUR_MAX,

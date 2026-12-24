@@ -135,6 +135,29 @@ import crée les personnes, sauf si un nom est presque identique à un autre ; e
 signalé dans « À vérifier », où l'on peut créer la personne ou associer ce nom
 à une personne existante.
 
+### Rappels WhatsApp
+
+L'application envoie les rappels avec l'API WhatsApp Cloud de Meta. Une fois,
+sur https://developers.facebook.com :
+
+1. Créer une application de type « Business » et y ajouter **WhatsApp**.
+2. Ajouter un numéro de téléphone dédié à l'envoi, et un moyen de paiement :
+   Meta facture chaque message.
+3. Dans **WhatsApp Manager › Modèles de message**, créer le modèle
+   `rappel_planning`, catégorie « Utilitaire », langue « Français », avec le
+   texte affiché dans la page Paramètres. Attendre qu'il soit approuvé.
+4. Dans les paramètres de l'entreprise, créer un **utilisateur système** qui a
+   accès à l'application et au compte WhatsApp, et générer un jeton permanent
+   avec l'autorisation `whatsapp_business_messaging`.
+5. Dans l'application, page **Paramètres › WhatsApp** : saisir l'identifiant du
+   numéro (Phone number ID) et le jeton, chiffré en base comme le secret
+   Google, puis envoyer un essai.
+
+Ensuite, le lien **Rappels** de chaque samedi du planning montre les messages
+avant l'envoi. Seules les personnes qui ont un numéro et dont l'accord est
+coché dans **Personnes** peuvent en recevoir. L'application ne reçoit pas les
+réponses ni les accusés de remise.
+
 ### Outils de développement
 
 Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Paramètres
@@ -154,10 +177,13 @@ redéployant ; à retirer avant d'y mettre de vraies données.
   vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau rôle
   importe sa ligne et crée les personnes qu'il ne connaît pas.
 - Page **Personnes** : ajouter, modifier ou supprimer une personne, ses autres
-  orthographes et ses rôles, c'est-à-dire les tâches qu'elle peut prendre. Une
+  orthographes, son téléphone et ses rôles, c'est-à-dire les tâches qu'elle peut prendre. Une
   personne placée dans le Sheet sans avoir le rôle est signalée dans « À
   vérifier » : on lui ajoute le rôle, ou on la garde à cette place sans le lui
   donner. L'application, elle, refuse de la prendre comme remplaçante.
+
+Le téléphone est gardé au format international et ouvre une conversation
+WhatsApp depuis la liste.
 
 Ce sont les personnes du planning, pas des comptes : la connexion se fait
 toujours avec le seul compte `admin`.
