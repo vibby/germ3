@@ -6,3 +6,6 @@ services:
     App\Planning\Synchronisation\Synchroniseur:
         autowire: true
         public: true
+    App\Planning\Trimestre\GenerateurTrimestre:
+        autowire: true
+        public: true

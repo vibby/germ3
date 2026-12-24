@@ -30,6 +30,92 @@ final class FauxSheets implements SheetsClient
         $this->fichiers[$spreadsheetId][(int) $m[2] - 1][$colonne - 1] = $valeur;
     }
 
+    /** @var array<string, list<array<string, int>>> cellules fusionnées par fichier */
+    public array $fusions = [];
+
+    /** @var array<string, string> nom de fichier par identifiant */
+    public array $noms = [];
+
+    /** @var list<array<string, mixed>> */
+    public array $requetes = [];
+
+    private int $suivant = 0;
+
+    public function ecrirePlusieurs(string $spreadsheetId, array $valeurs): void
+    {
+        foreach ($valeurs as $a1 => $valeur) {
+            [$l, $c] = self::position($a1);
+            $this->fichiers[$spreadsheetId][$l][$c] = $valeur;
+        }
+    }
+
+    public function structure(string $spreadsheetId): array
+    {
+        return ['sheetId' => 7, 'titre' => 'PLANNING TRIMESTRIEL', 'fusions' => $this->fusions[$spreadsheetId] ?? []];
+    }
+
+    public function creer(string $titre): array
+    {
+        $id = sprintf('sheet-genere-%016d', ++$this->suivant);
+        $this->fichiers[$id] = [];
+        $this->noms[$id] = $titre;
+
+        return ['id' => $id, 'sheetId' => 0];
+    }
+
+    public function copierFeuille(string $depuis, int $sheetId, string $vers): int
+    {
+        $this->fichiers[$vers] = $this->lire($depuis);
+
+        return 99;
+    }
+
+    /** N'applique que ce que fait le générateur : vider, ajouter ou retirer des colonnes. */
+    public function modifier(string $spreadsheetId, array $requetes): void
+    {
+        foreach ($requetes as $r) {
+            $this->requetes[] = $r;
+            $grille = &$this->fichiers[$spreadsheetId];
+            if (isset($r['updateCells'])) {
+                $z = $r['updateCells']['range'];
+                for ($l = $z['startRowIndex']; $l < $z['endRowIndex']; ++$l) {
+                    for ($c = $z['startColumnIndex']; $c < $z['endColumnIndex']; ++$c) {
+                        if (isset($grille[$l][$c])) {
+                            $grille[$l][$c] = '';
+                        }
+                    }
+                }
+            } elseif (isset($r['insertDimension'])) {
+                $z = $r['insertDimension']['range'];
+                foreach ($grille as $l => $ligne) {
+                    $ligne = array_replace(array_fill(0, max(array_keys($ligne ?: [0 => null])) + 1, null), $ligne);
+                    array_splice($ligne, $z['startIndex'], 0, array_fill(0, $z['endIndex'] - $z['startIndex'], null));
+                    $grille[$l] = $ligne;
+                }
+            } elseif (isset($r['deleteDimension'])) {
+                $z = $r['deleteDimension']['range'];
+                foreach ($grille as $l => $ligne) {
+                    $ligne = array_replace(array_fill(0, max(array_keys($ligne ?: [0 => null])) + 1, null), $ligne);
+                    array_splice($ligne, $z['startIndex'], $z['endIndex'] - $z['startIndex']);
+                    $grille[$l] = $ligne;
+                }
+            }
+            unset($grille);
+        }
+    }
+
+    /** @return array{int, int} ligne et colonne à partir de 0 */
+    private static function position(string $a1): array
+    {
+        preg_match('/^([A-Z]+)(\d+)$/', $a1, $m);
+        $colonne = 0;
+        foreach (str_split($m[1]) as $lettre) {
+            $colonne = $colonne * 26 + \ord($lettre) - 64;
+        }
+
+        return [(int) $m[2] - 1, $colonne - 1];
+    }
+
     /** Ce que ferait un responsable : taper dans une cellule. */
     public function taper(string $spreadsheetId, string $a1, string $valeur): void
     {
@@ -67,6 +153,10 @@ final class FauxSheets implements SheetsClient
             ['CP', "PRÉDICATION\nNANTES", 'PASTEUR', 'LOUIS ARTHUR', 'COMMUNION'],
             [null, "SABBAT\nAPRÈS-MIDI", 'REPAS'],
             [null, 'SONORISATION', 'NE PAS LIRE'],
+            [null, 'EN SEMAINE', $s[0] + 1, $s[1] + 1, $s[2] + 1],
+            [null, null, 'BAPTÊME'],
+            [null, 'MERCREDI 19H30', $s[0] + 4, $s[1] + 4, $s[2] + 4],
+            [null, 'NOTE', null, self::serie('2027-01-14'), 'Fête'],
         ];
     }
 }

@@ -6,6 +6,7 @@ use App\Entity\Alerte;
 use App\Entity\Trimestre;
 use App\Planning\Role;
 use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Repository\AffectationRepository;
 use App\Repository\AlerteRepository;
 use App\Repository\TrimestreRepository;
@@ -18,7 +19,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PlanningController extends AbstractController
 {
     #[Route('/', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes): Response
+    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, GenerateurTrimestre $generateur): Response
     {
         $trimestre = $request->query->has('trimestre')
             ? $trimestres->find($request->query->getInt('trimestre'))
@@ -48,6 +49,8 @@ final class PlanningController extends AbstractController
         return $this->render('planning/accueil.html.twig', [
             'trimestre' => $trimestre,
             'roles' => Role::cases(),
+            'suivant' => null === $trimestre ? null : $generateur->periodeSuivante($trimestre),
+            'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
             'lignes' => $lignes,
             'alertes' => null === $trimestre ? [] : $alertes->findBy(['trimestre' => $trimestre, 'traiteeLe' => null], ['id' => 'DESC']),
         ]);

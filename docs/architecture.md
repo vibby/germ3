@@ -37,10 +37,14 @@ culte du samedi matin).
   renouvellement gardé en base, jeton d'accès en cache 50 minutes). Un compte
   de service n'a probablement pas d'espace Drive à lui et ne pourrait pas
   créer les fichiers trimestriels dans un Drive personnel. Portée demandée :
-  `spreadsheets` ; la copie des fichiers trimestriels demandera aussi `drive`.
+  `spreadsheets` ; la portée `drive` ne serait utile que pour ranger et
+  partager automatiquement les fichiers trimestriels.
 - **Code** : `src/Planning/Grille/` lit la grille (repris de l'import Python),
   `src/Planning/Synchronisation/Synchroniseur.php` fait la synchronisation,
-  `src/Google/` parle à l'API. Les tests utilisent un faux Sheet en mémoire
+  `src/Google/` parle à l'API, `src/Planning/Trimestre/` prépare le Sheet du
+  trimestre suivant (création d'un fichier et copie de la feuille avec la
+  seule API Sheets ; sans la portée `drive`, il ne peut ni le ranger dans un
+  dossier ni le partager). Les tests utilisent un faux Sheet en mémoire
   (`tests/Support/FauxSheets.php`).
 - **Noms** : comparés sans tenir compte des accents (« Célestin » =
   « Celestin »), comme MySQL. Une variante rencontrée est gardée comme alias.

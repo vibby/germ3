@@ -6,6 +6,7 @@ use App\Entity\Trimestre;
 use App\Google\AutorisationGoogle;
 use App\Planning\Synchronisation\Rapport;
 use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Repository\TrimestreRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -69,6 +70,27 @@ final class TrimestreController extends AbstractController
         }
 
         return $this->synchroniserEtRevenir($trimestre);
+    }
+
+    #[Route('/trimestres/{id}/suivant', name: 'trimestre_suivant', methods: ['POST'])]
+    public function genererLeSuivant(Trimestre $trimestre, Request $request, GenerateurTrimestre $generateur): Response
+    {
+        if (!$this->isCsrfTokenValid('suivant', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        try {
+            $nouveau = $generateur->generer($trimestre);
+        } catch (\Throwable $e) {
+            $this->addFlash('erreur', 'Le Google Sheet du trimestre suivant n’a pas pu être préparé : '.$e->getMessage());
+
+            return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+        }
+        $this->addFlash('succes', sprintf(
+            'Le Google Sheet « %s » est prêt, à la racine de votre Google Drive. Rangez-le avec les autres et partagez-le avec les responsables.',
+            $nouveau->getLibelle(),
+        ));
+
+        return $this->redirectToRoute('accueil', ['trimestre' => $nouveau->getId()]);
     }
 
     private function synchroniserEtRevenir(Trimestre $trimestre): Response

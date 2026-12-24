@@ -134,6 +134,24 @@ Google**, puis relier le Sheet du trimestre avec son adresse. Le premier
 import crée les personnes ; ensuite, un nom inconnu dans le Sheet est
 signalé dans « À vérifier ».
 
+### Trimestre suivant
+
+Sur la page Planning d'un trimestre, **Préparer …** crée le Google Sheet du
+trimestre suivant (par exemple `PLANNING-2027-T2-AVRIL-MAI-JUIN`) :
+
+- même mise en page, mêmes responsables (colonne A) et mêmes libellés
+  (colonne B) ;
+- titre « PLANNING AVRIL MAI JUIN 2027 » ;
+- samedis du nouveau trimestre (une colonne est ajoutée ou retirée s'il y en a
+  13 ou 14), et les lignes de dates de la semaine (dimanche, mercredi…)
+  recalées de la même façon ;
+- grille vidée sous les samedis, cellules fusionnées de la grille défaites ;
+  les couleurs de fond sont gardées, à revoir à la main.
+
+Le fichier est créé à la racine du Google Drive du compte connecté et n'est
+partagé avec personne : il faut le ranger et le partager avec les
+responsables (cela éviterait de demander l'accès à tout le Drive).
+
 L'autorisation demandée (`spreadsheets`) donne accès à tous les Google Sheets
 du compte, pas seulement à ceux du planning : Google ne propose pas plus
 étroit pour des fichiers existants. Pour la limiter, utilisez un compte

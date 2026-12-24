@@ -40,6 +40,20 @@
             </div>
         </div>
 
+        {% if suivant %}
+            <div class="g-card" style="margin-top:var(--space-6);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+                {% if suivant_existe %}
+                    <span style="font-size:14px">Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
+                {% else %}
+                    <span style="font-size:14px">Le Google Sheet « {{ suivant.libelle }} » n’existe pas encore. Il reprendra la mise en page et les responsables de ce trimestre, avec les nouvelles dates et une grille vide.</span>
+                    <form method="post" action="{{ path('trimestre_suivant', {id: trimestre.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('suivant') }}">
+                        <button class="g-btn is-secondary" type="submit">Préparer {{ suivant.libelle|lower }}</button>
+                    </form>
+                {% endif %}
+            </div>
+        {% endif %}
+
         {% if alertes is not empty %}
             <section class="g-card" style="margin-top:var(--space-6)" aria-labelledby="a-traiter">
                 <h2 id="a-traiter" style="margin:0 0 12px;font-size:16px">À vérifier</h2>

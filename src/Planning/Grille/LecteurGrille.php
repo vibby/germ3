@@ -75,8 +75,12 @@ final class LecteurGrille
         return new GrilleLue($colonnes, $lignes, $cellules, $programmes);
     }
 
-    /** @return array{int, array<string, int>} */
-    private function trouverLesDates(array $valeurs): array
+    /**
+     * La première ligne qui contient des dates : celle des samedis.
+     *
+     * @return array{int, array<string, int>} indice de ligne, date => indice de colonne
+     */
+    public function trouverLesDates(array $valeurs): array
     {
         foreach ($valeurs as $l => $ligne) {
             $dates = [];

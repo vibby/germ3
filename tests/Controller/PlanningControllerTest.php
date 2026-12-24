@@ -93,6 +93,22 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
     }
 
+    public function testPreparerLeTrimestreSuivant(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $crawler = $client->followRedirect();
+
+        $client->submit($crawler->selectButton('Préparer avril – juin 2027')->form());
+        $crawler = $client->followRedirect();
+
+        self::assertSelectorTextContains('h1', 'Avril – juin 2027');
+        self::assertSelectorTextContains('.g-flash', 'est prêt');
+        self::assertStringContainsString('Samedi 3 avr.', $crawler->filter('tbody tr')->first()->text());
+        self::assertSelectorTextContains('main', 'Préparer juillet – septembre 2027');
+    }
+
     public function testAdresseInvalideRefusee(): void
     {
         $client = $this->connecte();
