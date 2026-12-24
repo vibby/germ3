@@ -72,8 +72,8 @@ Une fois, dans l'espace client OVH :
 3. **Base de données** : noter l'adresse du serveur MySQL, le nom de la base,
    l'utilisateur et le mot de passe, ainsi que la version de MySQL.
 
-Une fois, dans les réglages du dépôt GitHub (Settings › Secrets and variables
-› Actions) :
+Une fois, dans l'environnement GitHub `beauvivre` du dépôt (Settings ›
+Environments › beauvivre ; le job de déploiement le nomme) :
 
 - variables : `FTP_SERVER` (par exemple `ftp.clusterXXX.hosting.ovh.net`),
   et si besoin `FTP_DIR` (par défaut `/germ/`) et `FTP_PROTOCOL` (par défaut

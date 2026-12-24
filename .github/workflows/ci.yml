@@ -47,6 +47,8 @@ jobs:
     needs: tests
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    # Les secrets et variables du déploiement sont dans cet environnement GitHub.
+    environment: beauvivre
     concurrency: deploiement
     steps:
       - name: Vérification de la configuration
@@ -62,7 +64,7 @@ jobs:
           manque=0
           for nom in FTP_SERVER FTP_USERNAME FTP_PASSWORD APP_SECRET GERM_ADMIN_PASSWORD_HASH DATABASE_URL DEPLOIEMENT_JETON; do
             if [ -z "${!nom}" ]; then
-              echo "::error::${nom} n'est pas défini (Settings › Secrets and variables › Actions ; FTP_SERVER va dans l'onglet Variables, les autres dans Secrets)."
+              echo "::error::${nom} n'est pas défini (Settings › Environments › beauvivre ; FTP_SERVER dans Environment variables, les autres dans Environment secrets)."
               manque=1
             fi
           done
