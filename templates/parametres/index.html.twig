@@ -33,14 +33,11 @@
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="whatsapp">
         <h2 id="whatsapp" style="margin:0 0 8px;font-size:16px">WhatsApp</h2>
         <p class="g-muted" style="margin:0 0 12px;font-size:14px">Pour envoyer les rappels du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.</p>
+        <h3 style="margin:0 0 8px;font-size:14px">Connexion à Meta</h3>
         <details {{ whatsapp.estConfigure ? '' : 'open' }} style="margin:0 0 16px">
             <summary style="cursor:pointer;font-size:14px;font-weight:500">Accès à l’API{{ whatsapp.estConfigure ? '' : ' : à renseigner' }}</summary>
             <form method="post" action="{{ path('parametres_whatsapp') }}" style="display:flex;flex-direction:column;gap:12px">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
-                <label class="g-field">Nom du modèle
-                    <input name="modele" required value="{{ whatsapp.modele }}" autocomplete="off" spellcheck="false" aria-describedby="modele-aide">
-                    <span id="modele-aide" class="g-muted" style="font-weight:400">Pour un premier essai avec le numéro de test de Meta : <code>hello_world</code>.</span>
-                </label>
                 <label class="g-field">Identifiant du numéro (Phone number ID)
                     <input name="id_numero" required inputmode="numeric" value="{{ whatsapp.idNumero }}" autocomplete="off">
                 </label>
@@ -54,11 +51,6 @@
                 <div><button class="g-btn is-secondary" type="submit">Enregistrer WhatsApp</button></div>
             </form>
         </details>
-        <div style="margin:0 0 16px;font-size:14px">
-            <p style="margin:0 0 8px;font-weight:500">Texte du rappel</p>
-            <p style="margin:0 0 8px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md);white-space:pre-line">{{ whatsapp_texte }}</p>
-            <a href="{{ path('whatsapp_modele') }}">Modifier le texte et voir son état chez Meta</a>
-        </div>
         <details style="margin:0 0 16px">
             <summary style="cursor:pointer;font-size:14px;font-weight:500">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
             <form method="post" action="{{ path('parametres_whatsapp_reception') }}" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
@@ -75,6 +67,33 @@
                 <p style="font-size:14px">Jeton de vérification :<br><code style="word-break:break-all">{{ whatsapp.jetonVerification }}</code></p>
             {% endif %}
         </details>
+        <h3 id="rappel" style="margin:var(--space-6) 0 8px;padding-top:var(--space-6);border-top:1px solid var(--line);font-size:14px">Message de rappel</h3>
+        <div style="margin:0 0 16px;font-size:14px">
+            <p style="margin:0 0 8px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md);white-space:pre-line">{{ whatsapp_texte }}</p>
+            {% if whatsapp.peutGererModele %}
+                <p id="etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat') }}" style="margin:0 0 8px">Lecture de l’état chez Meta…</p>
+                <script>
+                    (() => {
+                        const etat = document.getElementById('etat-modele');
+                        fetch(etat.dataset.url)
+                            .then((r) => r.ok ? r.text() : Promise.reject())
+                            .then((html) => { etat.innerHTML = html; })
+                            .catch(() => { etat.textContent = 'État chez Meta inconnu : rechargez la page.'; });
+                    })();
+                </script>
+            {% elseif whatsapp.modele != 'hello_world' %}
+                <p class="g-muted" style="margin:0 0 8px">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
+            {% endif %}
+            <a href="{{ path('whatsapp_modele') }}">Modifier le texte</a>
+        </div>
+        <form method="post" action="{{ path('parametres_whatsapp_nom') }}" style="display:flex;flex-direction:column;gap:12px;margin:0 0 16px">
+            <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
+            <label class="g-field">Nom du modèle chez Meta
+                <input name="modele" required value="{{ whatsapp.modele }}" autocomplete="off" spellcheck="false" aria-describedby="modele-aide">
+                <span id="modele-aide" class="g-muted" style="font-weight:400">Pour un premier essai avec le numéro de test de Meta : <code>hello_world</code>.</span>
+            </label>
+            <div><button class="g-btn is-secondary" type="submit">Enregistrer le modèle</button></div>
+        </form>
         {% if whatsapp.estConfigure %}
             <form method="post" action="{{ path('parametres_whatsapp_essai') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_essai') }}">

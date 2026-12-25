@@ -102,4 +102,31 @@ final class ModeleWhatsappTest extends WebTestCase
         $this->reglages->enregistrer('123456789', '', 'autre_modele', '987654321');
         self::assertSame(Rappels::TEXTE, $this->reglages->texte());
     }
+
+    public function testLesParametresMontrentLEtat(): void
+    {
+        $this->whatsapp->modele = new ModeleMessage('42', 'PENDING', 'UTILITY', Rappels::TEXTE);
+        $url = $this->client->request('GET', '/parametres')->filter('#etat-modele')->attr('data-url');
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('body', 'en cours de vérification');
+        self::assertSelectorTextContains('body', 'seront refusés');
+
+        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', Rappels::TEXTE);
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('body', 'approuvé');
+        self::assertSelectorTextNotContains('body', 'refusés');
+
+        $this->whatsapp->modele = null;
+        $this->client->request('GET', $url);
+        self::assertSelectorTextContains('body', 'n’existe pas chez Meta');
+    }
+
+    public function testSansCompteLesParametresNInterrogentPasMeta(): void
+    {
+        $this->reglages->enregistrer('123456789', '', 'rappel_planning');
+        $this->client->request('GET', '/parametres');
+        self::assertSelectorNotExists('#etat-modele');
+        $this->client->request('GET', '/parametres/whatsapp/etat');
+        self::assertResponseStatusCodeSame(404);
+    }
 }

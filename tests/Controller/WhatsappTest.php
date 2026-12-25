@@ -10,6 +10,7 @@ use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\FauxWhatsapp;
+use App\Whatsapp\ReglagesWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -71,14 +72,29 @@ final class WhatsappTest extends WebTestCase
 
     public function testEssaiAvecLeModeleHelloWorldDeMeta(): void
     {
-        $crawler = $this->client->request('GET', '/parametres');
-        $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['id_numero' => '123456789', 'jeton' => 'jeton-secret', 'modele' => 'hello_world']));
+        $this->configurer();
+        $this->client->submitForm('Enregistrer le modèle', ['modele' => 'hello_world']);
         $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-succes', 'Modèle du rappel enregistré');
 
         $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'essai accepté');
         self::assertSame(['+33639980009', 'hello_world', 'en_US', []], $this->whatsapp->messages[0]);
+    }
+
+    public function testLeModeleEtLAccesSEnregistrentSeparement(): void
+    {
+        $this->configurer();
+        $this->client->submitForm('Enregistrer le modèle', ['modele' => 'autre_rappel']);
+        $this->client->followRedirect();
+        $this->client->submitForm('Enregistrer le modèle', ['modele' => 'Nom Refusé']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-erreur', 'minuscules');
+        $this->client->submitForm('Enregistrer WhatsApp', ['id_numero' => '555555555', 'jeton' => '']);
+
+        $reglages = static::getContainer()->get(ReglagesWhatsapp::class);
+        self::assertSame(['555555555', 'jeton-secret', 'autre_rappel'], [$reglages->idNumero(), $reglages->jeton(), $reglages->modele()]);
     }
 
     public function testSansReglagesRienNePart(): void

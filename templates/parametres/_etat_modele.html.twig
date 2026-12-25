@@ -1,0 +1,8 @@
+{% if erreur %}
+    <span style="color:var(--danger)">{{ erreur }}</span>
+{% elseif modele is null %}
+    Le modèle <code>{{ nom }}</code> n’existe pas chez Meta. Soumettez le texte pour le créer.
+{% else %}
+    État chez Meta : <strong>{{ modele.statutLisible }}</strong>{{ modele.motif ? ' (motif : ' ~ modele.motif ~ ')' }}.
+    {% if modele.statut != 'APPROVED' %}Les rappels et l’essai seront refusés tant qu’il n’est pas approuvé.{% endif %}
+{% endif %}

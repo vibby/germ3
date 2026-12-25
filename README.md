@@ -162,9 +162,9 @@ sur https://developers.facebook.com :
 4. Dans l'application, page **Paramètres › WhatsApp** : saisir l'identifiant du
    numéro (Phone number ID), celui du compte (« ID du compte de messagerie »)
    et le jeton, chiffré en base comme le secret Google.
-5. Ouvrir **Modifier le texte et voir son état chez Meta**, puis **Soumettre à
+5. Ouvrir **Modifier le texte**, puis **Soumettre à
    Meta** : le modèle `rappel_planning` est créé avec ses deux boutons. Une fois
-   approuvé, envoyer un essai.
+   approuvé (l'état s'affiche dans Paramètres), envoyer un essai.
 
 Le texte du rappel se modifie dans cette même page. Meta le vérifie à chaque
 fois, refuse les changements pendant une vérification, et limite un modèle

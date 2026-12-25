@@ -17,6 +17,23 @@ final class ModeleWhatsappController extends AbstractController
 {
     private const BOUTONS = [Reponses::BOUTON_OUI, Reponses::BOUTON_NON];
 
+    /** Morceau de page, chargé après les paramètres : Meta peut être lent à répondre. */
+    #[Route('/parametres/whatsapp/etat', name: 'whatsapp_modele_etat', methods: ['GET'])]
+    public function etat(ReglagesWhatsapp $reglages, ClientWhatsapp $client): Response
+    {
+        if (!$reglages->peutGererModele()) {
+            throw $this->createNotFoundException();
+        }
+        $modele = $erreur = null;
+        try {
+            $modele = $client->lireModele($reglages->modele(), ReglagesWhatsapp::LANGUE);
+        } catch (EnvoiRefuse $e) {
+            $erreur = $e->getMessage();
+        }
+
+        return $this->render('parametres/_etat_modele.html.twig', ['nom' => $reglages->modele(), 'modele' => $modele, 'erreur' => $erreur]);
+    }
+
     #[Route('/parametres/whatsapp/modele', name: 'whatsapp_modele', methods: ['GET', 'POST'])]
     public function modele(Request $request, ReglagesWhatsapp $reglages, ClientWhatsapp $client): Response
     {
