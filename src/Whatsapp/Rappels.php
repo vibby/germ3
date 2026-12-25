@@ -18,7 +18,7 @@ final class Rappels
      * Texte de départ du modèle, modifiable dans les paramètres. Il ne dit pas de quel planning
      * il s'agit : l'appartenance religieuse est une donnée sensible.
      */
-    public const TEXTE = 'Bonjour {{1}}, petit rappel : tu es au planning du {{2}} pour {{3}}. En cas d’empêchement, préviens vite ton responsable.';
+    public const TEXTE = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. Petit rappel : tu es au planning du {{2}} pour {{3}}. En cas d’empêchement, préviens vite ton responsable.';
     public const TEXTE_MAX = 1024;
 
     /** Valeurs d'exemple, demandées par Meta pour vérifier le modèle. */

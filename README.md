@@ -153,8 +153,11 @@ L'application envoie les rappels avec l'API WhatsApp Cloud de Meta. Une fois,
 sur https://developers.facebook.com :
 
 1. Créer une application de type « Business » et y ajouter **WhatsApp**.
-2. Ajouter un numéro de téléphone dédié à l'envoi, et un moyen de paiement :
-   Meta facture chaque message.
+2. Ajouter un numéro de téléphone dédié à l'envoi, avec le nom affiché
+   **Assistant E.ADN** (Meta le valide), et un moyen de paiement : Meta facture
+   chaque message. Dans les messages, l'assistant se présente sous le petit nom
+   **Onésime** et dit qu'il est un assistant, pour qu'on ne le prenne pas pour
+   un membre de l'église.
 3. Dans les paramètres de l'entreprise, créer un **utilisateur système** qui a
    accès à l'application, au compte WhatsApp **et au compte de messagerie**, et
    générer un jeton permanent avec les autorisations
