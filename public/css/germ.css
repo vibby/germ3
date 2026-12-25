@@ -103,6 +103,7 @@ a{color:var(--accent)}
 .g-flash.is-erreur{border-color:var(--danger);color:var(--danger)}
 .g-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
 .g-field input{min-height:var(--touch-min);padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
-.g-field input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.g-field textarea{padding:var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans);resize:vertical}
+.g-field input:focus-visible,.g-field textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .g-select{min-height:var(--touch-min);padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
 .g-select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}

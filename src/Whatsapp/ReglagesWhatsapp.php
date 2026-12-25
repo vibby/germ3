@@ -22,6 +22,12 @@ final class ReglagesWhatsapp
         return $this->reglages->lire('whatsapp_id_numero') ?? '';
     }
 
+    /** Identifiant du compte WhatsApp Business, qui porte les modèles. */
+    public function idCompte(): string
+    {
+        return $this->reglages->lire('whatsapp_id_compte') ?? '';
+    }
+
     public function jeton(): string
     {
         return $this->reglages->lire('whatsapp_jeton') ?? '';
@@ -35,6 +41,24 @@ final class ReglagesWhatsapp
     public function estConfigure(): bool
     {
         return '' !== $this->idNumero() && '' !== $this->jeton();
+    }
+
+    public function peutGererModele(): bool
+    {
+        return '' !== $this->idCompte() && '' !== $this->jeton() && self::MODELE_DE_META !== $this->modele();
+    }
+
+    /** Dernier texte du rappel lu ou soumis chez Meta : sert à l'aperçu et à l'historique. */
+    public function texte(): string
+    {
+        return $this->reglages->lire('whatsapp_texte') ?: Rappels::TEXTE;
+    }
+
+    public function enregistrerTexte(string $texte): void
+    {
+        if ($texte !== $this->texte()) {
+            $this->reglages->ecrire('whatsapp_texte', $texte);
+        }
     }
 
     /** Clé secrète de l'application Meta, qui signe les notifications. */
@@ -66,8 +90,13 @@ final class ReglagesWhatsapp
     }
 
     /** Un jeton vide garde l'ancien. */
-    public function enregistrer(string $idNumero, string $jeton, string $modele): void
+    public function enregistrer(string $idNumero, string $jeton, string $modele, string $idCompte = ''): void
     {
+        if ($modele !== $this->modele() || $idCompte !== $this->idCompte()) {
+            // Le texte connu était celui d'un autre modèle.
+            $this->reglages->ecrire('whatsapp_texte', '');
+        }
+        $this->reglages->ecrire('whatsapp_id_compte', $idCompte);
         $this->reglages->ecrire('whatsapp_id_numero', $idNumero);
         $this->reglages->ecrire('whatsapp_modele', $modele);
         if ('' !== $jeton) {

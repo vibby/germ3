@@ -15,10 +15,14 @@ use Doctrine\ORM\EntityManagerInterface;
 final class Rappels
 {
     /**
-     * Texte du modèle à faire valider par Meta. Il ne dit pas de quel planning
+     * Texte de départ du modèle, modifiable dans les paramètres. Il ne dit pas de quel planning
      * il s'agit : l'appartenance religieuse est une donnée sensible.
      */
     public const TEXTE = 'Bonjour {{1}}, petit rappel : tu es au planning du {{2}} pour {{3}}. En cas d’empêchement, préviens vite ton responsable.';
+    public const TEXTE_MAX = 1024;
+
+    /** Valeurs d'exemple, demandées par Meta pour vérifier le modèle. */
+    public const EXEMPLE = ['Camille', 'samedi 2 janv.', 'sonorisation'];
 
     public function __construct(
         private readonly AffectationRepository $affectations,
@@ -55,7 +59,7 @@ final class Rappels
             $rappels[$id] = [
                 'personne' => $personne,
                 'parametres' => $parametres,
-                'texte' => self::texte($parametres),
+                'texte' => $this->texte($parametres),
                 'empechement' => match (true) {
                     null === $personne->getTelephone() => 'pas de numéro',
                     null === $personne->getAccordWhatsappLe() => 'n’a pas donné son accord',
@@ -100,9 +104,27 @@ final class Rappels
         return ['envoyes' => $envoyes, 'erreurs' => $erreurs];
     }
 
-    /** @param list<string> $parametres */
-    public static function texte(array $parametres): string
+    /** Ce qui empêcherait Meta d'accepter ce texte, ou l'application de l'envoyer. */
+    public static function erreurDeTexte(string $texte): ?string
     {
-        return strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2]]);
+        preg_match_all('/\{\{([123])\}\}/', $texte, $trouves);
+        $variables = $trouves[1];
+        sort($variables);
+
+        return match (true) {
+            '' === trim($texte) => 'Écrivez le texte du rappel.',
+            mb_strlen($texte) > self::TEXTE_MAX => sprintf('Le texte dépasse %d caractères.', self::TEXTE_MAX),
+            ['1', '2', '3'] !== $variables => 'Le texte doit contenir une fois chacun {{1}}, {{2}} et {{3}}.',
+            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{[123]\}\}/', '', $texte)) => 'Les accolades servent seulement à écrire {{1}}, {{2}} et {{3}}.',
+            1 === preg_match('/^\s*\{\{|\}\}[\s\p{P}]*$/u', $texte) => 'Le texte ne peut ni commencer ni finir par {{1}}, {{2}} ou {{3}}.',
+            1 === preg_match('/\}\}\s*\{\{/', $texte) => 'Séparez {{1}}, {{2}} et {{3}} par des mots.',
+            default => null,
+        };
+    }
+
+    /** @param list<string> $parametres */
+    private function texte(array $parametres): string
+    {
+        return strtr($this->reglages->texte(), ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2]]);
     }
 }

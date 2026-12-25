@@ -70,4 +70,50 @@ final class CloudApiTest extends KernelTestCase
         $this->expectExceptionMessage('peut-être parti');
         (new CloudApi(new MockHttpClient(new MockResponse('', ['error' => 'coupure'])), $this->reglages))->envoyerModele('+33639980001', 'x', 'fr', []);
     }
+
+    public function testLitLeModeleDeCeNomEtDeCetteLangue(): void
+    {
+        $this->reglages->enregistrer('123456789', '', 'rappel_planning', '987654321');
+        $corps = [['type' => 'BODY', 'text' => 'Bonjour']];
+        $reponse = new MockResponse(json_encode(['data' => [
+            ['id' => '1', 'name' => 'rappel_planning_2', 'language' => 'fr', 'status' => 'APPROVED', 'category' => 'UTILITY', 'components' => $corps],
+            ['id' => '2', 'name' => 'rappel_planning', 'language' => 'en', 'status' => 'APPROVED', 'category' => 'UTILITY', 'components' => $corps],
+            ['id' => '3', 'name' => 'rappel_planning', 'language' => 'fr', 'status' => 'REJECTED', 'category' => 'UTILITY', 'rejected_reason' => 'INVALID_FORMAT', 'components' => $corps],
+        ]]));
+        $modele = (new CloudApi(new MockHttpClient($reponse), $this->reglages))->lireModele('rappel_planning', 'fr');
+
+        self::assertSame(['3', 'REJECTED', 'Bonjour', 'INVALID_FORMAT'], [$modele->id, $modele->statut, $modele->texte, $modele->motif]);
+        self::assertStringStartsWith('https://graph.facebook.com/v27.0/987654321/message_templates?', $reponse->getRequestUrl());
+        self::assertNull((new CloudApi(new MockHttpClient(new MockResponse('{"data":[]}')), $this->reglages))->lireModele('rappel_planning', 'fr'));
+    }
+
+    public function testCreeOuModifieLeModele(): void
+    {
+        $this->reglages->enregistrer('123456789', '', 'rappel_planning', '987654321');
+        $creation = new MockResponse('{"id":"3","status":"PENDING","category":"UTILITY"}');
+        $edition = new MockResponse('{"success":true}');
+        $api = new CloudApi(new MockHttpClient([$creation, $edition]), $this->reglages);
+        $api->soumettreModele(null, 'rappel_planning', 'fr', 'Bonjour {{1}} !', ['Zoé'], ['Oui']);
+        $api->soumettreModele('3', 'rappel_planning', 'fr', 'Salut {{1}} !', ['Zoé'], ['Oui']);
+
+        self::assertSame('https://graph.facebook.com/v27.0/987654321/message_templates', $creation->getRequestUrl());
+        self::assertSame([
+            'name' => 'rappel_planning',
+            'language' => 'fr',
+            'category' => 'UTILITY',
+            'components' => [
+                ['type' => 'BODY', 'text' => 'Bonjour {{1}} !', 'example' => ['body_text' => [['Zoé']]]],
+                ['type' => 'BUTTONS', 'buttons' => [['type' => 'QUICK_REPLY', 'text' => 'Oui']]],
+            ],
+        ], json_decode($creation->getRequestOptions()['body'], true));
+        self::assertSame('https://graph.facebook.com/v27.0/3', $edition->getRequestUrl());
+        self::assertSame(['components'], array_keys(json_decode($edition->getRequestOptions()['body'], true)));
+    }
+
+    public function testExpliqueLeRefusDUnModele(): void
+    {
+        $this->expectExceptionMessage('Une seule modification par jour (code 100)');
+        $reponse = new MockResponse('{"error":{"message":"Invalid parameter","error_user_msg":"Une seule modification par jour","code":100}}', ['http_code' => 400]);
+        (new CloudApi(new MockHttpClient($reponse), $this->reglages))->soumettreModele('3', 'rappel_planning', 'fr', 'x', [], []);
+    }
 }

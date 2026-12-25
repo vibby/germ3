@@ -105,14 +105,16 @@ final class WhatsappController extends AbstractController
         $id = trim((string) $request->request->get('id_numero'));
         $jeton = trim((string) $request->request->get('jeton'));
         $modele = trim((string) $request->request->get('modele'));
+        $compte = trim((string) $request->request->get('id_compte'));
         $erreur = match (true) {
             !preg_match('/^\d{5,30}$/', $id) => 'L’identifiant du numéro ne contient que des chiffres. Ce n’est pas le numéro de téléphone.',
+            !preg_match('/^(\d{5,30})?$/', $compte) => 'L’identifiant du compte WhatsApp ne contient que des chiffres.',
             !preg_match('/^[a-z0-9_]{1,512}$/', $modele) => 'Le nom du modèle s’écrit en minuscules, chiffres et tirets bas.',
             '' === $jeton && '' === $this->reglages->jeton() => 'Indiquez le jeton d’accès.',
             default => null,
         };
         if (null === $erreur) {
-            $this->reglages->enregistrer($id, $jeton, $modele);
+            $this->reglages->enregistrer($id, $jeton, $modele, $compte);
         }
         $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'Réglages WhatsApp enregistrés. Envoyez-vous un message d’essai.');
 

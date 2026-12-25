@@ -82,6 +82,14 @@ culte du samedi matin).
   base, jamais le Sheet ; un désistement crée une alerte.
 - **À faire** : proposer un remplaçant après un désistement.
 
+## Texte du rappel
+
+- `/parametres/whatsapp/modele` lit le modèle chez Meta, le crée ou le modifie.
+  Meta fait foi ; la base garde le dernier texte lu ou soumis, pour l'aperçu et
+  l'historique des rappels.
+- Les variables `{{1}}` à `{{3}}` et les deux boutons sont fixes : l'envoi et la
+  compréhension des réponses en dépendent.
+
 ## Hébergement de test : OVH Perso
 
 - `https://germ.beauvivre.fr`, multisite pointant vers le dossier `germ/public`.

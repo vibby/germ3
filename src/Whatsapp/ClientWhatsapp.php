@@ -16,4 +16,21 @@ interface ClientWhatsapp
      * @throws EnvoiRefuse
      */
     public function envoyerModele(string $numero, string $modele, string $langue, array $parametres): string;
+
+    /**
+     * Le modèle de ce nom chez Meta, ou null s'il n'existe pas.
+     *
+     * @throws EnvoiRefuse
+     */
+    public function lireModele(string $modele, string $langue): ?ModeleMessage;
+
+    /**
+     * Crée le modèle (sans identifiant) ou remplace tout son contenu, et le soumet à Meta.
+     *
+     * @param list<string> $exemples valeurs d'exemple de {{1}}, {{2}}…
+     * @param list<string> $boutons  boutons « réponse rapide »
+     *
+     * @throws EnvoiRefuse
+     */
+    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons): void;
 }

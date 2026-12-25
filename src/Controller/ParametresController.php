@@ -5,9 +5,7 @@ namespace App\Controller;
 use App\Google\AutorisationGoogle;
 use App\Planning\Trimestre\Departements;
 use App\Planning\Trimestre\ModeleVierge;
-use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
-use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,8 +29,7 @@ final class ParametresController extends AbstractController
             'whatsapp_a_un_jeton' => '' !== $whatsapp->jeton(),
             'whatsapp_a_un_secret' => '' !== $whatsapp->secretApplication(),
             'whatsapp_webhook' => $this->generateUrl('webhook_whatsapp', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'whatsapp_texte' => Rappels::TEXTE,
-            'whatsapp_boutons' => [Reponses::BOUTON_OUI, Reponses::BOUTON_NON],
+            'whatsapp_texte' => $whatsapp->texte(),
             'lignes' => ModeleVierge::lignes(),
             'departements' => $departements->parLigne(),
             'departement_max' => Departements::LONGUEUR_MAX,

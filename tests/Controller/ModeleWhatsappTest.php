@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Tests\Support\BaseVide;
+use App\Tests\Support\FauxWhatsapp;
+use App\Whatsapp\ModeleMessage;
+use App\Whatsapp\Rappels;
+use App\Whatsapp\ReglagesWhatsapp;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class ModeleWhatsappTest extends WebTestCase
+{
+    use BaseVide;
+
+    private const PAGE = '/parametres/whatsapp/modele';
+    private const NOUVEAU = "Salut {{1}} !\nTu es prévu le {{2}} pour {{3}}, merci.";
+
+    private KernelBrowser $client;
+    private FauxWhatsapp $whatsapp;
+    private ReglagesWhatsapp $reglages;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client->disableReboot();
+        $c = static::getContainer();
+        $this->viderLaBase($c->get(EntityManagerInterface::class));
+        $this->whatsapp = $c->get(FauxWhatsapp::class);
+        $this->reglages = $c->get(ReglagesWhatsapp::class);
+        $this->reglages->enregistrer('123456789', 'jeton-secret', 'rappel_planning', '987654321');
+    }
+
+    public function testSansIdentifiantDeCompte(): void
+    {
+        $crawler = $this->client->request('GET', '/parametres');
+        $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['id_compte' => '']));
+        $this->client->followRedirect();
+        $this->client->request('GET', self::PAGE);
+
+        self::assertSelectorTextContains('.g-flash', 'identifiant du compte');
+        self::assertSelectorNotExists('textarea');
+    }
+
+    public function testCreeLeModeleAbsent(): void
+    {
+        $this->client->request('GET', self::PAGE);
+        self::assertSelectorTextContains('.g-card', 'n’existe pas encore');
+
+        $this->client->submitForm('Soumettre à Meta');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-succes', 'soumis à Meta');
+        self::assertSame([[null, 'rappel_planning', 'fr', Rappels::TEXTE, Rappels::EXEMPLE, ['Je confirme', 'Je ne peux pas']]], $this->whatsapp->soumis);
+        self::assertSelectorTextContains('.g-card', 'en cours de vérification');
+        self::assertSelectorExists('button[disabled]');
+    }
+
+    public function testModifieUnModeleApprouve(): void
+    {
+        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', Rappels::TEXTE);
+        $this->client->request('GET', self::PAGE);
+        $this->client->submitForm('Soumettre à Meta', ['texte' => str_replace("\n", "\r\n", self::NOUVEAU)]);
+
+        self::assertResponseRedirects(self::PAGE);
+        self::assertSame(['42', self::NOUVEAU], [$this->whatsapp->soumis[0][0], $this->whatsapp->soumis[0][3]]);
+        self::assertSame(self::NOUVEAU, $this->reglages->texte());
+    }
+
+    public function testUnTexteRefuseResteAffiche(): void
+    {
+        $this->whatsapp->modele = new ModeleMessage('42', 'REJECTED', 'UTILITY', Rappels::TEXTE, 'INVALID_FORMAT');
+        $this->client->request('GET', self::PAGE);
+        self::assertSelectorTextContains('.g-card', 'INVALID_FORMAT');
+        $this->client->submitForm('Soumettre à Meta', ['texte' => 'Bonjour {{1}} !']);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.is-erreur', 'une fois chacun');
+        self::assertSelectorTextContains('textarea', 'Bonjour {{1}} !');
+        self::assertSame([], $this->whatsapp->soumis);
+    }
+
+    public function testPasDeModificationPendantLaVerification(): void
+    {
+        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', Rappels::TEXTE);
+        $formulaire = $this->client->request('GET', self::PAGE)->selectButton('Soumettre à Meta')->form(['texte' => self::NOUVEAU]);
+        $this->whatsapp->modele = new ModeleMessage('42', 'PENDING', 'UTILITY', Rappels::TEXTE);
+        $this->client->submit($formulaire);
+
+        self::assertSelectorTextContains('.is-erreur', 'ne peut pas être modifié');
+        self::assertSame([], $this->whatsapp->soumis);
+    }
+
+    public function testReprendLeTexteChangeChezMeta(): void
+    {
+        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', self::NOUVEAU);
+        $this->client->request('GET', self::PAGE);
+        self::assertSame(self::NOUVEAU, $this->reglages->texte());
+
+        // Un autre modèle a un autre texte.
+        $this->reglages->enregistrer('123456789', '', 'autre_modele', '987654321');
+        self::assertSame(Rappels::TEXTE, $this->reglages->texte());
+    }
+}

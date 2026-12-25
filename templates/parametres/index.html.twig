@@ -35,9 +35,6 @@
         <p class="g-muted" style="margin:0 0 12px;font-size:14px">Pour envoyer les rappels du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.</p>
         <details {{ whatsapp.estConfigure ? '' : 'open' }} style="margin:0 0 16px">
             <summary style="cursor:pointer;font-size:14px;font-weight:500">Accès à l’API{{ whatsapp.estConfigure ? '' : ' : à renseigner' }}</summary>
-            <p class="g-muted" style="font-size:14px">Dans WhatsApp Manager, créez un modèle de catégorie « Utilitaire », en français, avec exactement ce texte :</p>
-            <p style="font-size:14px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md)">{{ whatsapp_texte }}</p>
-            <p class="g-muted" style="font-size:14px">Ajoutez-y deux boutons « Réponse rapide » : {% for b in whatsapp_boutons %}<strong>{{ b }}</strong>{{ loop.last ? '.' : ' et ' }}{% endfor %}</p>
             <form method="post" action="{{ path('parametres_whatsapp') }}" style="display:flex;flex-direction:column;gap:12px">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
                 <label class="g-field">Nom du modèle
@@ -47,12 +44,21 @@
                 <label class="g-field">Identifiant du numéro (Phone number ID)
                     <input name="id_numero" required inputmode="numeric" value="{{ whatsapp.idNumero }}" autocomplete="off">
                 </label>
+                <label class="g-field">Identifiant du compte WhatsApp (facultatif)
+                    <input name="id_compte" inputmode="numeric" value="{{ whatsapp.idCompte }}" autocomplete="off" aria-describedby="compte-aide">
+                    <span id="compte-aide" class="g-muted" style="font-weight:400">Sert à modifier le texte du rappel ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID.</span>
+                </label>
                 <label class="g-field">Jeton d’accès
                     <input name="jeton" type="password" autocomplete="new-password" spellcheck="false" {{ whatsapp_a_un_jeton ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
                 </label>
                 <div><button class="g-btn is-secondary" type="submit">Enregistrer WhatsApp</button></div>
             </form>
         </details>
+        <div style="margin:0 0 16px;font-size:14px">
+            <p style="margin:0 0 8px;font-weight:500">Texte du rappel</p>
+            <p style="margin:0 0 8px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md);white-space:pre-line">{{ whatsapp_texte }}</p>
+            <a href="{{ path('whatsapp_modele') }}">Modifier le texte et voir son état chez Meta</a>
+        </div>
         <details style="margin:0 0 16px">
             <summary style="cursor:pointer;font-size:14px;font-weight:500">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
             <form method="post" action="{{ path('parametres_whatsapp_reception') }}" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">

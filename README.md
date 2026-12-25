@@ -155,16 +155,20 @@ sur https://developers.facebook.com :
 1. Créer une application de type « Business » et y ajouter **WhatsApp**.
 2. Ajouter un numéro de téléphone dédié à l'envoi, et un moyen de paiement :
    Meta facture chaque message.
-3. Dans **WhatsApp Manager › Modèles de message**, créer le modèle
-   `rappel_planning`, catégorie « Utilitaire », langue « Français », avec le
-   texte et les deux boutons « Réponse rapide » affichés dans la page
-   Paramètres. Attendre qu'il soit approuvé.
-4. Dans les paramètres de l'entreprise, créer un **utilisateur système** qui a
-   accès à l'application et au compte WhatsApp, et générer un jeton permanent
-   avec l'autorisation `whatsapp_business_messaging`.
-5. Dans l'application, page **Paramètres › WhatsApp** : saisir l'identifiant du
-   numéro (Phone number ID) et le jeton, chiffré en base comme le secret
-   Google, puis envoyer un essai.
+3. Dans les paramètres de l'entreprise, créer un **utilisateur système** qui a
+   accès à l'application, au compte WhatsApp **et au compte de messagerie**, et
+   générer un jeton permanent avec les autorisations
+   `whatsapp_business_messaging` et `whatsapp_business_management`.
+4. Dans l'application, page **Paramètres › WhatsApp** : saisir l'identifiant du
+   numéro (Phone number ID), celui du compte (« ID du compte de messagerie »)
+   et le jeton, chiffré en base comme le secret Google.
+5. Ouvrir **Modifier le texte et voir son état chez Meta**, puis **Soumettre à
+   Meta** : le modèle `rappel_planning` est créé avec ses deux boutons. Une fois
+   approuvé, envoyer un essai.
+
+Le texte du rappel se modifie dans cette même page. Meta le vérifie à chaque
+fois, refuse les changements pendant une vérification, et limite un modèle
+approuvé à une modification par 24 heures et 10 par 30 jours.
 
 **Pour un premier essai, sans attendre :** Meta fournit un numéro de test
 gratuit et un jeton temporaire (24 heures) dans **WhatsApp › Configuration de

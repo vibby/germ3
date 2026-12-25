@@ -21,37 +21,96 @@ final class CloudApi implements ClientWhatsapp
         if (!$this->reglages->estConfigure()) {
             throw new EnvoiRefuse('WhatsApp n’est pas configuré.');
         }
-        try {
-            $reponse = $this->httpClient->request('POST', self::API.$this->reglages->idNumero().'/messages', [
-                'auth_bearer' => $this->reglages->jeton(),
-                'timeout' => 15,
-                'json' => [
-                    'messaging_product' => 'whatsapp',
-                    'to' => ltrim($numero, '+'),
-                    'type' => 'template',
-                    'template' => ['name' => $modele, 'language' => ['code' => $langue]] + ([] === $parametres ? [] : [
-                        // Sans paramètre (hello_world), Meta refuse un corps vide.
-                        'components' => [[
-                            'type' => 'body',
-                            'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parametres),
-                        ]],
-                    ]),
-                ],
-            ]);
-            $donnees = json_decode($reponse->getContent(false), true);
-        } catch (ExceptionInterface) {
-            throw new EnvoiRefuse('WhatsApp n’a pas répondu : le message est peut-être parti. Vérifiez avant de le renvoyer.');
-        }
+        [$statut, $donnees] = $this->appeler('POST', $this->reglages->idNumero().'/messages', ['json' => [
+            'messaging_product' => 'whatsapp',
+            'to' => ltrim($numero, '+'),
+            'type' => 'template',
+            'template' => ['name' => $modele, 'language' => ['code' => $langue]] + ([] === $parametres ? [] : [
+                // Sans paramètre (hello_world), Meta refuse un corps vide.
+                'components' => [[
+                    'type' => 'body',
+                    'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parametres),
+                ]],
+            ]),
+        ]], 'WhatsApp n’a pas répondu : le message est peut-être parti. Vérifiez avant de le renvoyer.');
         $id = $donnees['messages'][0]['id'] ?? null;
-        if (\is_string($id)) {
-            return $id;
+
+        return \is_string($id) ? $id : throw self::refus($statut, $donnees);
+    }
+
+    public function lireModele(string $modele, string $langue): ?ModeleMessage
+    {
+        [$statut, $donnees] = $this->appeler('GET', $this->reglages->idCompte().'/message_templates', ['query' => [
+            'name' => $modele,
+            'fields' => 'id,name,language,status,category,rejected_reason,components',
+            'limit' => 100,
+        ]], 'WhatsApp n’a pas répondu : l’état du modèle est inconnu.');
+        if (!\is_array($donnees['data'] ?? null)) {
+            throw self::refus($statut, $donnees);
+        }
+        // Le filtre de Meta peut aussi rendre des noms voisins et d'autres langues.
+        foreach ($donnees['data'] as $m) {
+            if ($modele !== ($m['name'] ?? null) || $langue !== ($m['language'] ?? null)) {
+                continue;
+            }
+            $texte = '';
+            foreach ($m['components'] ?? [] as $composant) {
+                if ('BODY' === ($composant['type'] ?? null)) {
+                    $texte = $composant['text'] ?? '';
+                }
+            }
+            $motif = $m['rejected_reason'] ?? 'NONE';
+
+            return new ModeleMessage((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $texte, 'NONE' === $motif ? null : $motif);
         }
 
+        return null;
+    }
+
+    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons): void
+    {
+        $contenu = ['components' => [
+            ['type' => 'BODY', 'text' => $texte, 'example' => ['body_text' => [$exemples]]],
+            ['type' => 'BUTTONS', 'buttons' => array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $boutons)],
+        ]];
+        if (null === $id) {
+            $contenu = ['name' => $modele, 'language' => $langue, 'category' => 'UTILITY'] + $contenu;
+        }
+        [$statut, $donnees] = $this->appeler('POST', $id ?? $this->reglages->idCompte().'/message_templates', ['json' => $contenu], 'WhatsApp n’a pas répondu : le texte est peut-être soumis. Rechargez la page avant de recommencer.');
+        if (!isset($donnees['id']) && true !== ($donnees['success'] ?? null)) {
+            throw self::refus($statut, $donnees);
+        }
+    }
+
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array{int, array<string, mixed>}
+     */
+    private function appeler(string $methode, string $chemin, array $options, string $panne): array
+    {
+        try {
+            $reponse = $this->httpClient->request($methode, self::API.$chemin, $options + [
+                'auth_bearer' => $this->reglages->jeton(),
+                'timeout' => 15,
+            ]);
+            $donnees = json_decode($reponse->getContent(false), true);
+
+            return [$reponse->getStatusCode(), \is_array($donnees) ? $donnees : []];
+        } catch (ExceptionInterface) {
+            throw new EnvoiRefuse($panne);
+        }
+    }
+
+    /** @param array<string, mixed> $donnees */
+    private static function refus(int $statut, array $donnees): EnvoiRefuse
+    {
         $erreur = $donnees['error'] ?? [];
-        throw new EnvoiRefuse(sprintf(
+
+        return new EnvoiRefuse(sprintf(
             'Refusé par WhatsApp : %s (code %s).',
-            $erreur['error_data']['details'] ?? $erreur['message'] ?? 'réponse inattendue',
-            $erreur['code'] ?? $reponse->getStatusCode(),
+            $erreur['error_data']['details'] ?? $erreur['error_user_msg'] ?? $erreur['message'] ?? 'réponse inattendue',
+            $erreur['code'] ?? $statut,
         ));
     }
 }
