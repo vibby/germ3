@@ -189,8 +189,14 @@ l'appeler en HTTPS) :
 2. Chez Meta, **WhatsApp › Configuration** : coller l'URL de rappel
    (`/webhook/whatsapp`) et le jeton, valider, puis s'abonner au champ
    `messages`.
-3. Passer l'application Meta en mode « Live » : en développement, certaines
-   notifications ne sont pas envoyées.
+3. Dans **Paramètres › Politique de confidentialité**, saisir les coordonnées
+   du responsable des données : la page publique `/confidentialite` s'ouvre.
+   Donner son adresse à Meta (Paramètres de l'app › Général).
+4. Publier l'application Meta : avant, les vraies réponses ne sont pas
+   transmises.
+
+Les messages WhatsApp sont effacés au bout d'un an par la tâche horaire
+(`bin/cron.php`), comme l'annonce cette page : la tâche doit être active.
 
 Les messages arrivent dans la page **Messages**, et la page des rappels indique
 s'ils sont remis, lus ou refusés. Une notification sans signature valable est

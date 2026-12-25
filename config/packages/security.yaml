@@ -28,6 +28,7 @@ security:
                 realm: germ
 
     access_control:
+        - { path: ^/confidentialite$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_ADMIN }
 
 when@test:

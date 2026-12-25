@@ -102,6 +102,7 @@ culte du samedi matin).
 - **Migrations sans SSH** : après l'envoi FTP, la CI appelle
   `POST /_deploiement/migrations` avec l'en-tête `X-Deploiement-Jeton`. Sans
   jeton valide (32 caractères ou plus), l'adresse répond 404.
-- **Tâche horaire** : `bin/cron.php` lance `germ:synchroniser`.
+- **Tâche horaire** : `bin/cron.php` lance `germ:synchroniser`, qui efface aussi
+  les messages WhatsApp de plus d'un an.
 - La version de test est protégée par un compte. Données inventées, ou vraies
   personnes de l'équipe technique seulement avec leur accord.

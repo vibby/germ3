@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\MessageRecu;
+use App\Entity\MessageWhatsapp;
+use App\Entity\Personne;
+use App\Tests\Support\BaseVide;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Console\Tester\CommandTester;
+
+final class ConfidentialiteTest extends WebTestCase
+{
+    use BaseVide;
+    use ClockSensitiveTrait;
+
+    private const ADMIN = ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ'];
+    private const SAISIE = ['responsable' => 'Association Exemple', 'email' => 'contact@example.org', 'adresse' => '1 rue de l’Exemple, 44000 Nantes'];
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+    }
+
+    public function testPagePubliqueUneFoisLesCoordonneesSaisies(): void
+    {
+        $this->client->request('GET', '/confidentialite');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/parametres', server: self::ADMIN);
+        $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE, serverParameters: self::ADMIN);
+        self::assertResponseRedirects('/parametres');
+
+        $this->client->restart();
+        $this->client->request('GET', '/confidentialite');
+        self::assertResponseIsSuccessful();
+        foreach (self::SAISIE as $valeur) {
+            self::assertSelectorTextContains('article', $valeur);
+        }
+        self::assertSelectorNotExists('nav');
+        // Le reste demande toujours le mot de passe.
+        foreach (['/', '/parametres', '/personnes'] as $adresse) {
+            $this->client->request('GET', $adresse);
+            self::assertResponseStatusCodeSame(401);
+        }
+    }
+
+    public function testRefuseUnEmailInvalide(): void
+    {
+        $this->client->request('GET', '/parametres', server: self::ADMIN);
+        $this->client->submitForm('Enregistrer les coordonnées', ['email' => 'pas-un-email'] + self::SAISIE, serverParameters: self::ADMIN);
+        $this->client->request('GET', '/confidentialite');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testLaTacheHoraireEffaceLesMessagesDePlusDUnAn(): void
+    {
+        $personne = new Personne('Iris');
+        $this->em->persist($personne);
+        $this->em->persist(new MessageWhatsapp($personne, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
+        $this->em->persist(new MessageRecu('ancien', null, null, null, '', 'vieux', new \DateTimeImmutable('-13 months')));
+        $this->em->persist(new MessageRecu('recent', $personne, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
+        $this->em->flush();
+
+        $this->lancer();
+        self::assertSame(['recent'], array_map(fn (MessageRecu $m) => $m->getIdentifiant(), $this->em->getRepository(MessageRecu::class)->findAll()));
+        self::assertSame(1, $this->em->getRepository(MessageWhatsapp::class)->count([]));
+
+        self::mockTime('+13 months');
+        $this->lancer();
+        self::assertSame(0, $this->em->getRepository(MessageRecu::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(MessageWhatsapp::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Personne::class)->count([]));
+    }
+
+    private function lancer(): void
+    {
+        $commande = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
+        self::assertSame(0, $commande->execute([]));
+    }
+}

@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
 </head>
 <body>
+    {% block entete %}
     <header class="g-header">
         <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
             <a class="g-brand" href="{{ path('accueil') }}">germ</a>
@@ -22,12 +23,15 @@
         </div>
         <span class="g-muted" style="font-size:14px">{% if app.user %}{{ app.user.userIdentifier }}{% endif %}</span>
     </header>
+    {% endblock %}
     <main class="g-main">
+        {% block messages %}
         {% for type, messages in app.flashes %}
             {% for message in messages %}
                 <p class="g-flash is-{{ type }}" role="status">{{ message }}</p>
             {% endfor %}
         {% endfor %}
+        {% endblock %}
         {% block body %}{% endblock %}
     </main>
 </body>

@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Confidentialite\Coordonnees;
 use App\Google\AutorisationGoogle;
 use App\Planning\Trimestre\Departements;
 use App\Planning\Trimestre\ModeleVierge;
@@ -16,7 +17,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ParametresController extends AbstractController
 {
     #[Route('/parametres', name: 'parametres', methods: ['GET'])]
-    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
@@ -30,6 +31,8 @@ final class ParametresController extends AbstractController
             'whatsapp_a_un_secret' => '' !== $whatsapp->secretApplication(),
             'whatsapp_webhook' => $this->generateUrl('webhook_whatsapp', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'whatsapp_texte' => $whatsapp->texte(),
+            'coordonnees' => $coordonnees,
+            'coordonnees_max' => Coordonnees::LONGUEUR_MAX,
             'lignes' => ModeleVierge::lignes(),
             'departements' => $departements->parLigne(),
             'departement_max' => Departements::LONGUEUR_MAX,

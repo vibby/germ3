@@ -106,6 +106,28 @@
         </details>
     </section>
 
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="confidentialite">
+        <h2 id="confidentialite" style="margin:0 0 8px;font-size:16px">Politique de confidentialité</h2>
+        <p class="g-muted" style="margin:0 0 12px;font-size:14px">Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.</p>
+        {% if coordonnees.sontCompletes %}<p style="margin:0 0 12px;font-size:14px"><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
+        <details {{ coordonnees.sontCompletes ? '' : 'open' }}>
+            <summary style="cursor:pointer;font-size:14px;font-weight:500">Coordonnées du responsable des données{{ coordonnees.sontCompletes ? '' : ' : à renseigner' }}</summary>
+            <form method="post" action="{{ path('parametres_confidentialite') }}" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+                <input type="hidden" name="_token" value="{{ csrf_token('confidentialite') }}">
+                <label class="g-field">Nom de l’organisation responsable
+                    <input name="responsable" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.responsable }}">
+                </label>
+                <label class="g-field">E-mail de contact
+                    <input name="email" type="email" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.email }}">
+                </label>
+                <label class="g-field">Adresse postale
+                    <input name="adresse" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.adresse }}">
+                </label>
+                <div><button class="g-btn is-secondary" type="submit">Enregistrer les coordonnées</button></div>
+            </form>
+        </details>
+    </section>
+
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="departements">
         <h2 id="departements" style="margin:0 0 8px;font-size:16px">Départements du planning</h2>
         <p class="g-muted" style="margin:0 0 16px;font-size:14px">Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.</p>
