@@ -67,6 +67,12 @@ class MessageRecu
         $this->jour = $jour;
     }
 
+    /** L'expéditeur a été identifié après coup. */
+    public function reconnaitre(Personne $personne): void
+    {
+        $this->personne = $personne;
+    }
+
     public function getReponse(): ?Statut
     {
         return $this->reponse;

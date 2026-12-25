@@ -2,12 +2,15 @@
 
 namespace App\Controller;
 
+use App\Entity\MessageRecu;
 use App\Entity\Trimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Telephone;
 use App\Repository\MessageRecuRepository;
+use App\Repository\PersonneRepository;
 use App\Whatsapp\ClientWhatsapp;
 use App\Whatsapp\EnvoiRefuse;
+use App\Whatsapp\ExpediteursInconnus;
 use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -70,13 +73,41 @@ final class WhatsappController extends AbstractController
 
     /** Les derniers messages reçus. */
     #[Route('/messages', name: 'messages', methods: ['GET'])]
-    public function messages(MessageRecuRepository $recus): Response
+    public function messages(MessageRecuRepository $recus, ExpediteursInconnus $inconnus, PersonneRepository $personnes): Response
     {
+        $messages = $recus->findBy([], ['envoyeLe' => 'DESC', 'id' => 'DESC'], self::MESSAGES_MAX);
+
         return $this->render('messages/liste.html.twig', [
-            'messages' => $recus->findBy([], ['envoyeLe' => 'DESC', 'id' => 'DESC'], self::MESSAGES_MAX),
+            'messages' => $messages,
+            'inconnus' => $inconnus->parmi($messages),
+            'personnes' => $personnes->findBy([], ['nom' => 'ASC']),
             'max' => self::MESSAGES_MAX,
             'whatsapp' => $this->reglages,
         ]);
+    }
+
+    /** Qui a écrit ce message ? Une nouvelle personne, ou quelqu'un de déjà connu. */
+    #[Route('/messages/{id}/identifier', name: 'message_identifier', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function identifier(MessageRecu $message, Request $request, ExpediteursInconnus $inconnus, PersonneRepository $personnes): Response
+    {
+        if (!$this->isCsrfTokenValid('message_identifier', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        try {
+            if ('creer' === $request->request->get('action')) {
+                $personne = $inconnus->creer($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
+                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes. Complétez ses rôles dans sa fiche.', $personne->getNom()));
+            } else {
+                $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
+                $ancien = $inconnus->associer($message, $personne);
+                $this->addFlash('succes', sprintf('Cet expéditeur est maintenant reconnu comme %s.', $personne->getNom())
+                    .(null === $ancien ? '' : sprintf(' Son numéro remplace le %s dans sa fiche.', $ancien)));
+            }
+        } catch (\DomainException $e) {
+            $this->addFlash('erreur', $e->getMessage());
+        }
+
+        return $this->redirectToRoute('messages');
     }
 
     #[Route('/parametres/whatsapp/reception', name: 'parametres_whatsapp_reception', methods: ['POST'])]

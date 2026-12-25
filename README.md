@@ -202,6 +202,10 @@ Les messages arrivent dans la page **Messages**, et la page des rappels indique
 s'ils sont remis, lus ou refusés. Une notification sans signature valable est
 refusée.
 
+Si l'expéditeur n'est pas connu, la page **Messages** propose dans « À
+vérifier » de créer la personne ou de l'associer à une fiche existante, qui
+reçoit alors son numéro. L'accord pour recevoir des rappels se coche à part.
+
 Les boutons du rappel, ou une réponse courte comme « oui » ou « je ne peux
 pas », changent le statut de la personne dans la page Planning. Un désistement
 est aussi signalé dans « À vérifier ». Les autres messages sont à lire par le

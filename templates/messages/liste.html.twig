@@ -7,6 +7,36 @@
     {% if not whatsapp.peutRecevoir %}
         <p class="g-flash" style="margin-top:var(--space-4);max-width:760px">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
     {% endif %}
+    {% if inconnus is not empty %}
+        <section class="g-card" style="margin-top:var(--space-6);max-width:760px" aria-labelledby="a-traiter">
+            <h2 id="a-traiter" style="margin:0 0 12px;font-size:16px">À vérifier</h2>
+            {% for inconnu in inconnus %}
+                {% set m = inconnu.message %}
+                {% set qui = m.nomProfil ?: (m.numero ?: 'cet expéditeur') %}
+                <div style="padding:12px 0;border-top:1px solid var(--line);font-size:14px">
+                    <p style="margin:0 0 8px;overflow-wrap:anywhere"><strong>« {{ qui }} »</strong> a écrit et ne correspond à personne de connu <span class="g-muted">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length > 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
+                    <form method="post" action="{{ path('message_identifier', {id: m.id}) }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px">
+                        <input type="hidden" name="_token" value="{{ csrf_token('message_identifier') }}">
+                        <input class="g-select" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="Nom de {{ qui }} dans le planning" autocomplete="off">
+                        <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="accord_whatsapp" value="1"> accepte de recevoir des rappels</label>
+                        <button class="g-btn is-secondary" type="submit" name="action" value="creer">Créer</button>
+                    </form>
+                    {% if personnes is not empty %}
+                        <form method="post" action="{{ path('message_identifier', {id: m.id}) }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                            <input type="hidden" name="_token" value="{{ csrf_token('message_identifier') }}">
+                            <span class="g-muted">ou</span>
+                            <select class="g-select" name="personne" required aria-label="Personne à associer à {{ qui }}">
+                                <option value="">Choisir une personne</option>
+                                {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
+                            </select>
+                            <button class="g-btn is-secondary" type="submit" name="action" value="associer">Associer</button>
+                        </form>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            <p class="g-note" style="margin:0">Pour créer, écrivez le nom comme dans le Google Sheet. Le numéro est enregistré dans la fiche, à la place de l’ancien s’il y en a un, et tous les messages de l’expéditeur lui sont rattachés. Cochez l’accord seulement si la personne l’a donné.</p>
+        </section>
+    {% endif %}
     {% if messages is empty %}
         <p class="g-card" style="margin-top:var(--space-6);max-width:760px">Aucun message reçu.</p>
     {% else %}

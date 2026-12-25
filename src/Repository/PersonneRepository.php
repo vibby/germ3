@@ -15,6 +15,27 @@ class PersonneRepository extends ServiceEntityRepository
         parent::__construct($registry, Personne::class);
     }
 
+    /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */
+    public function refusDuNom(string $nom, ?Personne $personne = null): ?string
+    {
+        if ('' === Texte::nom($nom)) {
+            return 'Indiquez un nom.';
+        }
+        if (mb_strlen($nom) > 100) {
+            return 'Un nom ne peut pas dépasser 100 caractères.';
+        }
+        if (!Texte::estUnePersonne($nom)) {
+            return sprintf('« %s » n’est pas un nom de personne dans le planning.', $nom);
+        }
+        foreach ($this->findAll() as $autre) {
+            if ($autre !== $personne && $autre->repondA($nom)) {
+                return sprintf('« %s » désigne déjà %s. Deux personnes ne peuvent pas avoir le même nom : ajoutez une initiale.', $nom, $autre->getNom());
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Une personne au nom presque identique : sans doute une faute de frappe.
      * Compte aussi les personnes créées mais pas encore enregistrées.

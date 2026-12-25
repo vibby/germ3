@@ -146,20 +146,9 @@ final class PersonneController extends AbstractController
     /** @param list<string> $alias */
     private function erreur(?Personne $personne, string $nom, array $alias): ?string
     {
-        if ('' === $nom) {
-            return 'Indiquez un nom.';
-        }
         foreach ([$nom, ...$alias] as $n) {
-            if (mb_strlen($n) > 100) {
-                return 'Un nom ne peut pas dépasser 100 caractères.';
-            }
-            if (!Texte::estUnePersonne($n)) {
-                return sprintf('« %s » n’est pas un nom de personne dans le planning.', $n);
-            }
-            foreach ($this->personnes->findAll() as $autre) {
-                if ($autre !== $personne && $autre->repondA($n)) {
-                    return sprintf('« %s » désigne déjà %s. Deux personnes ne peuvent pas avoir le même nom : ajoutez une initiale.', $n, $autre->getNom());
-                }
+            if (null !== $refus = $this->personnes->refusDuNom($n, $personne)) {
+                return $refus;
             }
         }
 
