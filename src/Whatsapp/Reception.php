@@ -97,14 +97,21 @@ final class Reception
     /** Réponse d'essai, si elle est activée dans Paramètres. Un refus ne bloque pas la réception. */
     private function repondreAutomatiquement(MessageRecu $recu): void
     {
-        if (null === $recu->getNumero() || !$this->reglages->reponseAutomatique()) {
+        if (!$this->reglages->reponseAutomatique()) {
             return;
         }
-        try {
-            $this->client->envoyerTexte($recu->getNumero(), 'Oui');
-        } catch (EnvoiRefuse $e) {
-            $this->logger->warning('Réponse automatique WhatsApp refusée : {erreur}', ['erreur' => $e->getMessage()]);
+        $erreur = null;
+        if (null === $recu->getNumero()) {
+            $erreur = 'Meta n’a pas donné le numéro de l’expéditeur.';
+        } else {
+            try {
+                $this->client->envoyerTexte($recu->getNumero(), 'Oui');
+            } catch (EnvoiRefuse $e) {
+                $erreur = $e->getMessage();
+                $this->logger->warning('Réponse automatique WhatsApp refusée : {erreur}', ['erreur' => $erreur]);
+            }
         }
+        $this->reglages->noterReponseAutomatique(new \DateTimeImmutable(), $erreur);
     }
 
     /** Par son numéro ou, s'il manque, d'après ses messages précédents. */

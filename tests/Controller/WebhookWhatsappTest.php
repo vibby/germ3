@@ -142,6 +142,9 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSame(200, $this->notifier(self::texte('wamid.4', 'Encore')), 'Un refus ne bloque pas la réception.');
         self::assertCount(1, $whatsapp->textes);
         self::assertCount(4, $this->recus());
+
+        $this->client->request('GET', '/parametres', server: self::COMPTE);
+        self::assertSelectorTextContains('#derniere-reponse', 'non envoyée. Refusé par WhatsApp : essai (code 1).');
     }
 
     public function testExpediteurInconnuOuSansNumero(): void

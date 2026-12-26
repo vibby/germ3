@@ -86,6 +86,18 @@
                     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="active" value="1" {{ whatsapp.reponseAutomatique ? 'checked' }}> Pour les essais : répondre « Oui » à chaque message reçu</label>
                     <button class="g-btn is-secondary" type="submit">Enregistrer</button>
                 </form>
+                {% set derniere = whatsapp.derniereReponseAutomatique %}
+                {% if whatsapp.reponseAutomatique %}
+                    <p id="derniere-reponse" style="font-size:14px{{ derniere and derniere.erreur ? ';color:var(--danger)' }}">
+                        {% if derniere is null %}
+                            Aucun message reçu depuis l’activation. Si vous avez écrit au numéro, Meta n’a pas transmis le message : vérifiez l’abonnement au champ <code>messages</code> et la page Messages.
+                        {% elseif derniere.erreur %}
+                            Dernière réponse automatique, le {{ derniere.le|date('d/m/Y à H:i', 'Europe/Paris') }} : non envoyée. {{ derniere.erreur }}
+                        {% else %}
+                            Dernière réponse automatique envoyée le {{ derniere.le|date('d/m/Y à H:i', 'Europe/Paris') }}.
+                        {% endif %}
+                    </p>
+                {% endif %}
             {% endif %}
         </details>
         <details id="rappel">

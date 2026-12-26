@@ -70,6 +70,24 @@ final class ReglagesWhatsapp
     public function enregistrerReponseAutomatique(bool $active): void
     {
         $this->reglages->ecrire('whatsapp_reponse_automatique', $active ? '1' : '0');
+        // Le résultat affiché part de l'activation.
+        $this->reglages->ecrire('whatsapp_derniere_reponse_automatique', '');
+    }
+
+    /** Résultat de la dernière réponse automatique : null si elle est partie. */
+    public function noterReponseAutomatique(\DateTimeImmutable $le, ?string $erreur): void
+    {
+        $this->reglages->ecrire('whatsapp_derniere_reponse_automatique', json_encode(['le' => $le->format(\DATE_ATOM), 'erreur' => $erreur], \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
+    }
+
+    /** @return array{le: \DateTimeImmutable, erreur: ?string}|null */
+    public function derniereReponseAutomatique(): ?array
+    {
+        $donnees = json_decode((string) $this->reglages->lire('whatsapp_derniere_reponse_automatique'), true);
+
+        return \is_array($donnees) && isset($donnees['le'])
+            ? ['le' => new \DateTimeImmutable($donnees['le']), 'erreur' => \is_string($donnees['erreur'] ?? null) ? $donnees['erreur'] : null]
+            : null;
     }
 
     /** Clé secrète de l'application Meta, qui signe les notifications. */
