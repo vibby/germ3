@@ -56,6 +56,18 @@ final class CloudApiTest extends KernelTestCase
         );
     }
 
+    public function testEnvoieUnTexteLibre(): void
+    {
+        $reponse = new MockResponse('{"messages":[{"id":"wamid.T"}]}');
+        $id = (new CloudApi(new MockHttpClient($reponse), $this->reglages))->envoyerTexte('+33639980001', 'Oui');
+
+        self::assertSame('wamid.T', $id);
+        self::assertSame(
+            ['messaging_product' => 'whatsapp', 'to' => '33639980001', 'type' => 'text', 'text' => ['body' => 'Oui']],
+            json_decode($reponse->getRequestOptions()['body'], true),
+        );
+    }
+
     public function testExpliqueUnRefus(): void
     {
         $reponse = new MockResponse('{"error":{"message":"(#132001) Template name does not exist","code":132001}}', ['http_code' => 404]);

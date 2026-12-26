@@ -18,6 +18,18 @@ interface ClientWhatsapp
     public function envoyerModele(string $numero, string $modele, string $langue, array $parametres): string;
 
     /**
+     * Envoie un texte libre. Meta ne l'accepte que dans les 24 heures qui
+     * suivent le dernier message de la personne.
+     *
+     * @param string $numero format international, « +33… »
+     *
+     * @return string identifiant du message chez Meta
+     *
+     * @throws EnvoiRefuse
+     */
+    public function envoyerTexte(string $numero, string $texte): string;
+
+    /**
      * Le modèle de ce nom chez Meta, ou null s'il n'existe pas.
      *
      * @throws EnvoiRefuse

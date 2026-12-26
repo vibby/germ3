@@ -110,6 +110,19 @@ final class WhatsappController extends AbstractController
         return $this->redirectToRoute('messages');
     }
 
+    #[Route('/parametres/whatsapp/reponse-automatique', name: 'parametres_whatsapp_reponse_automatique', methods: ['POST'])]
+    public function reponseAutomatique(Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('whatsapp_reponse_automatique', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $active = $request->request->getBoolean('active');
+        $this->reglages->enregistrerReponseAutomatique($active);
+        $this->addFlash('succes', $active ? 'Réponse automatique activée : chaque message reçu aura la réponse « Oui ».' : 'Réponse automatique désactivée.');
+
+        return $this->redirectToRoute('parametres');
+    }
+
     #[Route('/parametres/whatsapp/reception', name: 'parametres_whatsapp_reception', methods: ['POST'])]
     public function reception(Request $request): Response
     {

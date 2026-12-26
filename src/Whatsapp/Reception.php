@@ -8,6 +8,7 @@ use App\Repository\MessageRecuRepository;
 use App\Repository\MessageWhatsappRepository;
 use App\Repository\PersonneRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 
 /**
  * Enregistre les notifications de Meta : messages reçus et suivi des envois.
@@ -26,6 +27,9 @@ final class Reception
         private readonly PersonneRepository $personnes,
         private readonly Reponses $reponses,
         private readonly EntityManagerInterface $em,
+        private readonly ReglagesWhatsapp $reglages,
+        private readonly ClientWhatsapp $client,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -43,9 +47,13 @@ final class Reception
                     if (null === $id || null !== $this->recus->findOneBy(['identifiant' => $id])) {
                         continue;
                     }
-                    $this->em->persist($this->message($id, $message, self::liste($valeur, 'contacts')));
+                    $recu = $this->message($id, $message, self::liste($valeur, 'contacts'));
+                    $this->em->persist($recu);
                     // Un par un : le suivant peut être un doublon ou une autre réponse.
                     $this->em->flush();
+                    if ('reaction' !== ($message['type'] ?? null)) {
+                        $this->repondreAutomatiquement($recu);
+                    }
                 }
                 foreach (self::liste($valeur, 'statuses') as $statut) {
                     $this->suivre($statut);
@@ -84,6 +92,19 @@ final class Reception
         $this->reponses->traiter($recu, null !== $cite, $rappel);
 
         return $recu;
+    }
+
+    /** Réponse d'essai, si elle est activée dans Paramètres. Un refus ne bloque pas la réception. */
+    private function repondreAutomatiquement(MessageRecu $recu): void
+    {
+        if (null === $recu->getNumero() || !$this->reglages->reponseAutomatique()) {
+            return;
+        }
+        try {
+            $this->client->envoyerTexte($recu->getNumero(), 'Oui');
+        } catch (EnvoiRefuse $e) {
+            $this->logger->warning('Réponse automatique WhatsApp refusée : {erreur}', ['erreur' => $e->getMessage()]);
+        }
     }
 
     /** Par son numéro ou, s'il manque, d'après ses messages précédents. */

@@ -61,6 +61,17 @@ final class ReglagesWhatsapp
         }
     }
 
+    /** Pour les essais : répondre « Oui » à chaque message reçu. */
+    public function reponseAutomatique(): bool
+    {
+        return '1' === $this->reglages->lire('whatsapp_reponse_automatique');
+    }
+
+    public function enregistrerReponseAutomatique(bool $active): void
+    {
+        $this->reglages->ecrire('whatsapp_reponse_automatique', $active ? '1' : '0');
+    }
+
     /** Clé secrète de l'application Meta, qui signe les notifications. */
     public function secretApplication(): string
     {

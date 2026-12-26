@@ -12,6 +12,7 @@ use App\Entity\Trimestre;
 use App\Planning\Statut;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\FauxWhatsapp;
 use App\Whatsapp\ReglagesWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -120,6 +121,27 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->client->request('GET', '/messages', server: self::COMPTE);
         self::assertSelectorTextContains('article', 'Je ne peux pas samedi');
         self::assertSelectorTextContains('article', 'Iris');
+    }
+
+    public function testReponseAutomatiqueDEssai(): void
+    {
+        $this->configurer();
+        $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
+        $this->notifier(self::texte('wamid.1', 'Bonjour'));
+        self::assertSame([], $whatsapp->textes, 'Désactivée par défaut.');
+
+        $crawler = $this->client->request('GET', '/parametres', server: self::COMPTE);
+        $this->client->submit($crawler->filter('form[action$="reponse-automatique"]')->form(['active' => true]), [], self::COMPTE);
+
+        $this->notifier(self::texte('wamid.2', 'Salut'));
+        $this->notifier(self::texte('wamid.2', 'Salut'));
+        self::assertSame([['+33639980001', 'Oui']], $whatsapp->textes, 'Une seule fois, même si Meta renvoie la notification.');
+
+        $this->notifier(self::texte('wamid.3', 'Sans numéro', null));
+        $whatsapp->refuse = '+33639980001';
+        self::assertSame(200, $this->notifier(self::texte('wamid.4', 'Encore')), 'Un refus ne bloque pas la réception.');
+        self::assertCount(1, $whatsapp->textes);
+        self::assertCount(4, $this->recus());
     }
 
     public function testExpediteurInconnuOuSansNumero(): void

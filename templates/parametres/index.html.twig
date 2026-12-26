@@ -81,6 +81,11 @@
                 <p style="font-size:14px">Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
                 <p style="font-size:14px">URL de rappel :<br><code style="word-break:break-all">{{ whatsapp_webhook }}</code></p>
                 <p style="font-size:14px">Jeton de vérification :<br><code style="word-break:break-all">{{ whatsapp.jetonVerification }}</code></p>
+                <form method="post" action="{{ path('parametres_whatsapp_reponse_automatique') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px">
+                    <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reponse_automatique') }}">
+                    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="active" value="1" {{ whatsapp.reponseAutomatique ? 'checked' }}> Pour les essais : répondre « Oui » à chaque message reçu</label>
+                    <button class="g-btn is-secondary" type="submit">Enregistrer</button>
+                </form>
             {% endif %}
         </details>
         <details id="rappel">

@@ -38,6 +38,22 @@ final class CloudApi implements ClientWhatsapp
         return \is_string($id) ? $id : throw self::refus($statut, $donnees);
     }
 
+    public function envoyerTexte(string $numero, string $texte): string
+    {
+        if (!$this->reglages->estConfigure()) {
+            throw new EnvoiRefuse('WhatsApp n’est pas configuré.');
+        }
+        [$statut, $donnees] = $this->appeler('POST', $this->reglages->idNumero().'/messages', ['json' => [
+            'messaging_product' => 'whatsapp',
+            'to' => ltrim($numero, '+'),
+            'type' => 'text',
+            'text' => ['body' => $texte],
+        ]], 'WhatsApp n’a pas répondu : le message est peut-être parti.');
+        $id = $donnees['messages'][0]['id'] ?? null;
+
+        return \is_string($id) ? $id : throw self::refus($statut, $donnees);
+    }
+
     public function lireModele(string $modele, string $langue): ?ModeleMessage
     {
         [$statut, $donnees] = $this->appeler('GET', $this->reglages->idCompte().'/message_templates', ['query' => [

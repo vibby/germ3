@@ -25,6 +25,19 @@ final class FauxWhatsapp implements ClientWhatsapp
         return 'wamid.'.\count($this->messages);
     }
 
+    /** @var list<array{string, string}> */
+    public array $textes = [];
+
+    public function envoyerTexte(string $numero, string $texte): string
+    {
+        if ($numero === $this->refuse) {
+            throw new EnvoiRefuse('Refusé par WhatsApp : essai (code 1).');
+        }
+        $this->textes[] = [$numero, $texte];
+
+        return 'wamid.texte'.\count($this->textes);
+    }
+
     /** Le modèle connu de Meta. */
     public ?ModeleMessage $modele = null;
 
