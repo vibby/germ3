@@ -1,0 +1,57 @@
+{# Mise en page des pages publiques, aux couleurs de l'Église adventiste (ALPS) : voir public/css/eglise.css. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    {% block meta %}{% endblock %}
+    <title>{% block title %}germ · planning des bénévoles{% endblock %}</title>
+    <link rel="preload" href="{{ asset('fonts/noto-serif-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/eglise.css') }}">
+</head>
+<body class="e-page">
+    <header class="e-entete">
+        <div class="e-conteneur">
+            <a class="e-marque" href="{{ path('presentation') }}">
+                {% include 'presentation/_symbole.svg.twig' %}
+                <span>Église adventiste<br>du septième jour</span>
+            </a>
+            <a class="e-lien-connexion" href="{{ path('accueil') }}">Se connecter</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="e-bandeau">
+            <div class="e-conteneur e-bandeau-grille">
+                <div>
+                    <p class="e-surtitre">germ · Assistant E.ADN</p>
+                    {% block bandeau %}{% endblock %}
+                </div>
+                {% include 'presentation/_germ.svg.twig' with {decoratif: true} %}
+            </div>
+        </section>
+
+        <div class="e-contenu">
+            <div class="e-conteneur">
+                {% block contenu %}{% endblock %}
+            </div>
+        </div>
+    </main>
+
+    <footer class="e-pied">
+        <div class="e-conteneur">
+            <p style="margin:0">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ, l’assistant du planning de l’église</p>
+            <ul>
+                {% if coordonnees.sontCompletes %}
+                    <li><a href="{{ path('confidentialite') }}">Politique de confidentialité</a></li>
+                    <li><a href="mailto:{{ coordonnees.email }}">Contact : {{ coordonnees.email }}</a></li>
+                {% endif %}
+                <li><a href="{{ path('accueil') }}">Se connecter</a></li>
+            </ul>
+        </div>
+    </footer>
+</body>
+</html>

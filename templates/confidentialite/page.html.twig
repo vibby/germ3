@@ -1,20 +1,18 @@
-{% extends 'base.html.twig' %}
+{% extends 'public.html.twig' %}
 
 {% block title %}Politique de confidentialité · germ{% endblock %}
 
-{# Page publique : ni menu, ni messages de l'application. #}
-{% block entete %}{% endblock %}
-{% block messages %}{% endblock %}
+{% block bandeau %}
+    <h1>Politique de confidentialité</h1>
+    <p>germ est l’application qui organise le planning des bénévoles et leur envoie des rappels par WhatsApp. Sur WhatsApp, ces messages viennent du compte « Assistant E.ADN » et sont signés Onésime : c’est un assistant automatique, pas une personne. Un responsable lit les réponses qu’il ne comprend pas.</p>
+{% endblock %}
 
-{% block body %}
-    <article style="max-width:720px">
-        <h1 class="g-display">Politique de confidentialité</h1>
-        <p>germ est l’application qui organise le planning des bénévoles et leur envoie des rappels par WhatsApp. Sur WhatsApp, ces messages viennent du compte « Assistant E.ADN » et sont signés Onésime : c’est un assistant automatique, pas une personne. Un responsable lit les réponses qu’il ne comprend pas.</p>
-
-        <h2 style="font-size:18px">Qui est responsable de vos données</h2>
+{% block contenu %}
+    <article class="e-texte">
+        <h2>Qui est responsable de vos données</h2>
         <p>{{ coordonnees.responsable }}<br>{{ coordonnees.adresse }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
 
-        <h2 style="font-size:18px">Quelles données, et pourquoi</h2>
+        <h2>Quelles données, et pourquoi</h2>
         <ul>
             <li><strong>Votre nom, les rôles que vous pouvez tenir et vos dates de service</strong>, pour établir le planning.</li>
             <li><strong>Votre numéro de téléphone et la date de votre accord</strong>, pour vous envoyer les rappels.</li>
@@ -22,10 +20,10 @@
         </ul>
         <p>Participer à ce planning peut laisser supposer vos convictions religieuses. Ces données sont donc réservées à l’organisation du planning. Elles ne servent ni à la publicité ni à la revente.</p>
 
-        <h2 style="font-size:18px">Les messages WhatsApp demandent votre accord</h2>
+        <h2>Les messages WhatsApp demandent votre accord</h2>
         <p>Les rappels ne sont envoyés qu’aux personnes qui l’ont accepté. Vous pouvez retirer votre accord à tout moment, en écrivant à l’adresse ci-dessus ou en le disant à votre responsable de planning.</p>
 
-        <h2 style="font-size:18px">Qui y a accès</h2>
+        <h2>Qui y a accès</h2>
         <ul>
             <li>Les responsables du planning.</li>
             <li><strong>Meta (WhatsApp)</strong>, qui transmet les messages : il reçoit votre numéro et leur contenu.</li>
@@ -35,17 +33,17 @@
         </ul>
         <p>Meta, Google et Cloudflare peuvent traiter des données hors de l’Union européenne, selon leurs propres règles : <a href="https://www.whatsapp.com/legal/privacy-policy-eea">confidentialité de WhatsApp</a>, <a href="https://policies.google.com/privacy?hl=fr">confidentialité de Google</a>, <a href="https://www.cloudflare.com/fr-fr/privacypolicy/">confidentialité de Cloudflare</a>.</p>
 
-        <h2 style="font-size:18px">Combien de temps</h2>
+        <h2>Combien de temps</h2>
         <ul>
             <li>Les messages WhatsApp sont effacés de l’application <strong>au bout d’un an</strong>.</li>
             <li>Votre fiche (nom, numéro, rôles, accord) est gardée tant que vous participez au planning, ou jusqu’à votre demande de suppression.</li>
             <li>Les plannings passés et leur suivi, où figure votre nom, sont gardés comme historique. Vous pouvez aussi demander que votre nom en soit retiré.</li>
         </ul>
 
-        <h2 id="suppression" style="font-size:18px">Vos droits et la suppression de vos données</h2>
+        <h2 id="suppression">Vos droits et la suppression de vos données</h2>
         <p>Vous pouvez demander à consulter, corriger ou supprimer vos données, à en limiter l’usage, à vous y opposer ou à en recevoir une copie. Écrivez à <a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a> en indiquant votre nom et votre numéro de téléphone. Vous aurez une réponse dans un délai d’un mois.</p>
         <p>Si la réponse ne vous convient pas, vous pouvez vous adresser à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>
 
-        <p style="margin-top:var(--space-6)"><a href="{{ path('presentation') }}">← Présentation de germ</a></p>
+        <p class="e-retour"><a href="{{ path('presentation') }}">← Présentation de germ</a></p>
     </article>
 {% endblock %}
