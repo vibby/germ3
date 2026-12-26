@@ -102,7 +102,10 @@ commit : onglet **Actions › Tests et déploiement › Run workflow**.
 
 Enfin, dans l'espace client OVH, **Tâches planifiées - Cron** : ajouter
 `germ/bin/cron.php`, langage PHP 8.3, toutes les heures. Elle relit les
-Google Sheets des trimestres en cours.
+Google Sheets des trimestres en cours. Le résultat du dernier passage est
+affiché dans **Paramètres › Tâche horaire**. OVH désactive une tâche après 10
+échecs d'affilée : une erreur de synchronisation y est notée sans faire
+échouer la tâche. Après une désactivation, réactivez-la dans l'onglet Cron.
 
 ## Connexion à Google Sheets
 

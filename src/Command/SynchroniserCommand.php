@@ -4,6 +4,7 @@ namespace App\Command;
 
 use App\Confidentialite\Purge;
 use App\Controller\TrimestreController;
+use App\Google\AutorisationGoogle;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\TrimestreRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -23,6 +24,8 @@ final class SynchroniserCommand extends Command
         private readonly TrimestreRepository $trimestres,
         private readonly Synchroniseur $synchroniseur,
         private readonly Purge $purge,
+        private readonly AutorisationGoogle $google,
+        private readonly TacheHoraire $tache,
     ) {
         parent::__construct();
     }
@@ -31,23 +34,34 @@ final class SynchroniserCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
         $ilYAUneSemaine = (new \DateTimeImmutable('-7 days'))->format('Y-m-d');
-        $erreurs = 0;
+        $erreurs = [];
         $io->writeln($this->purge->effacer().' ancien(s) message(s) effacé(s).');
 
-        foreach ($this->trimestres->findAll() as $trimestre) {
-            $samedis = $trimestre->getSamedis();
-            // Un trimestre terminé depuis plus d'une semaine n'est plus relu.
-            if ([] !== $samedis && end($samedis) < $ilYAUneSemaine) {
-                continue;
+        if (!$this->google->estConnectee()) {
+            $io->writeln('Compte Google non connecté : pas de synchronisation.');
+            if ($this->trimestres->count([]) > 0) {
+                $erreurs[] = 'Le compte Google n’est pas connecté : les Google Sheets ne sont pas relus.';
             }
-            try {
-                $io->writeln($trimestre->getLibelle().' : '.TrimestreController::resume($this->synchroniseur->tirer($trimestre)));
-            } catch (\Throwable $e) {
-                ++$erreurs;
-                $io->error($trimestre->getLibelle().' : '.$e->getMessage());
+        } else {
+            foreach ($this->trimestres->findAll() as $trimestre) {
+                $samedis = $trimestre->getSamedis();
+                // Un trimestre terminé depuis plus d'une semaine n'est plus relu.
+                if ([] !== $samedis && end($samedis) < $ilYAUneSemaine) {
+                    continue;
+                }
+                try {
+                    $io->writeln($trimestre->getLibelle().' : '.TrimestreController::resume($this->synchroniseur->tirer($trimestre)));
+                } catch (\Throwable $e) {
+                    $erreurs[] = $trimestre->getLibelle().' : '.$e->getMessage();
+                    $io->error(end($erreurs));
+                }
             }
         }
+        $this->tache->noter($erreurs);
 
-        return 0 === $erreurs ? Command::SUCCESS : Command::FAILURE;
+        // Une erreur de synchronisation est notée dans Paramètres sans faire
+        // échouer la tâche : après 10 échecs d'affilée, OVH la désactiverait,
+        // et l'effacement des vieux messages avec.
+        return Command::SUCCESS;
     }
 }

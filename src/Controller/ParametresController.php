@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Command\TacheHoraire;
 use App\Confidentialite\Coordonnees;
 use App\Google\AutorisationGoogle;
 use App\Planning\Trimestre\Departements;
@@ -17,7 +18,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ParametresController extends AbstractController
 {
     #[Route('/parametres', name: 'parametres', methods: ['GET'])]
-    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, TacheHoraire $tache, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
@@ -26,6 +27,7 @@ final class ParametresController extends AbstractController
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
             'outils_dev' => $outilsDev,
+            'tache' => $tache->dernierPassage(),
             'whatsapp' => $whatsapp,
             'whatsapp_a_un_jeton' => '' !== $whatsapp->jeton(),
             'whatsapp_a_un_secret' => '' !== $whatsapp->secretApplication(),

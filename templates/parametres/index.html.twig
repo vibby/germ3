@@ -30,6 +30,23 @@
         {% endif %}
     </section>
 
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="tache">
+        <h2 id="tache" style="margin:0 0 8px;font-size:16px">Tâche horaire</h2>
+        {% if tache is null %}
+            <p style="margin:0;font-size:14px;color:var(--danger)">Jamais lancée. Dans l’espace client OVH, onglet Cron : ajoutez <code>germ/bin/cron.php</code>, langage PHP 8.3, toutes les heures.</p>
+        {% else %}
+            <p style="margin:0;font-size:14px{{ tache.en_retard or tache.erreurs is not empty ? ';color:var(--danger)' : '' }}">Dernier passage le {{ tache.le|date('d/m/Y à H:i', 'Europe/Paris') }}{{ tache.erreurs is empty ? ', sans erreur.' : ' :' }}</p>
+            {% if tache.erreurs is not empty %}
+                <ul style="margin:8px 0 0;font-size:14px">
+                    {% for erreur in tache.erreurs %}<li>{{ erreur }}</li>{% endfor %}
+                </ul>
+            {% endif %}
+            {% if tache.en_retard %}
+                <p class="g-muted" style="margin:8px 0 0;font-size:14px">Plus de passage depuis trois heures : la tâche est peut-être désactivée. Vérifiez l’onglet Cron de l’espace client OVH.</p>
+            {% endif %}
+        {% endif %}
+    </section>
+
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="whatsapp">
         <h2 id="whatsapp" style="margin:0 0 8px;font-size:16px">WhatsApp</h2>
         <p class="g-muted" style="margin:0 0 12px;font-size:14px">Pour envoyer les rappels du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.</p>

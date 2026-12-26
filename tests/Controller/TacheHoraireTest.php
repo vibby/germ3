@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\CompteGoogle;
+use App\Entity\Trimestre;
+use App\Tests\Support\BaseVide;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Console\Tester\CommandTester;
+use Symfony\Component\Process\Process;
+
+final class TacheHoraireTest extends WebTestCase
+{
+    use BaseVide;
+    use ClockSensitiveTrait;
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client->disableReboot();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+    }
+
+    private function lancer(): void
+    {
+        $commande = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
+        self::assertSame(0, $commande->execute([]));
+    }
+
+    public function testLeScriptDeLaTacheSortSansErreur(): void
+    {
+        // OVH désactive la tâche après 10 sorties en erreur d'affilée.
+        $process = new Process(['php', 'bin/cron.php'], \dirname(__DIR__, 2), ['APP_ENV' => 'test']);
+        $process->run();
+
+        self::assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
+        self::assertStringContainsString('message(s) effacé(s)', $process->getOutput());
+    }
+
+    public function testParametresSansPassage(): void
+    {
+        $this->client->request('GET', '/parametres');
+
+        self::assertSelectorTextContains('#tache + p', 'Jamais lancée');
+    }
+
+    public function testPassageSansErreur(): void
+    {
+        $this->lancer();
+        $this->client->request('GET', '/parametres');
+
+        self::assertSelectorTextContains('#tache + p', 'sans erreur');
+    }
+
+    public function testUneErreurEstNoteeSansFaireEchouerLaTache(): void
+    {
+        $this->em->persist(new CompteGoogle('jeton'));
+        $this->em->persist(new Trimestre('Janvier – mars 2027', 'sheet-introuvable'));
+        $this->em->flush();
+
+        $this->lancer();
+        $this->client->request('GET', '/parametres');
+
+        self::assertSelectorTextContains('#tache ~ ul', 'Janvier – mars 2027 :');
+    }
+
+    public function testGoogleNonConnecteEstSignale(): void
+    {
+        $this->em->persist(new Trimestre('Janvier – mars 2027', 'sheet'));
+        $this->em->flush();
+
+        $this->lancer();
+        $this->client->request('GET', '/parametres');
+
+        self::assertSelectorTextContains('#tache ~ ul', 'compte Google n’est pas connecté');
+    }
+
+    public function testTacheArreteeDepuisTroisHeures(): void
+    {
+        self::mockTime('2027-01-02 10:00');
+        $this->lancer();
+        self::mockTime('2027-01-02 14:00');
+        $this->client->request('GET', '/parametres');
+
+        self::assertSelectorTextContains('#tache ~ p.g-muted', 'peut-être désactivée');
+    }
+}
