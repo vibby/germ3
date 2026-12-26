@@ -76,6 +76,14 @@ final class CloudApiTest extends KernelTestCase
         (new CloudApi(new MockHttpClient($reponse), $this->reglages))->envoyerTexte('+33639980001', 'Oui');
     }
 
+    public function testExpliqueUnAccesBloque(): void
+    {
+        $reponse = new MockResponse('{"error":{"message":"API access blocked.","type":"OAuthException","code":200}}', ['http_code' => 400]);
+
+        $this->expectExceptionMessage('API access blocked. (code 200). Le jeton n’a pas accès à ce compte WhatsApp Business');
+        (new CloudApi(new MockHttpClient($reponse), $this->reglages))->envoyerTexte('+33639980001', 'Oui');
+    }
+
     public function testExpliqueUnRefus(): void
     {
         $reponse = new MockResponse('{"error":{"message":"(#132001) Template name does not exist","code":132001}}', ['http_code' => 404]);

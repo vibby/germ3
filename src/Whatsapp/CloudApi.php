@@ -12,6 +12,7 @@ final class CloudApi implements ClientWhatsapp
 
     /** Refus fréquents, expliqués après le message de Meta. */
     private const EXPLICATIONS = [
+        200 => 'Le jeton n’a pas accès à ce compte WhatsApp Business : vérifiez l’identifiant du compte et les accès de l’utilisateur système chez Meta.',
         190 => 'Le jeton d’accès a expiré ou a été révoqué : saisissez-en un nouveau dans Paramètres.',
         131030 => 'Avec le numéro de test, le destinataire doit figurer dans la liste « À » chez Meta.',
         131037 => 'Le nom affiché du numéro n’est pas encore approuvé : voyez WhatsApp Manager › Numéros de téléphone.',
