@@ -93,6 +93,19 @@ final class GoogleIdentifiantsTest extends WebTestCase
         self::assertSame(0, $em->getRepository(CompteGoogle::class)->count([]));
     }
 
+    public function testLaConnexionLaisseChoisirLeCompte(): void
+    {
+        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
+        $crawler = $this->client->request('GET', '/parametres');
+        $this->client->submit($crawler->selectButton('Connecter le compte Google')->form());
+
+        $adresse = $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith('https://accounts.google.com/', $adresse);
+        parse_str((string) parse_url($adresse, \PHP_URL_QUERY), $parametres);
+        self::assertSame('select_account consent', $parametres['prompt']);
+        self::assertSame('offline', $parametres['access_type']);
+    }
+
     public function testIdClientInvalideRefuse(): void
     {
         $this->enregistrer('pas-un-id', 'secret');

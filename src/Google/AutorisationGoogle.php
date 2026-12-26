@@ -97,8 +97,9 @@ final class AutorisationGoogle
             'response_type' => 'code',
             'scope' => implode(' ', self::PORTEES),
             // offline + consent : Google renvoie un jeton de renouvellement.
+            // select_account : Google demande quel compte utiliser, pour pouvoir en changer.
             'access_type' => 'offline',
-            'prompt' => 'consent',
+            'prompt' => 'select_account consent',
             'state' => $etat,
         ]);
     }
