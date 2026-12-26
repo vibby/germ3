@@ -21,6 +21,7 @@ final class PresentationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'planning des bénévoles');
         self::assertSelectorNotExists('nav');
+        self::assertSame('fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q', $crawler->filter('head meta[name="google-site-verification"]')->attr('content'));
         self::assertSame('/planning', $crawler->selectLink('Se connecter')->attr('href'));
         self::assertCount(0, $crawler->selectLink('Politique de confidentialité'), 'Pas de lien vers une page encore vide.');
 
