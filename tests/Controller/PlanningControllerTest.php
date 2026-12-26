@@ -32,7 +32,7 @@ final class PlanningControllerTest extends WebTestCase
     public function testAccueilDemandeUneConnexion(): void
     {
         $client = static::createClient();
-        $client->request('GET', '/');
+        $client->request('GET', '/planning');
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -40,7 +40,7 @@ final class PlanningControllerTest extends WebTestCase
     public function testMauvaisMotDePasseRefuse(): void
     {
         $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'faux']);
-        $client->request('GET', '/');
+        $client->request('GET', '/planning');
 
         self::assertResponseStatusCodeSame(401);
     }
@@ -48,7 +48,7 @@ final class PlanningControllerTest extends WebTestCase
     public function testSansTrimestreOnProposeDeRelierUnSheet(): void
     {
         $client = $this->connecte();
-        $client->request('GET', '/');
+        $client->request('GET', '/planning');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Planning');
@@ -130,7 +130,7 @@ final class PlanningControllerTest extends WebTestCase
 
         // La synchronisation suivante le reconnaît ailleurs.
         $sheets->taper('sheet-de-test-0000000000', 'C9', "IRIS\nKARLL");
-        $client->submit($client->request('GET', '/')->selectButton('Synchroniser')->form());
+        $client->submit($client->request('GET', '/planning')->selectButton('Synchroniser')->form());
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
     }
 
@@ -143,7 +143,7 @@ final class PlanningControllerTest extends WebTestCase
         $sheets = static::getContainer()->get(FauxSheets::class);
         $gaspard = fn () => static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'GASPARD']);
         $synchroniser = function () use ($client) {
-            $client->submit($client->request('GET', '/')->selectButton('Synchroniser')->form());
+            $client->submit($client->request('GET', '/planning')->selectButton('Synchroniser')->form());
 
             return $client->followRedirect();
         };
@@ -186,7 +186,7 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorTextNotContains('main', 'n’existe pas encore');
 
         self::mockTime('2027-02-01 12:00');
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/planning');
         $client->submit($crawler->selectButton('Préparer avril – juin 2027')->form());
         $crawler = $client->followRedirect();
 
@@ -195,7 +195,7 @@ final class PlanningControllerTest extends WebTestCase
         self::assertStringContainsString('Samedi 3 avr.', $crawler->filter('tbody tr')->first()->text());
         self::assertSelectorTextNotContains('main', 'Préparer juillet');
         // Le lien vers un trimestre déjà créé reste affiché.
-        $client->request('GET', '/?trimestre=1');
+        $client->request('GET', '/planning?trimestre=1');
         self::assertSelectorTextContains('main', 'Trimestre suivant : Avril – juin 2027');
     }
 

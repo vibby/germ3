@@ -137,7 +137,7 @@ final class PersonnesEtRolesTest extends WebTestCase
         self::assertSame([], $rapport->alertes);
         self::assertSame([], $rapport->changements);
         self::assertTrue($this->personne('ALINE')->aLeRole($this->role('entretien')));
-        $crawler = $this->client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/planning');
         self::assertSelectorTextContains('thead', 'Entretien 3');
         self::assertStringContainsString('Cécile', $crawler->filter('tbody tr')->first()->text());
     }
@@ -161,7 +161,7 @@ final class PersonnesEtRolesTest extends WebTestCase
         self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['role' => $id]));
         self::assertNotNull($this->personne('IRIS'));
         $this->synchroniser();
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/planning');
         self::assertResponseIsSuccessful();
     }
 

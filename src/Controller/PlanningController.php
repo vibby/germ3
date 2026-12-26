@@ -23,7 +23,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PlanningController extends AbstractController
 {
-    #[Route('/', name: 'accueil', methods: ['GET'])]
+    #[Route('/planning', name: 'accueil', methods: ['GET'])]
     public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, RoleRepository $roles, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, RolesManquants $manquants, Proposition $proposition, PersonneRepository $personnes): Response
     {
         $trimestre = $request->query->has('trimestre')

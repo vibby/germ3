@@ -48,7 +48,7 @@ final class ConfidentialiteTest extends WebTestCase
         }
         self::assertSelectorNotExists('nav');
         // Le reste demande toujours le mot de passe.
-        foreach (['/', '/parametres', '/personnes'] as $adresse) {
+        foreach (['/planning', '/parametres', '/personnes'] as $adresse) {
             $this->client->request('GET', $adresse);
             self::assertResponseStatusCodeSame(401);
         }

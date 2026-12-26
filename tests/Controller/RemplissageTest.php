@@ -76,7 +76,7 @@ final class RemplissageTest extends WebTestCase
         $this->sheets->taper($id, 'D9', 'IRIS');
         $this->synchroniser();
 
-        $crawler = $this->client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/planning');
         $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
         self::assertResponseIsSuccessful();
         self::assertSame(51, $crawler->filter('select')->count());
@@ -111,7 +111,7 @@ final class RemplissageTest extends WebTestCase
         $feuille = $this->sheets->lire($id);
         $this->client->submit($formulaire);
         self::assertSame($feuille, $this->sheets->lire($id));
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/planning');
         self::assertSelectorTextNotContains('main', 'Proposer un remplissage');
     }
 

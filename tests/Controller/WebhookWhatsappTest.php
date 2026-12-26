@@ -266,7 +266,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertCount(1, $this->alertes());
         self::assertStringContainsString('Iris ne peut pas venir', $this->alertes()[0]);
 
-        $this->client->request('GET', '/', server: self::COMPTE);
+        $this->client->request('GET', '/planning', server: self::COMPTE);
         self::assertSelectorTextContains('table', 'Iris (désisté)');
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/messages', server: self::COMPTE);

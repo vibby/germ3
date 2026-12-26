@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}germ · planning des bénévoles{% endblock %}
+
+{# Page publique : ni menu, ni messages de l'application. #}
+{% block entete %}{% endblock %}
+{% block messages %}{% endblock %}
+
+{% block body %}
+    <article style="max-width:720px">
+        <p class="g-brand" style="margin:0 0 var(--space-4)">germ</p>
+        <h1 class="g-display">Le planning des bénévoles de l’église</h1>
+        <p>germ aide les responsables à organiser les services du culte (sonorisation, projection, vidéo…) et à prévenir les bénévoles de leurs dates.</p>
+
+        <h2 style="font-size:18px">Ce que fait l’application</h2>
+        <ul>
+            <li><strong>Le planning reste dans Google Sheets.</strong> germ lit le tableau de chaque trimestre, propose qui mettre aux places libres et y écrit les remplacements validés par un responsable.</li>
+            <li><strong>Des rappels par WhatsApp.</strong> Les bénévoles qui l’ont accepté reçoivent un rappel avant leur service, du compte « Assistant E.ADN ». Ils répondent « Je confirme » ou « Je ne peux pas » ; en cas d’empêchement, le responsable est prévenu.</li>
+            <li><strong>Un assistant, pas une personne.</strong> Les messages sont signés Onésime, l’assistant du planning. Un responsable lit les réponses qu’il ne comprend pas.</li>
+        </ul>
+
+        <h2 style="font-size:18px">Accès à Google</h2>
+        <p>germ se connecte au compte Google de l’église avec la seule autorisation de lire et modifier ses Google Sheets. Elle ne s’en sert que pour les tableaux du planning : elle ne lit ni les e-mails, ni les autres fichiers, et ne transmet ces données à personne.</p>
+
+        <h2 style="font-size:18px">Qui l’utilise</h2>
+        <p>Seuls les responsables du planning ont un accès à l’application. Les bénévoles n’ont rien à installer : ils reçoivent les rappels dans WhatsApp.</p>
+
+        <div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:var(--space-6)">
+            <a class="g-btn is-primary" href="{{ path('accueil') }}">Se connecter</a>
+            {% if coordonnees.sontCompletes %}
+                <a class="g-btn is-secondary" href="{{ path('confidentialite') }}">Politique de confidentialité</a>
+            {% endif %}
+        </div>
+        {% if coordonnees.sontCompletes %}
+            <p class="g-muted" style="margin-top:var(--space-6);font-size:14px">Contact : <a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
+        {% endif %}
+    </article>
+{% endblock %}
