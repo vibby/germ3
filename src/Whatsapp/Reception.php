@@ -106,8 +106,9 @@ final class Reception
         } else {
             try {
                 $this->client->envoyerTexte($recu->getNumero(), 'Oui');
-            } catch (EnvoiRefuse $e) {
-                $erreur = $e->getMessage();
+            } catch (\Throwable $e) {
+                // Quelle que soit l'erreur, le message reçu reste enregistré et Meta reçoit sa réponse 200.
+                $erreur = $e instanceof EnvoiRefuse ? $e->getMessage() : 'Erreur inattendue : '.$e->getMessage();
                 $this->logger->warning('Réponse automatique WhatsApp refusée : {erreur}', ['erreur' => $erreur]);
             }
         }
