@@ -10,6 +10,14 @@ final class CloudApi implements ClientWhatsapp
 {
     private const API = 'https://graph.facebook.com/v27.0/';
 
+    /** Refus fréquents, expliqués après le message de Meta. */
+    private const EXPLICATIONS = [
+        190 => 'Le jeton d’accès a expiré ou a été révoqué : saisissez-en un nouveau dans Paramètres.',
+        131030 => 'Avec le numéro de test, le destinataire doit figurer dans la liste « À » chez Meta.',
+        131037 => 'Le nom affiché du numéro n’est pas encore approuvé : voyez WhatsApp Manager › Numéros de téléphone.',
+        131047 => 'La personne n’a pas écrit depuis plus de 24 heures : seul un modèle approuvé peut lui être envoyé.',
+    ];
+
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly ReglagesWhatsapp $reglages,
@@ -122,11 +130,13 @@ final class CloudApi implements ClientWhatsapp
     private static function refus(int $statut, array $donnees): EnvoiRefuse
     {
         $erreur = $donnees['error'] ?? [];
+        $code = $erreur['code'] ?? $statut;
 
-        return new EnvoiRefuse(sprintf(
-            'Refusé par WhatsApp : %s (code %s).',
+        return new EnvoiRefuse(rtrim(sprintf(
+            'Refusé par WhatsApp : %s (code %s). %s',
             $erreur['error_data']['details'] ?? $erreur['error_user_msg'] ?? $erreur['message'] ?? 'réponse inattendue',
-            $erreur['code'] ?? $statut,
-        ));
+            $code,
+            self::EXPLICATIONS[$code] ?? '',
+        )));
     }
 }

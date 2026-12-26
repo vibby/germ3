@@ -68,6 +68,14 @@ final class CloudApiTest extends KernelTestCase
         );
     }
 
+    public function testExpliqueEnClairLesRefusFrequents(): void
+    {
+        $reponse = new MockResponse('{"error":{"message":"(#131037) WhatsApp provided number needs display name approval before message can be sent.","code":131037,"error_data":{"details":"WhatsApp provided number needs display name approval before message can be sent."}}}', ['http_code' => 400]);
+
+        $this->expectExceptionMessage('before message can be sent. (code 131037). Le nom affiché du numéro n’est pas encore approuvé');
+        (new CloudApi(new MockHttpClient($reponse), $this->reglages))->envoyerTexte('+33639980001', 'Oui');
+    }
+
     public function testExpliqueUnRefus(): void
     {
         $reponse = new MockResponse('{"error":{"message":"(#132001) Template name does not exist","code":132001}}', ['http_code' => 404]);
