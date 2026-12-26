@@ -5,13 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}germ{% endblock %}</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
 </head>
 <body>
     {% block entete %}
     <header class="g-header">
         <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
-            <a class="g-brand" href="{{ path('accueil') }}">germ</a>
+            <a class="g-brand" href="{{ path('accueil') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
             <nav aria-label="Navigation" class="g-nav" style="flex-wrap:wrap">
                 <a href="{{ path('accueil') }}" {% if app.request.attributes.get('_route') == 'accueil' %}aria-current="page"{% endif %}>Planning</a>
                 <a href="{{ path('trimestres') }}" {% if app.request.attributes.get('_route') == 'trimestres' %}aria-current="page"{% endif %}>Trimestres</a>
