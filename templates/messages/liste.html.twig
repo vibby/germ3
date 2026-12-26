@@ -40,7 +40,7 @@
     {% if messages is empty %}
         <p class="g-card" style="margin-top:var(--space-6);max-width:760px">Aucun message reçu.</p>
     {% else %}
-        <p class="g-muted" style="font-size:14px">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne peux pas » en réponse à un rappel ; le reste est à lire. Elle ne répond pas.</p>
+        <p class="g-muted" style="font-size:14px">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne peux pas » en réponse à un rappel ; le reste est à lire. {{ whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'Elle ne répond pas.' }}</p>
         <div class="g-card" style="max-width:760px">
             {% for m in messages %}
                 <article style="padding:12px 0;border-bottom:1px solid var(--line);font-size:14px">
