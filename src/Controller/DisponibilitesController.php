@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Entity\ReponseDisponibilites;
 use App\Confidentialite\Coordonnees;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Synchronisation\Synchroniseur;
@@ -48,8 +49,15 @@ final class DisponibilitesController extends AbstractController
         $personne = $lien->getPersonne();
 
         if ($request->isMethod('POST')) {
-            $coches = array_values(array_intersect($periode->samedis(), array_map('strval', $request->request->all('disponible'))));
-            $this->disponibilites->repondre($personne, $periode, $coches);
+            // Un samedi sans choix reste disponible.
+            $choix = $request->request->all('reponse');
+            $etat = fn (string $samedi) => \is_string($choix[$samedi] ?? null) ? $choix[$samedi] : ReponseDisponibilites::DISPONIBLE;
+            $this->disponibilites->repondre(
+                $personne,
+                $periode,
+                array_values(array_filter($periode->samedis(), fn ($s) => !\in_array($etat($s), [ReponseDisponibilites::INDISPONIBLE, ReponseDisponibilites::INCERTAIN], true))),
+                array_values(array_filter($periode->samedis(), fn ($s) => ReponseDisponibilites::INCERTAIN === $etat($s))),
+            );
 
             return $this->proteger($this->redirectToRoute('disponibilites', ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
         }
@@ -66,7 +74,7 @@ final class DisponibilitesController extends AbstractController
             'samedis' => array_map(fn (string $samedi) => [
                 'date' => $samedi,
                 'libelle' => ucfirst(Synchroniseur::dateLisible($samedi)),
-                'disponible' => $reponse?->estDisponible($samedi) ?? true,
+                'etat' => $reponse?->etat($samedi) ?? ReponseDisponibilites::DISPONIBLE,
             ], $periode->samedis()),
         ]));
     }

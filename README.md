@@ -334,9 +334,15 @@ avril, juillet ou octobre) :
 
 ## Disponibilités
 
-Chaque bénévole indique les samedis où il n'est pas disponible sur une page
-publique, par un **lien personnel** (`/disponibilites/<jeton>`) valable jusqu'à
-la fin du trimestre. Sans réponse, il est compté disponible tous les samedis.
+Chaque bénévole répond pour chaque samedi **Disponible**, **Pas disponible** ou
+**Je ne sais pas encore**, sur une page publique, par un **lien personnel**
+(`/disponibilites/<jeton>`) valable jusqu'à la fin du trimestre. Sans réponse,
+il est compté disponible tous les samedis.
+
+- Le remplissage automatique ne met jamais quelqu'un un samedi « pas
+  disponible », et ne le met un samedi « je ne sais pas encore » que si
+  personne d'autre ne convient. Les demandes de remplacement peuvent aller
+  aux personnes pas encore sûres : elles répondent « Pas cette fois ».
 
 - Page **Trimestres › Disponibilités de …** : qui a répondu, les samedis
   indisponibles, le nombre de personnes libres par samedi, et pour chacun

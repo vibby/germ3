@@ -17,13 +17,16 @@ use App\Repository\RoleRepository;
  *
  * Toujours respecté : la personne a le rôle, ne tient qu'une place par
  * samedi, et n'est pas mise un samedi où elle a dit ne pas être disponible
- * (sans réponse, elle est disponible). Ensuite, au mieux : espacer les services et les partager également.
+ * (sans réponse, elle est disponible). Ensuite, au mieux : éviter les samedis
+ * où elle ne sait pas encore, espacer les services et les partager également.
  */
 final class Proposition
 {
     /** Écart en jours avec un autre service de la personne => pénalité. */
     private const TROP_PROCHE = [7 => 200, 14 => 40, 21 => 10];
     private const PAR_SERVICE = 30;
+    /** « Je ne sais pas encore » : seulement si personne d'autre ne convient vraiment. */
+    private const INCERTAIN = 1000;
     private const PAR_SERVICE_AVANT = 10;
     private const PAR_SERVICE_MEME_ROLE = 5;
     private const JOURS_AVANT = 91;
@@ -93,9 +96,15 @@ final class Proposition
             $couts = [];
             foreach ($places as $idRole) {
                 $indisponibles = $reponses[PeriodeTrimestre::contenant($date)->code()];
-                $couts[] = array_map(fn (Personne $p) => ($indisponibles[$p->getId()] ?? null)?->estDisponible($date) === false
-                    ? null
-                    : $this->cout($p, $roles[$idRole], $date, $debut, $services[$p->getId()] ?? []), $personnes);
+                $couts[] = array_map(function (Personne $p) use ($indisponibles, $date, $roles, $idRole, $debut, $services) {
+                    $reponse = $indisponibles[$p->getId()] ?? null;
+                    if (false === $reponse?->estDisponible($date)) {
+                        return null;
+                    }
+                    $cout = $this->cout($p, $roles[$idRole], $date, $debut, $services[$p->getId()] ?? []);
+
+                    return null === $cout ? null : $cout + ($reponse?->estIncertain($date) ? self::INCERTAIN : 0);
+                }, $personnes);
             }
             foreach (Repartition::auMoindreCout($couts) as $i => $colonne) {
                 $personne = null === $colonne ? null : $personnes[$colonne];

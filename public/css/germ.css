@@ -52,6 +52,10 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 .g-dispo{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid #ddd}
 .g-dispo input{width:22px;height:22px;margin:0}
 
+/* Un des trois choix d'un samedi (page des disponibilités). */
+.g-choix{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .75rem;border:1px solid #ddd;cursor:pointer}
+.g-choix:has(input:checked){border-color:#2f557f;background:#eef3fd}
+
 /* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
 .g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
 /* Grande feuille du bandeau des pages publiques. */

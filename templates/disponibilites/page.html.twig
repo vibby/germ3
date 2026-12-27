@@ -4,7 +4,7 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">Tes disponibilités</h1>
-    <p class="u-font--primary--m">Bonjour {{ prenom }}. Pour le planning de {{ periode.libelle|lower }}, décoche les samedis où tu n’es pas disponible. Sans réponse de ta part, tu es compté disponible tout le trimestre.</p>
+    <p class="u-font--primary--m">Bonjour {{ prenom }}. Pour le planning de {{ periode.libelle|lower }}, dis pour chaque samedi si tu es disponible. « Je ne sais pas encore » : on évitera de te mettre ce jour-là. Sans réponse de ta part, tu es compté disponible tout le trimestre.</p>
 {% endblock %}
 
 {% block contenu %}
@@ -16,17 +16,17 @@
         {% endif %}
 
         <form method="post" class="u-spacing">
-            <fieldset>
-                <legend class="u-font--primary--m u-space--half--bottom">Je suis disponible le :</legend>
-                <div class="g-grille">
-                {% for samedi in samedis %}
-                    <label class="g-dispo u-padding--half--left u-border">
-                        <input type="checkbox" name="disponible[]" value="{{ samedi.date }}" {{ samedi.disponible ? 'checked' : '' }}>
-                        {{ samedi.libelle }}
-                    </label>
-                {% endfor %}
-                </div>
-            </fieldset>
+            {% for samedi in samedis %}
+                <fieldset class="g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom u-border--bottom" data-samedi="{{ samedi.date }}">
+                    <legend class="g-sr">{{ samedi.libelle }}</legend>
+                    <span aria-hidden="true" class="u-font-weight--bold">{{ samedi.libelle }}</span>
+                    <span class="g-ligne">
+                        {% for valeur, libelle in {oui: 'Disponible', non: 'Pas disponible', peut_etre: 'Je ne sais pas encore'} %}
+                            <label class="g-choix"><input type="radio" name="reponse[{{ samedi.date }}]" value="{{ valeur }}" {{ samedi.etat == valeur ? 'checked' }}> {{ libelle }}</label>
+                        {% endfor %}
+                    </span>
+                </fieldset>
+            {% endfor %}
             <button class="o-button" type="submit">Enregistrer</button>
         </form>
 

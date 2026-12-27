@@ -75,15 +75,19 @@ final class Disponibilites
         return $this->reponses->findOneBy(['personne' => $personne, 'periode' => $periode->code()]);
     }
 
-    /** @param list<string> $disponible samedis cochés ; les autres samedis du trimestre sont indisponibles */
-    public function repondre(Personne $personne, PeriodeTrimestre $periode, array $disponible): ReponseDisponibilites
+    /**
+     * @param list<string> $disponible samedis disponibles
+     * @param list<string> $incertain  samedis « je ne sais pas encore » ; les autres samedis du trimestre sont indisponibles
+     */
+    public function repondre(Personne $personne, PeriodeTrimestre $periode, array $disponible, array $incertain = []): ReponseDisponibilites
     {
         $reponse = $this->reponse($personne, $periode);
         if (null === $reponse) {
             $reponse = new ReponseDisponibilites($personne, $periode->code());
             $this->em->persist($reponse);
         }
-        $reponse->repondre(array_values(array_diff($periode->samedis(), $disponible)), $this->horloge->now());
+        $incertain = array_values(array_intersect($periode->samedis(), array_diff($incertain, $disponible)));
+        $reponse->repondre(array_values(array_diff($periode->samedis(), $disponible, $incertain)), $this->horloge->now(), $incertain);
         $this->em->flush();
 
         return $reponse;

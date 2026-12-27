@@ -197,6 +197,32 @@ final class RemplissageTest extends WebTestCase
         self::assertNotNull($proposition['2027-01-23'][$sono][0], 'Sans réponse ou disponible : proposé.');
     }
 
+    public function testOnEviteLesSamedisPasEncoreSurs(): void
+    {
+        // Pour la sono du 16 janvier, seuls Iris et Jules restent possibles, et Jules n'est pas sûr.
+        $disponibilites = static::getContainer()->get(Disponibilites::class);
+        $periode = new PeriodeTrimestre(2027, 1);
+        $tous = $periode->samedis();
+        $sono = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'sonorisation'])->getId();
+        $places = \count(static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$sono] ?? []);
+        foreach ($this->em->getRepository(Personne::class)->findAll() as $personne) {
+            match ($personne->getNom()) {
+                'IRIS' => $disponibilites->repondre($personne, $periode, $tous),
+                'JULES' => $disponibilites->repondre($personne, $periode, array_values(array_diff($tous, ['2027-01-16'])), ['2027-01-16']),
+                default => $disponibilites->repondre($personne, $periode, array_values(array_diff($tous, ['2027-01-16']))),
+            };
+        }
+
+        $proposes = array_map(fn ($p) => $p?->getNom(), static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$sono]);
+
+        self::assertContains('IRIS', $proposes, 'Disponible : prise en premier.');
+        if ($places > 1) {
+            self::assertContains('JULES', $proposes, 'Pas sûr, mais seul possible pour la deuxième place.');
+        } else {
+            self::assertNotContains('JULES', $proposes);
+        }
+    }
+
     public function testLEtapeJ15RemplitLeSheetEtSignaleLesPlacesVides(): void
     {
         $this->repondre();

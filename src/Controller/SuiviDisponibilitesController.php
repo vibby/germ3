@@ -37,7 +37,8 @@ final class SuiviDisponibilitesController extends AbstractController
         $samedis = [];
         foreach ($periode->samedis() as $samedi) {
             $libres = array_filter($liste, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estDisponible($samedi) ?? true);
-            $samedis[] = ['libelle' => Synchroniseur::dateLisible($samedi), 'libres' => \count($libres)];
+            $incertains = array_filter($libres, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estIncertain($samedi) ?? false);
+            $samedis[] = ['libelle' => Synchroniseur::dateLisible($samedi), 'libres' => \count($libres) - \count($incertains), 'incertains' => \count($incertains)];
         }
 
         return $this->render('disponibilites/suivi.html.twig', [
@@ -47,6 +48,7 @@ final class SuiviDisponibilitesController extends AbstractController
                 'reponse' => $reponses[$p->getId()] ?? null,
                 'envoi' => $envois[$p->getId()] ?? null,
                 'indisponible' => array_map(Synchroniseur::dateLisible(...), ($reponses[$p->getId()] ?? null)?->getIndisponible() ?? []),
+                'incertain' => array_map(Synchroniseur::dateLisible(...), ($reponses[$p->getId()] ?? null)?->getIncertain() ?? []),
             ], $liste),
             'samedis' => $samedis,
             'total' => \count($liste),

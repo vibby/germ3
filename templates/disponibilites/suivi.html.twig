@@ -10,14 +10,15 @@
     <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Par personne</h2>
     <div style="overflow-x:auto">
         <table class="g-table u-font--secondary--s">
-            <thead><tr class="u-text-align--left"><th scope="col">Nom</th><th scope="col">Lien par WhatsApp</th><th scope="col">Réponse</th><th scope="col">Pas disponible</th><th scope="col"><span class="g-sr">Actions</span></th></tr></thead>
+            <thead><tr class="u-text-align--left"><th scope="col">Nom</th><th scope="col">Lien par WhatsApp</th><th scope="col">Réponse</th><th scope="col">Pas disponible</th><th scope="col">Ne sait pas encore</th><th scope="col"><span class="g-sr">Actions</span></th></tr></thead>
             <tbody>
             {% for ligne in personnes %}
                 <tr class="u-border--top" data-personne="{{ ligne.personne.id }}">
                     <td>{{ ligne.personne.nom|title }}</td>
                     <td data-envoi>{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
                     <td>{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
-                    <td>{{ ligne.reponse ? (ligne.indisponible is empty ? 'disponible partout' : ligne.indisponible|join(', ')) : '—' }}</td>
+                    <td>{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'disponible partout' : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
+                    <td>{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>
                     <td class="u-no-wrap u-text-align--right">
                         <form class="u-display--inline-block" method="post" action="{{ path('suivi_disponibilites_lien', {periode: periode.code, id: ligne.personne.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('disponibilites') }}">
@@ -30,7 +31,7 @@
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="5">Aucune personne enregistrée.</td></tr>
+                <tr><td colspan="6">Aucune personne enregistrée.</td></tr>
             {% endfor %}
             </tbody>
         </table>
@@ -39,7 +40,7 @@
     <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Par samedi</h2>
     <ul class="g-etroit">
         {% for samedi in samedis %}
-            <li class="g-ligne u-flex--justify-between u-font--secondary--s u-padding--half--top u-padding--half--bottom u-border--bottom"><span>{{ samedi.libelle|capitalize }}</span><span>{{ samedi.libres }} disponible(s) sur {{ total }}</span></li>
+            <li class="g-ligne u-flex--justify-between u-font--secondary--s u-padding--half--top u-padding--half--bottom u-border--bottom"><span>{{ samedi.libelle|capitalize }}</span><span>{{ samedi.libres }} disponible(s) sur {{ total }}{% if samedi.incertains %}, {{ samedi.incertains }} pas encore sûr(s){% endif %}</span></li>
         {% endfor %}
     </ul>
 {% endblock %}

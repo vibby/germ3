@@ -8,7 +8,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Ce qu'une personne a répondu pour un trimestre : les samedis où elle n'est
- * pas disponible. Sans réponse, elle est disponible tous les samedis.
+ * pas disponible, et ceux où elle ne sait pas encore. Les autres samedis, et
+ * sans réponse tous les samedis, elle est disponible.
  */
 #[ORM\Entity(repositoryClass: ReponseDisponibilitesRepository::class)]
 #[ORM\UniqueConstraint(name: 'reponse_unique', columns: ['personne_id', 'periode'])]
@@ -30,6 +31,14 @@ class ReponseDisponibilites
     /** @var list<string> Y-m-d */
     #[ORM\Column(type: Types::JSON)]
     private array $indisponible = [];
+
+    /** Samedis « je ne sais pas encore ». @var ?list<string> Y-m-d */
+    #[ORM\Column(type: Types::JSON, nullable: true)]
+    private ?array $incertain = null;
+
+    public const DISPONIBLE = 'oui';
+    public const INDISPONIBLE = 'non';
+    public const INCERTAIN = 'peut_etre';
 
     #[ORM\Column]
     private \DateTimeImmutable $reponduLe;
@@ -57,13 +66,49 @@ class ReponseDisponibilites
         return $this->indisponible;
     }
 
-    /** @param list<string> $samedis */
-    public function repondre(array $samedis, \DateTimeImmutable $le): void
+    /** @return list<string> */
+    public function getIncertain(): array
+    {
+        return $this->incertain ?? [];
+    }
+
+    /**
+     * @param list<string> $indisponible
+     * @param list<string> $incertain
+     */
+    public function repondre(array $indisponible, \DateTimeImmutable $le, array $incertain = []): void
+    {
+        $this->indisponible = self::trier($indisponible);
+        $this->incertain = self::trier(array_diff($incertain, $this->indisponible));
+        $this->reponduLe = $le;
+    }
+
+    /** @return self::DISPONIBLE|self::INDISPONIBLE|self::INCERTAIN */
+    public function etat(string $samedi): string
+    {
+        return match (true) {
+            \in_array($samedi, $this->indisponible, true) => self::INDISPONIBLE,
+            \in_array($samedi, $this->getIncertain(), true) => self::INCERTAIN,
+            default => self::DISPONIBLE,
+        };
+    }
+
+    public function estIncertain(string $samedi): bool
+    {
+        return self::INCERTAIN === $this->etat($samedi);
+    }
+
+    /**
+     * @param array<string> $samedis
+     *
+     * @return list<string>
+     */
+    private static function trier(array $samedis): array
     {
         $samedis = array_values(array_unique($samedis));
         sort($samedis);
-        $this->indisponible = $samedis;
-        $this->reponduLe = $le;
+
+        return $samedis;
     }
 
     public function getReponduLe(): \DateTimeImmutable
@@ -71,6 +116,7 @@ class ReponseDisponibilites
         return $this->reponduLe;
     }
 
+    /** Faux seulement pour « pas disponible » : « je ne sais pas encore » reste possible. */
     public function estDisponible(string $samedi): bool
     {
         return !\in_array($samedi, $this->indisponible, true);

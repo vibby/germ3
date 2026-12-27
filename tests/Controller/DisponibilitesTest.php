@@ -70,21 +70,27 @@ final class DisponibilitesTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Tes disponibilités');
         self::assertSelectorTextContains('#bandeau', 'Bonjour Iris');
         self::assertStringNotContainsString('Marc', $crawler->filter('main')->text(), 'Rien sur les autres bénévoles.');
-        self::assertCount(\count($samedis), $crawler->filter('input[name="disponible[]"][checked]'), 'Disponible partout par défaut.');
+        self::assertCount(\count($samedis), $crawler->filter('fieldset[data-samedi]'), 'Trois choix par samedi.');
+        self::assertCount(\count($samedis), $crawler->filter('input[value="oui"][checked]'), 'Disponible partout par défaut.');
 
-        // Décoche les deux premiers samedis.
+        // Pas disponible les deux premiers samedis, ne sait pas encore le troisième.
         $form = $crawler->selectButton('Enregistrer')->form();
-        $form['disponible'][0]->untick();
-        $form['disponible'][1]->untick();
+        $form['reponse['.$samedis[0].']']->select('non');
+        $form['reponse['.$samedis[1].']']->select('non');
+        $form['reponse['.$samedis[2].']']->select('peut_etre');
         $this->client->submit($form);
         self::assertResponseRedirects($adresse.'?enregistre=1', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'C’est enregistré');
-        self::assertCount(\count($samedis) - 2, $crawler->filter('input[name="disponible[]"][checked]'));
+        self::assertCount(\count($samedis) - 3, $crawler->filter('input[value="oui"][checked]'));
+        self::assertCount(2, $crawler->filter('input[value="non"][checked]'));
+        self::assertSame($samedis[2], $crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset')->attr('data-samedi'));
 
         $disponibilites = static::getContainer()->get(Disponibilites::class);
         self::assertFalse($disponibilites->estDisponible($this->iris, $samedis[0]));
-        self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[2]));
+        self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[2]), 'Pas sûr : pas exclu.');
+        self::assertTrue($disponibilites->reponse($this->iris, $this->periode)->estIncertain($samedis[2]));
+        self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[3]));
 
         // Côté responsables.
         self::connecter($this->client);
@@ -92,7 +98,8 @@ final class DisponibilitesTest extends WebTestCase
         self::assertSelectorTextContains('main', '1 personne(s) sur 2 ont répondu');
         self::assertStringContainsString('pas de réponse', $crawler->filter('tr[data-personne]')->eq(1)->text(), 'Marc');
         self::assertStringContainsString('1 disponible(s) sur 2', $crawler->filter('main li')->eq(0)->text());
-        self::assertStringContainsString('2 disponible(s) sur 2', $crawler->filter('main li')->eq(2)->text());
+        self::assertStringContainsString('1 disponible(s) sur 2, 1 pas encore sûr(s)', $crawler->filter('main li')->eq(2)->text());
+        self::assertStringContainsString('2 disponible(s) sur 2', $crawler->filter('main li')->eq(3)->text());
     }
 
     public function testSansReponseOnEstDisponible(): void
