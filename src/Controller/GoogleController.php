@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Google\AutorisationGoogle;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -11,6 +12,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class GoogleController extends AbstractController
 {
+    /** Pages où revenir après la connexion. */
+    private const RETOURS = ['trimestres', 'parametres'];
+
     public function __construct(private readonly AutorisationGoogle $autorisation)
     {
     }
@@ -28,6 +32,8 @@ final class GoogleController extends AbstractController
         }
         $etat = bin2hex(random_bytes(16));
         $request->getSession()->set('google_etat', $etat);
+        $retour = (string) $request->request->get('retour');
+        $request->getSession()->set('google_retour_vers', \in_array($retour, self::RETOURS, true) ? $retour : 'trimestres');
 
         return $this->redirect($this->autorisation->urlDeConsentement($this->adresseDeRetour(), $etat));
     }
@@ -52,6 +58,7 @@ final class GoogleController extends AbstractController
         }
         $avait = $this->autorisation->estConnectee();
         $this->autorisation->changerIdentifiants($clientId, $secret);
+        $this->autorisation->enregistrerCleApi((string) $request->request->get('cle_api'));
         $this->addFlash('succes', $avait && !$this->autorisation->estConnectee()
             ? 'Identifiants Google enregistrés. L’ID client a changé : reconnectez le compte Google.'
             : 'Identifiants Google enregistrés.');
@@ -63,15 +70,17 @@ final class GoogleController extends AbstractController
     public function retourDeGoogle(Request $request): Response
     {
         $etat = $request->getSession()->remove('google_etat');
+        $vers = $request->getSession()->remove('google_retour_vers');
+        $vers = \in_array($vers, self::RETOURS, true) ? $vers : 'trimestres';
         if (!$etat || !hash_equals($etat, (string) $request->query->get('state'))) {
             $this->addFlash('erreur', 'La connexion à Google n’a pas abouti. Recommencez.');
 
-            return $this->redirectToRoute('parametres');
+            return $this->redirectToRoute($vers);
         }
         if ($request->query->has('error')) {
             $this->addFlash('erreur', 'Google a refusé l’autorisation : '.$request->query->get('error'));
 
-            return $this->redirectToRoute('parametres');
+            return $this->redirectToRoute($vers);
         }
 
         try {
@@ -81,7 +90,34 @@ final class GoogleController extends AbstractController
             $this->addFlash('erreur', 'Google a refusé l’échange du code : '.$e->getMessage());
         }
 
-        return $this->redirectToRoute('parametres');
+        return $this->redirectToRoute($vers);
+    }
+
+    /** Ce dont le sélecteur Google a besoin dans le navigateur. */
+    #[Route('/google/selecteur', name: 'google_selecteur', methods: ['GET'])]
+    public function selecteur(): JsonResponse
+    {
+        if (!$this->autorisation->selecteurPret()) {
+            return $this->pasEnCache(new JsonResponse(['erreur' => 'Connectez le compte Google et renseignez la clé d’API dans les paramètres.'], 409));
+        }
+        try {
+            $jeton = $this->autorisation->jetonAcces();
+        } catch (\Throwable $e) {
+            return $this->pasEnCache(new JsonResponse(['erreur' => 'Google a refusé le jeton : '.$e->getMessage()], 502));
+        }
+
+        return $this->pasEnCache(new JsonResponse([
+            'jeton' => $jeton,
+            'cle' => $this->autorisation->cleApi(),
+            'projet' => $this->autorisation->numeroDeProjet(),
+        ]));
+    }
+
+    private function pasEnCache(JsonResponse $reponse): JsonResponse
+    {
+        $reponse->headers->set('Cache-Control', 'no-store');
+
+        return $reponse;
     }
 
     private function adresseDeRetour(): string

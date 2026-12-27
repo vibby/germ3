@@ -113,7 +113,8 @@ L'application lit et modifie les Google Sheets du planning avec le compte
 Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
 
 1. Créer un projet, par exemple « germ ».
-2. **API et services › Bibliothèque** : activer **Google Sheets API**.
+2. **API et services › Bibliothèque** : activer **Google Sheets API** et
+   **Google Picker API**.
 3. **Écran de consentement OAuth** : type « Externe », nom « germ », votre
    adresse. Puis **publier l'application** (statut « En production ») : en
    statut « Test », Google invalide l'autorisation au bout de 7 jours. Google
@@ -131,9 +132,13 @@ Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
 
    À défaut, l'application prend `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`
    de la configuration du serveur (facultatif).
+6. **Identifiants › Créer › Clé API**, limitée à Google Picker API et, côté
+   sites web, à `https://germ.beauvivre.fr/*` (et `http://localhost:8000/*`).
+   La coller dans le champ « Clé API » des mêmes identifiants. Elle n'est pas
+   secrète : le navigateur la reçoit pour ouvrir le sélecteur.
 
-Ensuite, toujours page **Paramètres** : **Connecter le compte Google**, puis,
-page **Trimestres**, relier le Sheet du trimestre avec son adresse. Le premier
+Ensuite, page **Trimestres** : **Connecter le compte Google**, puis **Choisir
+dans Google Drive** le Sheet du trimestre et le relier. Le premier
 import crée les personnes, sauf si un nom est presque identique à un autre ; ensuite, un nom inconnu dans le Sheet est
 signalé dans « À vérifier », où l'on peut créer la personne ou associer ce nom
 à une personne existante.
@@ -279,10 +284,11 @@ Dans les deux cas, le fichier est créé à la racine du Google Drive du compte 
 partagé avec personne : il faut le ranger et le partager avec les
 responsables (cela éviterait de demander l'accès à tout le Drive).
 
-L'autorisation demandée (`spreadsheets`) donne accès à tous les Google Sheets
-du compte, pas seulement à ceux du planning : Google ne propose pas plus
-étroit pour des fichiers existants. Pour la limiter, utilisez un compte
-Google dédié au planning, propriétaire des fichiers trimestriels.
+L'autorisation demandée (`drive.file`) ne donne accès qu'aux fichiers choisis
+dans le sélecteur et à ceux que germ crée. Google ne la classe pas parmi les
+autorisations sensibles, ce qui évite sa procédure de validation. Un Sheet
+relié avant ce changement (autorisation `spreadsheets`) doit être choisi à
+nouveau dans le sélecteur après la reconnexion.
 
 ## Tests
 

@@ -44,18 +44,48 @@ final class GoogleIdentifiantsTest extends WebTestCase
         self::assertSelectorNotExists('button:contains("Connecter le compte Google")');
     }
 
-    public function testLaPageTrimestresRenvoieVersLesParametresSansCompteConnecte(): void
+    public function testLaPageTrimestresRenvoieVersLesParametresSansIdentifiants(): void
     {
         $this->client->request('GET', '/trimestres');
         self::assertSelectorExists('main a[href="/parametres"]');
         self::assertSelectorNotExists('input[name="client_id"]');
+        self::assertSelectorNotExists('button:contains("Connecter le compte Google")');
 
+        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
+        $crawler = $this->client->request('GET', '/trimestres');
+        self::assertSelectorNotExists('main a[href="/parametres"]');
+        self::assertSelectorExists('button:contains("Connecter le compte Google")');
+        self::assertNotNull($crawler->filter('#choisir-sheet')->attr('disabled'), 'Pas de sélecteur sans compte connecté.');
+    }
+
+    public function testLeSelecteurDemandeLaCleApiEtLeCompte(): void
+    {
+        $this->client->request('GET', '/google/selecteur');
+        self::assertResponseStatusCodeSame(409);
+
+        $crawler = $this->client->request('GET', '/parametres');
+        $this->client->submit($crawler->selectButton('Enregistrer les identifiants')->form([
+            'client_id' => self::ID,
+            'client_secret' => 'GOCSPX-secret-de-test',
+            'cle_api' => 'AIza-cle-de-test',
+        ]));
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new CompteGoogle('jeton-de-renouvellement'));
         $em->flush();
+        static::getContainer()->get('cache.app')->delete('google_jeton_acces');
+        static::getContainer()->get('cache.app')->get('google_jeton_acces', fn () => 'jeton-d-acces-de-test');
 
-        $this->client->request('GET', '/trimestres');
-        self::assertSelectorNotExists('main a[href="/parametres"]');
+        $crawler = $this->client->request('GET', '/trimestres');
+        self::assertNull($crawler->filter('#choisir-sheet')->attr('disabled'));
+        self::assertSelectorTextContains('#compte-google + p', 'Connecté');
+
+        $this->client->request('GET', '/google/selecteur');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        self::assertSame(
+            ['jeton' => 'jeton-d-acces-de-test', 'cle' => 'AIza-cle-de-test', 'projet' => '123456'],
+            json_decode($this->client->getResponse()->getContent(), true),
+        );
     }
 
     public function testEnregistrerLesIdentifiantsChiffreLeSecret(): void
@@ -63,7 +93,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
         $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
 
         self::assertSelectorTextContains('.g-flash', 'Identifiants Google enregistrés.');
-        self::assertSelectorExists('button:contains("Connecter le compte Google")');
+        self::assertSelectorExists('main a[href="/trimestres"]');
         $reglages = static::getContainer()->get(Reglages::class);
         self::assertSame(self::ID, $reglages->lire(AutorisationGoogle::REGLAGE_ID));
         self::assertSame('GOCSPX-secret-de-test', $reglages->lire(AutorisationGoogle::REGLAGE_SECRET));
@@ -96,7 +126,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
     public function testLaConnexionLaisseChoisirLeCompte(): void
     {
         $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/trimestres');
         $this->client->submit($crawler->selectButton('Connecter le compte Google')->form());
 
         $adresse = $this->client->getResponse()->headers->get('Location');
@@ -104,6 +134,11 @@ final class GoogleIdentifiantsTest extends WebTestCase
         parse_str((string) parse_url($adresse, \PHP_URL_QUERY), $parametres);
         self::assertSame('select_account consent', $parametres['prompt']);
         self::assertSame('offline', $parametres['access_type']);
+        self::assertSame('https://www.googleapis.com/auth/drive.file', $parametres['scope']);
+
+        // Au retour, même refusé, on revient sur la page Trimestres.
+        $this->client->request('GET', '/google/retour?state='.$parametres['state'].'&error=access_denied');
+        self::assertResponseRedirects('/trimestres');
     }
 
     public function testIdClientInvalideRefuse(): void

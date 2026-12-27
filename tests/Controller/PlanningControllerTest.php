@@ -261,6 +261,6 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => 'n’importe quoi']));
         $client->followRedirect();
 
-        self::assertSelectorTextContains('.g-flash', 'l’adresse du Google Sheet');
+        self::assertSelectorTextContains('.g-flash', 'choisissez le Google Sheet');
     }
 }

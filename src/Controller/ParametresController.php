@@ -23,6 +23,7 @@ final class ParametresController extends AbstractController
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
             'google_a_un_secret' => $google->aUnSecret(),
+            'google_cle_api' => $google->cleApi(),
             'google_retour' => $this->generateUrl('google_retour', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),

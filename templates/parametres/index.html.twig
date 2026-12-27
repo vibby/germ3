@@ -10,6 +10,7 @@
         <details {{ google_configure ? '' : 'open' }} style="margin:0 0 16px">
             <summary style="cursor:pointer;font-size:14px;font-weight:500">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
             <p class="g-muted" style="font-size:14px">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
+            <p class="g-muted" style="font-size:14px">Pour le bouton « Choisir dans Google Drive » : dans la Bibliothèque, activez « Google Picker API » ; puis, onglet Identifiants, créez une « Clé API » limitée à cette API et à ce site.</p>
             <form method="post" action="{{ path('google_identifiants') }}" style="display:flex;flex-direction:column;gap:12px">
                 <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
                 <label class="g-field">ID client
@@ -18,15 +19,14 @@
                 <label class="g-field">Code secret du client
                     <input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" {{ google_a_un_secret ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
                 </label>
+                <label class="g-field">Clé API (sélecteur Google Drive)
+                    <input name="cle_api" value="{{ google_cle_api }}" placeholder="AIza…" autocomplete="off" spellcheck="false">
+                </label>
                 <div><button class="g-btn is-secondary" type="submit">Enregistrer les identifiants</button></div>
             </form>
         </details>
         {% if google_configure %}
-            <p style="margin:0 0 12px">{{ google_connecte ? 'Connecté. L’application lit et modifie vos Google Sheets du planning.' : 'Pas encore connecté.' }}</p>
-            <form method="post" action="{{ path('google_connexion') }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
-                <button class="g-btn {{ google_connecte ? 'is-secondary' : 'is-primary' }}" type="submit">{{ google_connecte ? 'Reconnecter le compte Google' : 'Connecter le compte Google' }}</button>
-            </form>
+            <p style="margin:0">{{ google_connecte ? 'Compte Google connecté.' : 'Compte Google pas encore connecté.' }} La connexion et le choix des Google Sheets se font sur la page <a href="{{ path('trimestres') }}">Trimestres</a>.</p>
         {% endif %}
     </section>
 

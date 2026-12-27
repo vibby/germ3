@@ -48,7 +48,7 @@ final class ConfidentialiteTest extends WebTestCase
         }
         self::assertSelectorNotExists('nav');
         self::assertSelectorTextContains('#google', 'Les données Google');
-        self::assertSelectorTextContains('article', 'auth/spreadsheets');
+        self::assertSelectorTextContains('article', 'auth/drive.file');
         self::assertSelectorTextContains('article', 'including the Limited Use requirements');
         // Le reste demande toujours le mot de passe.
         foreach (['/planning', '/parametres', '/personnes'] as $adresse) {

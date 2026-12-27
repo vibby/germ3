@@ -6,23 +6,38 @@
     <h1 class="g-display">Trimestres</h1>
     <p class="g-muted" style="max-width:640px">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
 
-    {% if not google_connecte %}
-        <p class="g-flash" style="margin-top:var(--space-6);max-width:640px">Pour relier ou créer un trimestre, connectez d’abord le compte Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
-    {% endif %}
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="compte-google">
+        <h2 id="compte-google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
+        {% if not google_configure %}
+            <p style="margin:0">Renseignez d’abord les identifiants de l’application Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
+        {% else %}
+            <p class="g-muted" style="margin:0 0 12px;font-size:14px">{{ google_connecte
+                ? 'Connecté. germ n’accède qu’aux Google Sheets choisis ci-dessous et à ceux qu’elle crée.'
+                : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’elle créera.' }}</p>
+            <form method="post" action="{{ path('google_connexion') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
+                <input type="hidden" name="retour" value="trimestres">
+                <button class="g-btn {{ google_connecte ? 'is-secondary' : 'is-primary' }}" type="submit">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</button>
+            </form>
+        {% endif %}
+    </section>
 
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="ajout">
         <h2 id="ajout" style="margin:0 0 12px;font-size:16px">Relier un trimestre</h2>
         <form method="post" action="{{ path('trimestre_ajouter') }}" style="display:flex;flex-direction:column;gap:12px">
             <input type="hidden" name="_token" value="{{ csrf_token('trimestre') }}">
+            <input type="hidden" name="adresse" id="sheet-id">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
+                <button class="g-btn is-secondary" type="button" id="choisir-sheet" data-url="{{ path('google_selecteur') }}" {{ selecteur_pret ? '' : 'disabled' }}>Choisir dans Google Drive</button>
+                <span id="sheet-nom" role="status" class="g-muted" style="font-size:14px">{% if google_connecte and not selecteur_pret %}Renseignez la clé API dans les <a href="{{ path('parametres') }}#google">paramètres</a>.{% endif %}</span>
+            </div>
             <label class="g-field">Nom du trimestre
                 <input name="libelle" required placeholder="Janvier – mars 2027">
             </label>
-            <label class="g-field">Adresse du Google Sheet
-                <input name="adresse" required placeholder="https://docs.google.com/spreadsheets/d/…">
-            </label>
-            <div><button class="g-btn is-primary" type="submit" {{ google_connecte ? '' : 'disabled' }}>Relier et importer</button></div>
+            <div><button class="g-btn is-primary" type="submit" id="relier" disabled>Relier et importer</button></div>
         </form>
     </section>
+    <script src="{{ asset('js/selecteur-google.js') }}" defer></script>
 
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="vierge">
         <h2 id="vierge" style="margin:0 0 8px;font-size:16px">Créer un Google Sheet vierge</h2>

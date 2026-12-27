@@ -31,7 +31,9 @@ final class TrimestreController extends AbstractController
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
             'prochain' => $generateur->prochainePeriode(),
+            'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
+            'selecteur_pret' => $google->selecteurPret(),
         ]);
     }
 
@@ -44,7 +46,7 @@ final class TrimestreController extends AbstractController
         $libelle = trim((string) $request->request->get('libelle'));
         $id = Trimestre::identifiantDepuisAdresse((string) $request->request->get('adresse'));
         if ('' === $libelle || null === $id) {
-            $this->addFlash('erreur', 'Indiquez un nom et l’adresse du Google Sheet (elle contient /spreadsheets/d/…).');
+            $this->addFlash('erreur', 'Indiquez un nom et choisissez le Google Sheet dans Google Drive.');
 
             return $this->redirectToRoute('trimestres');
         }

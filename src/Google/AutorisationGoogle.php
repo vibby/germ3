@@ -17,9 +17,14 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 final class AutorisationGoogle
 {
-    public const PORTEES = ['https://www.googleapis.com/auth/spreadsheets'];
+    /**
+     * drive.file : seulement les fichiers choisis dans le sélecteur Google
+     * (Google Picker) et ceux que l'application crée.
+     */
+    public const PORTEES = ['https://www.googleapis.com/auth/drive.file'];
     public const REGLAGE_ID = 'google_client_id';
     public const REGLAGE_SECRET = 'google_client_secret';
+    public const REGLAGE_CLE_API = 'google_cle_api';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
@@ -44,6 +49,28 @@ final class AutorisationGoogle
     private function clientSecret(): string
     {
         return $this->reglages->lire(self::REGLAGE_SECRET) ?: $this->clientSecretParDefaut;
+    }
+
+    /** Clé d'API du sélecteur Google : publique, restreinte au site dans Google Cloud. */
+    public function cleApi(): string
+    {
+        return $this->reglages->lire(self::REGLAGE_CLE_API) ?? '';
+    }
+
+    public function enregistrerCleApi(string $cle): void
+    {
+        $this->reglages->ecrire(self::REGLAGE_CLE_API, trim($cle));
+    }
+
+    /** Numéro du projet Google Cloud : le début de l'ID client, demandé par le sélecteur. */
+    public function numeroDeProjet(): string
+    {
+        return preg_match('/^(\d+)-/', $this->clientId(), $m) ? $m[1] : '';
+    }
+
+    public function selecteurPret(): bool
+    {
+        return $this->estConnectee() && '' !== $this->cleApi() && '' !== $this->numeroDeProjet();
     }
 
     public function aUnSecret(): bool
