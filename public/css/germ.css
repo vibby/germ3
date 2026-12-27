@@ -4,7 +4,7 @@
  */
 
 /* ALPS retire le soulignement et la couleur des liens hors de ses composants. */
-main a:not(.o-button):not(.g-brand),header span a{color:#6f2727;text-decoration:underline}
+main a:not(.o-button):not(.g-brand){color:#6f2727;text-decoration:underline}
 /* ALPS masque les cases à cocher natives sans les redessiner hors de ses composants. */
 input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:#6f2727}
 :focus-visible{outline:2px solid #cd4900;outline-offset:2px}
@@ -20,8 +20,8 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 .g-brand svg{width:34px;height:auto;color:#6f2727;flex:none}
 .g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid #ddd}
 .g-brand .germ-marque{width:26px}
-.g-nav a{color:#4a4a4a;text-decoration:none;padding-bottom:4px}
-.g-nav a[aria-current="page"]{color:#361300;border-bottom:3px solid #6f2727}
+/* ALPS cache la navigation principale sur mobile au profit d’un tiroir en JavaScript : germ la garde visible, sur plusieurs lignes. */
+@media (max-width:500px){.c-header__nav-primary .c-primary-nav{display:block}.c-header__nav-primary .c-primary-nav__list-item{display:inline-block}}
 
 /* Messages après une action. */
 .g-flash{margin-bottom:1.25rem;padding:.75rem 1rem;border-left:4px solid #6f2727;background:#f5f5f5}

@@ -14,20 +14,43 @@
 </head>
 <body class="u-theme--campfire">
     {% block entete %}
-    <header class="u-border--bottom"><div class="l-container g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom">
-        <div class="g-ligne">
-            <a class="g-brand" href="{{ path('accueil') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
-            <nav aria-label="Navigation" class="g-ligne g-nav u-font--secondary--s u-font-weight--bold u-text-transform--upper">
-                <a href="{{ path('accueil') }}" {% if app.request.attributes.get('_route') == 'accueil' %}aria-current="page"{% endif %}>Planning</a>
-                <a href="{{ path('trimestres') }}" {% if app.request.attributes.get('_route') == 'trimestres' %}aria-current="page"{% endif %}>Trimestres</a>
-                <a href="{{ path('personnes') }}" {% if app.request.attributes.get('_route') starts with 'personne' %}aria-current="page"{% endif %}>Personnes</a>
-                <a href="{{ path('roles') }}" {% if app.request.attributes.get('_route') starts with 'role' %}aria-current="page"{% endif %}>Rôles</a>
-                <a href="{{ path('messages') }}" {% if app.request.attributes.get('_route') == 'messages' %}aria-current="page"{% endif %}>Messages</a>
-                <a href="{{ path('parametres') }}" {% if app.request.attributes.get('_route') == 'parametres' %}aria-current="page"{% endif %}>Paramètres</a>
-            </nav>
+    {% set route = app.request.attributes.get('_route') %}
+    {# En-tête du design system ALPS (organisms/global/header) : navigation secondaire, logo, navigation principale. #}
+    <header class="c-header u-border--bottom" role="banner" id="header">
+        <div class="c-header--inner">
+            <div class="c-header__nav-secondary">
+                <nav class="c-secondary-nav" aria-label="Compte">
+                    <ul class="c-secondary-nav__list">
+                        {% if app.user %}
+                            <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }}</span></li>
+                            <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('deconnexion') }}">Se déconnecter</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+            </div>
+            <div class="c-header__logo c-logo">
+                <a class="c-logo__link g-brand" href="{{ path('accueil') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
+            </div>
+            <div class="c-header__nav-primary">
+                <nav class="c-primary-nav" aria-label="Navigation">
+                    <ul class="c-primary-nav__list">
+                        {% for item in [
+                            {texte: 'Planning', route: 'accueil', actif: route == 'accueil'},
+                            {texte: 'Trimestres', route: 'trimestres', actif: route starts with 'trimestre' or route starts with 'suivi_disponibilites' or route starts with 'cycle'},
+                            {texte: 'Personnes', route: 'personnes', actif: route starts with 'personne'},
+                            {texte: 'Rôles', route: 'roles', actif: route starts with 'role'},
+                            {texte: 'Messages', route: 'messages', actif: route == 'messages'},
+                            {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres' or route starts with 'whatsapp_modele'},
+                        ] %}
+                            <li class="c-primary-nav__list-item{{ item.actif ? ' this-is-active' }}">
+                                <a class="c-primary-nav__link u-font--primary-nav u-theme--link-hover--base u-theme--border-color--base u-color--gray--dark{{ item.actif ? ' this-is-active' }}" href="{{ path(item.route) }}"{{ item.actif ? ' aria-current="page"' }}>{{ item.texte }}</a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                </nav>
+            </div>
         </div>
-        {% if app.user %}<span class="u-color--gray u-font--secondary--s">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }} · <a href="{{ path('deconnexion') }}">Se déconnecter</a></span>{% endif %}
-    </div></header>
+    </header>
     {% endblock %}
     <main class="l-container u-padding--double--top u-padding--double--bottom">
         {% block messages %}
