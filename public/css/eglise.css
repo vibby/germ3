@@ -28,7 +28,7 @@
 .e-marque span{font:700 .8125rem/1.25 var(--sans);letter-spacing:.06em;text-transform:uppercase}
 .e-lien-connexion{font:700 .875rem/1 var(--sans);text-decoration:none}
 
-.e-bandeau{background:var(--denim-darker);color:#fff;padding:56px 0 64px;--germ-tige:var(--denim-lighter);--germ-graine:#fff}
+.e-bandeau{background:var(--denim-darker);color:#fff;padding:56px 0 64px;--germ-tige:var(--denim-lighter)}
 .e-bandeau-grille{display:grid;grid-template-columns:1fr auto;align-items:center;gap:32px}
 .e-bandeau-grille>.germ-marque{width:200px}
 @media (max-width:720px){.e-bandeau-grille{grid-template-columns:1fr}.e-bandeau-grille>.germ-marque{display:none}}
@@ -58,7 +58,7 @@
 
 .e-pied{background:var(--denim-darker);color:#fff;padding:32px 0;font-size:.875rem}
 .e-pied .e-conteneur{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
-.e-pied{--germ-tige:var(--denim-lighter);--germ-graine:#fff}
+.e-pied{--germ-tige:var(--denim-lighter)}
 .e-pied svg{width:28px;height:auto;vertical-align:middle;margin-right:10px}
 .e-page .e-pied a{color:#fff}
 .e-pied ul{display:flex;flex-wrap:wrap;gap:20px;margin:0;padding:0;list-style:none}
