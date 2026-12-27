@@ -7,9 +7,8 @@ culte du samedi matin).
 
 - **Symfony 7.4** (LTS), PHP 8.2 ou plus ; PHP 8.3 en développement et en test.
 - **Twig** pour l'interface, avec le design system ALPS de l'Église adventiste
-  (github.com/adventistchurch/alps, thème denim) chargé depuis son CDN
-  (`alps.adventistcdn.org/wordpress/themes/alps/main.css` et
-  `head-script.min.js`) : les pages utilisent ses classes (`o-button`,
+  (github.com/adventistchurch/alps, version 3.12.2, thème denim) copié dans
+  `public/alps/` et servi par l'application, sans CDN : les pages utilisent ses classes (`o-button`,
   `u-spacing`, `u-font--…`, `l-container`…) et `public/css/germ.css` ne garde
   que ce qu'ALPS n'a pas (marque germ, pastilles du planning, conversation
   WhatsApp, tableaux, rangées). `public/css/polices.css` pour Noto Sans et Noto Serif, servies depuis

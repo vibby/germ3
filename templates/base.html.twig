@@ -7,8 +7,8 @@
     <title>{% block title %}germ{% endblock %}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     {# Design system ALPS de l'Église adventiste (thème denim), servi par son CDN. #}
-    <link rel="stylesheet" href="https://alps.adventistcdn.org/wordpress/themes/alps/main.css">
-    <script src="https://alps.adventistcdn.org/wordpress/themes/alps/head-script.min.js"></script>
+    <link rel="stylesheet" href="{{ asset('alps/css/main-denim.css') }}">
+    <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
 </head>
