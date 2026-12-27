@@ -8,17 +8,17 @@
     <p class="u-color--gray g-etroit">{{ repondu }} personne(s) sur {{ total }} ont répondu. Sans réponse, une personne est comptée disponible tous les samedis. Chaque personne répond par un lien personnel, valable jusqu’à la fin du trimestre.</p>
 
     <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Par personne</h2>
-    <div style="overflow-x:auto">
-        <table class="g-table u-font--secondary--s">
+    <div class="g-defile">
+        <table class="g-table g-cartes u-font--secondary--s">
             <thead><tr class="u-text-align--left"><th scope="col">Nom</th><th scope="col">Lien par WhatsApp</th><th scope="col">Réponse</th><th scope="col">Pas disponible</th><th scope="col">Ne sait pas encore</th><th scope="col"><span class="g-sr">Actions</span></th></tr></thead>
             <tbody>
             {% for ligne in personnes %}
                 <tr class="u-border--top" data-personne="{{ ligne.personne.id }}">
-                    <td>{{ ligne.personne.nom|title }}</td>
-                    <td data-envoi>{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
-                    <td>{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
-                    <td>{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'disponible partout' : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
-                    <td>{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>
+                    <th scope="row">{{ ligne.personne.nom|title }}</th>
+                    <td data-envoi data-label="Lien par WhatsApp">{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
+                    <td data-label="Réponse">{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
+                    <td data-label="Pas disponible">{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'disponible partout' : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
+                    <td data-label="Ne sait pas encore">{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>
                     <td class="u-no-wrap u-text-align--right">
                         <form class="u-display--inline-block" method="post" action="{{ path('suivi_disponibilites_lien', {periode: periode.code, id: ligne.personne.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('disponibilites') }}">

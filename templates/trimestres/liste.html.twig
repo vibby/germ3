@@ -19,14 +19,14 @@
         <p class="u-color--gray u-space--half--bottom u-font--secondary--s">{{ cycle.actif
             ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de ' ~ cycle.rattrapage ~ ' jours au plus.'
             : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.' }}</p>
-        <table class="g-table u-font--secondary--s">
+        <table class="g-table g-cartes u-font--secondary--s">
             <thead><tr class="u-text-align--left"><th scope="col">Date</th><th scope="col">Étape</th><th scope="col">État</th><th scope="col"><span class="g-sr">Action</span></th></tr></thead>
             <tbody>
             {% for etape in cycle.etapes %}
                 <tr class="u-border--top" data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
-                    <td class="u-no-wrap">{{ etape.date|date('d/m/Y') }}</td>
-                    <td>{{ etape.libelle }}{% if etape.detail %}<br><span class="{{ etape.etat == 'erreur' ? 'u-color--error' : 'u-color--gray' }}">{{ etape.detail }}</span>{% endif %}</td>
-                    <td class="u-no-wrap">{{ etats[etape.etat] }}{% if etape.le %}<br><span class="u-color--gray">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
+                    <td class="u-no-wrap" data-label="Date">{{ etape.date|date('d/m/Y') }}</td>
+                    <td data-label="Étape">{{ etape.libelle }}{% if etape.detail %}<br><span class="{{ etape.etat == 'erreur' ? 'u-color--error' : 'u-color--gray' }}">{{ etape.detail }}</span>{% endif %}</td>
+                    <td class="u-no-wrap" data-label="État">{{ etats[etape.etat] }}{% if etape.le %}<br><span class="u-color--gray">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
                     <td class="u-text-align--right">
                         {% if etape.etat not in ['faite', 'bientot'] %}
                             <form method="post" action="{{ path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code}) }}">

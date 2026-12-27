@@ -115,8 +115,10 @@
             </section>
         {% endif %}
 
-        <div class="u-space--top" style="overflow-x:auto">
-            <table class="g-table" style="min-width:{{ 120 + 135 * roles|reduce((total, r) => total + r.places, 0) }}px">
+        {% set colonnes = [] %}
+        {% for role in roles %}{% for place in 1..role.places %}{% set colonnes = colonnes|merge([role.libelle ~ (role.places > 1 ? ' ' ~ place : '')]) %}{% endfor %}{% endfor %}
+        <div class="u-space--top g-defile">
+            <table class="g-table g-cartes" style="min-width:{{ 120 + 135 * roles|reduce((total, r) => total + r.places, 0) }}px">
                 <thead>
                     <tr>
                         <th scope="col" style="width:16%">Samedi</th>
@@ -129,7 +131,7 @@
                     {% for ligne in lignes %}
                         <tr>
                             <th scope="row">{{ ligne.date|capitalize }}{% if ligne.a_venir %}<a class="u-display--block u-font--secondary--s u-color--gray" href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a>{% endif %}</th>
-                            {% for a in ligne.cellules %}<td>{{ _self.chip(a) }}</td>{% endfor %}
+                            {% for a in ligne.cellules %}<td data-label="{{ colonnes[loop.index0] }}">{{ _self.chip(a) }}</td>{% endfor %}
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -20,7 +20,7 @@
                 <fieldset class="g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom u-border--bottom" data-samedi="{{ samedi.date }}">
                     <legend class="g-sr">{{ samedi.libelle }}</legend>
                     <span aria-hidden="true" class="u-font-weight--bold">{{ samedi.libelle }}</span>
-                    <span class="g-ligne">
+                    <span class="g-ligne g-choix-trois">
                         {% for valeur, libelle in {oui: 'Disponible', non: 'Pas disponible', peut_etre: 'Je ne sais pas encore'} %}
                             <label class="g-choix"><input type="radio" name="reponse[{{ samedi.date }}]" value="{{ valeur }}" {{ samedi.etat == valeur ? 'checked' }}> {{ libelle }}</label>
                         {% endfor %}

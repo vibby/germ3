@@ -14,16 +14,16 @@
     {% if personnes is empty %}
         <p class="u-padding u-border u-space--top g-etroit">Personne pour l’instant. Ajoutez quelqu’un, ou reliez un Google Sheet rempli : ses noms créent les personnes.</p>
     {% else %}
-        <div class="u-space--top" style="overflow-x:auto">
-            <table class="g-table">
+        <div class="u-space--top g-defile">
+            <table class="g-table g-cartes">
                 <thead><tr><th scope="col">Nom</th><th scope="col">Rôles</th><th scope="col">Téléphone</th><th scope="col">Autres orthographes</th></tr></thead>
                 <tbody>
                     {% for p in personnes %}
                         <tr>
                             <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a>{% if p.estAdmin %} <span class="g-chip">admin</span>{% endif %}</th>
-                            <td>{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="u-color--gray">Aucun rôle</span>{% endfor %}</td>
-                            <td>{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% endif %}</td>
-                            <td>{{ p.alias|join(', ')|title }}</td>
+                            <td data-label="Rôles">{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="u-color--gray">Aucun rôle</span>{% endfor %}</td>
+                            <td data-label="Téléphone">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% endif %}</td>
+                            <td data-label="Autres orthographes">{{ p.alias|join(', ')|title }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>

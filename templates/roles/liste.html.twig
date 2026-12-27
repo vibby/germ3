@@ -14,16 +14,16 @@
     {% if roles is empty %}
         <p class="u-padding u-border u-space--top g-etroit">Aucun rôle : le planning ne lit aucune ligne du Google Sheet.</p>
     {% else %}
-        <div class="u-space--top" style="overflow-x:auto">
-            <table class="g-table">
+        <div class="u-space--top g-defile">
+            <table class="g-table g-cartes">
                 <thead><tr><th scope="col">Rôle</th><th scope="col">Ligne du Sheet</th><th scope="col">Personnes par samedi</th><th scope="col">Personnes qui ont ce rôle</th></tr></thead>
                 <tbody>
                     {% for r in roles %}
                         <tr>
                             <th scope="row"><a href="{{ path('role_modifier', {id: r.id}) }}">{{ r.libelle }}</a></th>
-                            <td>{{ r.libelleSheet }}</td>
-                            <td>{{ r.places }}</td>
-                            <td>{{ nombre[r.id] ?? 0 }}</td>
+                            <td data-label="Ligne du Sheet">{{ r.libelleSheet }}</td>
+                            <td data-label="Personnes par samedi">{{ r.places }}</td>
+                            <td data-label="Personnes qui ont ce rôle">{{ nombre[r.id] ?? 0 }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
