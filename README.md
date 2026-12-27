@@ -309,7 +309,7 @@ avril, juillet ou octobre) :
 | Échéance | Étape | État |
 |---|---|---|
 | J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) | programmée |
-| J-30 | envoyer à chacun le lien de ses disponibilités | à venir (#4) |
+| J-30 | envoyer par WhatsApp à chaque bénévole le lien de ses disponibilités | programmée |
 | J-15 | remplir le planning avec les disponibilités (sans réponse : disponible) et l'écrire dans le Google Sheet ; les places restées vides sont signalées | programmée |
 | J-15 | envoyer à chacun ses samedis | à venir (#6) |
 
@@ -335,7 +335,15 @@ la fin du trimestre. Sans réponse, il est compté disponible tous les samedis.
 - Seule l'empreinte SHA-256 du jeton est en base. Après 30 liens invalides en
   dix minutes, une adresse IP est bloquée (429).
 - Liens et réponses sont effacés un an après la fin du trimestre.
-- L'envoi automatique des liens par WhatsApp viendra avec #4.
+- **À J-30**, chaque bénévole (une personne qui a au moins un rôle) reçoit
+  son lien par WhatsApp : modèle `lien_disponibilites`, avec un bouton
+  « Mes disponibilités », à soumettre à Meta depuis **Paramètres › WhatsApp ›
+  Message du lien des disponibilités**. La colonne « Lien par WhatsApp » du
+  suivi montre où en est chaque envoi.
+- Sans numéro ou sans accord, ou si WhatsApp refuse : une alerte les liste,
+  pour leur créer un lien à la main. Si aucun envoi ne passe (modèle pas
+  encore approuvé), l'étape reste en erreur et est relancée chaque heure ;
+  relancée, elle n'écrit pas deux fois à la même personne.
 
 ## Remplacements
 

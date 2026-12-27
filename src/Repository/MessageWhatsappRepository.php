@@ -21,7 +21,7 @@ class MessageWhatsappRepository extends ServiceEntityRepository
     {
         $lignes = $this->createQueryBuilder('m')
             ->select('DISTINCT m.date AS jour')
-            ->where('m.personne = :personne AND m.date >= :depuis AND m.erreur IS NULL AND m.demande IS NULL')
+            ->where('m.personne = :personne AND m.date >= :depuis AND m.erreur IS NULL AND m.demande IS NULL AND m.sujet IS NULL')
             ->setParameter('personne', $personne)
             ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
             ->getQuery()->getResult();

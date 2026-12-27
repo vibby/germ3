@@ -47,6 +47,12 @@ class MessageWhatsapp
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     private ?DemandeRemplacement $demande = null;
 
+    /** Autre chose qu'un rappel de service, par exemple SUJET_DISPONIBILITES. */
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $sujet = null;
+
+    public const SUJET_DISPONIBILITES = 'disponibilites';
+
     public function __construct(Personne $personne, \DateTimeImmutable $date, string $texte)
     {
         $this->personne = $personne;
@@ -60,6 +66,18 @@ class MessageWhatsapp
         $this->demande = $demande;
 
         return $this;
+    }
+
+    public function pourSujet(string $sujet): self
+    {
+        $this->sujet = $sujet;
+
+        return $this;
+    }
+
+    public function getSujet(): ?string
+    {
+        return $this->sujet;
     }
 
     public function getDemande(): ?DemandeRemplacement

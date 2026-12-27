@@ -15,12 +15,18 @@ final class FauxWhatsapp implements ClientWhatsapp
     /** Numéro que WhatsApp refuse. */
     public ?string $refuse = null;
 
-    public function envoyerModele(string $numero, string $modele, string $langue, array $parametres): string
+    /** @var array<int, string> fin du lien du bouton, par indice de message */
+    public array $liens = [];
+
+    public function envoyerModele(string $numero, string $modele, string $langue, array $parametres, ?string $finDuLien = null): string
     {
         if ($numero === $this->refuse) {
             throw new EnvoiRefuse('Refusé par WhatsApp : essai (code 1).');
         }
         $this->messages[] = [$numero, $modele, $langue, $parametres];
+        if (null !== $finDuLien) {
+            $this->liens[\count($this->messages) - 1] = $finDuLien;
+        }
 
         return 'wamid.'.\count($this->messages);
     }
@@ -49,9 +55,13 @@ final class FauxWhatsapp implements ClientWhatsapp
         return $this->modele;
     }
 
-    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons): void
+    /** @var list<?array{texte: string, adresse: string, exemple: string}> */
+    public array $liensSoumis = [];
+
+    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons, ?array $lien = null): void
     {
         $this->soumis[] = [$id, $modele, $langue, $texte, $exemples, $boutons];
+        $this->liensSoumis[] = $lien;
         $this->modele = new ModeleMessage($id ?? '1', 'PENDING', 'UTILITY', $texte);
     }
 }

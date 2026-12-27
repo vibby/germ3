@@ -7,6 +7,7 @@ use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
 use App\Whatsapp\Remplacements;
+use App\Planning\Cycle\EnvoiDesLiens;
 use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -94,15 +95,45 @@ final class ModeleWhatsappController extends AbstractController
         ], new Response(status: $envoi ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 
-    /** Le modèle des demandes de remplacement : texte fixe, à faire approuver par Meta. */
-    #[Route('/parametres/whatsapp/remplacement', name: 'whatsapp_modele_remplacement', methods: ['GET', 'POST'])]
-    public function remplacement(Request $request, ReglagesWhatsapp $reglages, ClientWhatsapp $client): Response
+    /**
+     * Les modèles au texte fixe, à faire approuver par Meta.
+     *
+     * @return array{nom: string, titre: string, explication: string, texte: string, exemple: list<string>, boutons: list<string>, lien: ?array{texte: string, adresse: string, exemple: string}}
+     */
+    private function modeleFixe(string $code, EnvoiDesLiens $liens): array
     {
+        return match ($code) {
+            'remplacement' => [
+                'nom' => Remplacements::MODELE,
+                'titre' => 'Message de demande de remplacement',
+                'explication' => 'Quand quelqu’un se désiste, ce message part vers toutes les personnes qui ont le rôle, sont disponibles ce samedi et n’y sont pas déjà de service. La première qui répond « '.Remplacements::BOUTON_OUI.' » prend la place, dans germ et dans le Google Sheet ; les autres sont remerciées. Sans volontaire après 48 heures, ou la veille au soir, le responsable est prévenu.',
+                'texte' => Remplacements::TEXTE,
+                'exemple' => Remplacements::EXEMPLE,
+                'boutons' => [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON],
+                'lien' => null,
+            ],
+            'disponibilites' => [
+                'nom' => EnvoiDesLiens::MODELE,
+                'titre' => 'Message du lien des disponibilités',
+                'explication' => 'Un mois avant chaque trimestre, ce message part vers chaque bénévole qui a accepté WhatsApp, avec un bouton vers sa page personnelle de disponibilités.',
+                'texte' => EnvoiDesLiens::TEXTE,
+                'exemple' => EnvoiDesLiens::EXEMPLE,
+                'boutons' => [],
+                'lien' => $liens->bouton(),
+            ],
+            default => throw $this->createNotFoundException(),
+        };
+    }
+
+    #[Route('/parametres/whatsapp/modeles/{code}', name: 'whatsapp_modele_fixe', methods: ['GET', 'POST'])]
+    public function modeleFixeAApprouver(string $code, Request $request, ReglagesWhatsapp $reglages, ClientWhatsapp $client, EnvoiDesLiens $liens): Response
+    {
+        $definition = $this->modeleFixe($code, $liens);
         $modele = $erreur = null;
         $lu = false;
         if ($reglages->peutGererModele()) {
             try {
-                $modele = $client->lireModele(Remplacements::MODELE, ReglagesWhatsapp::LANGUE);
+                $modele = $client->lireModele($definition['nom'], ReglagesWhatsapp::LANGUE);
                 $lu = true;
             } catch (EnvoiRefuse $e) {
                 $erreur = $e->getMessage();
@@ -111,27 +142,24 @@ final class ModeleWhatsappController extends AbstractController
         $soumettable = $lu && (null === $modele || ($modele->estModifiable() && 'APPROVED' !== $modele->statut));
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('whatsapp_remplacement', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('whatsapp_modele_fixe', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $erreur ??= $soumettable ? null : 'Ce modèle ne peut pas être soumis pour le moment.';
             if (null === $erreur) {
                 try {
-                    $client->soumettreModele($modele?->id, Remplacements::MODELE, ReglagesWhatsapp::LANGUE, Remplacements::TEXTE, Remplacements::EXEMPLE, [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON]);
-                    $this->addFlash('succes', 'Modèle soumis à Meta. Les demandes de remplacement partiront dès qu’il sera approuvé.');
+                    $client->soumettreModele($modele?->id, $definition['nom'], ReglagesWhatsapp::LANGUE, $definition['texte'], $definition['exemple'], $definition['boutons'], $definition['lien']);
+                    $this->addFlash('succes', 'Modèle soumis à Meta. Les messages partiront dès qu’il sera approuvé.');
 
-                    return $this->redirectToRoute('whatsapp_modele_remplacement');
+                    return $this->redirectToRoute('whatsapp_modele_fixe', ['code' => $code]);
                 } catch (EnvoiRefuse $e) {
                     $erreur = $e->getMessage();
                 }
             }
         }
 
-        return $this->render('parametres/modele_remplacement.html.twig', [
+        return $this->render('parametres/modele_fixe.html.twig', $definition + [
             'configure' => $reglages->peutGererModele(),
-            'nom' => Remplacements::MODELE,
-            'texte' => Remplacements::TEXTE,
-            'boutons' => [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON],
             'modele' => $modele,
             'lu' => $lu,
             'soumettable' => $soumettable,

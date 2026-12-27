@@ -52,7 +52,7 @@ final class CycleTrimestreTest extends KernelTestCase
 
         self::assertSame(['sheet', 'disponibilites', 'planning'], array_column($etapes, 'code'));
         self::assertSame(['2027-01-01', '2027-03-02', '2027-03-17'], array_map(fn ($e) => $e['date']->format('Y-m-d'), $etapes));
-        self::assertSame(['a_venir', 'bientot', 'a_venir'], array_column($etapes, 'etat'));
+        self::assertSame(['a_venir', 'a_venir', 'a_venir'], array_column($etapes, 'etat'));
         self::assertSame('2027-T2', PeriodeTrimestre::prochainApres(self::jour('2027-01-01'))->code());
         self::assertSame('2027-T1', PeriodeTrimestre::prochainApres(self::jour('2026-12-31'))->code());
     }
@@ -139,6 +139,6 @@ final class CycleTrimestreTest extends KernelTestCase
     public function testUneEtapePasEncoreProgrammeeNeSeLancePas(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->cycle->lancer('disponibilites', new PeriodeTrimestre(2027, 2));
+        $this->cycle->lancer('inconnue', new PeriodeTrimestre(2027, 2));
     }
 }

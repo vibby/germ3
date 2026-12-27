@@ -99,6 +99,10 @@ final class Reception
         $cite = self::texteOuNull($message['context']['id'] ?? null);
         $rappel = null === $cite ? null : $this->envoyes->findOneBy(['identifiant' => $cite]);
         $personne = $rappel?->getPersonne() ?? $this->personne($numero, $expediteur);
+        // Réponse à un message qui n'est pas un rappel (lien des disponibilités) : rien à confirmer.
+        if (null !== $rappel?->getSujet()) {
+            $rappel = $cite = null;
+        }
 
         $recu = new MessageRecu($id, $personne, $numero, $expediteur, $nom, self::contenu($message), $date);
         $this->demandeCitee = null !== $rappel?->getDemande() ? $rappel : null;

@@ -1,24 +1,28 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Demande de remplacement · germ{% endblock %}
+{% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
     <p style="margin:0;font-size:14px"><a href="{{ path('parametres') }}#whatsapp">Paramètres</a></p>
-    <h1 class="g-display">Message de demande de remplacement</h1>
-    <p class="g-muted" style="max-width:640px">Quand quelqu’un se désiste, ce message part vers toutes les personnes qui ont le rôle, sont disponibles ce samedi et n’y sont pas déjà de service. La première qui répond « {{ boutons[0] }} » prend la place, dans germ et dans le Google Sheet ; les autres sont remerciées. Sans volontaire après 48 heures, ou la veille au soir, le responsable est prévenu.</p>
+    <h1 class="g-display">{{ titre }}</h1>
+    <p class="g-muted" style="max-width:640px">{{ explication }}</p>
     {% if erreur %}<p class="g-flash is-erreur" role="alert" style="max-width:640px">{{ erreur }}</p>{% endif %}
 
     <div class="g-card" style="margin-top:var(--space-6);max-width:640px;font-size:14px">
         <p style="margin:0 0 8px">Modèle <code>{{ nom }}</code>, catégorie Utilitaire :</p>
         <p style="margin:0 0 8px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md)">{{ texte }}</p>
-        <p style="margin:0 0 12px">Boutons : {% for b in boutons %}<span class="g-btn is-reply" style="pointer-events:none">{{ b }}</span>{% if not loop.last %} {% endif %}{% endfor %}</p>
+        {% if lien %}
+            <p style="margin:0 0 12px">Bouton lien : <strong>{{ lien.texte }}</strong>, vers <code>{{ lien.adresse }}</code> ({{ '{{1}}' }} : le jeton personnel).</p>
+        {% else %}
+            <p style="margin:0 0 12px">Boutons : {% for b in boutons %}<span class="g-btn is-reply" style="pointer-events:none">{{ b }}</span>{% if not loop.last %} {% endif %}{% endfor %}</p>
+        {% endif %}
         {% if not configure %}
             <p style="margin:0">Pour le soumettre à Meta, renseignez dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a> l’identifiant du compte WhatsApp et le jeton.</p>
         {% elseif lu %}
             <p style="margin:0 0 12px" role="status">{% if modele %}État chez Meta : <strong>{{ modele.statutLisible }}</strong>{{ modele.motif ? ' (motif : ' ~ modele.motif ~ ')' }}.{% else %}Pas encore soumis à Meta.{% endif %}</p>
             {% if soumettable %}
                 <form method="post">
-                    <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_remplacement') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_modele_fixe') }}">
                     <button class="g-btn is-primary" type="submit">Soumettre à Meta</button>
                 </form>
             {% endif %}

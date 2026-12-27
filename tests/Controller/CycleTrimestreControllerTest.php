@@ -34,7 +34,7 @@ final class CycleTrimestreControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($periode->libelle()));
         self::assertCount(3, $crawler->filter('tr[data-etape]'));
-        self::assertSame('bientot', $crawler->filter('tr[data-etape="disponibilites"]')->attr('data-etat'));
+        self::assertNotSame('bientot', $crawler->filter('tr[data-etape="disponibilites"]')->attr('data-etat'), 'Toutes les étapes sont programmées.');
         self::assertSelectorTextContains('#cycle + p', 'Automatisme suspendu');
 
         $this->client->submit($crawler->selectButton('Activer l’automatisme')->form());
@@ -51,11 +51,8 @@ final class CycleTrimestreControllerTest extends WebTestCase
         self::assertCount(0, $crawler->filter('tr[data-etape="sheet"] button'));
     }
 
-    public function testUneEtapePasEncoreProgrammeeNAPasDeBouton(): void
+    public function testLancerDemandeLeJetonDuFormulaire(): void
     {
-        $crawler = $this->client->request('GET', '/trimestres');
-        self::assertCount(0, $crawler->filter('tr[data-etape="disponibilites"] button'));
-
         $periode = PeriodeTrimestre::prochainApres(new \DateTimeImmutable())->code();
         $this->client->request('POST', '/trimestres/cycle/'.$periode.'/disponibilites', ['_token' => 'faux']);
         self::assertResponseStatusCodeSame(403);

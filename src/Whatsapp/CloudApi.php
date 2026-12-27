@@ -25,7 +25,7 @@ final class CloudApi implements ClientWhatsapp
     ) {
     }
 
-    public function envoyerModele(string $numero, string $modele, string $langue, array $parametres): string
+    public function envoyerModele(string $numero, string $modele, string $langue, array $parametres, ?string $finDuLien = null): string
     {
         if (!$this->reglages->estConfigure()) {
             throw new EnvoiRefuse('WhatsApp n’est pas configuré.');
@@ -39,7 +39,12 @@ final class CloudApi implements ClientWhatsapp
                 'components' => [[
                     'type' => 'body',
                     'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parametres),
-                ]],
+                ], ...(null === $finDuLien ? [] : [[
+                    'type' => 'button',
+                    'sub_type' => 'url',
+                    'index' => '0',
+                    'parameters' => [['type' => 'text', 'text' => $finDuLien]],
+                ]])],
             ]),
         ]], 'WhatsApp n’a pas répondu : le message est peut-être parti. Vérifiez avant de le renvoyer.');
         $id = $donnees['messages'][0]['id'] ?? null;
@@ -92,11 +97,13 @@ final class CloudApi implements ClientWhatsapp
         return null;
     }
 
-    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons): void
+    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons, ?array $lien = null): void
     {
         $contenu = ['components' => [
             ['type' => 'BODY', 'text' => $texte, 'example' => ['body_text' => [$exemples]]],
-            ['type' => 'BUTTONS', 'buttons' => array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $boutons)],
+            ['type' => 'BUTTONS', 'buttons' => null === $lien
+                ? array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $boutons)
+                : [['type' => 'URL', 'text' => $lien['texte'], 'url' => $lien['adresse'], 'example' => [$lien['exemple']]]]],
         ]];
         if (null === $id) {
             $contenu = ['name' => $modele, 'language' => $langue, 'category' => 'UTILITY'] + $contenu;

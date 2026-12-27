@@ -10,11 +10,12 @@
     <h2 style="margin:var(--space-8) 0 12px;font-size:20px">Par personne</h2>
     <div style="overflow-x:auto">
         <table style="border-collapse:collapse;font-size:14px;min-width:640px">
-            <thead><tr style="text-align:left"><th scope="col" style="padding:8px 12px 8px 0">Nom</th><th scope="col" style="padding:8px 12px">Réponse</th><th scope="col" style="padding:8px 12px">Pas disponible</th><th scope="col"><span class="g-sr-only">Actions</span></th></tr></thead>
+            <thead><tr style="text-align:left"><th scope="col" style="padding:8px 12px 8px 0">Nom</th><th scope="col" style="padding:8px 12px">Lien par WhatsApp</th><th scope="col" style="padding:8px 12px">Réponse</th><th scope="col" style="padding:8px 12px">Pas disponible</th><th scope="col"><span class="g-sr-only">Actions</span></th></tr></thead>
             <tbody>
             {% for ligne in personnes %}
                 <tr style="border-top:1px solid var(--line)" data-personne="{{ ligne.personne.id }}">
                     <td style="padding:8px 12px 8px 0">{{ ligne.personne.nom|title }}</td>
+                    <td style="padding:8px 12px" data-envoi>{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
                     <td style="padding:8px 12px">{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
                     <td style="padding:8px 12px">{{ ligne.reponse ? (ligne.indisponible is empty ? 'disponible partout' : ligne.indisponible|join(', ')) : '—' }}</td>
                     <td style="padding:8px 0;white-space:nowrap;text-align:right">
@@ -29,7 +30,7 @@
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="4" style="padding:8px 0">Aucune personne enregistrée.</td></tr>
+                <tr><td colspan="5" style="padding:8px 0">Aucune personne enregistrée.</td></tr>
             {% endfor %}
             </tbody>
         </table>

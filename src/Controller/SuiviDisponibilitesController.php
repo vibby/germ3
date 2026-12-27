@@ -6,6 +6,8 @@ use App\Entity\Personne;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Entity\MessageWhatsapp;
+use App\Repository\MessageWhatsappRepository;
 use App\Repository\PersonneRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,11 +24,16 @@ final class SuiviDisponibilitesController extends AbstractController
     }
 
     #[Route('', name: 'suivi_disponibilites', methods: ['GET'])]
-    public function suivi(string $periode, PersonneRepository $personnes): Response
+    public function suivi(string $periode, PersonneRepository $personnes, MessageWhatsappRepository $messages): Response
     {
         $periode = self::periode($periode);
         $reponses = $this->disponibilites->reponsesDu($periode);
         $liste = $personnes->findBy([], ['nom' => 'ASC']);
+        // Le dernier envoi WhatsApp du lien, par personne.
+        $envois = [];
+        foreach ($messages->findBy(['sujet' => MessageWhatsapp::SUJET_DISPONIBILITES, 'date' => $periode->debut()], ['id' => 'ASC']) as $message) {
+            $envois[$message->getPersonne()->getId()] = $message;
+        }
         $samedis = [];
         foreach ($periode->samedis() as $samedi) {
             $libres = array_filter($liste, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estDisponible($samedi) ?? true);
@@ -38,6 +45,7 @@ final class SuiviDisponibilitesController extends AbstractController
             'personnes' => array_map(fn (Personne $p) => [
                 'personne' => $p,
                 'reponse' => $reponses[$p->getId()] ?? null,
+                'envoi' => $envois[$p->getId()] ?? null,
                 'indisponible' => array_map(Synchroniseur::dateLisible(...), ($reponses[$p->getId()] ?? null)?->getIndisponible() ?? []),
             ], $liste),
             'samedis' => $samedis,
