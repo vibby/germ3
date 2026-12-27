@@ -2,12 +2,14 @@
 
 {% block title %}Connexion · germ{% endblock %}
 {% block entete %}{% endblock %}
+{% block messages %}{% endblock %}
 
 {% block body %}
     <div style="max-width:400px;margin:var(--space-8, 64px) auto 0">
         <a class="g-brand" href="{{ path('presentation') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
         <h1 class="g-display" style="margin-top:var(--space-6)">Connexion</h1>
         <p class="g-muted">Réservée aux responsables du planning.</p>
+        {% for message in app.flashes('succes') %}<p class="g-flash is-succes" role="status">{{ message }}</p>{% endfor %}
         {% if erreur %}<p class="g-flash is-erreur" role="alert">{{ erreur }}</p>{% endif %}
         <form method="post" action="{{ path('connexion') }}" class="g-card" style="margin-top:var(--space-4);display:flex;flex-direction:column;gap:16px">
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
@@ -19,6 +21,6 @@
             </label>
             <div><button class="g-btn is-primary" type="submit">Se connecter</button></div>
         </form>
-        <p class="g-note" style="margin-top:var(--space-4)">Mot de passe oublié ? Demandez à un autre responsable de vous en donner un nouveau, depuis la page Personnes.</p>
+        <p class="g-note" style="margin-top:var(--space-4)"><a href="{{ path('mot_de_passe_oublie') }}">Mot de passe oublié ?</a></p>
     </div>
 {% endblock %}

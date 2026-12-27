@@ -89,6 +89,8 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
+          # Facultatif : sans lui, les e-mails partent par la fonction mail() d'OVH.
+          MAILER_DSN: ${{ secrets.MAILER_DSN }}
         run: |
           git rev-parse --short=12 HEAD > REVISION
           {
@@ -101,6 +103,8 @@ jobs:
             echo "GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}'"
             echo "GOOGLE_CLIENT_SECRET='${GOOGLE_CLIENT_SECRET}'"
             echo "DEPLOIEMENT_JETON='${DEPLOIEMENT_JETON}'"
+            echo "MAILER_DSN='${MAILER_DSN:-native://default}'"
+            echo "MAILER_FROM='${{ vars.MAILER_FROM || 'germ@beauvivre.fr' }}'"
             echo "GERM_OUTILS_DEV=${{ vars.GERM_OUTILS_DEV == '1' && '1' || '0' }}"
           } > .env.local
       - name: Envoi par FTP

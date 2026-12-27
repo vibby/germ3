@@ -1,0 +1,7 @@
+framework:
+    rate_limiter:
+        # Mot de passe oublié : 3 e-mails par heure pour une même adresse.
+        mot_de_passe_oublie:
+            policy: fixed_window
+            limit: 3
+            interval: '1 hour'

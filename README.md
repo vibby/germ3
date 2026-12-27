@@ -259,6 +259,15 @@ elle pourra le changer depuis sa propre fiche. Retirer quelqu'un du groupe
 efface son mot de passe et ferme ses sessions, comme un changement de mot de
 passe. Cinq essais manqués bloquent l'identifiant un quart d'heure.
 
+**Mot de passe oublié ?** sur la page de connexion envoie à un admin un
+e-mail avec un lien à usage unique, valable une heure (3 e-mails par heure au
+plus ; rien n'est envoyé, ni signalé, pour une adresse inconnue). En
+production, les e-mails partent par la fonction `mail()` d'OVH ; pour un
+serveur SMTP, ajouter le secret `MAILER_DSN` (par exemple
+`smtp://adresse:motdepasse@ssl0.ovh.net:465`) dans l'environnement GitHub
+`beauvivre`. L'adresse d'envoi est la variable `MAILER_FROM`
+(`germ@beauvivre.fr` par défaut).
+
 Le compte de secours `admin` (mot de passe dont l'empreinte est
 `GERM_ADMIN_PASSWORD_HASH`) marche toujours sur le même formulaire : pour
 créer le premier admin, ou si plus personne ne se souvient de son mot de passe.

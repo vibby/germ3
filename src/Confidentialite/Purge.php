@@ -19,6 +19,7 @@ final class Purge
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly Disponibilites $disponibilites,
+        private readonly \App\Security\MotDePasseOublie $motsDePasse,
     ) {
     }
 
@@ -35,6 +36,6 @@ final class Purge
                 ->getQuery()->execute();
         }
 
-        return $effaces + $this->disponibilites->effacerLesAnciennes();
+        return $effaces + $this->disponibilites->effacerLesAnciennes() + $this->motsDePasse->effacerLesAnciens();
     }
 }

@@ -11,7 +11,7 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 final class ConnexionController extends AbstractController
 {
     #[Route('/connexion', name: 'connexion', methods: ['GET', 'POST'])]
-    public function connexion(AuthenticationUtils $authentification): Response
+    public function connexion(AuthenticationUtils $authentification, \Symfony\Component\HttpFoundation\Request $request): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('accueil');
@@ -19,7 +19,7 @@ final class ConnexionController extends AbstractController
         $erreur = $authentification->getLastAuthenticationError();
 
         $reponse = $this->render('connexion/connexion.html.twig', [
-            'identifiant' => $authentification->getLastUsername(),
+            'identifiant' => $authentification->getLastUsername() ?: (string) $request->query->get('identifiant'),
             'erreur' => match (true) {
                 null === $erreur => null,
                 $erreur instanceof TooManyLoginAttemptsAuthenticationException => 'Trop d’essais. Réessayez dans un quart d’heure.',

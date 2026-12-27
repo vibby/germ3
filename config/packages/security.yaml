@@ -49,6 +49,8 @@ security:
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/confidentialite$, roles: PUBLIC_ACCESS }
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
+        # Le jeton de l'adresse, reçu par e-mail, sert de mot de passe.
+        - { path: ^/mot-de-passe, roles: PUBLIC_ACCESS }
         # Lien personnel : le jeton de l'adresse sert de mot de passe.
         - { path: ^/disponibilites/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_ADMIN }

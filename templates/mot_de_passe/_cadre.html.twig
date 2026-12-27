@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+{% block entete %}{% endblock %}
+{% block body %}
+    <div style="max-width:400px;margin:var(--space-8, 64px) auto 0">
+        <a class="g-brand" href="{{ path('presentation') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
+        {% block contenu %}{% endblock %}
+        <p class="g-note" style="margin-top:var(--space-4)"><a href="{{ path('connexion') }}">Retour à la connexion</a></p>
+    </div>
+{% endblock %}
