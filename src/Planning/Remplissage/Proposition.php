@@ -6,6 +6,8 @@ use App\Entity\Affectation;
 use App\Entity\Personne;
 use App\Entity\Role;
 use App\Entity\Trimestre;
+use App\Planning\Disponibilites\Disponibilites;
+use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Repository\AffectationRepository;
 use App\Repository\PersonneRepository;
 use App\Repository\RoleRepository;
@@ -13,8 +15,9 @@ use App\Repository\RoleRepository;
 /**
  * Propose qui mettre aux places libres d'un trimestre. N'écrit rien.
  *
- * Toujours respecté : la personne a le rôle, et ne tient qu'une place par
- * samedi. Ensuite, au mieux : espacer les services et les partager également.
+ * Toujours respecté : la personne a le rôle, ne tient qu'une place par
+ * samedi, et n'est pas mise un samedi où elle a dit ne pas être disponible
+ * (sans réponse, elle est disponible). Ensuite, au mieux : espacer les services et les partager également.
  */
 final class Proposition
 {
@@ -29,6 +32,7 @@ final class Proposition
         private readonly AffectationRepository $affectations,
         private readonly PersonneRepository $personnes,
         private readonly RoleRepository $roles,
+        private readonly Disponibilites $disponibilites,
     ) {
     }
 
@@ -74,6 +78,11 @@ final class Proposition
         }
         $debut = $trimestre->getSamedis()[0];
         $services = $this->services($trimestre, $debut);
+        $reponses = [];
+        foreach (array_keys($libres) as $date) {
+            $code = PeriodeTrimestre::contenant($date)->code();
+            $reponses[$code] ??= $this->disponibilites->reponsesDu(PeriodeTrimestre::contenant($date));
+        }
 
         $proposition = [];
         foreach ($libres as $date => $parRole) {
@@ -83,7 +92,10 @@ final class Proposition
             }
             $couts = [];
             foreach ($places as $idRole) {
-                $couts[] = array_map(fn (Personne $p) => $this->cout($p, $roles[$idRole], $date, $debut, $services[$p->getId()] ?? []), $personnes);
+                $indisponibles = $reponses[PeriodeTrimestre::contenant($date)->code()];
+                $couts[] = array_map(fn (Personne $p) => ($indisponibles[$p->getId()] ?? null)?->estDisponible($date) === false
+                    ? null
+                    : $this->cout($p, $roles[$idRole], $date, $debut, $services[$p->getId()] ?? []), $personnes);
             }
             foreach (Repartition::auMoindreCout($couts) as $i => $colonne) {
                 $personne = null === $colonne ? null : $personnes[$colonne];

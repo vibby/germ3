@@ -19,7 +19,7 @@ final class CycleTrimestre
     public const ETAPES = [
         'sheet' => [90, 'Créer le Google Sheet du trimestre'],
         'disponibilites' => [30, 'Envoyer à chacun le lien de ses disponibilités'],
-        'planning' => [15, 'Remplir le planning et l’envoyer à chacun'],
+        'planning' => [15, 'Remplir le planning avec les disponibilités'],
     ];
 
     /** Au-delà, une étape non faite n'est plus lancée seule : un responsable décide. */

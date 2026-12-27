@@ -1,0 +1,74 @@
+<?php
+
+namespace App\Planning\Cycle;
+
+use App\Entity\Alerte;
+use App\Planning\Remplissage\Proposition;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Repository\RoleRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
+
+/**
+ * J-15 : remplit les places libres du trimestre avec les disponibilités
+ * données (sans réponse, une personne est disponible) et l'écrit dans le
+ * Google Sheet. Les cases déjà remplies à la main ne changent pas.
+ */
+final class RemplissageAutomatique implements EtapeDuCycle
+{
+    public function __construct(
+        private readonly GenerateurTrimestre $generateur,
+        private readonly Proposition $proposition,
+        private readonly Synchroniseur $synchroniseur,
+        private readonly RoleRepository $roles,
+        private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $horloge,
+    ) {
+    }
+
+    public function code(): string
+    {
+        return 'planning';
+    }
+
+    public function executer(PeriodeTrimestre $periode): string
+    {
+        $trimestre = $this->generateur->trimestreDe($periode)
+            ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
+        // Les dernières saisies à la main dans le Sheet comptent.
+        $this->synchroniseur->tirer($trimestre);
+
+        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
+        $aEcrire = $vides = [];
+        $noms = [];
+        foreach ($this->roles->enOrdre() as $role) {
+            $noms[$role->getId()] = $role->getLibelle();
+        }
+        foreach ($this->proposition->proposer($trimestre, $aujourdhui) as $date => $parRole) {
+            foreach ($parRole as $idRole => $personnes) {
+                foreach ($personnes as $personne) {
+                    if (null === $personne) {
+                        $vides[] = sprintf('%s (%s)', Synchroniseur::dateLisible($date), mb_strtolower($noms[$idRole]));
+                    } else {
+                        $aEcrire[$date][$idRole][] = $personne;
+                    }
+                }
+            }
+        }
+        $resultat = [] === $aEcrire ? ['ecrites' => 0, 'ignorees' => 0] : $this->synchroniseur->remplir($trimestre, $aEcrire);
+
+        $resume = sprintf('%d place(s) remplie(s) dans le Google Sheet.', $resultat['ecrites']);
+        if ($resultat['ignorees'] > 0) {
+            $resume .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $resultat['ignorees']);
+        }
+        if ([] !== $vides) {
+            $resume .= sprintf(' %d place(s) sans personne disponible : %s.', \count($vides), implode(', ', $vides));
+            $this->em->persist(new Alerte($trimestre, 'Remplissage automatique : personne n’est disponible pour '.implode(', ', $vides).'.'));
+            $this->em->flush();
+        }
+
+        return $resume;
+    }
+}

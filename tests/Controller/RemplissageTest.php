@@ -3,9 +3,13 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Affectation;
+use App\Entity\Alerte;
 use App\Entity\Personne;
 use App\Entity\Role;
 use App\Entity\Trimestre;
+use App\Planning\Cycle\CycleTrimestre;
+use App\Planning\Disponibilites\Disponibilites;
+use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
@@ -158,5 +162,52 @@ final class RemplissageTest extends WebTestCase
 
         self::assertCount(10, $lignes);
         self::assertSame('Samedi 23 janv.', $lignes[0]);
+    }
+
+    /** Toutes les personnes ayant le rôle Sono disent ne pas être disponibles ce samedi ; Iris jamais. */
+    private function repondre(): void
+    {
+        $disponibilites = static::getContainer()->get(Disponibilites::class);
+        $periode = new PeriodeTrimestre(2027, 1);
+        $tous = $periode->samedis();
+        foreach ($this->em->getRepository(Personne::class)->findAll() as $personne) {
+            if ('IRIS' === $personne->getNom()) {
+                $disponibilites->repondre($personne, $periode, []);
+            } elseif (\in_array($personne->getNom(), ['JULES', 'KARL', 'LÉA', 'MONA', 'NILS'], true)) {
+                $disponibilites->repondre($personne, $periode, array_values(array_diff($tous, ['2027-01-16'])));
+            }
+        }
+    }
+
+    public function testLaPropositionRespecteLesDisponibilites(): void
+    {
+        $this->repondre();
+        $sono = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'sonorisation'])->getId();
+
+        $proposition = static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'));
+
+        foreach ($proposition as $date => $parRole) {
+            foreach (array_merge(...array_values($parRole)) as $personne) {
+                self::assertNotSame('IRIS', $personne?->getNom(), 'Iris n’est disponible aucun samedi.');
+            }
+        }
+        self::assertSame([null], array_unique($proposition['2027-01-16'][$sono]), 'Personne n’est libre pour la sono le 16 janvier.');
+        self::assertNotNull($proposition['2027-01-23'][$sono][0], 'Sans réponse ou disponible : proposé.');
+    }
+
+    public function testLEtapeJ15RemplitLeSheetEtSignaleLesPlacesVides(): void
+    {
+        $this->repondre();
+
+        $resume = static::getContainer()->get(CycleTrimestre::class)->lancer('planning', new PeriodeTrimestre(2027, 1));
+
+        self::assertMatchesRegularExpression('/^\d+ place\(s\) remplie\(s\) dans le Google Sheet\./', $resume);
+        self::assertStringContainsString('samedi 16 janv. (sono', $resume);
+        $parDate = $this->parDate();
+        self::assertNotEmpty($parDate['2027-01-23']);
+        self::assertNotContains('IRIS', array_merge(...array_values($parDate)));
+        $alertes = $this->em->getRepository(Alerte::class)->findAll();
+        self::assertCount(1, $alertes);
+        self::assertStringContainsString('samedi 16 janv.', $alertes[0]->getMessage());
     }
 }

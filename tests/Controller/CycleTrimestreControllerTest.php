@@ -32,7 +32,7 @@ final class CycleTrimestreControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($periode->libelle()));
         self::assertCount(3, $crawler->filter('tr[data-etape]'));
-        self::assertSame('bientot', $crawler->filter('tr[data-etape="planning"]')->attr('data-etat'));
+        self::assertSame('bientot', $crawler->filter('tr[data-etape="disponibilites"]')->attr('data-etat'));
         self::assertSelectorTextContains('#cycle + p', 'Automatisme suspendu');
 
         $this->client->submit($crawler->selectButton('Activer l’automatisme')->form());
