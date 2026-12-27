@@ -20,6 +20,9 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 .g-brand svg{width:34px;height:auto;color:#6f2727;flex:none}
 .g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid #ddd}
 .g-brand .germ-marque{width:26px}
+/* Sur grand écran, la bande de la navigation secondaire d’ALPS recouvre les liens de la principale : les clics la traversent, sauf sur ses propres liens. */
+.c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
+.c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
 /* ALPS cache la navigation principale sur mobile au profit d’un tiroir en JavaScript : germ la garde visible, sur plusieurs lignes. */
 @media (max-width:500px){.c-header__nav-primary .c-primary-nav{display:block}.c-header__nav-primary .c-primary-nav__list-item{display:inline-block}}
 
