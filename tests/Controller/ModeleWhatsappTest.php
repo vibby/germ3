@@ -49,13 +49,13 @@ final class ModeleWhatsappTest extends WebTestCase
     public function testCreeLeModeleAbsent(): void
     {
         $this->client->request('GET', self::PAGE);
-        self::assertSelectorTextContains('.g-card', 'n’existe pas encore');
+        self::assertSelectorTextContains('.u-padding.u-border', 'n’existe pas encore');
 
         $this->client->submitForm('Soumettre à Meta');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'soumis à Meta');
         self::assertSame([[null, 'rappel_planning', 'fr', Rappels::TEXTE, Rappels::EXEMPLE, ['Je confirme', 'Je ne peux pas']]], $this->whatsapp->soumis);
-        self::assertSelectorTextContains('.g-card', 'en cours de vérification');
+        self::assertSelectorTextContains('.u-padding.u-border', 'en cours de vérification');
         self::assertSelectorExists('button[disabled]');
     }
 
@@ -74,7 +74,7 @@ final class ModeleWhatsappTest extends WebTestCase
     {
         $this->whatsapp->modele = new ModeleMessage('42', 'REJECTED', 'UTILITY', Rappels::TEXTE, 'INVALID_FORMAT');
         $this->client->request('GET', self::PAGE);
-        self::assertSelectorTextContains('.g-card', 'INVALID_FORMAT');
+        self::assertSelectorTextContains('.u-padding.u-border', 'INVALID_FORMAT');
         $this->client->submitForm('Soumettre à Meta', ['texte' => 'Bonjour {{1}} !']);
 
         self::assertResponseStatusCodeSame(422);

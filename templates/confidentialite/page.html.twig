@@ -3,12 +3,12 @@
 {% block title %}Politique de confidentialité · germ{% endblock %}
 
 {% block bandeau %}
-    <h1>Politique de confidentialité</h1>
-    <p>germ est l’application qui organise le planning des bénévoles et leur envoie des rappels par WhatsApp. Sur WhatsApp, ces messages viennent du compte « Assistant E.ADN » et sont signés Onésime : c’est un assistant automatique, pas une personne. Un responsable lit les réponses qu’il ne comprend pas.</p>
+    <h1 class="u-font--primary--xxl u-color--white">Politique de confidentialité</h1>
+    <p class="u-font--primary--m">germ est l’application qui organise le planning des bénévoles et leur envoie des rappels par WhatsApp. Sur WhatsApp, ces messages viennent du compte « Assistant E.ADN » et sont signés Onésime : c’est un assistant automatique, pas une personne. Un responsable lit les réponses qu’il ne comprend pas.</p>
 {% endblock %}
 
 {% block contenu %}
-    <article class="e-texte">
+    <article class="text g-etroit u-spacing">
         <h2>Qui est responsable de vos données</h2>
         <p>{{ coordonnees.responsable }}<br>{{ coordonnees.adresse }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
 
@@ -43,6 +43,7 @@
             <li><strong>Google</strong>, car le planning, avec les noms, est tenu dans Google Sheets (voir <a href="#google">Les données Google</a>).</li>
             <li><strong>OVHcloud</strong>, qui héberge l’application et sa base de données.</li>
             <li><strong>Cloudflare</strong>, par qui passent les échanges avec l’application, pour la protéger.</li>
+            <li><strong>L’Église adventiste (Conférence générale)</strong>, dont le réseau de diffusion (alps.adventistcdn.org) fournit la mise en forme des pages : votre navigateur lui demande ces fichiers, avec votre adresse IP, comme pour tout site.</li>
         </ul>
         <p>Meta, Google et Cloudflare peuvent traiter des données hors de l’Union européenne, selon leurs propres règles : <a href="https://www.whatsapp.com/legal/privacy-policy-eea">confidentialité de WhatsApp</a>, <a href="https://policies.google.com/privacy?hl=fr">confidentialité de Google</a>, <a href="https://www.cloudflare.com/fr-fr/privacypolicy/">confidentialité de Cloudflare</a>.</p>
 
@@ -58,6 +59,6 @@
         <p>Vous pouvez demander à consulter, corriger ou supprimer vos données, à en limiter l’usage, à vous y opposer ou à en recevoir une copie. Écrivez à <a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a> en indiquant votre nom et votre numéro de téléphone. Vous aurez une réponse dans un délai d’un mois.</p>
         <p>Si la réponse ne vous convient pas, vous pouvez vous adresser à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.</p>
 
-        <p class="e-retour"><a href="{{ path('presentation') }}">← Présentation de germ</a></p>
+        <p class="u-font-weight--bold"><a href="{{ path('presentation') }}">← Présentation de germ</a></p>
     </article>
 {% endblock %}

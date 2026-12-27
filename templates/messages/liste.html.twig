@@ -3,52 +3,52 @@
 {% block title %}Messages · germ{% endblock %}
 
 {% block body %}
-    <h1 class="g-display">Messages reçus</h1>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Messages reçus</h1>
     {% if not whatsapp.peutRecevoir %}
-        <p class="g-flash" style="margin-top:var(--space-4);max-width:760px">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
+        <p class="g-flash u-space--top g-etroit">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
     {% endif %}
     {% if inconnus is not empty %}
-        <section class="g-card" style="margin-top:var(--space-6);max-width:760px" aria-labelledby="a-traiter">
-            <h2 id="a-traiter" style="margin:0 0 12px;font-size:16px">À vérifier</h2>
+        <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="a-traiter">
+            <h2 class="u-space--half--bottom u-font--primary--m" id="a-traiter">À vérifier</h2>
             {% for inconnu in inconnus %}
                 {% set m = inconnu.message %}
                 {% set qui = m.nomProfil ?: (m.numero ?: 'cet expéditeur') %}
-                <div style="padding:12px 0;border-top:1px solid var(--line);font-size:14px">
-                    <p style="margin:0 0 8px;overflow-wrap:anywhere"><strong>« {{ qui }} »</strong> a écrit et ne correspond à personne de connu <span class="g-muted">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length > 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
-                    <form method="post" action="{{ path('message_identifier', {id: m.id}) }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px">
+                <div class="u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
+                    <p class="u-space--half--bottom" style="overflow-wrap:anywhere"><strong>« {{ qui }} »</strong> a écrit et ne correspond à personne de connu <span class="u-color--gray">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length> 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
+                    <form class="g-ligne u-space--half--bottom" method="post" action="{{ path('message_identifier', {id: m.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('message_identifier') }}">
-                        <input class="g-select" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="Nom de {{ qui }} dans le planning" autocomplete="off">
-                        <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="accord_whatsapp" value="1"> accepte de recevoir des rappels</label>
-                        <button class="g-btn is-secondary" type="submit" name="action" value="creer">Créer</button>
+                        <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="Nom de {{ qui }} dans le planning" autocomplete="off">
+                        <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> accepte de recevoir des rappels</label>
+                        <button class="o-button o-button--outline" type="submit" name="action" value="creer">Créer</button>
                     </form>
                     {% if personnes is not empty %}
-                        <form method="post" action="{{ path('message_identifier', {id: m.id}) }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                        <form class="g-ligne" method="post" action="{{ path('message_identifier', {id: m.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('message_identifier') }}">
-                            <span class="g-muted">ou</span>
-                            <select class="g-select" name="personne" required aria-label="Personne à associer à {{ qui }}">
+                            <span class="u-color--gray">ou</span>
+                            <select name="personne" required aria-label="Personne à associer à {{ qui }}">
                                 <option value="">Choisir une personne</option>
                                 {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
                             </select>
-                            <button class="g-btn is-secondary" type="submit" name="action" value="associer">Associer</button>
+                            <button class="o-button o-button--outline" type="submit" name="action" value="associer">Associer</button>
                         </form>
                     {% endif %}
                 </div>
             {% endfor %}
-            <p class="g-note" style="margin:0">Pour créer, écrivez le nom comme dans le Google Sheet. Le numéro est enregistré dans la fiche, à la place de l’ancien s’il y en a un, et tous les messages de l’expéditeur lui sont rattachés. Cochez l’accord seulement si la personne l’a donné.</p>
+            <p class="u-display--block u-font--secondary--s u-color--gray">Pour créer, écrivez le nom comme dans le Google Sheet. Le numéro est enregistré dans la fiche, à la place de l’ancien s’il y en a un, et tous les messages de l’expéditeur lui sont rattachés. Cochez l’accord seulement si la personne l’a donné.</p>
         </section>
     {% endif %}
     {% if messages is empty %}
-        <p class="g-card" style="margin-top:var(--space-6);max-width:760px">Aucun message reçu.</p>
+        <p class="u-padding u-border u-space--top g-etroit">Aucun message reçu.</p>
     {% else %}
-        <p class="g-muted" style="font-size:14px">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne peux pas » en réponse à un rappel ; le reste est à lire. {{ whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'Elle ne répond pas.' }}</p>
-        <div class="g-card" style="max-width:760px">
+        <p class="u-color--gray u-font--secondary--s">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne peux pas » en réponse à un rappel ; le reste est à lire. {{ whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'Elle ne répond pas.' }}</p>
+        <div class="u-padding u-border g-etroit">
             {% for m in messages %}
-                <article style="padding:12px 0;border-bottom:1px solid var(--line);font-size:14px">
+                <article class="u-font--secondary--s u-padding--half--top u-padding--half--bottom u-border--bottom">
                     <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
                     {% if not m.personne %}<span class="g-badge">pas dans Personnes</span>{% endif %}
-                    <span class="g-muted">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
+                    <span class="u-color--gray">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
                     {% if m.reponse %}<span class="g-badge">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</span>{% endif %}
-                    <p style="margin:4px 0 0;white-space:pre-line;overflow-wrap:anywhere">{{ m.texte }}</p>
+                    <p class="u-space--quarter--top" style="white-space:pre-line;overflow-wrap:anywhere">{{ m.texte }}</p>
                 </article>
             {% endfor %}
         </div>

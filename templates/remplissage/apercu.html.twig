@@ -3,15 +3,15 @@
 {% block title %}Remplissage · germ{% endblock %}
 
 {% block body %}
-    <p style="margin:0;font-size:14px"><a href="{{ path('accueil', {trimestre: trimestre.id}) }}">{{ trimestre.libelle }}</a></p>
-    <h1 class="g-display">Proposition de remplissage</h1>
-    {% if erreur %}<p class="g-flash is-erreur" role="alert" style="margin-top:var(--space-4);max-width:760px">{{ erreur }}</p>{% endif %}
+    <p class="u-font--secondary--s"><a href="{{ path('accueil', {trimestre: trimestre.id}) }}">{{ trimestre.libelle }}</a></p>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Proposition de remplissage</h1>
+    {% if erreur %}<p class="g-flash is-erreur u-space--top g-etroit" role="alert">{{ erreur }}</p>{% endif %}
 
     {% if choix is empty %}
-        <p class="g-card" style="margin-top:var(--space-6);max-width:760px">Aucune place libre sur les samedis à venir.</p>
+        <p class="u-padding u-border u-space--top g-etroit">Aucune place libre sur les samedis à venir.</p>
     {% else %}
-        <p class="g-muted" style="max-width:760px">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, une seule fois par samedi, en espaçant et en partageant les services. Les absences ne sont pas connues : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
-        {% if manque %}<p class="g-flash" style="max-width:760px">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</p>{% endif %}
+        <p class="u-color--gray g-etroit">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, une seule fois par samedi, en espaçant et en partageant les services. Les absences ne sont pas connues : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
+        {% if manque %}<p class="g-flash g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</p>{% endif %}
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
             <div style="overflow-x:auto">
@@ -23,10 +23,10 @@
                                 <th scope="row">{{ dates[date]|capitalize }}</th>
                                 {% for r in roles %}
                                     <td>
-                                        <div style="display:flex;flex-direction:column;gap:6px">
+                                        <div class="u-spacing--quarter">
                                             {% for nom in deja[date][r.id] ?? [] %}<span>{{ nom|title }}</span>{% endfor %}
                                             {% for propose in parRole[r.id] ?? [] %}
-                                                <select class="g-select" name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.libelle }}, {{ dates[date] }}">
+                                                <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.libelle }}, {{ dates[date] }}">
                                                     <option value="">Laisser vide</option>
                                                     {% for p in personnes|filter(p => p.aLeRole(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                                 </select>
@@ -39,8 +39,8 @@
                     </tbody>
                 </table>
             </div>
-            <p style="font-size:14px"><strong>Services dans le trimestre avec cette proposition :</strong> {% for nom, n in total %}{{ nom|title }} {{ n }}{{ loop.last ? '' : ', ' }}{% endfor %}</p>
-            <button class="g-btn is-primary" type="submit">Écrire dans le Google Sheet</button>
+            <p class="u-font--secondary--s"><strong>Services dans le trimestre avec cette proposition :</strong> {% for nom, n in total %}{{ nom|title }} {{ n }}{{ loop.last ? '' : ', ' }}{% endfor %}</p>
+            <button class="o-button" type="submit">Écrire dans le Google Sheet</button>
         </form>
     {% endif %}
 {% endblock %}

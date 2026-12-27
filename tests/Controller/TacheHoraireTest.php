@@ -92,6 +92,6 @@ final class TacheHoraireTest extends WebTestCase
         self::mockTime('2027-01-02 14:00');
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('#tache ~ p.g-muted', 'peut-être désactivée');
+        self::assertSelectorTextContains('#tache ~ p.u-color--gray', 'peut-être désactivée');
     }
 }

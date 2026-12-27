@@ -6,15 +6,18 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}germ{% endblock %}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    {# Design system ALPS de l'Église adventiste (thème denim), servi par son CDN. #}
+    <link rel="stylesheet" href="https://alps.adventistcdn.org/wordpress/themes/alps/main.css">
+    <script src="https://alps.adventistcdn.org/wordpress/themes/alps/head-script.min.js"></script>
     <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
 </head>
-<body>
+<body class="u-theme--denim">
     {% block entete %}
-    <header class="g-header">
-        <div style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+    <header class="u-border--bottom"><div class="l-container g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom">
+        <div class="g-ligne">
             <a class="g-brand" href="{{ path('accueil') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
-            <nav aria-label="Navigation" class="g-nav" style="flex-wrap:wrap">
+            <nav aria-label="Navigation" class="g-ligne g-nav u-font--secondary--s u-font-weight--bold u-text-transform--upper">
                 <a href="{{ path('accueil') }}" {% if app.request.attributes.get('_route') == 'accueil' %}aria-current="page"{% endif %}>Planning</a>
                 <a href="{{ path('trimestres') }}" {% if app.request.attributes.get('_route') == 'trimestres' %}aria-current="page"{% endif %}>Trimestres</a>
                 <a href="{{ path('personnes') }}" {% if app.request.attributes.get('_route') starts with 'personne' %}aria-current="page"{% endif %}>Personnes</a>
@@ -23,10 +26,10 @@
                 <a href="{{ path('parametres') }}" {% if app.request.attributes.get('_route') == 'parametres' %}aria-current="page"{% endif %}>Paramètres</a>
             </nav>
         </div>
-        {% if app.user %}<span class="g-muted" style="font-size:14px">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }} · <a href="{{ path('deconnexion') }}">Se déconnecter</a></span>{% endif %}
-    </header>
+        {% if app.user %}<span class="u-color--gray u-font--secondary--s">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }} · <a href="{{ path('deconnexion') }}">Se déconnecter</a></span>{% endif %}
+    </div></header>
     {% endblock %}
-    <main class="g-main">
+    <main class="l-container u-padding--double--top u-padding--double--bottom">
         {% block messages %}
         {% for type, messages in app.flashes %}
             {% for message in messages %}

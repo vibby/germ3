@@ -78,7 +78,7 @@ final class EnvoiDesLiensTest extends WebTestCase
         $this->client->restart();
         $this->client->request('GET', '/disponibilites/'.$this->whatsapp->liens[0]);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('.e-bandeau', 'Bonjour Iris');
+        self::assertSelectorTextContains('#bandeau', 'Bonjour Iris');
 
         // Le lien de Jules n'est parti nulle part : il est révoqué.
         $jules = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'JULES']);

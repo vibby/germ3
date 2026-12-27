@@ -18,114 +18,114 @@
 
 {% block body %}
     {% if trimestre is null %}
-        <p class="g-muted" style="margin:0;font-size:13px">Équipe technique · culte du samedi matin</p>
-        <h1 class="g-display">Planning</h1>
-        <div class="g-card" style="margin-top:var(--space-6);max-width:640px">
-            <p style="margin-top:0">Aucun trimestre n’est encore relié à un Google Sheet.</p>
-            <a class="g-btn is-primary" href="{{ path('trimestres') }}">Relier un Google Sheet</a>
+        <p class="u-color--gray u-font--secondary--s">Équipe technique · culte du samedi matin</p>
+        <h1 class="u-font--primary--xl u-theme--color--darker">Planning</h1>
+        <div class="u-padding u-border u-space--top g-etroit">
+            <p>Aucun trimestre n’est encore relié à un Google Sheet.</p>
+            <a class="o-button" href="{{ path('trimestres') }}">Relier un Google Sheet</a>
         </div>
     {% else %}
-        <div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px">
+        <div class="g-ligne u-flex--align-end u-flex--justify-between">
             <div>
-                <p class="g-muted" style="margin:0;font-size:13px">Équipe technique · culte du samedi matin</p>
-                <h1 class="g-display">{{ trimestre.libelle }}</h1>
-                <p class="g-muted" style="margin:8px 0 0;font-size:14px">
+                <p class="u-color--gray u-font--secondary--s">Équipe technique · culte du samedi matin</p>
+                <h1 class="u-font--primary--xl u-theme--color--darker">{{ trimestre.libelle }}</h1>
+                <p class="u-color--gray u-space--half--top u-font--secondary--s">
                     {% if trimestre.derniereSynchro %}Synchronisé avec le Google Sheet le {{ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') }}{% else %}Jamais synchronisé{% endif %}
                 </p>
             </div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap">
-                <a class="g-btn is-secondary" href="{{ trimestre.adresse }}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>
-                {% if a_remplir %}<a class="g-btn is-secondary" href="{{ path('remplissage', {id: trimestre.id}) }}">Proposer un remplissage</a>{% endif %}
+            <div class="g-ligne">
+                <a class="o-button o-button--outline" href="{{ trimestre.adresse }}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>
+                {% if a_remplir %}<a class="o-button o-button--outline" href="{{ path('remplissage', {id: trimestre.id}) }}">Proposer un remplissage</a>{% endif %}
                 <form method="post" action="{{ path('trimestre_synchroniser', {id: trimestre.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('synchroniser') }}">
-                    <button class="g-btn is-primary" type="submit">Synchroniser</button>
+                    <button class="o-button" type="submit">Synchroniser</button>
                 </form>
             </div>
         </div>
 
         {% if suivant_existe or suivant_proche %}
-            <div class="g-card" style="margin-top:var(--space-6);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+            <div class="u-padding u-border g-ligne u-flex--justify-between u-space--top">
                 {% if suivant_existe %}
-                    <span style="font-size:14px">Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
+                    <span class="u-font--secondary--s">Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
                 {% else %}
-                    <span style="font-size:14px">Le Google Sheet « {{ suivant.libelle }} » n’existe pas encore. Il reprendra la mise en page et les responsables de ce trimestre, avec les nouvelles dates et une grille vide.</span>
+                    <span class="u-font--secondary--s">Le Google Sheet « {{ suivant.libelle }} » n’existe pas encore. Il reprendra la mise en page et les responsables de ce trimestre, avec les nouvelles dates et une grille vide.</span>
                     <form method="post" action="{{ path('trimestre_suivant', {id: trimestre.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('suivant') }}">
-                        <button class="g-btn is-secondary" type="submit">Préparer {{ suivant.libelle|lower }}</button>
+                        <button class="o-button o-button--outline" type="submit">Préparer {{ suivant.libelle|lower }}</button>
                     </form>
                 {% endif %}
             </div>
         {% endif %}
 
         {% if alertes is not empty or inconnus is not empty or manquants is not empty %}
-            <section class="g-card" style="margin-top:var(--space-6)" aria-labelledby="a-traiter">
-                <h2 id="a-traiter" style="margin:0 0 12px;font-size:16px">À vérifier</h2>
+            <section class="u-padding u-border u-space--top" aria-labelledby="a-traiter">
+                <h2 class="u-space--half--bottom u-font--primary--m" id="a-traiter">À vérifier</h2>
                 {% for inconnu in inconnus %}
-                    <div style="padding:12px 0;border-top:1px solid var(--line);font-size:14px">
-                        <p style="margin:0 0 8px"><strong>« {{ inconnu.nom }} »</strong> ne correspond à personne de connu <span class="g-muted">({{ inconnu.places|join(' ; ') }})</span></p>
-                        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+                    <div class="u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
+                        <p class="u-space--half--bottom"><strong>« {{ inconnu.nom }} »</strong> ne correspond à personne de connu <span class="u-color--gray">({{ inconnu.places|join(' ; ') }})</span></p>
+                        <div class="g-ligne">
                             <form method="post" action="{{ path('personne_identifier') }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('personne_identifier') }}">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="nom" value="{{ inconnu.nom }}">
-                                <button class="g-btn is-secondary" type="submit" name="action" value="creer">Créer {{ inconnu.nom|title }}</button>
+                                <button class="o-button o-button--outline" type="submit" name="action" value="creer">Créer {{ inconnu.nom|title }}</button>
                             </form>
                             {% if personnes is not empty %}
-                                <span class="g-muted">ou</span>
-                                <form method="post" action="{{ path('personne_identifier') }}" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                                <span class="u-color--gray">ou</span>
+                                <form class="g-ligne" method="post" action="{{ path('personne_identifier') }}">
                                     <input type="hidden" name="_token" value="{{ csrf_token('personne_identifier') }}">
                                     <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                     <input type="hidden" name="nom" value="{{ inconnu.nom }}">
-                                    <select class="g-select" name="personne" required aria-label="Personne à associer à {{ inconnu.nom }}">
+                                    <select name="personne" required aria-label="Personne à associer à {{ inconnu.nom }}">
                                         <option value="">Choisir une personne</option>
                                         {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                     </select>
-                                    <label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" name="avec_roles" value="1" checked> lui donner {{ inconnu.roles|length > 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.roles|join(', ') }}</label>
-                                    <button class="g-btn is-secondary" type="submit" name="action" value="associer">Associer</button>
+                                    <label class="g-ligne"><input type="checkbox" name="avec_roles" value="1" checked> lui donner {{ inconnu.roles|length> 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.roles|join(', ') }}</label>
+                                    <button class="o-button o-button--outline" type="submit" name="action" value="associer">Associer</button>
                                 </form>
                             {% endif %}
                         </div>
                     </div>
                 {% endfor %}
-                {% if inconnus is not empty %}<p class="g-note" style="margin:0 0 12px">Une personne créée reçoit les rôles tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
+                {% if inconnus is not empty %}<p class="u-display--block u-font--secondary--s u-color--gray u-space--half--bottom">Une personne créée reçoit les rôles tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
                 {% for m in manquants %}
-                    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);font-size:14px">
-                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.role.libelle }} <span class="g-muted">({{ m.dates|join(' ; ') }})</span></span>
-                        <form method="post" action="{{ path('personne_role_manquant', {id: m.personne.id}) }}" style="display:flex;flex-wrap:wrap;gap:8px">
+                    <div class="g-ligne u-flex--justify-between u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
+                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.role.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                        <form class="g-ligne" method="post" action="{{ path('personne_role_manquant', {id: m.personne.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('role_manquant') }}">
                             <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                             <input type="hidden" name="role" value="{{ m.role.id }}">
-                            <button class="g-btn is-secondary" type="submit" name="action" value="ajouter">Lui ajouter le rôle</button>
-                            <button class="g-btn is-secondary" type="submit" name="action" value="accepter">Garder sans le rôle</button>
+                            <button class="o-button o-button--outline" type="submit" name="action" value="ajouter">Lui ajouter le rôle</button>
+                            <button class="o-button o-button--outline" type="submit" name="action" value="accepter">Garder sans le rôle</button>
                         </form>
                     </div>
                 {% endfor %}
                 {% for alerte in alertes %}
-                    <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px">
+                    <div class="g-ligne u-flex--justify-between u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
                         <span>{{ alerte.message }}</span>
                         <form method="post" action="{{ path('alerte_traiter', {id: alerte.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('alerte') }}">
-                            <button class="g-btn is-secondary" type="submit">C’est vu</button>
+                            <button class="o-button o-button--outline" type="submit">C’est vu</button>
                         </form>
                     </div>
                 {% endfor %}
             </section>
         {% endif %}
 
-        <div style="overflow-x:auto;margin-top:var(--space-6)">
+        <div class="u-space--top" style="overflow-x:auto">
             <table class="g-table" style="min-width:{{ 120 + 135 * roles|reduce((total, r) => total + r.places, 0) }}px">
                 <thead>
                     <tr>
                         <th scope="col" style="width:16%">Samedi</th>
                         {% for role in roles %}
-                            {% for place in 1..role.places %}<th scope="col">{{ role.libelle }}{{ role.places > 1 ? ' ' ~ place }}</th>{% endfor %}
+                            {% for place in 1..role.places %}<th scope="col">{{ role.libelle }}{{ role.places> 1 ? ' ' ~ place }}</th>{% endfor %}
                         {% endfor %}
                     </tr>
                 </thead>
                 <tbody>
                     {% for ligne in lignes %}
                         <tr>
-                            <th scope="row">{{ ligne.date|capitalize }}{% if ligne.a_venir %}<a class="g-note" href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a>{% endif %}</th>
+                            <th scope="row">{{ ligne.date|capitalize }}{% if ligne.a_venir %}<a class="u-display--block u-font--secondary--s u-color--gray" href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a>{% endif %}</th>
                             {% for a in ligne.cellules %}<td>{{ _self.chip(a) }}</td>{% endfor %}
                         </tr>
                     {% endfor %}

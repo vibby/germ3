@@ -3,34 +3,34 @@
 {% block title %}Texte du rappel · germ{% endblock %}
 
 {% block body %}
-    <p style="margin:0;font-size:14px"><a href="{{ path('parametres') }}#whatsapp">Paramètres</a></p>
-    <h1 class="g-display">Texte du rappel WhatsApp</h1>
-    {% if erreur %}<p class="g-flash is-erreur" role="alert" style="margin-top:var(--space-4);max-width:640px">{{ erreur }}</p>{% endif %}
+    <p class="u-font--secondary--s"><a href="{{ path('parametres') }}#whatsapp">Paramètres</a></p>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Texte du rappel WhatsApp</h1>
+    {% if erreur %}<p class="g-flash is-erreur u-space--top g-etroit" role="alert">{{ erreur }}</p>{% endif %}
 
     {% if not configure %}
-        <p class="g-flash" style="margin-top:var(--space-4);max-width:640px">Pour modifier le texte, renseignez dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a> l’identifiant du compte WhatsApp et le jeton, avec un autre modèle que <code>hello_world</code>.</p>
+        <p class="g-flash u-space--top g-etroit">Pour modifier le texte, renseignez dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a> l’identifiant du compte WhatsApp et le jeton, avec un autre modèle que <code>hello_world</code>.</p>
     {% else %}
         {% if lu %}
-            <div class="g-card" style="margin-top:var(--space-6);max-width:640px;font-size:14px">
+            <div class="u-padding u-border u-space--top g-etroit u-font--secondary--s">
                 {% if modele %}
-                    <p style="margin:0">Modèle <code>{{ nom }}</code> chez Meta : <strong>{{ modele.statutLisible }}</strong>.</p>
-                    {% if modele.motif %}<p style="margin:8px 0 0">Motif : {{ modele.motif }}</p>{% endif %}
-                    {% if modele.categorie != 'UTILITY' %}<p style="margin:8px 0 0">Meta l’a classé en catégorie {{ modele.categorie }}, et non « Utilitaire » : le tarif est différent.</p>{% endif %}
-                    {% if not modifiable %}<p style="margin:8px 0 0">Meta n’accepte pas de modification dans cet état. Rechargez cette page plus tard.</p>{% endif %}
+                    <p>Modèle <code>{{ nom }}</code> chez Meta : <strong>{{ modele.statutLisible }}</strong>.</p>
+                    {% if modele.motif %}<p class="u-space--half--top">Motif : {{ modele.motif }}</p>{% endif %}
+                    {% if modele.categorie != 'UTILITY' %}<p class="u-space--half--top">Meta l’a classé en catégorie {{ modele.categorie }}, et non « Utilitaire » : le tarif est différent.</p>{% endif %}
+                    {% if not modifiable %}<p class="u-space--half--top">Meta n’accepte pas de modification dans cet état. Rechargez cette page plus tard.</p>{% endif %}
                 {% else %}
-                    <p style="margin:0">Le modèle <code>{{ nom }}</code> n’existe pas encore chez Meta. Il sera créé à l’envoi.</p>
+                    <p>Le modèle <code>{{ nom }}</code> n’existe pas encore chez Meta. Il sera créé à l’envoi.</p>
                 {% endif %}
             </div>
         {% endif %}
 
-        <form method="post" class="g-card" style="margin-top:var(--space-6);max-width:640px;display:flex;flex-direction:column;gap:16px">
+        <form method="post" class="u-padding u-border u-spacing u-space--top g-etroit">
             <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_modele') }}">
-            <label class="g-field">Texte
+            <label class="u-display--block u-font--secondary--s">Texte
                 <textarea id="texte" name="texte" rows="6" required maxlength="{{ texte_max }}" aria-describedby="texte-aide" {{ modifiable ? '' : 'readonly' }}>{{ texte }}</textarea>
             </label>
-            <p id="texte-aide" class="g-note" style="margin:0">Gardez une fois chacun : <code>{{ '{{1}}' }}</code> le prénom, <code>{{ '{{2}}' }}</code> la date, <code>{{ '{{3}}' }}</code> les rôles. Le texte ne peut ni commencer ni finir par l’un d’eux. Évitez de nommer l’église : l’appartenance religieuse est une donnée sensible.</p>
+            <p id="texte-aide" class="u-display--block u-font--secondary--s u-color--gray">Gardez une fois chacun : <code>{{ '{{1}}' }}</code> le prénom, <code>{{ '{{2}}' }}</code> la date, <code>{{ '{{3}}' }}</code> les rôles. Le texte ne peut ni commencer ni finir par l’un d’eux. Évitez de nommer l’église : l’appartenance religieuse est une donnée sensible.</p>
             <div>
-                <p style="margin:0 0 6px;font-size:14px;font-weight:500">Aperçu</p>
+                <p class="u-font--secondary--s u-font-weight--bold u-space--quarter--bottom">Aperçu</p>
                 <div class="g-chat">
                     <div class="g-bubble is-in">
                         <span id="apercu" data-exemple="{{ exemple|json_encode }}">{{ texte|replace({'{{1}}': exemple[0], '{{2}}': exemple[1], '{{3}}': exemple[2]}) }}</span>
@@ -38,8 +38,8 @@
                     </div>
                 </div>
             </div>
-            <p class="g-note" style="margin:0">Meta vérifie chaque nouveau texte. Un modèle approuvé se modifie au plus une fois par 24 heures et 10 fois par 30 jours. Les deux boutons sont toujours ajoutés, car l’application comprend ces réponses ; un en-tête ou un pied de message ajouté chez Meta serait supprimé.</p>
-            <div><button class="g-btn is-primary" type="submit" {{ modifiable ? '' : 'disabled' }}>Soumettre à Meta</button></div>
+            <p class="u-display--block u-font--secondary--s u-color--gray">Meta vérifie chaque nouveau texte. Un modèle approuvé se modifie au plus une fois par 24 heures et 10 fois par 30 jours. Les deux boutons sont toujours ajoutés, car l’application comprend ces réponses ; un en-tête ou un pied de message ajouté chez Meta serait supprimé.</p>
+            <div><button class="o-button" type="submit" {{ modifiable ? '' : 'disabled' }}>Soumettre à Meta</button></div>
         </form>
         <script>
             (() => {

@@ -4,52 +4,52 @@
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
-    <p style="margin:0;font-size:14px"><a href="{{ path('personnes') }}">Personnes</a></p>
-    <h1 class="g-display">{{ titre }}</h1>
-    {% if erreur %}<p class="g-flash is-erreur" role="alert" style="margin-top:var(--space-4);max-width:640px">{{ erreur }}</p>{% endif %}
+    <p class="u-font--secondary--s"><a href="{{ path('personnes') }}">Personnes</a></p>
+    <h1 class="u-font--primary--xl u-theme--color--darker">{{ titre }}</h1>
+    {% if erreur %}<p class="g-flash is-erreur u-space--top g-etroit" role="alert">{{ erreur }}</p>{% endif %}
 
-    <form method="post" class="g-card" style="margin-top:var(--space-6);max-width:640px;display:flex;flex-direction:column;gap:16px">
+    <form method="post" class="u-padding u-border u-spacing u-space--top g-etroit">
         <input type="hidden" name="_token" value="{{ csrf_token('personne') }}">
-        <label class="g-field">Nom, comme dans le Google Sheet
-            <input name="nom" required maxlength="100" value="{{ saisie.nom }}" autocomplete="off">
+        <label class="u-display--block u-font--secondary--s">Nom, comme dans le Google Sheet
+            <input type="text" name="nom" required maxlength="100" value="{{ saisie.nom }}" autocomplete="off">
         </label>
-        <label class="g-field">Autres orthographes, séparées par des virgules
-            <input name="alias" value="{{ saisie.alias }}" autocomplete="off">
-            <span class="g-note">Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici.</span>
+        <label class="u-display--block u-font--secondary--s">Autres orthographes, séparées par des virgules
+            <input type="text" name="alias" value="{{ saisie.alias }}" autocomplete="off">
+            <span class="u-display--block u-font--secondary--s u-color--gray">Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici.</span>
         </label>
-        <label class="g-field">Téléphone (WhatsApp)
+        <label class="u-display--block u-font--secondary--s">Téléphone (WhatsApp)
             <input name="telephone" type="tel" maxlength="30" value="{{ saisie.telephone }}" placeholder="06 39 98 00 01" autocomplete="off">
-            <span class="g-note">Facultatif. Reste dans l’application, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays.</span>
+            <span class="u-display--block u-font--secondary--s u-color--gray">Facultatif. Reste dans l’application, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays.</span>
         </label>
-        <label class="g-dispo" style="justify-content:flex-start"><input type="checkbox" name="accord_whatsapp" value="1" {{ saisie.accord_whatsapp ? 'checked' }}> Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} (accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }}){% endif %}</label>
-        <fieldset style="border:0;padding:0;margin:0">
-            <legend style="font-size:14px;font-weight:500;padding:0">Rôles : les tâches que cette personne peut prendre</legend>
+        <label class="g-dispo"><input type="checkbox" name="accord_whatsapp" value="1" {{ saisie.accord_whatsapp ? 'checked' }}> Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} (accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }}){% endif %}</label>
+        <fieldset>
+            <legend class="u-font--secondary--s u-font-weight--bold">Rôles : les tâches que cette personne peut prendre</legend>
             {% for r in roles %}
-                <label class="g-dispo" style="justify-content:flex-start"><input type="checkbox" name="roles[]" value="{{ r.id }}" {{ r.id in saisie.roles ? 'checked' }}> {{ r.libelle }}</label>
+                <label class="g-dispo"><input type="checkbox" name="roles[]" value="{{ r.id }}" {{ r.id in saisie.roles ? 'checked' }}> {{ r.libelle }}</label>
             {% else %}
-                <p class="g-muted" style="font-size:14px">Aucun rôle. <a href="{{ path('role_nouveau') }}">Ajouter un rôle</a></p>
+                <p class="u-color--gray u-font--secondary--s">Aucun rôle. <a href="{{ path('role_nouveau') }}">Ajouter un rôle</a></p>
             {% endfor %}
         </fieldset>
-        <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:12px">
-            <legend style="font-size:14px;font-weight:500;padding:0">Groupe admin : peut se connecter à germ</legend>
-            <label class="g-dispo" style="justify-content:flex-start"><input type="checkbox" name="admin" value="1" {{ saisie.admin ? 'checked' }}> Admin</label>
-            <label class="g-field">E-mail
+        <fieldset class="u-spacing--half">
+            <legend class="u-font--secondary--s u-font-weight--bold">Groupe admin : peut se connecter à germ</legend>
+            <label class="g-dispo"><input type="checkbox" name="admin" value="1" {{ saisie.admin ? 'checked' }}> Admin</label>
+            <label class="u-display--block u-font--secondary--s">E-mail
                 <input name="email" type="email" maxlength="180" value="{{ saisie.email }}" autocomplete="off" spellcheck="false">
-                <span class="g-note">Sert d’identifiant de connexion. Obligatoire pour un admin.</span>
+                <span class="u-display--block u-font--secondary--s u-color--gray">Sert d’identifiant de connexion. Obligatoire pour un admin.</span>
             </label>
-            <label class="g-field">{{ personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe' }}
+            <label class="u-display--block u-font--secondary--s">{{ personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe' }}
                 <input name="mot_de_passe" type="password" minlength="{{ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') }}" autocomplete="new-password">
-                <span class="g-note">{{ personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') ~ ' caractères.' }} Retirer la personne du groupe admin efface son mot de passe.</span>
+                <span class="u-display--block u-font--secondary--s u-color--gray">{{ personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') ~ ' caractères.' }} Retirer la personne du groupe admin efface son mot de passe.</span>
             </label>
         </fieldset>
-        <div><button class="g-btn is-primary" type="submit">Enregistrer</button></div>
+        <div><button class="o-button" type="submit">Enregistrer</button></div>
     </form>
 
     {% if personne %}
-        <form method="post" action="{{ path('personne_supprimer', {id: personne.id}) }}" style="margin-top:var(--space-6);max-width:640px" onsubmit="return confirm('Supprimer cette personne ?')">
+        <form class="u-space--top g-etroit" method="post" action="{{ path('personne_supprimer', {id: personne.id}) }}" onsubmit="return confirm('Supprimer cette personne ?')">
             <input type="hidden" name="_token" value="{{ csrf_token('personne_supprimer') }}">
-            <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Supprimer</button>
-            <span class="g-note">Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.</span>
+            <button class="o-button o-button--outline u-color--error" type="submit">Supprimer</button>
+            <span class="u-display--block u-font--secondary--s u-color--gray">Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.</span>
         </form>
     {% endif %}
 {% endblock %}

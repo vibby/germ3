@@ -68,7 +68,7 @@ final class DisponibilitesTest extends WebTestCase
         self::assertSame('no-referrer', $this->client->getResponse()->headers->get('Referrer-Policy'));
         self::assertStringContainsString('noindex', (string) $this->client->getResponse()->headers->get('X-Robots-Tag'));
         self::assertSelectorTextContains('h1', 'Tes disponibilités');
-        self::assertSelectorTextContains('.e-bandeau', 'Bonjour Iris');
+        self::assertSelectorTextContains('#bandeau', 'Bonjour Iris');
         self::assertStringNotContainsString('Marc', $crawler->filter('main')->text(), 'Rien sur les autres bénévoles.');
         self::assertCount(\count($samedis), $crawler->filter('input[name="disponible[]"][checked]'), 'Disponible partout par défaut.');
 
@@ -79,7 +79,7 @@ final class DisponibilitesTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects($adresse.'?enregistre=1', 303);
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.e-merci', 'C’est enregistré');
+        self::assertSelectorTextContains('#merci', 'C’est enregistré');
         self::assertCount(\count($samedis) - 2, $crawler->filter('input[name="disponible[]"][checked]'));
 
         $disponibilites = static::getContainer()->get(Disponibilites::class);

@@ -1,4 +1,4 @@
-{# Mise en page des pages publiques, aux couleurs de l'Église adventiste (ALPS) : voir public/css/eglise.css. #}
+{# Mise en page des pages publiques : design system ALPS de l'Église adventiste (thème denim). #}
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -9,47 +9,47 @@
     <title>{% block title %}germ · planning des bénévoles{% endblock %}</title>
     <link rel="preload" href="{{ asset('fonts/noto-serif-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="https://alps.adventistcdn.org/wordpress/themes/alps/main.css">
+    <script src="https://alps.adventistcdn.org/wordpress/themes/alps/head-script.min.js"></script>
     <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/eglise.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
 </head>
-<body class="e-page">
-    <header class="e-entete">
-        <div class="e-conteneur">
-            <a class="e-marque" href="{{ path('presentation') }}">
+<body class="u-theme--denim">
+    <header class="u-border--bottom">
+        <div class="l-container g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom">
+            <a class="g-brand" href="{{ path('presentation') }}">
                 {% include 'presentation/_symbole.svg.twig' %}
-                <span>Église adventiste<br>du septième jour</span>
+                <span class="u-font--secondary--s u-font-weight--bold u-text-transform--upper">Église adventiste<br>du septième jour</span>
             </a>
-            <a class="e-lien-connexion" href="{{ path('accueil') }}">Se connecter</a>
+            <a class="u-font--secondary--s u-font-weight--bold" href="{{ path('accueil') }}">Se connecter</a>
         </div>
     </header>
 
     <main>
-        <section class="e-bandeau">
-            <div class="e-conteneur e-bandeau-grille">
-                <div>
-                    <p class="e-surtitre">germ · Assistant E.ADN</p>
+        <section id="bandeau" class="u-theme--background-color--darker u-padding--quad--top u-padding--quad--bottom">
+            <div class="l-container g-ligne u-flex--justify-between">
+                <div class="g-etroit u-color--white u-spacing">
+                    <p class="o-kicker u-theme--color--lighter">germ · Assistant E.ADN</p>
                     {% block bandeau %}{% endblock %}
                 </div>
-                {% include 'presentation/_germ.svg.twig' with {decoratif: true} %}
+                <span class="u-hide-until--m">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}</span>
             </div>
         </section>
 
-        <div class="e-contenu">
-            <div class="e-conteneur">
-                {% block contenu %}{% endblock %}
-            </div>
+        <div class="l-container u-padding--double--top u-padding--double--bottom">
+            {% block contenu %}{% endblock %}
         </div>
     </main>
 
-    <footer class="e-pied">
-        <div class="e-conteneur">
-            <p style="margin:0">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ, l’assistant du planning de l’église</p>
-            <ul>
+    <footer class="u-theme--background-color--darker u-color--white u-padding--double--top u-padding--double--bottom">
+        <div class="l-container g-ligne u-flex--justify-between u-font--secondary--s">
+            <p>germ, l’assistant du planning de l’église</p>
+            <ul class="g-ligne">
                 {% if coordonnees.sontCompletes %}
-                    <li><a href="{{ path('confidentialite') }}">Politique de confidentialité</a></li>
-                    <li><a href="mailto:{{ coordonnees.email }}">Contact : {{ coordonnees.email }}</a></li>
+                    <li><a class="u-link--white" href="{{ path('confidentialite') }}">Politique de confidentialité</a></li>
+                    <li><a class="u-link--white" href="mailto:{{ coordonnees.email }}">Contact : {{ coordonnees.email }}</a></li>
                 {% endif %}
-                <li><a href="{{ path('accueil') }}">Se connecter</a></li>
+                <li><a class="u-link--white" href="{{ path('accueil') }}">Se connecter</a></li>
             </ul>
         </div>
     </footer>

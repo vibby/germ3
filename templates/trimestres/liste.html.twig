@@ -3,8 +3,8 @@
 {% block title %}Trimestres · germ{% endblock %}
 
 {% block body %}
-    <h1 class="g-display">Trimestres</h1>
-    <p class="g-muted" style="max-width:640px">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Trimestres</h1>
+    <p class="u-color--gray g-etroit">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
 
     {% set etats = {
         faite: 'Fait',
@@ -14,24 +14,24 @@
         manquee: 'Date passée',
         bientot: 'Pas encore programmé',
     } %}
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="cycle">
-        <h2 id="cycle" style="margin:0 0 8px;font-size:16px">Préparation de {{ cycle.periode.libelle|lower }}</h2>
-        <p class="g-muted" style="margin:0 0 12px;font-size:14px">{{ cycle.actif
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="cycle">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="cycle">Préparation de {{ cycle.periode.libelle|lower }}</h2>
+        <p class="u-color--gray u-space--half--bottom u-font--secondary--s">{{ cycle.actif
             ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de ' ~ cycle.rattrapage ~ ' jours au plus.'
             : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.' }}</p>
-        <table style="width:100%;border-collapse:collapse;font-size:14px">
-            <thead><tr style="text-align:left"><th scope="col" style="padding:6px 8px 6px 0">Date</th><th scope="col" style="padding:6px 8px">Étape</th><th scope="col" style="padding:6px 8px">État</th><th scope="col"><span class="g-sr-only">Action</span></th></tr></thead>
+        <table class="g-table u-font--secondary--s">
+            <thead><tr class="u-text-align--left"><th scope="col">Date</th><th scope="col">Étape</th><th scope="col">État</th><th scope="col"><span class="g-sr">Action</span></th></tr></thead>
             <tbody>
             {% for etape in cycle.etapes %}
-                <tr style="border-top:1px solid var(--line)" data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
-                    <td style="padding:8px 8px 8px 0;white-space:nowrap">{{ etape.date|date('d/m/Y') }}</td>
-                    <td style="padding:8px">{{ etape.libelle }}{% if etape.detail %}<br><span class="g-muted" style="{{ etape.etat == 'erreur' ? 'color:var(--danger)' : '' }}">{{ etape.detail }}</span>{% endif %}</td>
-                    <td style="padding:8px;white-space:nowrap">{{ etats[etape.etat] }}{% if etape.le %}<br><span class="g-muted">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
-                    <td style="padding:8px 0;text-align:right">
+                <tr class="u-border--top" data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
+                    <td class="u-no-wrap">{{ etape.date|date('d/m/Y') }}</td>
+                    <td>{{ etape.libelle }}{% if etape.detail %}<br><span class="{{ etape.etat == 'erreur' ? 'u-color--error' : 'u-color--gray' }}">{{ etape.detail }}</span>{% endif %}</td>
+                    <td class="u-no-wrap">{{ etats[etape.etat] }}{% if etape.le %}<br><span class="u-color--gray">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
+                    <td class="u-text-align--right">
                         {% if etape.etat not in ['faite', 'bientot'] %}
                             <form method="post" action="{{ path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code}) }}">
                                 <input type="hidden" name="_token" value="{{ csrf_token('cycle') }}">
-                                <button class="g-btn is-secondary" type="submit">Lancer</button>
+                                <button class="o-button o-button--outline" type="submit">Lancer</button>
                             </form>
                         {% endif %}
                     </td>
@@ -39,64 +39,64 @@
             {% endfor %}
             </tbody>
         </table>
-        <p style="margin:12px 0 0;font-size:14px"><a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a></p>
-        <form method="post" action="{{ path('cycle_automatisme') }}" style="margin-top:12px">
+        <p class="u-font--secondary--s u-space--half--top"><a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a></p>
+        <form class="u-space--half--top" method="post" action="{{ path('cycle_automatisme') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('cycle') }}">
             <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
-            <button class="g-btn {{ cycle.actif ? 'is-secondary' : 'is-primary' }}" type="submit">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</button>
+            <button class="o-button{{ cycle.actif ? ' o-button--outline' }}" type="submit">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</button>
         </form>
     </section>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="compte-google">
-        <h2 id="compte-google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="compte-google">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="compte-google">Compte Google</h2>
         {% if not google_configure %}
-            <p style="margin:0">Renseignez d’abord les identifiants de l’application Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
+            <p>Renseignez d’abord les identifiants de l’application Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
         {% else %}
-            <p class="g-muted" style="margin:0 0 12px;font-size:14px">{{ google_connecte
+            <p class="u-color--gray u-space--half--bottom u-font--secondary--s">{{ google_connecte
                 ? 'Connecté. germ n’accède qu’aux Google Sheets choisis ci-dessous et à ceux qu’elle crée.'
                 : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’elle créera.' }}</p>
             <form method="post" action="{{ path('google_connexion') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('google') }}">
                 <input type="hidden" name="retour" value="trimestres">
-                <button class="g-btn {{ google_connecte ? 'is-secondary' : 'is-primary' }}" type="submit">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</button>
+                <button class="o-button{{ google_connecte ? ' o-button--outline' }}" type="submit">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</button>
             </form>
         {% endif %}
     </section>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="ajout">
-        <h2 id="ajout" style="margin:0 0 12px;font-size:16px">Relier un trimestre</h2>
-        <form method="post" action="{{ path('trimestre_ajouter') }}" style="display:flex;flex-direction:column;gap:12px">
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="ajout">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="ajout">Relier un trimestre</h2>
+        <form class="u-spacing--half" method="post" action="{{ path('trimestre_ajouter') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('trimestre') }}">
             <input type="hidden" name="adresse" id="sheet-id">
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px">
-                <button class="g-btn is-secondary" type="button" id="choisir-sheet" data-url="{{ path('google_selecteur') }}" {{ selecteur_pret ? '' : 'disabled' }}>Choisir dans Google Drive</button>
-                <span id="sheet-nom" role="status" class="g-muted" style="font-size:14px">{% if google_connecte and not selecteur_pret %}Renseignez la clé API dans les <a href="{{ path('parametres') }}#google">paramètres</a>.{% endif %}</span>
+            <div class="g-ligne">
+                <button class="o-button o-button--outline" type="button" id="choisir-sheet" data-url="{{ path('google_selecteur') }}" {{ selecteur_pret ? '' : 'disabled' }}>Choisir dans Google Drive</button>
+                <span id="sheet-nom" role="status" class="u-color--gray u-font--secondary--s">{% if google_connecte and not selecteur_pret %}Renseignez la clé API dans les <a href="{{ path('parametres') }}#google">paramètres</a>.{% endif %}</span>
             </div>
-            <label class="g-field">Nom du trimestre
-                <input name="libelle" required placeholder="Janvier – mars 2027">
+            <label class="u-display--block u-font--secondary--s">Nom du trimestre
+                <input type="text" name="libelle" required placeholder="Janvier – mars 2027">
             </label>
-            <div><button class="g-btn is-primary" type="submit" id="relier" disabled>Relier et importer</button></div>
+            <div><button class="o-button" type="submit" id="relier" disabled>Relier et importer</button></div>
         </form>
     </section>
     <script src="{{ asset('js/selecteur-google.js') }}" defer></script>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="vierge">
-        <h2 id="vierge" style="margin:0 0 8px;font-size:16px">Créer un Google Sheet vierge</h2>
-        <p class="g-muted" style="margin:0 0 12px;font-size:14px">Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier. Pour reprendre plutôt la mise en page et les responsables d’un trimestre existant, utilisez « Préparer » sur sa page Planning.</p>
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="vierge">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="vierge">Créer un Google Sheet vierge</h2>
+        <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier. Pour reprendre plutôt la mise en page et les responsables d’un trimestre existant, utilisez « Préparer » sur sa page Planning.</p>
         <form method="post" action="{{ path('trimestre_vierge') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('vierge') }}">
             <input type="hidden" name="periode" value="{{ prochain.code }}">
-            <button class="g-btn is-secondary" type="submit" {{ google_connecte ? '' : 'disabled' }}>Créer {{ prochain.libelle|lower }}</button>
+            <button class="o-button o-button--outline" type="submit" {{ google_connecte ? '' : 'disabled' }}>Créer {{ prochain.libelle|lower }}</button>
         </form>
     </section>
 
     {% if trimestres is not empty %}
-        <h2 style="margin:var(--space-8) 0 12px;font-size:20px">Trimestres reliés</h2>
-        <ul style="list-style:none;padding:0;margin:0;max-width:640px">
+        <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Trimestres reliés</h2>
+        <ul class="g-etroit">
             {% for t in trimestres %}
-                <li style="display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)">
+                <li class="g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom u-border--bottom">
                     <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
-                    <span class="g-muted" style="font-size:14px">{{ t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</span>
+                    <span class="u-color--gray u-font--secondary--s">{{ t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</span>
                 </li>
             {% endfor %}
         </ul>

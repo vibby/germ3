@@ -3,43 +3,43 @@
 {% block title %}Disponibilités · {{ periode.libelle }} · germ{% endblock %}
 
 {% block body %}
-    <p class="g-muted" style="margin:0"><a href="{{ path('trimestres') }}">Trimestres</a></p>
-    <h1 class="g-display">Disponibilités de {{ periode.libelle|lower }}</h1>
-    <p class="g-muted" style="max-width:640px">{{ repondu }} personne(s) sur {{ total }} ont répondu. Sans réponse, une personne est comptée disponible tous les samedis. Chaque personne répond par un lien personnel, valable jusqu’à la fin du trimestre.</p>
+    <p class="u-color--gray"><a href="{{ path('trimestres') }}">Trimestres</a></p>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Disponibilités de {{ periode.libelle|lower }}</h1>
+    <p class="u-color--gray g-etroit">{{ repondu }} personne(s) sur {{ total }} ont répondu. Sans réponse, une personne est comptée disponible tous les samedis. Chaque personne répond par un lien personnel, valable jusqu’à la fin du trimestre.</p>
 
-    <h2 style="margin:var(--space-8) 0 12px;font-size:20px">Par personne</h2>
+    <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Par personne</h2>
     <div style="overflow-x:auto">
-        <table style="border-collapse:collapse;font-size:14px;min-width:640px">
-            <thead><tr style="text-align:left"><th scope="col" style="padding:8px 12px 8px 0">Nom</th><th scope="col" style="padding:8px 12px">Lien par WhatsApp</th><th scope="col" style="padding:8px 12px">Réponse</th><th scope="col" style="padding:8px 12px">Pas disponible</th><th scope="col"><span class="g-sr-only">Actions</span></th></tr></thead>
+        <table class="g-table u-font--secondary--s">
+            <thead><tr class="u-text-align--left"><th scope="col">Nom</th><th scope="col">Lien par WhatsApp</th><th scope="col">Réponse</th><th scope="col">Pas disponible</th><th scope="col"><span class="g-sr">Actions</span></th></tr></thead>
             <tbody>
             {% for ligne in personnes %}
-                <tr style="border-top:1px solid var(--line)" data-personne="{{ ligne.personne.id }}">
-                    <td style="padding:8px 12px 8px 0">{{ ligne.personne.nom|title }}</td>
-                    <td style="padding:8px 12px" data-envoi>{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
-                    <td style="padding:8px 12px">{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
-                    <td style="padding:8px 12px">{{ ligne.reponse ? (ligne.indisponible is empty ? 'disponible partout' : ligne.indisponible|join(', ')) : '—' }}</td>
-                    <td style="padding:8px 0;white-space:nowrap;text-align:right">
-                        <form method="post" action="{{ path('suivi_disponibilites_lien', {periode: periode.code, id: ligne.personne.id}) }}" style="display:inline">
+                <tr class="u-border--top" data-personne="{{ ligne.personne.id }}">
+                    <td>{{ ligne.personne.nom|title }}</td>
+                    <td data-envoi>{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
+                    <td>{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
+                    <td>{{ ligne.reponse ? (ligne.indisponible is empty ? 'disponible partout' : ligne.indisponible|join(', ')) : '—' }}</td>
+                    <td class="u-no-wrap u-text-align--right">
+                        <form class="u-display--inline-block" method="post" action="{{ path('suivi_disponibilites_lien', {periode: periode.code, id: ligne.personne.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('disponibilites') }}">
-                            <button class="g-btn is-secondary" type="submit">Créer un lien</button>
+                            <button class="o-button o-button--outline" type="submit">Créer un lien</button>
                         </form>
-                        <form method="post" action="{{ path('suivi_disponibilites_revoquer', {periode: periode.code, id: ligne.personne.id}) }}" style="display:inline">
+                        <form class="u-display--inline-block" method="post" action="{{ path('suivi_disponibilites_revoquer', {periode: periode.code, id: ligne.personne.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('disponibilites') }}">
-                            <button class="g-btn is-secondary" type="submit" aria-label="Révoquer les liens de {{ ligne.personne.nom|title }}">Révoquer</button>
+                            <button class="o-button o-button--outline" type="submit" aria-label="Révoquer les liens de {{ ligne.personne.nom|title }}">Révoquer</button>
                         </form>
                     </td>
                 </tr>
             {% else %}
-                <tr><td colspan="5" style="padding:8px 0">Aucune personne enregistrée.</td></tr>
+                <tr><td colspan="5">Aucune personne enregistrée.</td></tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
 
-    <h2 style="margin:var(--space-8) 0 12px;font-size:20px">Par samedi</h2>
-    <ul style="list-style:none;padding:0;margin:0;max-width:640px">
+    <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Par samedi</h2>
+    <ul class="g-etroit">
         {% for samedi in samedis %}
-            <li style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span>{{ samedi.libelle|capitalize }}</span><span>{{ samedi.libres }} disponible(s) sur {{ total }}</span></li>
+            <li class="g-ligne u-flex--justify-between u-font--secondary--s u-padding--half--top u-padding--half--bottom u-border--bottom"><span>{{ samedi.libelle|capitalize }}</span><span>{{ samedi.libres }} disponible(s) sur {{ total }}</span></li>
         {% endfor %}
     </ul>
 {% endblock %}

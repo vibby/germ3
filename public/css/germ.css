@@ -1,123 +1,58 @@
-/* germ — composants de l'application, aux couleurs et polices du design system ALPS (thème denim). */
+/*
+ * germ : seulement ce que le design system ALPS (thème denim, chargé avant
+ * ce fichier) n'a pas. Tout le reste passe par les classes d'ALPS.
+ */
 
-:root{
-  /* Thème denim du design system ALPS de l'Église adventiste (github.com/adventistchurch/alps). */
-  --denim-darker:#04132b;
-  --denim-base:#2f557f;
-  --denim-light:#2e6de7;
-  --denim-lighter:#84adfc;
-  --surface:#ffffff;
-  --surface-muted:#f5f5f5;
-  --surface-chat:#f5f5f0;
-  --line:#dddddd;
-  --line-strong:#767676;
-  --ink:#222222;
-  --ink-muted:#595959;
-  --title:var(--denim-darker);
-  --primary:var(--denim-base);
-  --on-primary:#ffffff;
-  --accent:var(--denim-light);
-  --success:#2b8500;
-  --warning:#b45309;
-  --danger:#b91c1c;
-  --bubble-out:#dcfce7;
-  --bubble-in:#ffffff;
-  --focus:var(--denim-light);
-  --space-1:4px;
-  --space-2:8px;
-  --space-3:12px;
-  --space-4:16px;
-  --space-6:24px;
-  --space-8:32px;
-  --radius-sm:2px;
-  --radius-md:2px;
-  --radius-lg:12px;
-  --radius-full:9999px;
-  --touch-min:44px;
-  --font-sans:"Noto Sans","Helvetica","Arial",sans-serif;
-  --font-serif:"Noto Serif",Georgia,Times,"Times New Roman",serif;
-  color-scheme:light dark;
-}
-@media (prefers-color-scheme:dark){:root{
-  --surface:#04132b;
-  --surface-muted:#0b2142;
-  --surface-chat:#020b1a;
-  --line:#22406a;
-  --line-strong:#7d93b5;
-  --ink:#f5f5f5;
-  --ink-muted:#b4c2d8;
-  --title:#ffffff;
-  --primary:var(--denim-lighter);
-  --on-primary:var(--denim-darker);
-  --accent:var(--denim-lighter);
-  --success:#7cd500;
-  --warning:#fbbf24;
-  --danger:#f87171;
-  --bubble-out:#0f3a22;
-  --bubble-in:#0b2142;
-  --focus:var(--denim-lighter);
-  --germ-tige:var(--denim-lighter);
-}}
+/* ALPS retire le soulignement et la couleur des liens hors de ses composants. */
+main a:not(.o-button):not(.g-brand),header span a{color:#2f557f;text-decoration:underline}
+/* ALPS masque les cases à cocher natives sans les redessiner hors de ses composants. */
+input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:#2f557f}
+:focus-visible{outline:2px solid #2e6de7;outline-offset:2px}
 
-/* germ — composants (classes CSS seules) */
-.g-chip{display:inline-flex;align-items:center;gap:var(--space-1);min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 14px/20px var(--font-sans);white-space:nowrap}
-.g-chip svg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
-.g-chip.is-ok svg{color:var(--success)}
-.g-chip.is-wait svg{color:var(--ink-muted)}
-.g-chip.is-replaced{border-color:var(--accent)}
-.g-chip.is-replaced svg{color:var(--accent)}
-.g-chip.is-empty{border-style:dashed;border-color:var(--danger);color:var(--danger);font-weight:600}
-.g-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);min-height:var(--touch-min);padding:0 var(--space-6);border-radius:var(--radius-md);border:2px solid transparent;font:700 14px/20px var(--font-sans);letter-spacing:.06em;text-transform:uppercase;cursor:pointer;text-decoration:none}
-.g-btn:focus-visible,.g-dispo input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.g-btn.is-primary{background:var(--primary);color:var(--on-primary)}
-.g-btn.is-secondary{background:var(--surface);color:var(--primary);border-color:var(--primary)}
-.g-btn.is-reply{background:var(--surface);color:var(--accent);border-color:var(--line);flex:1 1 0;text-transform:none;letter-spacing:0}
-.g-btn.is-block{width:100%;min-height:48px}
-.g-btn[disabled]{opacity:.45;cursor:not-allowed}
-.g-badge{display:inline-flex;align-items:center;padding:2px 6px;border:1px solid var(--warning);border-radius:var(--radius-sm);color:var(--warning);font:600 12px/16px var(--font-sans)}
-.g-table{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 14px/20px var(--font-sans)}
-.g-table th,.g-table td{padding:10px 14px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-.g-table thead th{background:var(--surface-muted);color:var(--ink-muted);font:600 12px/16px var(--font-sans);letter-spacing:.04em;text-transform:uppercase}
-.g-table tbody th{font-weight:600}
-.g-table tbody tr:last-child th,.g-table tbody tr:last-child td{border-bottom:0}
-.g-note{display:block;margin-top:var(--space-1);color:var(--ink-muted);font:400 12px/16px var(--font-sans)}
-.g-chat{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);background:var(--surface-chat)}
-.g-bubble{max-width:300px;padding:10px var(--space-3);border:1px solid var(--line);border-radius:12px;color:var(--ink);font:400 16px/24px var(--font-sans);white-space:pre-line}
-.g-bubble.is-in{align-self:flex-start;background:var(--bubble-in)}
-.g-bubble.is-out{align-self:flex-end;background:var(--bubble-out)}
-.g-bubble time{display:block;text-align:right;color:var(--ink-muted);font:400 12px/16px var(--font-sans);margin-top:2px}
-.g-bubble .g-replies{display:flex;gap:6px;margin-top:var(--space-2)}
-.g-dispo{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:52px;border-bottom:1px solid var(--line);color:var(--ink);font:400 16px/24px var(--font-sans)}
-.g-dispo span{display:inline-flex;align-items:center;gap:10px;font-size:14px;color:var(--success)}
-.g-dispo.is-off span{color:var(--warning)}
-.g-dispo input{width:22px;height:22px;margin:0;accent-color:var(--accent)}
-
-/* Mise en page */
-*{box-sizing:border-box}
-body{margin:0;background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
-a{color:var(--accent)}
-.g-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-4);padding:var(--space-3) var(--space-8);border-bottom:1px solid var(--line);background:var(--surface)}
-.g-brand{display:inline-flex;align-items:center;gap:10px;font:400 22px/1 var(--font-serif);color:var(--title);text-decoration:none}
-.g-brand svg{width:34px;height:auto;color:var(--primary);flex:none}
-.g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--line)}
-.g-brand .germ-marque{width:26px}
-.g-main{max-width:1376px;margin:0 auto;padding:var(--space-6) var(--space-8) var(--space-8)}
-.g-display{margin:0;font:400 32px/40px var(--font-serif);color:var(--title)}
-.g-main h2{font-family:var(--font-serif);font-weight:400;color:var(--title)}
-.g-muted{color:var(--ink-muted)}
-.g-card{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-6)}
-@media (max-width:600px){.g-header,.g-main{padding-left:var(--space-4);padding-right:var(--space-4)}}
-.g-nav{display:flex;gap:20px;font-size:14px}
-.g-nav a{color:var(--ink-muted);text-decoration:none;padding-bottom:4px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;font-size:13px}
-.g-nav a[aria-current="page"]{color:var(--title);border-bottom:3px solid var(--primary)}
+/* Rangée d'éléments espacés (ALPS n'a pas d'utilitaire « gap »). */
+.g-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.g-ligne select{width:auto}
+.g-etroit{max-width:44rem}
 .g-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.g-flash{margin:0 0 var(--space-4);padding:var(--space-3) var(--space-4);border:1px solid var(--line);border-radius:var(--radius-md);font-size:14px}
-.g-flash.is-succes{border-color:var(--success)}
-.g-flash.is-erreur{border-color:var(--danger);color:var(--danger)}
-.g-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500}
-.g-field input{min-height:var(--touch-min);padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
-.g-field textarea{padding:var(--space-3);border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans);resize:vertical}
-.g-field input:focus-visible,.g-field textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.g-select{min-height:var(--touch-min);padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
-.g-select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
-.g-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+
+/* Marque : symbole de l'Église | feuille germ. */
+.g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:#04132b}
+.g-brand svg{width:34px;height:auto;color:#2f557f;flex:none}
+.g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid #ddd}
+.g-brand .germ-marque{width:26px}
+.g-nav a{color:#4a4a4a;text-decoration:none;padding-bottom:4px}
+.g-nav a[aria-current="page"]{color:#04132b;border-bottom:3px solid #2f557f}
+
+/* Messages après une action. */
+.g-flash{margin-bottom:1.25rem;padding:.75rem 1rem;border-left:4px solid #2f557f;background:#f5f5f5}
+.g-flash.is-succes{border-color:#089e00}
+.g-flash.is-erreur{border-color:#c00;color:#c00}
+
+/* Tableaux : ALPS ne met ni filet ni marge aux cellules. */
+.g-table{width:100%;font-size:.9375rem}
+.g-table th,.g-table td{padding:.625rem .75rem;border-bottom:1px solid #ddd;text-align:left;vertical-align:top}
+.g-table thead th{font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:#4a4a4a}
+
+/* Planning : une personne à une place, avec son état. */
+.g-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border:1px solid #ddd;font-size:.875rem;white-space:nowrap}
+.g-chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.g-chip.is-ok svg{color:#089e00}
+.g-chip.is-replaced{border-color:#2e6de7}
+.g-chip.is-empty{border-style:dashed;border-color:#c00;color:#c00;font-weight:700}
+.g-badge{display:inline-block;padding:0 6px;border:1px solid #b45309;color:#b45309;font-size:.75rem;font-weight:700}
+
+/* Messages WhatsApp, présentés comme une conversation. */
+.g-chat{display:flex;flex-direction:column;gap:.5rem;padding:1rem;background:#f5f5f0}
+.g-bubble{max-width:300px;padding:10px 12px;border:1px solid #ddd;border-radius:12px;background:#fff;white-space:pre-line}
+.g-bubble.is-out{align-self:flex-end;background:#dcfce7}
+.g-bubble time{display:block;text-align:right;color:#717171;font-size:.75rem}
+.g-replies{display:flex;gap:6px;margin-top:.5rem}
+
+/* Case à cocher sur toute une ligne. */
+.g-dispo{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid #ddd}
+.g-dispo input{width:22px;height:22px;margin:0}
+
+/* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
+.g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+/* Grande feuille du bandeau des pages publiques. */
+#bandeau .germ-marque{width:12rem;--germ-tige:#84adfc}

@@ -3,88 +3,88 @@
 {% block title %}Paramètres · germ{% endblock %}
 
 {% block body %}
-    <h1 class="g-display">Paramètres</h1>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Paramètres</h1>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="google">
-        <h2 id="google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
-        <details {{ google_configure ? '' : 'open' }} style="margin:0 0 16px">
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
-            <p class="g-muted" style="font-size:14px">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
-            <p class="g-muted" style="font-size:14px">Pour le bouton « Choisir dans Google Drive » : dans la Bibliothèque, activez « Google Picker API » ; puis, onglet Identifiants, créez une « Clé API » limitée à cette API et à ce site.</p>
-            <form method="post" action="{{ path('google_identifiants') }}" style="display:flex;flex-direction:column;gap:12px">
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="google">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="google">Compte Google</h2>
+        <details class="u-space--bottom" {{ google_configure ? '' : 'open' }}>
+            <summary class="u-font--secondary--s u-font-weight--bold">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
+            <p class="u-color--gray u-font--secondary--s">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
+            <p class="u-color--gray u-font--secondary--s">Pour le bouton « Choisir dans Google Drive » : dans la Bibliothèque, activez « Google Picker API » ; puis, onglet Identifiants, créez une « Clé API » limitée à cette API et à ce site.</p>
+            <form class="u-spacing--half" method="post" action="{{ path('google_identifiants') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
-                <label class="g-field">ID client
-                    <input name="client_id" required value="{{ google_client_id }}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
+                <label class="u-display--block u-font--secondary--s">ID client
+                    <input type="text" name="client_id" required value="{{ google_client_id }}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
                 </label>
-                <label class="g-field">Code secret du client
+                <label class="u-display--block u-font--secondary--s">Code secret du client
                     <input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" {{ google_a_un_secret ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
                 </label>
-                <label class="g-field">Clé API (sélecteur Google Drive)
-                    <input name="cle_api" value="{{ google_cle_api }}" placeholder="AIza…" autocomplete="off" spellcheck="false">
+                <label class="u-display--block u-font--secondary--s">Clé API (sélecteur Google Drive)
+                    <input type="text" name="cle_api" value="{{ google_cle_api }}" placeholder="AIza…" autocomplete="off" spellcheck="false">
                 </label>
-                <div><button class="g-btn is-secondary" type="submit">Enregistrer les identifiants</button></div>
+                <div><button class="o-button o-button--outline" type="submit">Enregistrer les identifiants</button></div>
             </form>
         </details>
         {% if google_configure %}
-            <p style="margin:0">{{ google_connecte ? 'Compte Google connecté.' : 'Compte Google pas encore connecté.' }} La connexion et le choix des Google Sheets se font sur la page <a href="{{ path('trimestres') }}">Trimestres</a>.</p>
+            <p>{{ google_connecte ? 'Compte Google connecté.' : 'Compte Google pas encore connecté.' }} La connexion et le choix des Google Sheets se font sur la page <a href="{{ path('trimestres') }}">Trimestres</a>.</p>
         {% endif %}
     </section>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="tache">
-        <h2 id="tache" style="margin:0 0 8px;font-size:16px">Tâche horaire</h2>
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="tache">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="tache">Tâche horaire</h2>
         {% if tache is null %}
-            <p style="margin:0;font-size:14px;color:var(--danger)">Jamais lancée. Dans l’espace client OVH, onglet Cron : ajoutez <code>germ/bin/cron.php</code>, langage PHP 8.3, toutes les heures.</p>
+            <p class="u-font--secondary--s u-color--error">Jamais lancée. Dans l’espace client OVH, onglet Cron : ajoutez <code>germ/bin/cron.php</code>, langage PHP 8.3, toutes les heures.</p>
         {% else %}
             <p style="margin:0;font-size:14px{{ tache.en_retard or tache.erreurs is not empty ? ';color:var(--danger)' : '' }}">Dernier passage le {{ tache.le|date('d/m/Y à H:i', 'Europe/Paris') }}{{ tache.erreurs is empty ? ', sans erreur.' : ' :' }}</p>
             {% if tache.erreurs is not empty %}
-                <ul style="margin:8px 0 0;font-size:14px">
+                <ul class="u-space--half--top u-font--secondary--s">
                     {% for erreur in tache.erreurs %}<li>{{ erreur }}</li>{% endfor %}
                 </ul>
             {% endif %}
             {% if tache.en_retard %}
-                <p class="g-muted" style="margin:8px 0 0;font-size:14px">Plus de passage depuis trois heures : la tâche est peut-être désactivée. Vérifiez l’onglet Cron de l’espace client OVH.</p>
+                <p class="u-color--gray u-space--half--top u-font--secondary--s">Plus de passage depuis trois heures : la tâche est peut-être désactivée. Vérifiez l’onglet Cron de l’espace client OVH.</p>
             {% endif %}
         {% endif %}
     </section>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="whatsapp">
-        <h2 id="whatsapp" style="margin:0 0 8px;font-size:16px">WhatsApp</h2>
-        <p class="g-muted" style="margin:0 0 12px;font-size:14px">Pour envoyer les rappels du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.</p>
-        <details {{ whatsapp.estConfigure ? '' : 'open' }} style="margin:0 0 16px">
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">Accès à l’API{{ whatsapp.estConfigure ? '' : ' : à renseigner' }}</summary>
-            <form method="post" action="{{ path('parametres_whatsapp') }}" style="display:flex;flex-direction:column;gap:12px">
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="whatsapp">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="whatsapp">WhatsApp</h2>
+        <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Pour envoyer les rappels du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.</p>
+        <details class="u-space--bottom" {{ whatsapp.estConfigure ? '' : 'open' }}>
+            <summary class="u-font--secondary--s u-font-weight--bold">Accès à l’API{{ whatsapp.estConfigure ? '' : ' : à renseigner' }}</summary>
+            <form class="u-spacing--half" method="post" action="{{ path('parametres_whatsapp') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
-                <label class="g-field">Identifiant du numéro (Phone number ID)
-                    <input name="id_numero" required inputmode="numeric" value="{{ whatsapp.idNumero }}" autocomplete="off">
+                <label class="u-display--block u-font--secondary--s">Identifiant du numéro (Phone number ID)
+                    <input type="text" name="id_numero" required inputmode="numeric" value="{{ whatsapp.idNumero }}" autocomplete="off">
                 </label>
-                <label class="g-field">Identifiant du compte WhatsApp (facultatif)
-                    <input name="id_compte" inputmode="numeric" value="{{ whatsapp.idCompte }}" autocomplete="off" aria-describedby="compte-aide">
-                    <span id="compte-aide" class="g-muted" style="font-weight:400">Sert à modifier le texte du rappel ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID.</span>
+                <label class="u-display--block u-font--secondary--s">Identifiant du compte WhatsApp (facultatif)
+                    <input type="text" name="id_compte" inputmode="numeric" value="{{ whatsapp.idCompte }}" autocomplete="off" aria-describedby="compte-aide">
+                    <span id="compte-aide" class="u-color--gray">Sert à modifier le texte du rappel ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID.</span>
                 </label>
-                <label class="g-field">Jeton d’accès
+                <label class="u-display--block u-font--secondary--s">Jeton d’accès
                     <input name="jeton" type="password" autocomplete="new-password" spellcheck="false" {{ whatsapp_a_un_jeton ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
                 </label>
-                <div><button class="g-btn is-secondary" type="submit">Enregistrer WhatsApp</button></div>
+                <div><button class="o-button o-button--outline" type="submit">Enregistrer WhatsApp</button></div>
             </form>
         </details>
-        <details style="margin:0 0 16px">
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
-            <form method="post" action="{{ path('parametres_whatsapp_reception') }}" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+        <details class="u-space--bottom">
+            <summary class="u-font--secondary--s u-font-weight--bold">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
+            <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_whatsapp_reception') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reception') }}">
-                <label class="g-field">Clé secrète de l’application Meta
+                <label class="u-display--block u-font--secondary--s">Clé secrète de l’application Meta
                     <input name="secret" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="secret-aide" {{ whatsapp_a_un_secret ? 'placeholder="Enregistrée. Laissez vide pour la garder."' : 'required' }}>
-                    <span id="secret-aide" class="g-muted" style="font-weight:400">Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès.</span>
+                    <span id="secret-aide" class="u-color--gray">Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès.</span>
                 </label>
-                <div><button class="g-btn is-secondary" type="submit">Enregistrer la réception</button></div>
+                <div><button class="o-button o-button--outline" type="submit">Enregistrer la réception</button></div>
             </form>
             {% if whatsapp.peutRecevoir %}
-                <p style="font-size:14px">Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
-                <p style="font-size:14px">URL de rappel :<br><code style="word-break:break-all">{{ whatsapp_webhook }}</code></p>
-                <p style="font-size:14px">Jeton de vérification :<br><code style="word-break:break-all">{{ whatsapp.jetonVerification }}</code></p>
-                <form method="post" action="{{ path('parametres_whatsapp_reponse_automatique') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;font-size:14px">
+                <p class="u-font--secondary--s">Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
+                <p class="u-font--secondary--s">URL de rappel :<br><code style="word-break:break-all">{{ whatsapp_webhook }}</code></p>
+                <p class="u-font--secondary--s">Jeton de vérification :<br><code style="word-break:break-all">{{ whatsapp.jetonVerification }}</code></p>
+                <form class="g-ligne u-font--secondary--s" method="post" action="{{ path('parametres_whatsapp_reponse_automatique') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reponse_automatique') }}">
-                    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="active" value="1" {{ whatsapp.reponseAutomatique ? 'checked' }}> Pour les essais : répondre « Oui » à chaque message reçu</label>
-                    <button class="g-btn is-secondary" type="submit">Enregistrer</button>
+                    <label class="g-ligne"><input type="checkbox" name="active" value="1" {{ whatsapp.reponseAutomatique ? 'checked' }}> Pour les essais : répondre « Oui » à chaque message reçu</label>
+                    <button class="o-button o-button--outline" type="submit">Enregistrer</button>
                 </form>
                 {% set derniere = whatsapp.derniereReponseAutomatique %}
                 {% if whatsapp.reponseAutomatique %}
@@ -101,11 +101,11 @@
             {% endif %}
         </details>
         <details id="rappel">
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">Message de rappel</summary>
-            <div style="margin:12px 0 16px;font-size:14px">
-                <p style="margin:0 0 8px;padding:12px;background:var(--surface-muted);border-radius:var(--radius-md);white-space:pre-line">{{ whatsapp_texte }}</p>
+            <summary class="u-font--secondary--s u-font-weight--bold">Message de rappel</summary>
+            <div class="u-space--half--top u-space--bottom u-font--secondary--s">
+                <p class="u-space--half--bottom u-padding--half u-background-color--gray--light" style="white-space:pre-line">{{ whatsapp_texte }}</p>
                 {% if whatsapp.peutGererModele %}
-                    <p id="etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat') }}" style="margin:0 0 8px">Lecture de l’état chez Meta…</p>
+                    <p class="u-space--half--bottom" id="etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat') }}">Lecture de l’état chez Meta…</p>
                     <script>
                         (() => {
                             const etat = document.getElementById('etat-modele');
@@ -116,78 +116,78 @@
                         })();
                     </script>
                 {% elseif whatsapp.modele != 'hello_world' %}
-                    <p class="g-muted" style="margin:0 0 8px">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
+                    <p class="u-color--gray u-space--half--bottom">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
                 {% endif %}
                 <a href="{{ path('whatsapp_modele') }}">Modifier le texte</a>
                 · <a href="{{ path('whatsapp_modele_fixe', {code: 'disponibilites'}) }}">Message du lien des disponibilités</a>
                 · <a href="{{ path('whatsapp_modele_fixe', {code: 'remplacement'}) }}">Message de demande de remplacement</a>
             </div>
-            <form method="post" action="{{ path('parametres_whatsapp_nom') }}" style="display:flex;flex-direction:column;gap:12px;margin:0 0 16px">
+            <form class="u-spacing--half u-space--bottom" method="post" action="{{ path('parametres_whatsapp_nom') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
-                <label class="g-field">Nom du modèle chez Meta
-                    <input name="modele" required value="{{ whatsapp.modele }}" autocomplete="off" spellcheck="false" aria-describedby="modele-aide">
-                    <span id="modele-aide" class="g-muted" style="font-weight:400">Pour un premier essai avec le numéro de test de Meta : <code>hello_world</code>.</span>
+                <label class="u-display--block u-font--secondary--s">Nom du modèle chez Meta
+                    <input type="text" name="modele" required value="{{ whatsapp.modele }}" autocomplete="off" spellcheck="false" aria-describedby="modele-aide">
+                    <span id="modele-aide" class="u-color--gray">Pour un premier essai avec le numéro de test de Meta : <code>hello_world</code>.</span>
                 </label>
-                <div><button class="g-btn is-secondary" type="submit">Enregistrer le modèle</button></div>
+                <div><button class="o-button o-button--outline" type="submit">Enregistrer le modèle</button></div>
             </form>
             {% if whatsapp.estConfigure %}
-                <form method="post" action="{{ path('parametres_whatsapp_essai') }}" style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end">
+                <form class="g-ligne u-flex--align-end" method="post" action="{{ path('parametres_whatsapp_essai') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_essai') }}">
-                    <label class="g-field">Votre numéro
+                    <label class="u-display--block u-font--secondary--s">Votre numéro
                         <input name="numero" type="tel" required placeholder="06 39 98 00 01">
                     </label>
-                    <button class="g-btn is-secondary" type="submit">Envoyer un essai</button>
+                    <button class="o-button o-button--outline" type="submit">Envoyer un essai</button>
                 </form>
             {% endif %}
         </details>
     </section>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="confidentialite">
-        <h2 id="confidentialite" style="margin:0 0 8px;font-size:16px">Politique de confidentialité</h2>
-        <p class="g-muted" style="margin:0 0 12px;font-size:14px">Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.</p>
-        {% if coordonnees.sontCompletes %}<p style="margin:0 0 12px;font-size:14px"><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="confidentialite">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="confidentialite">Politique de confidentialité</h2>
+        <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.</p>
+        {% if coordonnees.sontCompletes %}<p class="u-space--half--bottom u-font--secondary--s"><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
         <details {{ coordonnees.sontCompletes ? '' : 'open' }}>
-            <summary style="cursor:pointer;font-size:14px;font-weight:500">Coordonnées du responsable des données{{ coordonnees.sontCompletes ? '' : ' : à renseigner' }}</summary>
-            <form method="post" action="{{ path('parametres_confidentialite') }}" style="display:flex;flex-direction:column;gap:12px;margin-top:12px">
+            <summary class="u-font--secondary--s u-font-weight--bold">Coordonnées du responsable des données{{ coordonnees.sontCompletes ? '' : ' : à renseigner' }}</summary>
+            <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_confidentialite') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('confidentialite') }}">
-                <label class="g-field">Nom de l’organisation responsable
-                    <input name="responsable" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.responsable }}">
+                <label class="u-display--block u-font--secondary--s">Nom de l’organisation responsable
+                    <input type="text" name="responsable" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.responsable }}">
                 </label>
-                <label class="g-field">E-mail de contact
+                <label class="u-display--block u-font--secondary--s">E-mail de contact
                     <input name="email" type="email" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.email }}">
                 </label>
-                <label class="g-field">Adresse postale
-                    <input name="adresse" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.adresse }}">
+                <label class="u-display--block u-font--secondary--s">Adresse postale
+                    <input type="text" name="adresse" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.adresse }}">
                 </label>
-                <div><button class="g-btn is-secondary" type="submit">Enregistrer les coordonnées</button></div>
+                <div><button class="o-button o-button--outline" type="submit">Enregistrer les coordonnées</button></div>
             </form>
         </details>
     </section>
 
-    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="departements">
-        <h2 id="departements" style="margin:0 0 8px;font-size:16px">Départements du planning</h2>
-        <p class="g-muted" style="margin:0 0 16px;font-size:14px">Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.</p>
-        <form method="post" action="{{ path('parametres_departements') }}" style="display:flex;flex-direction:column;gap:12px">
+    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="departements">
+        <h2 class="u-space--half--bottom u-font--primary--m" id="departements">Départements du planning</h2>
+        <p class="u-color--gray u-space--bottom u-font--secondary--s">Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.</p>
+        <form class="u-spacing--half" method="post" action="{{ path('parametres_departements') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
             <datalist id="liste-departements">
                 {% for d in departements|filter(d => d)|reduce((vus, d) => d in vus ? vus : vus|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
             </datalist>
             {% for cle, ligne in lignes %}
-                <label class="g-field">{{ ligne.libelle }}
-                    <input name="departements[{{ cle }}]" value="{{ departements[cle] }}" maxlength="{{ departement_max }}" list="liste-departements" autocomplete="off">
+                <label class="u-display--block u-font--secondary--s">{{ ligne.libelle }}
+                    <input type="text" name="departements[{{ cle }}]" value="{{ departements[cle] }}" maxlength="{{ departement_max }}" list="liste-departements" autocomplete="off">
                 </label>
             {% endfor %}
-            <div><button class="g-btn is-secondary" type="submit">Enregistrer les départements</button></div>
+            <div><button class="o-button o-button--outline" type="submit">Enregistrer les départements</button></div>
         </form>
     </section>
 
     {% if outils_dev %}
-        <section class="g-card" style="margin-top:var(--space-8);max-width:640px;border-color:var(--danger)" aria-labelledby="dev">
-            <h2 id="dev" style="margin:0 0 8px;font-size:16px">Outils de développement</h2>
-            <p class="g-muted" style="margin:0 0 12px;font-size:14px">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les rôles, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
+        <section class="u-padding u-border u-space--double--top g-etroit u-border--red" aria-labelledby="dev">
+            <h2 class="u-space--half--bottom u-font--primary--m" id="dev">Outils de développement</h2>
+            <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les rôles, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
             <form method="post" action="{{ path('dev_vider') }}" onsubmit="return confirm('Vider toute la base ?')">
                 <input type="hidden" name="_token" value="{{ csrf_token('dev_vider') }}">
-                <button class="g-btn is-secondary" type="submit" style="color:var(--danger)">Vider la base</button>
+                <button class="o-button o-button--outline u-color--error" type="submit">Vider la base</button>
             </form>
         </section>
     {% endif %}

@@ -4,40 +4,40 @@
 {% block meta %}<meta name="google-site-verification" content="fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q" />{% endblock %}
 
 {% block bandeau %}
-    <h1>Le planning des bénévoles de l’église</h1>
-    <p>germ aide les responsables à organiser les services du culte (sonorisation, projection, vidéo…) et à prévenir les bénévoles de leurs dates.</p>
-    <div class="e-boutons">
-        <a class="e-bouton e-bouton--clair" href="{{ path('accueil') }}">Se connecter</a>
+    <h1 class="u-font--primary--xxl u-color--white">Le planning des bénévoles de l’église</h1>
+    <p class="u-font--primary--m">germ aide les responsables à organiser les services du culte (sonorisation, projection, vidéo…) et à prévenir les bénévoles de leurs dates.</p>
+    <div class="g-ligne u-space--double--top">
+        <a class="o-button o-button--white" href="{{ path('accueil') }}">Se connecter</a>
         {% if coordonnees.sontCompletes %}
-            <a class="e-bouton e-bouton--contour" href="{{ path('confidentialite') }}">Politique de confidentialité</a>
+            <a class="o-button o-button--outline--white" href="{{ path('confidentialite') }}">Politique de confidentialité</a>
         {% endif %}
     </div>
 {% endblock %}
 
 {% block contenu %}
-    <h2>Ce que fait l’application</h2>
-    <ul class="e-grille">
-        <li>
-            <h3>Le planning reste dans Google Sheets</h3>
+    <h2 class="u-font--primary--l u-theme--color--darker u-space--bottom">Ce que fait l’application</h2>
+    <ul class="g-grille u-space--double--bottom">
+        <li class="u-padding u-background-color--gray--light u-spacing--half">
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Le planning reste dans Google Sheets</h3>
             <p>germ lit le tableau de chaque trimestre, propose qui mettre aux places libres et y écrit les remplacements validés par un responsable.</p>
         </li>
-        <li>
-            <h3>Des rappels par WhatsApp</h3>
+        <li class="u-padding u-background-color--gray--light u-spacing--half">
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Des rappels par WhatsApp</h3>
             <p>Les bénévoles qui l’ont accepté reçoivent un rappel avant leur service, du compte « Assistant E.ADN ». Ils répondent « Je confirme » ou « Je ne peux pas » ; en cas d’empêchement, le responsable est prévenu.</p>
         </li>
-        <li>
-            <h3>Un assistant, pas une personne</h3>
+        <li class="u-padding u-background-color--gray--light u-spacing--half">
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Un assistant, pas une personne</h3>
             <p>Les messages sont signés Onésime, l’assistant du planning. Un responsable lit les réponses qu’il ne comprend pas.</p>
         </li>
     </ul>
 
-    <section class="e-section">
-        <h2>Accès à Google</h2>
+    <section class="g-etroit u-spacing--half u-space--double--bottom">
+        <h2 class="u-font--primary--l u-theme--color--darker">Accès à Google</h2>
         <p>germ se connecte au compte Google de l’église avec la seule autorisation d’accéder aux Google Sheets qu’on lui désigne et à ceux qu’elle crée. Elle ne s’en sert que pour les tableaux du planning : elle ne lit ni les e-mails, ni les autres fichiers, et ne les partage qu’avec les prestataires nécessaires au service (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}#google">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
     </section>
 
-    <section class="e-section">
-        <h2>Qui l’utilise</h2>
+    <section class="g-etroit u-spacing--half u-space--double--bottom">
+        <h2 class="u-font--primary--l u-theme--color--darker">Qui l’utilise</h2>
         <p>Seuls les responsables du planning ont un accès à l’application. Les bénévoles n’ont rien à installer : ils reçoivent les rappels dans WhatsApp.</p>
     </section>
 {% endblock %}

@@ -1,5 +1,5 @@
 {% if erreur %}
-    <span style="color:var(--danger)">{{ erreur }}</span>
+    <span class="u-color--error">{{ erreur }}</span>
 {% elseif modele is null %}
     Le modèle <code>{{ nom }}</code> n’existe pas chez Meta. Soumettez le texte pour le créer.
 {% else %}

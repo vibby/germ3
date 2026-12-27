@@ -1,19 +1,19 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
 {% block title %}Nouveau mot de passe · germ{% endblock %}
 {% block contenu %}
-    <h1 class="g-display" style="margin-top:var(--space-6)">Nouveau mot de passe</h1>
-    <p class="g-muted">Bonjour {{ prenom }}, choisissez votre nouveau mot de passe.</p>
+    <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">Nouveau mot de passe</h1>
+    <p class="u-color--gray">Bonjour {{ prenom }}, choisissez votre nouveau mot de passe.</p>
     {% if erreur %}<p class="g-flash is-erreur" role="alert">{{ erreur }}</p>{% endif %}
-    <form method="post" class="g-card" style="margin-top:var(--space-4);display:flex;flex-direction:column;gap:16px">
+    <form method="post" class="u-padding u-border u-spacing u-space--top">
         <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_nouveau') }}">
         <input type="text" name="identifiant" value="{{ email }}" autocomplete="username" hidden>
-        <label class="g-field">Nouveau mot de passe
+        <label class="u-display--block u-font--secondary--s">Nouveau mot de passe
             <input name="mot_de_passe" type="password" required minlength="{{ minimum }}" autocomplete="new-password" autofocus>
-            <span class="g-note">Au moins {{ minimum }} caractères.</span>
+            <span class="u-display--block u-font--secondary--s u-color--gray">Au moins {{ minimum }} caractères.</span>
         </label>
-        <label class="g-field">Encore une fois
+        <label class="u-display--block u-font--secondary--s">Encore une fois
             <input name="confirmation" type="password" required minlength="{{ minimum }}" autocomplete="new-password">
         </label>
-        <div><button class="g-btn is-primary" type="submit">Enregistrer</button></div>
+        <div><button class="o-button" type="submit">Enregistrer</button></div>
     </form>
 {% endblock %}

@@ -3,34 +3,34 @@
 {% block title %}Rappels du {{ date }} · germ{% endblock %}
 
 {% block body %}
-    <p style="margin:0;font-size:14px"><a href="{{ path('accueil', {trimestre: trimestre.id}) }}">{{ trimestre.libelle }}</a></p>
-    <h1 class="g-display">Rappels WhatsApp du {{ date }}</h1>
+    <p class="u-font--secondary--s"><a href="{{ path('accueil', {trimestre: trimestre.id}) }}">{{ trimestre.libelle }}</a></p>
+    <h1 class="u-font--primary--xl u-theme--color--darker">Rappels WhatsApp du {{ date }}</h1>
     {% if passe %}
-        <p class="g-flash" style="margin-top:var(--space-4);max-width:760px">Ce samedi est passé : les rappels ne peuvent plus être envoyés.</p>
+        <p class="g-flash u-space--top g-etroit">Ce samedi est passé : les rappels ne peuvent plus être envoyés.</p>
     {% elseif not configure %}
-        <p class="g-flash" style="margin-top:var(--space-4);max-width:760px">Pour envoyer des rappels, configurez WhatsApp dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
+        <p class="g-flash u-space--top g-etroit">Pour envoyer des rappels, configurez WhatsApp dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
     {% endif %}
 
     {% if rappels is empty %}
-        <p class="g-card" style="margin-top:var(--space-6);max-width:760px">Personne n’est au planning ce samedi.</p>
+        <p class="u-padding u-border u-space--top g-etroit">Personne n’est au planning ce samedi.</p>
     {% else %}
-        <form method="post" class="g-card" style="margin-top:var(--space-6);max-width:760px">
+        <form method="post" class="u-padding u-border u-space--top g-etroit">
             <input type="hidden" name="_token" value="{{ csrf_token('rappels') }}">
             {% for id, r in rappels %}
-                <label style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)">
-                    <input type="checkbox" name="personnes[]" value="{{ id }}" style="width:22px;height:22px;margin:0;flex:none" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
-                    <span style="font-size:14px">
+                <label class="g-ligne u-padding--half--top u-padding--half--bottom u-border--bottom">
+                    <input type="checkbox" name="personnes[]" value="{{ id }}" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
+                    <span class="u-font--secondary--s">
                         <strong>{{ r.personne.nom|title }}</strong>
                         {% if r.statut.value != 'planifie' %}<span class="g-badge">{{ r.statut.libelle }}</span>{% endif %}
-                        {% if r.empechement %}<span class="g-badge">{{ r.empechement }}</span>{% elseif r.dernier %}<span class="g-muted">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
-                        {% if r.echec %}<span class="g-note">Dernier essai : {{ r.echec }}</span>{% endif %}
-                        <span class="g-note">{{ r.texte }}</span>
+                        {% if r.empechement %}<span class="g-badge">{{ r.empechement }}</span>{% elseif r.dernier %}<span class="u-color--gray">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
+                        {% if r.echec %}<span class="u-display--block u-font--secondary--s u-color--gray">Dernier essai : {{ r.echec }}</span>{% endif %}
+                        <span class="u-display--block u-font--secondary--s u-color--gray">{{ r.texte }}</span>
                     </span>
                 </label>
                 <input type="hidden" name="derniers[{{ id }}]" value="{{ r.dernier ? r.dernier.id : 0 }}">
             {% endfor %}
-            <p class="g-note" style="margin:12px 0">Meta facture chaque message. Le numéro et l’accord se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
-            <button class="g-btn is-primary" type="submit" {{ passe or not configure ? 'disabled' }}>Envoyer aux personnes cochées</button>
+            <p class="u-display--block u-font--secondary--s u-color--gray u-space--half--top u-space--half--bottom">Meta facture chaque message. Le numéro et l’accord se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
+            <button class="o-button" type="submit" {{ passe or not configure ? 'disabled' }}>Envoyer aux personnes cochées</button>
         </form>
     {% endif %}
 {% endblock %}
