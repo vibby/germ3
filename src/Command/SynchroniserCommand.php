@@ -37,7 +37,7 @@ final class SynchroniserCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $ilYAUneSemaine = (new \DateTimeImmutable('-7 days'))->format('Y-m-d');
         $erreurs = [];
-        $io->writeln($this->purge->effacer().' ancien(s) message(s) effacé(s).');
+        $io->writeln($this->purge->effacer().' ancienne(s) donnée(s) effacée(s) (messages, disponibilités).');
 
         if (!$this->google->estConnectee()) {
             $io->writeln('Compte Google non connecté : pas de synchronisation.');

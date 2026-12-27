@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Personne;
+use App\Planning\Disponibilites\Disponibilites;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Repository\PersonneRepository;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+/** Pour les responsables : qui a donné ses disponibilités, et combien de personnes sont libres chaque samedi. */
+#[Route('/trimestres/{periode}/disponibilites', requirements: ['periode' => '\d{4}-T[1-4]'])]
+final class SuiviDisponibilitesController extends AbstractController
+{
+    public function __construct(private readonly Disponibilites $disponibilites)
+    {
+    }
+
+    #[Route('', name: 'suivi_disponibilites', methods: ['GET'])]
+    public function suivi(string $periode, PersonneRepository $personnes): Response
+    {
+        $periode = self::periode($periode);
+        $reponses = $this->disponibilites->reponsesDu($periode);
+        $liste = $personnes->findBy([], ['nom' => 'ASC']);
+        $samedis = [];
+        foreach ($periode->samedis() as $samedi) {
+            $libres = array_filter($liste, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estDisponible($samedi) ?? true);
+            $samedis[] = ['libelle' => Synchroniseur::dateLisible($samedi), 'libres' => \count($libres)];
+        }
+
+        return $this->render('disponibilites/suivi.html.twig', [
+            'periode' => $periode,
+            'personnes' => array_map(fn (Personne $p) => [
+                'personne' => $p,
+                'reponse' => $reponses[$p->getId()] ?? null,
+                'indisponible' => array_map(Synchroniseur::dateLisible(...), ($reponses[$p->getId()] ?? null)?->getIndisponible() ?? []),
+            ], $liste),
+            'samedis' => $samedis,
+            'total' => \count($liste),
+            'repondu' => \count($reponses),
+        ]);
+    }
+
+    #[Route('/{id}/lien', name: 'suivi_disponibilites_lien', methods: ['POST'])]
+    public function creerLien(string $periode, Personne $personne, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $jeton = $this->disponibilites->creerLien($personne, self::periode($periode));
+        $this->addFlash('succes', sprintf(
+            'Lien personnel de %s, à lui envoyer (il ne sera plus affiché) : %s',
+            mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+        ));
+
+        return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
+    }
+
+    #[Route('/{id}/revoquer', name: 'suivi_disponibilites_revoquer', methods: ['POST'])]
+    public function revoquer(string $periode, Personne $personne, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $n = $this->disponibilites->revoquer($personne, self::periode($periode));
+        $this->addFlash('succes', sprintf('%d lien(s) de %s révoqué(s).', $n, mb_convert_case($personne->getNom(), \MB_CASE_TITLE)));
+
+        return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
+    }
+
+    private static function periode(string $code): PeriodeTrimestre
+    {
+        [$annee, $numero] = explode('-T', $code);
+
+        return new PeriodeTrimestre((int) $annee, (int) $numero);
+    }
+}

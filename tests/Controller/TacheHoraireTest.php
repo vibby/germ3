@@ -42,7 +42,7 @@ final class TacheHoraireTest extends WebTestCase
         $process->run();
 
         self::assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
-        self::assertStringContainsString('message(s) effacé(s)', $process->getOutput());
+        self::assertStringContainsString('donnée(s) effacée(s)', $process->getOutput());
     }
 
     public function testParametresSansPassage(): void

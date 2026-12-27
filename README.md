@@ -312,6 +312,20 @@ avril, juillet ou octobre) :
 - L'automatisme est **suspendu par défaut** : l'activer sur la page
   Trimestres.
 
+## Disponibilités
+
+Chaque bénévole indique les samedis où il n'est pas disponible sur une page
+publique, par un **lien personnel** (`/disponibilites/<jeton>`) valable jusqu'à
+la fin du trimestre. Sans réponse, il est compté disponible tous les samedis.
+
+- Page **Trimestres › Disponibilités de …** : qui a répondu, les samedis
+  indisponibles, le nombre de personnes libres par samedi, et pour chacun
+  **Créer un lien** (affiché une seule fois, à envoyer) ou **Révoquer**.
+- Seule l'empreinte SHA-256 du jeton est en base. Après 30 liens invalides en
+  dix minutes, une adresse IP est bloquée (429).
+- Liens et réponses sont effacés un an après la fin du trimestre.
+- L'envoi automatique des liens par WhatsApp viendra avec #4.
+
 ## Tests
 
 ```bash

@@ -4,11 +4,12 @@ namespace App\Confidentialite;
 
 use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
+use App\Planning\Disponibilites\Disponibilites;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
-/** Efface les messages WhatsApp après la durée annoncée dans la politique de confidentialité. */
+/** Efface messages WhatsApp et disponibilités après la durée annoncée dans la politique de confidentialité. */
 final class Purge
 {
     /** À changer aussi dans templates/confidentialite/page.html.twig. */
@@ -17,10 +18,11 @@ final class Purge
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
+        private readonly Disponibilites $disponibilites,
     ) {
     }
 
-    /** @return int nombre de messages effacés */
+    /** @return int nombre de messages, liens et réponses de disponibilités effacés */
     public function effacer(): int
     {
         $limite = $this->horloge->now()->modify(self::DUREE);
@@ -33,6 +35,6 @@ final class Purge
                 ->getQuery()->execute();
         }
 
-        return $effaces;
+        return $effaces + $this->disponibilites->effacerLesAnciennes();
     }
 }

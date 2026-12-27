@@ -1,0 +1,33 @@
+{% extends 'public.html.twig' %}
+
+{% block title %}Tes disponibilités · germ{% endblock %}
+
+{% block bandeau %}
+    <h1>Tes disponibilités</h1>
+    <p>Bonjour {{ prenom }}. Pour le planning de {{ periode.libelle|lower }}, décoche les samedis où tu n’es pas disponible. Sans réponse de ta part, tu es compté disponible tout le trimestre.</p>
+{% endblock %}
+
+{% block contenu %}
+    <div class="e-texte">
+        {% if enregistre %}
+            <p class="e-merci" role="status">C’est enregistré, merci ! Tu peux revenir sur cette page pour changer tes réponses jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }}.</p>
+        {% elseif reponse %}
+            <p class="e-merci">Tu as répondu le {{ reponse.reponduLe|date('d/m/Y', 'Europe/Paris') }}. Tu peux changer tes réponses ci-dessous.</p>
+        {% endif %}
+
+        <form method="post">
+            <fieldset class="e-dispos">
+                <legend>Je suis disponible le :</legend>
+                {% for samedi in samedis %}
+                    <label class="e-dispo">
+                        <input type="checkbox" name="disponible[]" value="{{ samedi.date }}" {{ samedi.disponible ? 'checked' : '' }}>
+                        {{ samedi.libelle }}
+                    </label>
+                {% endfor %}
+            </fieldset>
+            <button class="e-bouton e-bouton--plein" type="submit">Enregistrer</button>
+        </form>
+
+        <p style="margin-top:32px;font-size:.875rem">Ce lien est personnel : ne le transmets pas. Tes réponses servent seulement à établir le planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+    </div>
+{% endblock %}

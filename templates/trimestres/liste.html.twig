@@ -39,6 +39,7 @@
             {% endfor %}
             </tbody>
         </table>
+        <p style="margin:12px 0 0;font-size:14px"><a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a></p>
         <form method="post" action="{{ path('cycle_automatisme') }}" style="margin-top:12px">
             <input type="hidden" name="_token" value="{{ csrf_token('cycle') }}">
             <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
