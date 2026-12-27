@@ -1,13 +1,13 @@
 /*
- * germ : seulement ce que le design system ALPS (thème denim, chargé avant
+ * germ : seulement ce que le design system ALPS (thème campfire, chargé avant
  * ce fichier) n'a pas. Tout le reste passe par les classes d'ALPS.
  */
 
 /* ALPS retire le soulignement et la couleur des liens hors de ses composants. */
-main a:not(.o-button):not(.g-brand),header span a{color:#2f557f;text-decoration:underline}
+main a:not(.o-button):not(.g-brand),header span a{color:#6f2727;text-decoration:underline}
 /* ALPS masque les cases à cocher natives sans les redessiner hors de ses composants. */
-input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:#2f557f}
-:focus-visible{outline:2px solid #2e6de7;outline-offset:2px}
+input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:#6f2727}
+:focus-visible{outline:2px solid #cd4900;outline-offset:2px}
 
 /* Rangée d'éléments espacés (ALPS n'a pas d'utilitaire « gap »). */
 .g-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
@@ -16,15 +16,15 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 .g-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 /* Marque : symbole de l'Église | feuille germ. */
-.g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:#04132b}
-.g-brand svg{width:34px;height:auto;color:#2f557f;flex:none}
+.g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:#361300}
+.g-brand svg{width:34px;height:auto;color:#6f2727;flex:none}
 .g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid #ddd}
 .g-brand .germ-marque{width:26px}
 .g-nav a{color:#4a4a4a;text-decoration:none;padding-bottom:4px}
-.g-nav a[aria-current="page"]{color:#04132b;border-bottom:3px solid #2f557f}
+.g-nav a[aria-current="page"]{color:#361300;border-bottom:3px solid #6f2727}
 
 /* Messages après une action. */
-.g-flash{margin-bottom:1.25rem;padding:.75rem 1rem;border-left:4px solid #2f557f;background:#f5f5f5}
+.g-flash{margin-bottom:1.25rem;padding:.75rem 1rem;border-left:4px solid #6f2727;background:#f5f5f5}
 .g-flash.is-succes{border-color:#089e00}
 .g-flash.is-erreur{border-color:#c00;color:#c00}
 
@@ -37,7 +37,7 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 .g-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border:1px solid #ddd;font-size:.875rem;white-space:nowrap}
 .g-chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .g-chip.is-ok svg{color:#089e00}
-.g-chip.is-replaced{border-color:#2e6de7}
+.g-chip.is-replaced{border-color:#cd4900}
 .g-chip.is-empty{border-style:dashed;border-color:#c00;color:#c00;font-weight:700}
 .g-badge{display:inline-block;padding:0 6px;border:1px solid #b45309;color:#b45309;font-size:.75rem;font-weight:700}
 
@@ -54,9 +54,9 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 
 /* Un des trois choix d'un samedi (page des disponibilités). */
 .g-choix{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .75rem;border:1px solid #ddd;cursor:pointer}
-.g-choix:has(input:checked){border-color:#2f557f;background:#eef3fd}
+.g-choix:has(input:checked){border-color:#6f2727;background:#fff1e9}
 
 /* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
 .g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
 /* Grande feuille du bandeau des pages publiques. */
-#bandeau .germ-marque{width:12rem;--germ-tige:#84adfc}
+#bandeau .germ-marque{width:12rem;--germ-tige:#ffa06c}
