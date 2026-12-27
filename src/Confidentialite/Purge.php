@@ -20,6 +20,7 @@ final class Purge
         private readonly ClockInterface $horloge,
         private readonly Disponibilites $disponibilites,
         private readonly \App\Security\MotDePasseOublie $motsDePasse,
+        private readonly \App\Security\Invitations $invitations,
     ) {
     }
 
@@ -36,6 +37,6 @@ final class Purge
                 ->getQuery()->execute();
         }
 
-        return $effaces + $this->disponibilites->effacerLesAnciennes() + $this->motsDePasse->effacerLesAnciens();
+        return $effaces + $this->disponibilites->effacerLesAnciennes() + $this->motsDePasse->effacerLesAnciens() + $this->invitations->effacerLesAnciennes();
     }
 }

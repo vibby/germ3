@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\Invitation;
+use App\Repository\PersonneRepository;
+use App\Security\Invitations;
+use App\Security\Responsable;
+use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
+use Symfony\Component\Routing\Attribute\Route;
+
+/** Un admin invite une adresse e-mail ; la personne crée son compte par le lien reçu. */
+final class InvitationController extends AbstractController
+{
+    public function __construct(private readonly Invitations $invitations)
+    {
+    }
+
+    #[Route('/personnes/inviter', name: 'invitation_envoyer', methods: ['POST'])]
+    public function envoyer(Request $request, PersonneRepository $personnes, LoggerInterface $logger): Response
+    {
+        if (!$this->isCsrfTokenValid('invitation', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $email = mb_strtolower(trim((string) $request->request->get('email')));
+        $id = (int) $request->request->get('personne');
+        $personne = $id > 0 ? $personnes->find($id) : null;
+        $utilisateur = $this->getUser();
+        try {
+            $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
+            $this->addFlash('succes', sprintf('Invitation envoyée à %s : le lien est valable 24 heures.', $email));
+        } catch (\InvalidArgumentException $e) {
+            $this->addFlash('erreur', $e->getMessage());
+        } catch (TransportExceptionInterface $e) {
+            $logger->error('Invitation non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
+            $this->addFlash('erreur', 'L’e-mail n’a pas pu partir. Réessayez plus tard.');
+        }
+
+        return $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+    }
+
+    #[Route('/personnes/invitations/{id}/annuler', name: 'invitation_annuler', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function annuler(Invitation $invitation, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('invitation_annuler_'.$invitation->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $this->invitations->annuler($invitation);
+        $this->addFlash('succes', sprintf('Le lien envoyé à %s ne sert plus.', $invitation->getEmail()));
+
+        return $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+    }
+
+    #[Route('/invitation/{jeton}', name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
+    public function creerLeCompte(string $jeton, Request $request): Response
+    {
+        $invitation = $this->invitations->trouver($jeton);
+        if (null === $invitation) {
+            return self::proteger($this->render('invitation/expiree.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
+        }
+        $nom = trim((string) $request->request->get('nom'));
+        $erreur = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('invitation_compte', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $motDePasse = (string) $request->request->get('mot_de_passe');
+            $erreur = $this->invitations->refusDuNom($invitation, $nom) ?? match (true) {
+                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => sprintf('Le mot de passe doit avoir au moins %d caractères.', PersonneController::MOT_DE_PASSE_MIN),
+                $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies du mot de passe sont différentes.',
+                default => null,
+            };
+            if (null === $erreur) {
+                $personne = $this->invitations->accepter($invitation, $nom, $motDePasse);
+                $this->addFlash('succes', 'Compte créé. Connectez-vous avec votre adresse e-mail et ce mot de passe.');
+
+                return $this->redirectToRoute('connexion', ['identifiant' => $personne->getEmail()]);
+            }
+        }
+
+        return self::proteger($this->render('invitation/compte.html.twig', [
+            'invitation' => $invitation,
+            'prenom' => null === $invitation->getPersonne() ? null : mb_convert_case($invitation->getPersonne()->getNom(), \MB_CASE_TITLE),
+            'nom' => $nom,
+            'erreur' => $erreur,
+            'minimum' => PersonneController::MOT_DE_PASSE_MIN,
+        ], new Response(status: null === $erreur ? 200 : 422)));
+    }
+
+    /** Pages hors session : ni moteur de recherche, ni cache, ni adresse transmise. */
+    private static function proteger(Response $reponse): Response
+    {
+        $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $reponse->headers->set('Referrer-Policy', 'no-referrer');
+        $reponse->setPrivate();
+        $reponse->headers->addCacheControlDirective('no-store');
+
+        return $reponse;
+    }
+}

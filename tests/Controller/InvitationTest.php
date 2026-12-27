@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Invitation;
+use App\Entity\Personne;
+use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\Mime\Email;
+
+final class InvitationTest extends WebTestCase
+{
+    use BaseVide;
+    use ClockSensitiveTrait;
+    use Connexion;
+
+    private const MOT_DE_PASSE = 'mon mot de passe tout neuf';
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        self::mockTime('2027-01-10 12:00');
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+
+        $iris = new Personne('IRIS');
+        $iris->setAdmin(true);
+        $iris->setEmail('iris@example.org');
+        $iris->definirMotDePasse(password_hash('mot de passe d’iris', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $this->em->persist($iris);
+        $this->em->persist(new Personne('MARC'));
+        $this->em->flush();
+    }
+
+    /** @return ?string chemin du lien reçu par e-mail */
+    private function inviter(string $email, ?string $fiche = null): ?string
+    {
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/personnes');
+        $form = $crawler->selectButton('Envoyer l’invitation')->form(['email' => $email]);
+        if (null !== $fiche) {
+            $form['personne']->select((string) $this->em->getRepository(Personne::class)->findOneBy(['nom' => $fiche])->getId());
+        }
+        $this->client->submit($form);
+        self::assertResponseRedirects('/personnes#inviter');
+        $this->email = self::getMailerMessage();
+        $lien = null === $this->email ? null : $this->lienRecu();
+        $this->client->followRedirect();
+
+        return $lien;
+    }
+
+    private ?Email $email = null;
+
+    private function lienRecu(): string
+    {
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertEmailCount(1);
+        preg_match('#http://localhost(/invitation/[A-Za-z0-9_-]+)#', (string) $email->getTextBody(), $m);
+
+        return $m[1];
+    }
+
+    private function creer(string $lien, array $champs): void
+    {
+        $this->client->getCookieJar()->clear();
+        $crawler = $this->client->request('GET', $lien);
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form($champs + ['mot_de_passe' => self::MOT_DE_PASSE, 'confirmation' => self::MOT_DE_PASSE]));
+    }
+
+    private function seConnecter(string $email): void
+    {
+        $crawler = $this->client->request('GET', '/connexion');
+        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $email, 'mot_de_passe' => self::MOT_DE_PASSE]));
+    }
+
+    public function testUneNouvellePersonneCreeSonCompte(): void
+    {
+        $lien = $this->inviter(' Zoe@Example.org ');
+        self::assertSelectorTextContains('.g-flash', 'Invitation envoyée à zoe@example.org');
+        self::assertSelectorTextContains('[data-invitation]', 'zoe@example.org');
+        self::assertEmailAddressContains($this->email, 'To', 'zoe@example.org');
+        self::assertEmailTextBodyContains($this->email, 'valable 24 heures');
+
+        $this->creer($lien, ['nom' => 'Marc']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorExists('[role=alert]', 'Nom déjà pris par une autre fiche.');
+
+        $this->creer($lien, ['nom' => 'Zoé']);
+        self::assertResponseRedirects('/connexion?identifiant=zoe@example.org');
+        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org']);
+        self::assertSame('ZOÉ', $zoe->getNom());
+        self::assertTrue($zoe->estAdmin());
+
+        $this->seConnecter('zoe@example.org');
+        self::assertResponseRedirects();
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('header', 'Zoé');
+
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $lien);
+        self::assertResponseStatusCodeSame(404, 'Le lien ne sert qu’une fois.');
+    }
+
+    public function testInviterPourUneFicheExistante(): void
+    {
+        $lien = $this->inviter('marc@example.org', 'MARC');
+        self::assertEmailTextBodyContains($this->email, 'Bonjour Marc');
+
+        $this->client->getCookieJar()->clear();
+        $crawler = $this->client->request('GET', $lien);
+        self::assertCount(0, $crawler->filter('input[name=nom]'), 'Le nom est déjà connu.');
+        $this->creer($lien, []);
+        self::assertResponseRedirects('/connexion?identifiant=marc@example.org');
+        self::assertCount(2, $this->em->getRepository(Personne::class)->findAll());
+        $this->seConnecter('marc@example.org');
+        self::assertResponseRedirects();
+        self::assertStringNotContainsString('/connexion', (string) $this->client->getResponse()->headers->get('Location'));
+    }
+
+    public function testLeLienExpireApres24Heures(): void
+    {
+        $lien = $this->inviter('zoe@example.org');
+        self::mockTime('2027-01-11 12:01');
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $lien);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSelectorTextContains('h1', 'Ce lien ne marche plus');
+        self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    public function testAnnulerEtRenvoyer(): void
+    {
+        $premier = $this->inviter('zoe@example.org');
+        $second = $this->inviter('zoe@example.org');
+        self::assertNotSame($premier, $second);
+        self::assertCount(1, $this->client->getCrawler()->filter('[data-invitation]'), 'Une nouvelle invitation remplace l’ancienne.');
+
+        $this->client->submit($this->client->getCrawler()->selectButton('Annuler')->form());
+        $this->client->followRedirect();
+        self::assertSelectorNotExists('[data-invitation]');
+
+        $this->client->getCookieJar()->clear();
+        foreach ([$premier, $second] as $lien) {
+            $this->client->request('GET', $lien);
+            self::assertResponseStatusCodeSame(404);
+        }
+    }
+
+    public function testPasDInvitationPourQuelquUnQuiADejaUnCompte(): void
+    {
+        self::assertNull($this->inviter('iris@example.org'));
+        self::assertSelectorTextContains('.g-flash', 'Iris a déjà un compte');
+        self::assertCount(0, $this->em->getRepository(Invitation::class)->findAll());
+    }
+
+    public function testInviterEstReserveAuxAdmins(): void
+    {
+        $this->client->request('POST', '/personnes/inviter', ['email' => 'zoe@example.org']);
+        self::assertResponseRedirects('/connexion');
+        self::assertEmailCount(0);
+    }
+}

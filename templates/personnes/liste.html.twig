@@ -30,4 +30,38 @@
             </table>
         </div>
     {% endif %}
+    <section id="inviter" class="u-padding u-border u-spacing u-space--double--top g-etroit">
+        <h2 class="u-font--primary--m u-theme--color--darker">Inviter un responsable</h2>
+        <p class="u-font--secondary--s u-color--gray">La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint le groupe admin et peut se connecter à germ.</p>
+        <form method="post" action="{{ path('invitation_envoyer') }}" class="u-spacing--half">
+            <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+            <label class="u-display--block u-font--secondary--s">Adresse e-mail
+                <input type="email" name="email" required maxlength="180" autocomplete="off">
+            </label>
+            {% set sans_compte = personnes|filter(p => not p.peutSeConnecter) %}
+            {% if sans_compte is not empty %}
+                <label class="u-display--block u-font--secondary--s">Pour la fiche
+                    <select name="personne">
+                        <option value="">Nouvelle personne (elle indiquera son nom)</option>
+                        {% for p in sans_compte %}<option value="{{ p.id }}">{{ p.nom|title }}</option>{% endfor %}
+                    </select>
+                </label>
+            {% endif %}
+            <div><button class="o-button" type="submit">Envoyer l’invitation</button></div>
+        </form>
+        {% if invitations is not empty %}
+            <h3 class="u-font--secondary--s u-font-weight--bold u-space--top">En attente</h3>
+            <ul class="u-spacing--quarter">
+                {% for i in invitations %}
+                    <li class="g-ligne u-flex--justify-between u-font--secondary--s u-border--bottom u-padding--half--bottom" data-invitation>
+                        <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
+                        <form method="post" action="{{ path('invitation_annuler', {id: i.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('invitation_annuler_' ~ i.id) }}">
+                            <button class="o-button o-button--outline o-button--small" type="submit">Annuler</button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </section>
 {% endblock %}

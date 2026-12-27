@@ -259,6 +259,13 @@ elle pourra le changer depuis sa propre fiche. Retirer quelqu'un du groupe
 efface son mot de passe et ferme ses sessions, comme un changement de mot de
 passe. Cinq essais manqués bloquent l'identifiant un quart d'heure.
 
+**Inviter un responsable** (en bas de la page Personnes) : saisissez son
+e-mail, et éventuellement sa fiche s'il en a déjà une. Il reçoit un lien pour
+lui seul, à usage unique et valable 24 heures, pour créer son compte : il
+choisit son mot de passe (et son nom, si la fiche est nouvelle) et rejoint le
+groupe admin. Les invitations en attente s'annulent depuis la même page ; en
+renvoyer une rend la précédente inutilisable.
+
 **Mot de passe oublié ?** sur la page de connexion envoie à un admin un
 e-mail avec un lien à usage unique, valable une heure (3 e-mails par heure au
 plus ; rien n'est envoyé, ni signalé, pour une adresse inconnue). En

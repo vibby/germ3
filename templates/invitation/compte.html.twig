@@ -1,0 +1,26 @@
+{% extends 'mot_de_passe/_cadre.html.twig' %}
+{% block title %}Créer votre compte · germ{% endblock %}
+{% block contenu %}
+    <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">Créer votre compte</h1>
+    <p class="u-color--gray">{{ prenom ? 'Bonjour ' ~ prenom ~ ', ' : 'Bonjour, ' }}{{ invitation.invitePar }} vous invite à gérer le planning dans germ. Vous vous connecterez avec l’adresse {{ invitation.email }}.</p>
+    {% if erreur %}<p class="g-flash is-erreur" role="alert">{{ erreur }}</p>{% endif %}
+    <form method="post" class="u-padding u-border u-spacing u-space--top">
+        <input type="hidden" name="_token" value="{{ csrf_token('invitation_compte') }}">
+        <input type="text" name="identifiant" value="{{ invitation.email }}" autocomplete="username" hidden>
+        {% if not prenom %}
+            <label class="u-display--block u-font--secondary--s">Votre nom, comme dans le planning
+                <input type="text" name="nom" value="{{ nom }}" required maxlength="100" autocomplete="name" autofocus>
+                <span class="u-display--block u-font--secondary--s u-color--gray">Le prénom suffit s’il est écrit ainsi dans le Google Sheet.</span>
+            </label>
+        {% endif %}
+        <label class="u-display--block u-font--secondary--s">Mot de passe
+            <input name="mot_de_passe" type="password" required minlength="{{ minimum }}" autocomplete="new-password"{{ prenom ? ' autofocus' }}>
+            <span class="u-display--block u-font--secondary--s u-color--gray">Au moins {{ minimum }} caractères.</span>
+        </label>
+        <label class="u-display--block u-font--secondary--s">Encore une fois
+            <input name="confirmation" type="password" required minlength="{{ minimum }}" autocomplete="new-password">
+        </label>
+        <div><button class="o-button" type="submit">Créer mon compte</button></div>
+    </form>
+    <p class="u-font--secondary--s u-color--gray u-space--top">Ce lien est pour vous seul : il sert une fois, jusqu’au {{ invitation.expireLe|date('d/m/Y à H:i', 'Europe/Paris') }}.</p>
+{% endblock %}

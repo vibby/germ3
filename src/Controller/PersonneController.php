@@ -36,9 +36,12 @@ final class PersonneController extends AbstractController
     public const MOT_DE_PASSE_MIN = 10;
 
     #[Route('', name: 'personnes', methods: ['GET'])]
-    public function liste(): Response
+    public function liste(\App\Security\Invitations $invitations): Response
     {
-        return $this->render('personnes/liste.html.twig', ['personnes' => $this->personnes->findBy([], ['nom' => 'ASC'])]);
+        return $this->render('personnes/liste.html.twig', [
+            'personnes' => $this->personnes->findBy([], ['nom' => 'ASC']),
+            'invitations' => $invitations->enAttente(),
+        ]);
     }
 
     #[Route('/nouvelle', name: 'personne_nouvelle', methods: ['GET', 'POST'])]
