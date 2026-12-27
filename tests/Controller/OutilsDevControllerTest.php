@@ -8,6 +8,7 @@ use App\Entity\Personne;
 use App\Entity\Trimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -15,10 +16,11 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class OutilsDevControllerTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
 
     public function testViderLaBaseGardeLeCompteGoogleEtNeTouchepasAuSheet(): void
     {
-        $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $client = self::connecter(static::createClient());
         $client->disableReboot();
         $c = static::getContainer();
         $em = $c->get(EntityManagerInterface::class);

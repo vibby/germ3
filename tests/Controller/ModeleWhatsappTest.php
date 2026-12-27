@@ -3,6 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxWhatsapp;
 use App\Whatsapp\ModeleMessage;
 use App\Whatsapp\Rappels;
@@ -14,6 +15,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class ModeleWhatsappTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
 
     private const PAGE = '/parametres/whatsapp/modele';
     private const NOUVEAU = "Salut {{1}} !\nTu es prévu le {{2}} pour {{3}}, merci.";
@@ -24,7 +26,7 @@ final class ModeleWhatsappTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         $c = static::getContainer();
         $this->viderLaBase($c->get(EntityManagerInterface::class));

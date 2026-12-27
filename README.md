@@ -25,8 +25,8 @@ exclut ; les tests n'utilisent que des prénoms inventés.
 docker compose up --build
 ```
 
-L'application répond sur http://localhost:8000, avec le compte `admin` et le
-mot de passe `germ` (développement seulement). Le code est monté dans le
+L'application répond sur http://localhost:8000, avec le compte de secours
+`admin` et le mot de passe `germ` (développement seulement). Le code est monté dans le
 conteneur : une modification se voit au rechargement de la page. Au
 démarrage, le conteneur installe les dépendances si besoin et met la base à
 jour. La base MySQL 8.4 tourne dans un second conteneur ; ses données sont
@@ -250,8 +250,18 @@ redéployant ; à retirer avant d'y mettre de vraies données.
 Le téléphone est gardé au format international et ouvre une conversation
 WhatsApp depuis la liste.
 
-Ce sont les personnes du planning, pas des comptes : la connexion se fait
-toujours avec le seul compte `admin`.
+### Connexion
+
+Seules les personnes du **groupe admin** se connectent, sur `/connexion`, avec
+leur e-mail et leur mot de passe. Sur la fiche d'une personne, cochez
+**Admin**, saisissez son e-mail et un mot de passe d'au moins 10 caractères ;
+elle pourra le changer depuis sa propre fiche. Retirer quelqu'un du groupe
+efface son mot de passe et ferme ses sessions, comme un changement de mot de
+passe. Cinq essais manqués bloquent l'identifiant un quart d'heure.
+
+Le compte de secours `admin` (mot de passe dont l'empreinte est
+`GERM_ADMIN_PASSWORD_HASH`) marche toujours sur le même formulaire : pour
+créer le premier admin, ou si plus personne ne se souvient de son mot de passe.
 
 ### Trimestre suivant
 

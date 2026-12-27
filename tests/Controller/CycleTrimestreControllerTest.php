@@ -6,6 +6,7 @@ use App\Entity\Trimestre;
 use App\Planning\Cycle\CycleTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -14,12 +15,13 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class CycleTrimestreControllerTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
 
     private KernelBrowser $client;
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
         static::getContainer()->get(FauxSheets::class)->panne = null;

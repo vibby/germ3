@@ -8,6 +8,7 @@ use App\Entity\Trimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\FauxWhatsapp;
 use App\Whatsapp\ReglagesWhatsapp;
@@ -19,6 +20,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class WhatsappTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
     use ClockSensitiveTrait;
 
     private KernelBrowser $client;
@@ -28,7 +30,7 @@ final class WhatsappTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         self::mockTime('2027-01-10 12:00');
         $c = static::getContainer();

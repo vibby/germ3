@@ -30,6 +30,18 @@
                 <p class="g-muted" style="font-size:14px">Aucun rôle. <a href="{{ path('role_nouveau') }}">Ajouter un rôle</a></p>
             {% endfor %}
         </fieldset>
+        <fieldset style="border:0;padding:0;margin:0;display:flex;flex-direction:column;gap:12px">
+            <legend style="font-size:14px;font-weight:500;padding:0">Groupe admin : peut se connecter à germ</legend>
+            <label class="g-dispo" style="justify-content:flex-start"><input type="checkbox" name="admin" value="1" {{ saisie.admin ? 'checked' }}> Admin</label>
+            <label class="g-field">E-mail
+                <input name="email" type="email" maxlength="180" value="{{ saisie.email }}" autocomplete="off" spellcheck="false">
+                <span class="g-note">Sert d’identifiant de connexion. Obligatoire pour un admin.</span>
+            </label>
+            <label class="g-field">{{ personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe' }}
+                <input name="mot_de_passe" type="password" minlength="{{ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') }}" autocomplete="new-password">
+                <span class="g-note">{{ personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') ~ ' caractères.' }} Retirer la personne du groupe admin efface son mot de passe.</span>
+            </label>
+        </fieldset>
         <div><button class="g-btn is-primary" type="submit">Enregistrer</button></div>
     </form>
 

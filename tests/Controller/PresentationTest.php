@@ -32,6 +32,6 @@ final class PresentationTest extends WebTestCase
         self::assertSame('/confidentialite#google', $crawler->selectLink('politique de confidentialité')->attr('href'));
 
         $client->request('GET', '/planning');
-        self::assertResponseStatusCodeSame(401, 'Se connecter demande le mot de passe.');
+        self::assertResponseRedirects('/connexion', null, 'Se connecter demande le mot de passe.');
     }
 }

@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Personne;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -14,13 +15,14 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class PlanningControllerTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
     use ClockSensitiveTrait;
 
     private const ADRESSE = 'https://docs.google.com/spreadsheets/d/sheet-de-test-0000000000/edit#gid=0';
 
     private function connecte(): KernelBrowser
     {
-        $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $client = self::connecter(static::createClient());
         // Garde le même conteneur, donc le même faux Sheet, d'une requête à l'autre.
         $client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
@@ -34,15 +36,7 @@ final class PlanningControllerTest extends WebTestCase
         $client = static::createClient();
         $client->request('GET', '/planning');
 
-        self::assertResponseStatusCodeSame(401);
-    }
-
-    public function testMauvaisMotDePasseRefuse(): void
-    {
-        $client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'faux']);
-        $client->request('GET', '/planning');
-
-        self::assertResponseStatusCodeSame(401);
+        self::assertResponseRedirects('/connexion');
     }
 
     public function testSansTrimestreOnProposeDeRelierUnSheet(): void

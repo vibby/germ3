@@ -12,6 +12,7 @@ use App\Entity\Trimestre;
 use App\Planning\Statut;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxWhatsapp;
 use App\Whatsapp\ReglagesWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,10 +23,10 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class WebhookWhatsappTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
     use ClockSensitiveTrait;
 
     private const SECRET = '0123456789abcdef0123456789abcdef';
-    private const COMPTE = ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ'];
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -117,8 +118,9 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSame(1798131600, $recus[0]->getEnvoyeLe()->getTimestamp());
 
         $this->client->request('GET', '/messages');
-        self::assertResponseStatusCodeSame(401);
-        $this->client->request('GET', '/messages', server: self::COMPTE);
+        self::assertResponseRedirects('/connexion');
+        self::connecter($this->client);
+        $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('article', 'Je ne peux pas samedi');
         self::assertSelectorTextContains('article', 'Iris');
     }
@@ -130,8 +132,9 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->notifier(self::texte('wamid.1', 'Bonjour'));
         self::assertSame([], $whatsapp->textes, 'Désactivée par défaut.');
 
-        $crawler = $this->client->request('GET', '/parametres', server: self::COMPTE);
-        $this->client->submit($crawler->filter('form[action$="reponse-automatique"]')->form(['active' => true]), [], self::COMPTE);
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/parametres');
+        $this->client->submit($crawler->filter('form[action$="reponse-automatique"]')->form(['active' => true]));
 
         $this->notifier(self::texte('wamid.2', 'Salut'));
         $this->notifier(self::texte('wamid.2', 'Salut'));
@@ -143,7 +146,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertCount(1, $whatsapp->textes);
         self::assertCount(4, $this->recus());
 
-        $this->client->request('GET', '/parametres', server: self::COMPTE);
+        $this->client->request('GET', '/parametres');
         self::assertSelectorTextContains('#derniere-reponse', 'non envoyée. Refusé par WhatsApp : essai (code 1).');
     }
 
@@ -160,7 +163,8 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertNull($sansNumero->getNumero());
         self::assertSame('IRIS', $sansNumero->getPersonne()->getNom());
 
-        $this->client->request('GET', '/messages', server: self::COMPTE);
+        self::connecter($this->client);
+        $this->client->request('GET', '/messages');
         self::assertStringContainsString('&lt;b&gt;Bonjour', $this->client->getResponse()->getContent());
         self::assertSelectorTextContains('main', 'pas dans Personnes');
     }
@@ -266,13 +270,14 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertCount(1, $this->alertes());
         self::assertStringContainsString('Iris ne peut pas venir', $this->alertes()[0]);
 
-        $this->client->request('GET', '/planning', server: self::COMPTE);
+        self::connecter($this->client);
+        $this->client->request('GET', '/planning');
         self::assertSelectorTextContains('table', 'Iris (désisté)');
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
-        $this->client->request('GET', '/messages', server: self::COMPTE);
+        $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
         $trimestre = $this->em->getRepository(Trimestre::class)->findOneBy([]);
-        $this->client->request('GET', '/rappels/'.$trimestre->getId().'/2027-01-23', server: self::COMPTE);
+        $this->client->request('GET', '/rappels/'.$trimestre->getId().'/2027-01-23');
         self::assertSelectorTextContains('form', 'Désisté');
     }
 
@@ -325,14 +330,15 @@ final class WebhookWhatsappTest extends WebTestCase
 
     public function testReglagesDeReception(): void
     {
-        $crawler = $this->client->request('GET', '/parametres', server: self::COMPTE);
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/parametres');
         $formulaire = $crawler->selectButton('Enregistrer la réception')->form();
-        $this->client->submit($formulaire, ['secret' => 'trop court'], self::COMPTE);
-        $this->client->request('GET', '/parametres', server: self::COMPTE);
+        $this->client->submit($formulaire, ['secret' => 'trop court']);
+        $this->client->request('GET', '/parametres');
         self::assertSelectorTextContains('.is-erreur', 'clé secrète');
 
-        $this->client->submit($formulaire, ['secret' => self::SECRET], self::COMPTE);
-        $this->client->request('GET', '/parametres', server: self::COMPTE);
+        $this->client->submit($formulaire, ['secret' => self::SECRET]);
+        $this->client->request('GET', '/parametres');
         $page = $this->client->getResponse()->getContent();
         $jeton = static::getContainer()->get(ReglagesWhatsapp::class)->jetonVerification();
         self::assertSame(40, \strlen($jeton));
@@ -342,7 +348,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertStringNotContainsString(self::SECRET, static::getContainer()->get(Reglages::class)->brut('whatsapp_secret_application'));
 
         // Réenregistrer garde le jeton déjà donné à Meta.
-        $this->client->submit($formulaire, ['secret' => ''], self::COMPTE);
+        $this->client->submit($formulaire, ['secret' => '']);
         self::assertSame($jeton, static::getContainer()->get(ReglagesWhatsapp::class)->jetonVerification());
     }
 }

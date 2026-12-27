@@ -14,6 +14,7 @@ use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -23,6 +24,7 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 final class RemplissageTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
     use ClockSensitiveTrait;
 
     private KernelBrowser $client;
@@ -32,7 +34,7 @@ final class RemplissageTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         self::mockTime('2026-12-24 12:00');
         $c = static::getContainer();

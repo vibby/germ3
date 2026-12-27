@@ -2,13 +2,19 @@ security:
     password_hashers:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
-    # Version de test : un seul compte, défini par GERM_ADMIN_PASSWORD_HASH
-    # dans .env.local. Les comptes des responsables viendront ensuite.
     providers:
-        responsables:
+        # Les personnes du groupe admin, par leur e-mail.
+        personnes:
+            id: App\Security\ResponsableProvider
+        # Compte de secours « admin », défini par GERM_ADMIN_PASSWORD_HASH
+        # dans .env.local : pour le premier admin ou un mot de passe oublié.
+        secours:
             memory:
                 users:
                     admin: { password: '%env(GERM_ADMIN_PASSWORD_HASH)%', roles: ['ROLE_ADMIN'] }
+        responsables:
+            chain:
+                providers: [secours, personnes]
 
     firewalls:
         dev:
@@ -24,12 +30,25 @@ security:
         main:
             lazy: true
             provider: responsables
-            http_basic:
-                realm: germ
+            form_login:
+                login_path: connexion
+                check_path: connexion
+                enable_csrf: true
+                default_target_path: accueil
+                username_parameter: identifiant
+                password_parameter: mot_de_passe
+            logout:
+                path: deconnexion
+                target: presentation
+            # 5 essais par identifiant et adresse IP, toutes les 15 minutes.
+            login_throttling:
+                max_attempts: 5
+                interval: '15 minutes'
 
     access_control:
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/confidentialite$, roles: PUBLIC_ACCESS }
+        - { path: ^/connexion$, roles: PUBLIC_ACCESS }
         # Lien personnel : le jeton de l'adresse sert de mot de passe.
         - { path: ^/disponibilites/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_ADMIN }

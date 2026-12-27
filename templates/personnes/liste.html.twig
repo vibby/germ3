@@ -20,7 +20,7 @@
                 <tbody>
                     {% for p in personnes %}
                         <tr>
-                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a></th>
+                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a>{% if p.estAdmin %} <span class="g-chip">admin</span>{% endif %}</th>
                             <td>{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="g-muted">Aucun rôle</span>{% endfor %}</td>
                             <td>{% if p.telephone %}<span style="white-space:nowrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% endif %}</td>
                             <td>{{ p.alias|join(', ')|title }}</td>

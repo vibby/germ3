@@ -8,6 +8,7 @@ use App\Entity\Personne;
 use App\Entity\Role;
 use App\Entity\Trimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -15,13 +16,14 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class ExpediteursInconnusTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);

@@ -6,6 +6,7 @@ use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -16,9 +17,9 @@ use Symfony\Component\Console\Tester\CommandTester;
 final class ConfidentialiteTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
     use ClockSensitiveTrait;
 
-    private const ADMIN = ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ'];
     private const SAISIE = ['responsable' => 'Association Exemple', 'email' => 'contact@example.org', 'adresse' => '1 rue de l’Exemple, 44000 Nantes'];
 
     private KernelBrowser $client;
@@ -36,8 +37,9 @@ final class ConfidentialiteTest extends WebTestCase
         $this->client->request('GET', '/confidentialite');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/parametres', server: self::ADMIN);
-        $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE, serverParameters: self::ADMIN);
+        self::connecter($this->client);
+        $this->client->request('GET', '/parametres');
+        $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
         self::assertResponseRedirects('/parametres');
 
         $this->client->restart();
@@ -51,16 +53,18 @@ final class ConfidentialiteTest extends WebTestCase
         self::assertSelectorTextContains('article', 'auth/drive.file');
         self::assertSelectorTextContains('article', 'including the Limited Use requirements');
         // Le reste demande toujours le mot de passe.
+        $this->client->getCookieJar()->clear();
         foreach (['/planning', '/parametres', '/personnes'] as $adresse) {
             $this->client->request('GET', $adresse);
-            self::assertResponseStatusCodeSame(401);
+            self::assertResponseRedirects('/connexion');
         }
     }
 
     public function testRefuseUnEmailInvalide(): void
     {
-        $this->client->request('GET', '/parametres', server: self::ADMIN);
-        $this->client->submitForm('Enregistrer les coordonnées', ['email' => 'pas-un-email'] + self::SAISIE, serverParameters: self::ADMIN);
+        self::connecter($this->client);
+        $this->client->request('GET', '/parametres');
+        $this->client->submitForm('Enregistrer les coordonnées', ['email' => 'pas-un-email'] + self::SAISIE);
         $this->client->request('GET', '/confidentialite');
         self::assertResponseStatusCodeSame(404);
     }

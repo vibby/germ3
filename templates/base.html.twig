@@ -23,7 +23,7 @@
                 <a href="{{ path('parametres') }}" {% if app.request.attributes.get('_route') == 'parametres' %}aria-current="page"{% endif %}>Paramètres</a>
             </nav>
         </div>
-        <span class="g-muted" style="font-size:14px">{% if app.user %}{{ app.user.userIdentifier }}{% endif %}</span>
+        {% if app.user %}<span class="g-muted" style="font-size:14px">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }} · <a href="{{ path('deconnexion') }}">Se déconnecter</a></span>{% endif %}
     </header>
     {% endblock %}
     <main class="g-main">

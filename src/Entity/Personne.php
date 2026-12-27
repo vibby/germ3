@@ -42,6 +42,18 @@ class Personne
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
 
+    /** Membre du groupe admin : peut se connecter à germ. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $admin = false;
+
+    /** Identifiant de connexion, en minuscules. */
+    #[ORM\Column(length: 180, unique: true, nullable: true)]
+    private ?string $email = null;
+
+    /** Empreinte du mot de passe (jamais le mot de passe lui-même). */
+    #[ORM\Column(nullable: true)]
+    private ?string $motDePasse = null;
+
     public function __construct(string $nom)
     {
         $this->nom = Texte::nom($nom);
@@ -173,5 +185,51 @@ class Personne
     public function getCreeeLe(): \DateTimeImmutable
     {
         return $this->creeeLe;
+    }
+
+    public function estAdmin(): bool
+    {
+        return $this->admin;
+    }
+
+    /** Sortir du groupe admin efface le mot de passe. */
+    public function setAdmin(bool $admin): void
+    {
+        $this->admin = $admin;
+        if (!$admin) {
+            $this->motDePasse = null;
+        }
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(?string $email): void
+    {
+        $email = null === $email ? '' : mb_strtolower(trim($email));
+        $this->email = '' === $email ? null : $email;
+    }
+
+    public function getMotDePasse(): ?string
+    {
+        return $this->motDePasse;
+    }
+
+    public function aUnMotDePasse(): bool
+    {
+        return null !== $this->motDePasse;
+    }
+
+    public function definirMotDePasse(?string $empreinte): void
+    {
+        $this->motDePasse = $empreinte;
+    }
+
+    /** Peut se connecter : admin, avec un e-mail et un mot de passe. */
+    public function peutSeConnecter(): bool
+    {
+        return $this->admin && null !== $this->email && null !== $this->motDePasse;
     }
 }

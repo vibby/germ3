@@ -6,6 +6,7 @@ use App\Entity\CompteGoogle;
 use App\Google\AutorisationGoogle;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -13,6 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class GoogleIdentifiantsTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
 
     private const ID = '123456-abcdef.apps.googleusercontent.com';
 
@@ -20,7 +22,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
     }

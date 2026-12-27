@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\CompteGoogle;
 use App\Entity\Trimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -16,6 +17,7 @@ use Symfony\Component\Process\Process;
 final class TacheHoraireTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
     use ClockSensitiveTrait;
 
     private KernelBrowser $client;
@@ -23,7 +25,7 @@ final class TacheHoraireTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient([], ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ']);
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);

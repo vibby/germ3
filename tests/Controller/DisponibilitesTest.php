@@ -7,6 +7,7 @@ use App\Entity\ReponseDisponibilites;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -14,8 +15,8 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class DisponibilitesTest extends WebTestCase
 {
     use BaseVide;
+    use Connexion;
 
-    private const ADMIN = ['PHP_AUTH_USER' => 'admin', 'PHP_AUTH_PW' => 'germ'];
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -24,7 +25,8 @@ final class DisponibilitesTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
+        // La page personnelle ne dépend pas de la session : on ouvre celle d'un responsable pour le suivi.
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
@@ -44,9 +46,9 @@ final class DisponibilitesTest extends WebTestCase
     /** Crée un lien depuis la page de suivi et renvoie son adresse, relative. */
     private function creerLien(): string
     {
-        $crawler = $this->client->request('GET', $this->suivi(), server: self::ADMIN);
+        $crawler = $this->client->request('GET', $this->suivi());
         $form = $crawler->filter('tr[data-personne="'.$this->iris->getId().'"]')->selectButton('Créer un lien')->form();
-        $this->client->submit($form, [], self::ADMIN);
+        $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Lien personnel de Iris');
         preg_match('#http://localhost(/disponibilites/[A-Za-z0-9_-]{43})#', $crawler->filter('.g-flash')->text(), $m);
@@ -85,7 +87,8 @@ final class DisponibilitesTest extends WebTestCase
         self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[2]));
 
         // Côté responsables.
-        $crawler = $this->client->request('GET', $this->suivi(), server: self::ADMIN);
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', $this->suivi());
         self::assertSelectorTextContains('main', '1 personne(s) sur 2 ont répondu');
         self::assertStringContainsString('pas de réponse', $crawler->filter('tr[data-personne]')->eq(1)->text(), 'Marc');
         self::assertStringContainsString('1 disponible(s) sur 2', $crawler->filter('main li')->eq(0)->text());
@@ -100,8 +103,8 @@ final class DisponibilitesTest extends WebTestCase
     public function testUnLienRevoqueOuInconnuNeMarchePas(): void
     {
         $adresse = $this->creerLien();
-        $crawler = $this->client->request('GET', $this->suivi(), server: self::ADMIN);
-        $this->client->submit($crawler->filter('tr[data-personne="'.$this->iris->getId().'"]')->selectButton('Révoquer')->form(), [], self::ADMIN);
+        $crawler = $this->client->request('GET', $this->suivi());
+        $this->client->submit($crawler->filter('tr[data-personne="'.$this->iris->getId().'"]')->selectButton('Révoquer')->form());
 
         $this->client->restart();
         $this->client->request('GET', $adresse);
