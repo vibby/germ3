@@ -73,6 +73,9 @@ final class GenerateurTrimestre
 
     public function generer(Trimestre $source): Trimestre
     {
+        if (!$source->estRelie()) {
+            throw new \RuntimeException('Ce trimestre n’est plus relié à un Google Sheet : créez le suivant en Google Sheet vierge depuis la page Trimestres.');
+        }
         $periode = $this->periodeSuivante($source) ?? throw new \RuntimeException('Synchronisez d’abord ce trimestre : ses dates ne sont pas encore connues.');
         if (null !== $this->dejaGenere($source)) {
             throw new \RuntimeException(sprintf('Le trimestre « %s » existe déjà.', $periode->libelle()));

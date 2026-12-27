@@ -40,7 +40,7 @@
                 </table>
             </div>
             <p class="u-font--secondary--s"><strong>Services dans le trimestre avec cette proposition :</strong> {% for nom, n in total %}{{ nom|title }} {{ n }}{{ loop.last ? '' : ', ' }}{% endfor %}</p>
-            <button class="o-button" type="submit">Écrire dans le Google Sheet</button>
+            <button class="o-button" type="submit">{{ trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning' }}</button>
         </form>
     {% endif %}
 {% endblock %}

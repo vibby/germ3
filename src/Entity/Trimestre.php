@@ -18,8 +18,9 @@ class Trimestre
     #[ORM\Column(length: 100)]
     private string $libelle;
 
-    #[ORM\Column(length: 100, unique: true)]
-    private string $spreadsheetId;
+    /** Null une fois le trimestre délié de son Google Sheet : le planning ne vit plus que dans germ. */
+    #[ORM\Column(length: 100, unique: true, nullable: true)]
+    private ?string $spreadsheetId;
 
     /** date (Y-m-d) => programmes particuliers. @var array<string, list<string>> */
     #[ORM\Column(type: Types::JSON)]
@@ -59,14 +60,26 @@ class Trimestre
         return $this->libelle;
     }
 
+    /** @throws \LogicException trimestre délié */
     public function getSpreadsheetId(): string
     {
-        return $this->spreadsheetId;
+        return $this->spreadsheetId ?? throw new \LogicException(sprintf('Le trimestre %s n’est plus relié à un Google Sheet.', $this->libelle));
     }
 
-    public function getAdresse(): string
+    public function estRelie(): bool
     {
-        return 'https://docs.google.com/spreadsheets/d/'.$this->spreadsheetId.'/edit';
+        return null !== $this->spreadsheetId;
+    }
+
+    /** Le planning reste dans germ ; plus rien n'est lu ni écrit dans le Google Sheet. */
+    public function delier(): void
+    {
+        $this->spreadsheetId = null;
+    }
+
+    public function getAdresse(): ?string
+    {
+        return null === $this->spreadsheetId ? null : 'https://docs.google.com/spreadsheets/d/'.$this->spreadsheetId.'/edit';
     }
 
     /** @return array<string, list<string>> */

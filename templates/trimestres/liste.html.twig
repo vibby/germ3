@@ -91,12 +91,12 @@
     </section>
 
     {% if trimestres is not empty %}
-        <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Trimestres reliés</h2>
+        <h2 class="u-space--double--top u-space--half--bottom u-font--primary--m">Trimestres</h2>
         <ul class="g-etroit">
             {% for t in trimestres %}
                 <li class="g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom u-border--bottom">
                     <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
-                    <span class="u-color--gray u-font--secondary--s">{{ t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</span>
+                    <span class="u-color--gray u-font--secondary--s">{{ not t.estRelie ? 'délié du Google Sheet' : t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</span>
                 </li>
             {% endfor %}
         </ul>

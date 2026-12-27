@@ -59,7 +59,7 @@ final class RemplissageAutomatique implements EtapeDuCycle
         }
         $resultat = [] === $aEcrire ? ['ecrites' => 0, 'ignorees' => 0] : $this->synchroniseur->remplir($trimestre, $aEcrire);
 
-        $resume = sprintf('%d place(s) remplie(s) dans le Google Sheet.', $resultat['ecrites']);
+        $resume = sprintf('%d place(s) remplie(s) %s.', $resultat['ecrites'], $trimestre->estRelie() ? 'dans le Google Sheet' : 'dans le planning');
         if ($resultat['ignorees'] > 0) {
             $resume .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $resultat['ignorees']);
         }

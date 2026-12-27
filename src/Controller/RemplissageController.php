@@ -49,7 +49,7 @@ final class RemplissageController extends AbstractController
             }
             try {
                 $resultat = $synchroniseur->remplir($trimestre, $aEcrire);
-                $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', sprintf('%d place(s) remplie(s) dans le Google Sheet.', $resultat['ecrites'])
+                $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', sprintf('%d place(s) remplie(s) %s.', $resultat['ecrites'], $trimestre->estRelie() ? 'dans le Google Sheet' : 'dans le planning')
                     .($resultat['ignorees'] > 0 ? sprintf(' %d laissée(s) de côté : la case a été remplie entre-temps, contient un autre texte, ou n’existe pas dans le Sheet.', $resultat['ignorees']) : ''));
 
                 return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);

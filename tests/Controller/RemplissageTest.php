@@ -121,6 +121,45 @@ final class RemplissageTest extends WebTestCase
         self::assertSelectorTextNotContains('main', 'Proposer un remplissage');
     }
 
+    public function testUnTrimestreDelieVitDansGerm(): void
+    {
+        $id = $this->trimestre->getSpreadsheetId();
+        $this->sheets->taper($id, 'D9', 'IRIS');
+        $this->synchroniser();
+
+        $crawler = $this->client->request('GET', '/planning');
+        $this->client->submit($crawler->selectButton('Délier janvier – mars 2027')->form());
+        self::assertResponseRedirects();
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-succes', 'délié de son Google Sheet');
+        self::assertSelectorTextContains('main', 'ne vit plus que dans germ');
+        self::assertSelectorNotExists('a[href*="docs.google.com"]');
+        self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));
+        $trimestre = $this->em->find(Trimestre::class, $this->trimestre->getId());
+        self::assertFalse($trimestre->estRelie());
+        self::assertSame(['2027-01-09' => ['IRIS']], $this->parDate(), 'Le planning est gardé.');
+
+        // Le Sheet n'est plus lu.
+        $this->sheets->taper($id, 'D16', 'JULES');
+        $this->synchroniser();
+        self::assertSame(['2027-01-09' => ['IRIS']], $this->parDate());
+
+        // Le remplissage s'enregistre dans germ seulement.
+        $feuille = $this->sheets->lire($id);
+        $crawler = $this->client->request('GET', '/planning');
+        $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
+        $this->client->submit($crawler->selectButton('Enregistrer le planning')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.is-succes', '51 place(s) remplie(s) dans le planning');
+        self::assertSame($feuille, $this->sheets->lire($id), 'Rien n’est écrit dans le fichier.');
+        $parDate = $this->parDate();
+        self::assertCount(13, $parDate);
+        foreach ($parDate as $noms) {
+            self::assertCount(4, array_unique($noms));
+        }
+        self::assertContains('IRIS', $parDate['2027-01-09']);
+    }
+
     public function testRespecteCeQuUnResponsableVientDEcrire(): void
     {
         $id = $this->trimestre->getSpreadsheetId();

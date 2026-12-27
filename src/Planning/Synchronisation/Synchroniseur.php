@@ -44,10 +44,13 @@ final class Synchroniseur
     ) {
     }
 
-    /** Sheet → base. */
+    /** Sheet → base. Rien pour un trimestre délié. */
     public function tirer(Trimestre $trimestre): Rapport
     {
         $rapport = new Rapport();
+        if (!$trimestre->estRelie()) {
+            return $rapport;
+        }
         // Tant que la base ne connaît personne (Sheet créé vierge, pas encore
         // rempli), on reste au premier import : les noms créent les personnes.
         $rapport->premiereSynchro = null === $trimestre->getDerniereSynchro() || 0 === $this->personnes->count([]);
@@ -97,6 +100,12 @@ final class Synchroniseur
         if (!$remplacant->aLeRole($role)) {
             throw new \DomainException(sprintf('%s n’a pas le rôle « %s ».', $remplacant->getNom(), $role->getLibelle()));
         }
+        if (!$trimestre->estRelie()) {
+            $affectation->placer($remplacant, $remplacant->getNom(), Affectation::PAR_AGENT, $statut);
+            $this->em->flush();
+
+            return true;
+        }
 
         $roles = $this->roles->enOrdre();
         $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $roles);
@@ -145,6 +154,9 @@ final class Synchroniseur
      */
     public function remplir(Trimestre $trimestre, array $choix): array
     {
+        if (!$trimestre->estRelie()) {
+            return $this->remplirDansLaBase($trimestre, $choix);
+        }
         $this->tirer($trimestre);
         $roles = $this->roles->enOrdre();
         $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $roles);
@@ -204,6 +216,48 @@ final class Synchroniseur
         $this->em->flush();
 
         return ['ecrites' => \count($nouvelles), 'ignorees' => $ignorees];
+    }
+
+    /**
+     * Trimestre délié : les places libres sont remplies dans la base seule.
+     *
+     * @param array<string, array<int, list<Personne>>> $choix
+     *
+     * @return array{ecrites: int, ignorees: int}
+     */
+    private function remplirDansLaBase(Trimestre $trimestre, array $choix): array
+    {
+        $roles = [];
+        foreach ($this->roles->enOrdre() as $role) {
+            $roles[$role->getId()] = $role;
+        }
+        $ecrites = $ignorees = 0;
+        foreach ($choix as $date => $parRole) {
+            foreach ($parRole as $idRole => $personnes) {
+                $role = $roles[$idRole] ?? null;
+                if (null === $role) {
+                    $ignorees += \count($personnes);
+                    continue;
+                }
+                $places = $this->affectations->findBy(['trimestre' => $trimestre, 'date' => new \DateTimeImmutable($date), 'role' => $role]);
+                $noms = array_map(fn (Affectation $a) => Texte::nom($a->getNomDansLeSheet()), $places);
+                $position = [] === $places ? 0 : max(array_map(fn (Affectation $a) => $a->getPosition(), $places)) + 1;
+                foreach ($personnes as $personne) {
+                    if (\count($noms) >= $role->getPlaces() || \in_array($personne->getNom(), $noms, true)) {
+                        ++$ignorees;
+                        continue;
+                    }
+                    $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $role, $position++);
+                    $affectation->placer($personne, $personne->getNom(), Affectation::PAR_AGENT);
+                    $this->em->persist($affectation);
+                    $noms[] = $personne->getNom();
+                    ++$ecrites;
+                }
+            }
+        }
+        $this->em->flush();
+
+        return ['ecrites' => $ecrites, 'ignorees' => $ignorees];
     }
 
     /**

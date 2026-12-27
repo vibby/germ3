@@ -30,20 +30,23 @@
                 <p class="u-color--gray u-font--secondary--s">Équipe technique · culte du samedi matin</p>
                 <h1 class="u-font--primary--xl u-theme--color--darker">{{ trimestre.libelle }}</h1>
                 <p class="u-color--gray u-space--half--top u-font--secondary--s">
-                    {% if trimestre.derniereSynchro %}Synchronisé avec le Google Sheet le {{ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') }}{% else %}Jamais synchronisé{% endif %}
+                    {% if not trimestre.estRelie %}Délié de son Google Sheet : ce planning ne vit plus que dans germ.
+                    {% elseif trimestre.derniereSynchro %}Synchronisé avec le Google Sheet le {{ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') }}{% else %}Jamais synchronisé{% endif %}
                 </p>
             </div>
             <div class="g-ligne">
-                <a class="o-button o-button--outline" href="{{ trimestre.adresse }}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>
+                {% if trimestre.estRelie %}<a class="o-button o-button--outline" href="{{ trimestre.adresse }}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>{% endif %}
                 {% if a_remplir %}<a class="o-button o-button--outline" href="{{ path('remplissage', {id: trimestre.id}) }}">Proposer un remplissage</a>{% endif %}
+                {% if trimestre.estRelie %}
                 <form method="post" action="{{ path('trimestre_synchroniser', {id: trimestre.id}) }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('synchroniser') }}">
                     <button class="o-button" type="submit">Synchroniser</button>
                 </form>
+                {% endif %}
             </div>
         </div>
 
-        {% if suivant_existe or suivant_proche %}
+        {% if suivant_existe or (suivant_proche and trimestre.estRelie) %}
             <div class="u-padding u-border g-ligne u-flex--justify-between u-space--top">
                 {% if suivant_existe %}
                     <span class="u-font--secondary--s">Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
@@ -132,5 +135,17 @@
                 </tbody>
             </table>
         </div>
+        {% if trimestre.estRelie %}
+            <details class="u-padding u-border u-space--double--top g-etroit" id="delier">
+                <summary class="u-font--secondary--s u-font-weight--bold">Délier ce planning de son Google Sheet</summary>
+                <div class="u-spacing--half u-space--half--top">
+                    <p class="u-font--secondary--s">Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé.</p>
+                    <form method="post" action="{{ path('trimestre_delier', {id: trimestre.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delier_' ~ trimestre.id) }}">
+                        <button class="o-button o-button--outline" type="submit">Délier {{ trimestre.libelle|lower }}</button>
+                    </form>
+                </div>
+            </details>
+        {% endif %}
     {% endif %}
 {% endblock %}
