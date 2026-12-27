@@ -6,6 +6,46 @@
     <h1 class="g-display">Trimestres</h1>
     <p class="g-muted" style="max-width:640px">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
 
+    {% set etats = {
+        faite: 'Fait',
+        erreur: 'Erreur',
+        due: 'À lancer',
+        a_venir: 'À venir',
+        manquee: 'Date passée',
+        bientot: 'Pas encore programmé',
+    } %}
+    <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="cycle">
+        <h2 id="cycle" style="margin:0 0 8px;font-size:16px">Préparation de {{ cycle.periode.libelle|lower }}</h2>
+        <p class="g-muted" style="margin:0 0 12px;font-size:14px">{{ cycle.actif
+            ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de ' ~ cycle.rattrapage ~ ' jours au plus.'
+            : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.' }}</p>
+        <table style="width:100%;border-collapse:collapse;font-size:14px">
+            <thead><tr style="text-align:left"><th scope="col" style="padding:6px 8px 6px 0">Date</th><th scope="col" style="padding:6px 8px">Étape</th><th scope="col" style="padding:6px 8px">État</th><th scope="col"><span class="g-sr-only">Action</span></th></tr></thead>
+            <tbody>
+            {% for etape in cycle.etapes %}
+                <tr style="border-top:1px solid var(--line)" data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
+                    <td style="padding:8px 8px 8px 0;white-space:nowrap">{{ etape.date|date('d/m/Y') }}</td>
+                    <td style="padding:8px">{{ etape.libelle }}{% if etape.detail %}<br><span class="g-muted" style="{{ etape.etat == 'erreur' ? 'color:var(--danger)' : '' }}">{{ etape.detail }}</span>{% endif %}</td>
+                    <td style="padding:8px;white-space:nowrap">{{ etats[etape.etat] }}{% if etape.le %}<br><span class="g-muted">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
+                    <td style="padding:8px 0;text-align:right">
+                        {% if etape.etat not in ['faite', 'bientot'] %}
+                            <form method="post" action="{{ path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code}) }}">
+                                <input type="hidden" name="_token" value="{{ csrf_token('cycle') }}">
+                                <button class="g-btn is-secondary" type="submit">Lancer</button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        <form method="post" action="{{ path('cycle_automatisme') }}" style="margin-top:12px">
+            <input type="hidden" name="_token" value="{{ csrf_token('cycle') }}">
+            <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
+            <button class="g-btn {{ cycle.actif ? 'is-secondary' : 'is-primary' }}" type="submit">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</button>
+        </form>
+    </section>
+
     <section class="g-card" style="margin-top:var(--space-6);max-width:640px" aria-labelledby="compte-google">
         <h2 id="compte-google" style="margin:0 0 8px;font-size:16px">Compte Google</h2>
         {% if not google_configure %}

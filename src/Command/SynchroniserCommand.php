@@ -5,6 +5,7 @@ namespace App\Command;
 use App\Confidentialite\Purge;
 use App\Controller\TrimestreController;
 use App\Google\AutorisationGoogle;
+use App\Planning\Cycle\CycleTrimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\TrimestreRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -17,7 +18,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Relit les Google Sheets des trimestres en cours et efface les vieux messages. Lancée chaque heure par la
  * tâche planifiée d'OVH (bin/cron.php).
  */
-#[AsCommand(name: 'germ:synchroniser', description: 'Relit les Google Sheets des trimestres en cours')]
+#[AsCommand(name: 'germ:synchroniser', description: 'Relit les Google Sheets des trimestres en cours et lance les étapes du prochain trimestre')]
 final class SynchroniserCommand extends Command
 {
     public function __construct(
@@ -26,6 +27,7 @@ final class SynchroniserCommand extends Command
         private readonly Purge $purge,
         private readonly AutorisationGoogle $google,
         private readonly TacheHoraire $tache,
+        private readonly CycleTrimestre $cycle,
     ) {
         parent::__construct();
     }
@@ -56,6 +58,16 @@ final class SynchroniserCommand extends Command
                     $io->error(end($erreurs));
                 }
             }
+        }
+        // Les étapes du prochain trimestre (création du Sheet…), si l'automatisme est activé.
+        try {
+            $cycle = $this->cycle->passer();
+            foreach ($cycle['faites'] as $ligne) {
+                $io->writeln($ligne);
+            }
+            $erreurs = [...$erreurs, ...$cycle['erreurs']];
+        } catch (\Throwable $e) {
+            $erreurs[] = 'Cycle du trimestre : '.$e->getMessage();
         }
         $this->tache->noter($erreurs);
 

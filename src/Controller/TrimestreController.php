@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Entity\Trimestre;
 use App\Google\AutorisationGoogle;
+use App\Planning\Cycle\CycleTrimestre;
+use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Planning\Synchronisation\Rapport;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
@@ -25,8 +27,10 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres', name: 'trimestres', methods: ['GET'])]
-    public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev, GenerateurTrimestre $generateur): Response
+    public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev, GenerateurTrimestre $generateur, CycleTrimestre $cycle): Response
     {
+        $periodeDuCycle = PeriodeTrimestre::prochainApres($cycle->aujourdhui());
+
         return $this->render('trimestres/liste.html.twig', [
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
@@ -34,6 +38,12 @@ final class TrimestreController extends AbstractController
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
             'selecteur_pret' => $google->selecteurPret(),
+            'cycle' => [
+                'periode' => $periodeDuCycle,
+                'actif' => $cycle->estActif(),
+                'etapes' => $cycle->calendrier($periodeDuCycle),
+                'rattrapage' => CycleTrimestre::RATTRAPAGE_JOURS,
+            ],
         ]);
     }
 
@@ -85,6 +95,37 @@ final class TrimestreController extends AbstractController
         }
 
         return $this->annoncerLeNouveau($nouveau);
+    }
+
+    #[Route('/trimestres/cycle/automatisme', name: 'cycle_automatisme', methods: ['POST'])]
+    public function automatisme(Request $request, CycleTrimestre $cycle): Response
+    {
+        if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $actif = '1' === $request->request->get('actif');
+        $cycle->activer($actif);
+        $this->addFlash('succes', $actif
+            ? 'Automatisme activé : la tâche horaire lancera les étapes à leur date.'
+            : 'Automatisme suspendu : les étapes ne se lancent plus qu’à la main.');
+
+        return $this->redirect($this->generateUrl('trimestres').'#cycle');
+    }
+
+    #[Route('/trimestres/cycle/{periode}/{etape}', name: 'cycle_lancer', methods: ['POST'], requirements: ['periode' => '\\d{4}-T[1-4]', 'etape' => '[a-z]+'])]
+    public function lancerEtape(string $periode, string $etape, Request $request, CycleTrimestre $cycle): Response
+    {
+        if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        [$annee, $numero] = explode('-T', $periode);
+        try {
+            $this->addFlash('succes', $cycle->lancer($etape, new PeriodeTrimestre((int) $annee, (int) $numero)));
+        } catch (\Throwable $e) {
+            $this->addFlash('erreur', 'L’étape n’a pas abouti : '.$e->getMessage());
+        }
+
+        return $this->redirect($this->generateUrl('trimestres').'#cycle');
     }
 
     #[Route('/trimestres/{id}/synchroniser', name: 'trimestre_synchroniser', methods: ['POST'])]

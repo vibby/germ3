@@ -26,6 +26,17 @@ final class PeriodeTrimestre
         return 4 === $this->numero ? new self($this->annee + 1, 1) : new self($this->annee, $this->numero + 1);
     }
 
+    public function precedent(): self
+    {
+        return 1 === $this->numero ? new self($this->annee - 1, 4) : new self($this->annee, $this->numero - 1);
+    }
+
+    /** Le premier trimestre qui commence après ce jour. */
+    public static function prochainApres(\DateTimeImmutable $jour): self
+    {
+        return self::contenant($jour->format('Y-m-d'))->suivant();
+    }
+
     public function debut(): \DateTimeImmutable
     {
         return new \DateTimeImmutable(sprintf('%d-%02d-01', $this->annee, ($this->numero - 1) * 3 + 1));

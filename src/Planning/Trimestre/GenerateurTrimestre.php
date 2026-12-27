@@ -58,7 +58,7 @@ final class GenerateurTrimestre
         return $periode;
     }
 
-    private function trimestreDe(PeriodeTrimestre $periode): ?Trimestre
+    public function trimestreDe(PeriodeTrimestre $periode): ?Trimestre
     {
         // Repéré par ses dates : le nom donné à un trimestre est libre.
         $premierSamedi = $periode->samedis()[0];

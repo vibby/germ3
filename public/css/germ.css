@@ -120,3 +120,4 @@ a{color:var(--accent)}
 .g-field input:focus-visible,.g-field textarea:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 .g-select{min-height:var(--touch-min);padding:0 12px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--surface);color:var(--ink);font:400 16px/24px var(--font-sans)}
 .g-select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.g-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}

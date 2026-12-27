@@ -8,6 +8,9 @@ use App\Planning\Grille\GrilleLue;
 /** Un Google Sheet en mémoire, avec des prénoms inventés. */
 final class FauxSheets implements SheetsClient
 {
+    /** Message d'erreur renvoyé par creer(), pour simuler une panne de Google. */
+    public ?string $panne = null;
+
     /** @var array<string, list<list<mixed>>> */
     public array $fichiers = [];
 
@@ -58,6 +61,9 @@ final class FauxSheets implements SheetsClient
 
     public function creer(string $titre): array
     {
+        if (null !== $this->panne) {
+            throw new \RuntimeException($this->panne);
+        }
         $id = sprintf('sheet-genere-%016d', ++$this->suivant);
         $this->fichiers[$id] = [];
         $this->noms[$id] = $titre;

@@ -290,6 +290,28 @@ autorisations sensibles, ce qui évite sa procédure de validation. Un Sheet
 relié avant ce changement (autorisation `spreadsheets`) doit être choisi à
 nouveau dans le sélecteur après la reconnexion.
 
+## Préparation automatique des trimestres
+
+La tâche horaire lance aussi les étapes qui préparent le **prochain
+trimestre**, à des dates comptées depuis son premier jour (1er janvier,
+avril, juillet ou octobre) :
+
+| Échéance | Étape | État |
+|---|---|---|
+| J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) | programmée |
+| J-30 | envoyer à chacun le lien de ses disponibilités | à venir (#4) |
+| J-15 | remplir le planning et l'envoyer à chacun | à venir (#5, #6) |
+
+- Chaque étape ne se fait qu'une fois. Son état (fait, erreur, date passée)
+  est affiché sur la page **Trimestres**, avec un bouton pour la lancer à la
+  main.
+- Une étape manquée (tâche horaire arrêtée) est rattrapée pendant 7 jours ;
+  au-delà, elle attend qu'un responsable la lance.
+- Une étape en erreur arrête les suivantes et est relancée à chaque passage ;
+  l'erreur s'affiche aussi dans Paramètres › Tâche horaire.
+- L'automatisme est **suspendu par défaut** : l'activer sur la page
+  Trimestres.
+
 ## Tests
 
 ```bash
