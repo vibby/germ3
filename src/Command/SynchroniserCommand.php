@@ -6,6 +6,7 @@ use App\Confidentialite\Purge;
 use App\Controller\TrimestreController;
 use App\Google\AutorisationGoogle;
 use App\Planning\Cycle\CycleTrimestre;
+use App\Whatsapp\Remplacements;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\TrimestreRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -28,6 +29,7 @@ final class SynchroniserCommand extends Command
         private readonly AutorisationGoogle $google,
         private readonly TacheHoraire $tache,
         private readonly CycleTrimestre $cycle,
+        private readonly Remplacements $remplacements,
     ) {
         parent::__construct();
     }
@@ -68,6 +70,13 @@ final class SynchroniserCommand extends Command
             $erreurs = [...$erreurs, ...$cycle['erreurs']];
         } catch (\Throwable $e) {
             $erreurs[] = 'Cycle du trimestre : '.$e->getMessage();
+        }
+        try {
+            if (($closes = $this->remplacements->cloreLesEchues()) > 0) {
+                $io->writeln($closes.' demande(s) de remplacement sans volontaire : responsables prévenus.');
+            }
+        } catch (\Throwable $e) {
+            $erreurs[] = 'Demandes de remplacement : '.$e->getMessage();
         }
         $this->tache->noter($erreurs);
 

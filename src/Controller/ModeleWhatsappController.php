@@ -6,6 +6,7 @@ use App\Whatsapp\ClientWhatsapp;
 use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
+use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -91,5 +92,50 @@ final class ModeleWhatsappController extends AbstractController
             'boutons' => self::BOUTONS,
             'texte_max' => Rappels::TEXTE_MAX,
         ], new Response(status: $envoi ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+    }
+
+    /** Le modèle des demandes de remplacement : texte fixe, à faire approuver par Meta. */
+    #[Route('/parametres/whatsapp/remplacement', name: 'whatsapp_modele_remplacement', methods: ['GET', 'POST'])]
+    public function remplacement(Request $request, ReglagesWhatsapp $reglages, ClientWhatsapp $client): Response
+    {
+        $modele = $erreur = null;
+        $lu = false;
+        if ($reglages->peutGererModele()) {
+            try {
+                $modele = $client->lireModele(Remplacements::MODELE, ReglagesWhatsapp::LANGUE);
+                $lu = true;
+            } catch (EnvoiRefuse $e) {
+                $erreur = $e->getMessage();
+            }
+        }
+        $soumettable = $lu && (null === $modele || ($modele->estModifiable() && 'APPROVED' !== $modele->statut));
+
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('whatsapp_remplacement', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $erreur ??= $soumettable ? null : 'Ce modèle ne peut pas être soumis pour le moment.';
+            if (null === $erreur) {
+                try {
+                    $client->soumettreModele($modele?->id, Remplacements::MODELE, ReglagesWhatsapp::LANGUE, Remplacements::TEXTE, Remplacements::EXEMPLE, [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON]);
+                    $this->addFlash('succes', 'Modèle soumis à Meta. Les demandes de remplacement partiront dès qu’il sera approuvé.');
+
+                    return $this->redirectToRoute('whatsapp_modele_remplacement');
+                } catch (EnvoiRefuse $e) {
+                    $erreur = $e->getMessage();
+                }
+            }
+        }
+
+        return $this->render('parametres/modele_remplacement.html.twig', [
+            'configure' => $reglages->peutGererModele(),
+            'nom' => Remplacements::MODELE,
+            'texte' => Remplacements::TEXTE,
+            'boutons' => [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON],
+            'modele' => $modele,
+            'lu' => $lu,
+            'soumettable' => $soumettable,
+            'erreur' => $erreur,
+        ], new Response(status: null !== $erreur && $request->isMethod('POST') ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 }

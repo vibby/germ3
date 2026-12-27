@@ -119,6 +119,7 @@
                     <p class="g-muted" style="margin:0 0 8px">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
                 {% endif %}
                 <a href="{{ path('whatsapp_modele') }}">Modifier le texte</a>
+                · <a href="{{ path('whatsapp_modele_remplacement') }}">Message de demande de remplacement</a>
             </div>
             <form method="post" action="{{ path('parametres_whatsapp_nom') }}" style="display:flex;flex-direction:column;gap:12px;margin:0 0 16px">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">

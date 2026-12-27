@@ -14,6 +14,7 @@ use App\Repository\MessageRecuRepository;
 use App\Repository\MessageWhatsappRepository;
 use App\Repository\PersonneRepository;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -21,6 +22,7 @@ use Symfony\Component\Clock\ClockInterface;
  *
  * Seuls les boutons et quelques réponses courtes sont reconnus. Au moindre
  * doute, le message reste à lire par le responsable. Le Sheet n'est pas modifié.
+ * Un désistement lance une demande de remplacement (voir Remplacements).
  */
 final class Reponses
 {
@@ -39,6 +41,8 @@ final class Reponses
         private readonly PersonneRepository $personnes,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
+        private readonly Remplacements $remplacements,
+        private readonly LoggerInterface $logger,
     ) {
     }
 
@@ -100,7 +104,7 @@ final class Reponses
     /** @param non-empty-list<Affectation> $places de la même personne, le même jour */
     private function appliquer(array $places, Statut $reponse): void
     {
-        $roles = [];
+        $roles = $changees = [];
         $etaitDesistee = false;
         foreach ($places as $place) {
             if ($reponse === $place->getStatut()) {
@@ -109,14 +113,28 @@ final class Reponses
             $etaitDesistee = $etaitDesistee || Statut::Refuse === $place->getStatut();
             $place->setStatut($reponse);
             $roles[] = mb_strtolower($place->getRole()->getLibelle());
+            $changees[] = $place;
         }
         if ([] === $roles || (Statut::Confirme === $reponse && !$etaitDesistee)) {
             return;
         }
+        $joints = 0;
+        if (Statut::Refuse === $reponse) {
+            foreach ($changees as $place) {
+                try {
+                    $joints += $this->remplacements->demander($place);
+                } catch (\Throwable $e) {
+                    // La réception du message ne doit pas échouer.
+                    $this->logger->warning('Demande de remplacement non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
+                }
+            }
+        }
         $this->em->persist(new Alerte($places[0]->getTrimestre(), sprintf(
-            Statut::Refuse === $reponse
-                ? 'Le %s, %s : %s ne peut pas venir. Trouvez un remplaçant et corrigez le Google Sheet.'
-                : 'Le %s, %s : %s est finalement disponible.',
+            match (true) {
+                Statut::Refuse !== $reponse => 'Le %s, %s : %s est finalement disponible.',
+                $joints > 0 => 'Le %s, %s : %s ne peut pas venir. La place est proposée par WhatsApp à '.$joints.' personne(s) disponible(s).',
+                default => 'Le %s, %s : %s ne peut pas venir, et personne de disponible n’a pu être prévenu. Trouvez un remplaçant et corrigez le Google Sheet.',
+            },
             Synchroniseur::dateLisible($places[0]->getDate()->format('Y-m-d')),
             implode(' et ', array_unique($roles)),
             mb_convert_case($places[0]->getPersonne()->getNom(), \MB_CASE_TITLE),

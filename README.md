@@ -327,6 +327,23 @@ la fin du trimestre. Sans réponse, il est compté disponible tous les samedis.
 - Liens et réponses sont effacés un an après la fin du trimestre.
 - L'envoi automatique des liens par WhatsApp viendra avec #4.
 
+## Remplacements
+
+Quand quelqu'un répond « Je ne peux pas » à un rappel, germ propose la place
+par WhatsApp à toutes les personnes qui ont le rôle, sont disponibles ce
+samedi (sans réponse : oui), n'y sont pas déjà de service et ont donné leur
+numéro et leur accord.
+
+- Message : modèle `demande_remplacement`, à soumettre à Meta depuis
+  **Paramètres › WhatsApp › Message de demande de remplacement**, avec les
+  boutons « Je le remplace » et « Pas cette fois ».
+- Le premier qui accepte prend la place, dans germ et dans le Google Sheet ;
+  il reçoit une confirmation, les autres un remerciement. Un volontaire en
+  retard est remercié aussi.
+- Sans volontaire au bout de 48 heures, ou la veille du samedi à 20 h, la
+  tâche horaire clôt la demande et prévient le responsable (alerte).
+- Chaque étape laisse une alerte sur la page Planning.
+
 ## Tests
 
 ```bash

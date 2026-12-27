@@ -42,12 +42,29 @@ class MessageWhatsapp
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
 
+    /** La demande de remplacement que porte ce message, s'il en porte une. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?DemandeRemplacement $demande = null;
+
     public function __construct(Personne $personne, \DateTimeImmutable $date, string $texte)
     {
         $this->personne = $personne;
         $this->date = $date;
         $this->texte = $texte;
         $this->creeLe = new \DateTimeImmutable();
+    }
+
+    public function pourDemande(DemandeRemplacement $demande): self
+    {
+        $this->demande = $demande;
+
+        return $this;
+    }
+
+    public function getDemande(): ?DemandeRemplacement
+    {
+        return $this->demande;
     }
 
     public function envoye(string $identifiant): void

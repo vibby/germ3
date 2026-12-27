@@ -1,0 +1,211 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Affectation;
+use App\Entity\Alerte;
+use App\Entity\DemandeRemplacement;
+use App\Entity\MessageWhatsapp;
+use App\Entity\Personne;
+use App\Entity\Role;
+use App\Entity\Trimestre;
+use App\Planning\Disponibilites\Disponibilites;
+use App\Planning\Statut;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Tests\Support\BaseVide;
+use App\Tests\Support\FauxSheets;
+use App\Tests\Support\FauxWhatsapp;
+use App\Whatsapp\Remplacements;
+use App\Whatsapp\ReglagesWhatsapp;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+
+final class RemplacementTest extends WebTestCase
+{
+    use BaseVide;
+    use ClockSensitiveTrait;
+
+    private const SECRET = '0123456789abcdef0123456789abcdef';
+    private const SAMEDI = '2027-01-16';
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+    private FauxSheets $sheets;
+    private FauxWhatsapp $whatsapp;
+    private Trimestre $trimestre;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        self::mockTime('2027-01-10 12:00');
+        $c = static::getContainer();
+        $this->em = $c->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+        $this->sheets = $c->get(FauxSheets::class);
+        $this->sheets->panne = null;
+        $this->whatsapp = $c->get(FauxWhatsapp::class);
+        $this->whatsapp->messages = $this->whatsapp->textes = [];
+        $this->whatsapp->refuse = null;
+
+        $reglages = $c->get(ReglagesWhatsapp::class);
+        $reglages->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
+        $reglages->enregistrerReception(self::SECRET);
+
+        $sono = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'sonorisation']);
+        $video = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'video']);
+        // nom => [rôle, téléphone, accord]
+        foreach ([
+            'IRIS' => [$sono, '+33639980001', true],
+            'JULES' => [$sono, '+33639980002', true],
+            'KARL' => [$sono, '+33639980003', true],
+            'LÉA' => [$sono, '+33639980004', true],   // pas disponible ce samedi
+            'MONA' => [$sono, '+33639980005', false], // pas d'accord pour WhatsApp
+            'NILS' => [$sono, null, true],            // pas de numéro
+            'OLGA' => [$video, '+33639980007', true], // pas le rôle
+        ] as $nom => [$role, $telephone, $accord]) {
+            $personne = new Personne($nom);
+            $personne->setRoles([$role]);
+            $personne->setTelephone($telephone);
+            $personne->donnerAccordWhatsapp($accord);
+            $this->em->persist($personne);
+        }
+        $this->em->flush();
+        $periode = new PeriodeTrimestre(2027, 1);
+        $c->get(Disponibilites::class)->repondre($this->personne('LÉA'), $periode, array_values(array_diff($periode->samedis(), [self::SAMEDI])));
+
+        $this->trimestre = $c->get(GenerateurTrimestre::class)->genererVierge($periode);
+        // Iris à la sono le 16 janvier.
+        $this->sheets->taper($this->trimestre->getSpreadsheetId(), 'E9', 'IRIS');
+        $c->get(Synchroniseur::class)->tirer($this->trimestre);
+        $rappel = new MessageWhatsapp($this->personne('IRIS'), new \DateTimeImmutable(self::SAMEDI), 'Rappel');
+        $rappel->envoye('rappel-iris');
+        $this->em->persist($rappel);
+        $this->em->flush();
+    }
+
+    private function personne(string $nom): Personne
+    {
+        return $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
+    }
+
+    /** Clic sur un bouton d'un message envoyé, depuis le téléphone de la personne. */
+    private function bouton(string $id, string $texte, string $cite, string $telephone): void
+    {
+        $numero = ltrim($telephone, '+');
+        $corps = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => 'messages', 'value' => [
+            'contacts' => [['profile' => ['name' => 'X'], 'wa_id' => $numero]],
+            'messages' => [['id' => $id, 'from' => $numero, 'timestamp' => '1799600000', 'type' => 'button', 'button' => ['text' => $texte, 'payload' => $texte], 'context' => ['id' => $cite]]],
+        ]]]]]]);
+        $this->client->request('POST', '/webhook/whatsapp', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $corps, self::SECRET)], content: $corps);
+        self::assertResponseIsSuccessful();
+    }
+
+    /** @return array<string, string> numéro => identifiant du message de demande reçu */
+    private function demandesRecues(): array
+    {
+        $recues = [];
+        foreach ($this->whatsapp->messages as $i => [$numero, $modele]) {
+            if (Remplacements::MODELE === $modele) {
+                $recues[$numero] = 'wamid.'.($i + 1);
+            }
+        }
+
+        return $recues;
+    }
+
+    /** @return list<string> */
+    private function alertes(): array
+    {
+        $this->em->clear();
+
+        return array_map(fn (Alerte $a) => $a->getMessage(), $this->em->getRepository(Alerte::class)->findBy([], ['id' => 'ASC']));
+    }
+
+    private function place(): Affectation
+    {
+        $this->em->clear();
+
+        return $this->em->getRepository(Affectation::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
+    }
+
+    public function testLePremierVolontairePrendLaPlace(): void
+    {
+        $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
+
+        // Seuls Jules et Karl peuvent remplacer.
+        $recues = $this->demandesRecues();
+        self::assertSame(['+33639980002', '+33639980003'], array_keys($recues));
+        self::assertSame(['Jules', 'Iris', 'sonorisation', 'samedi 16 janv.'], $this->whatsapp->messages[0][3]);
+        self::assertStringContainsString('proposée par WhatsApp à 2 personne(s)', $this->alertes()[0]);
+        self::assertSame(Statut::Refuse, $this->place()->getStatut());
+
+        $this->bouton('w2', 'Je le remplace', $recues['+33639980002'], '+33639980002');
+
+        $place = $this->place();
+        self::assertSame('JULES', $place->getPersonne()->getNom());
+        self::assertSame(Statut::Confirme, $place->getStatut());
+        self::assertSame('JULES', $this->sheets->lire($this->trimestre->getSpreadsheetId())[8][4], 'Écrit dans le Google Sheet.');
+        $demande = $this->em->getRepository(DemandeRemplacement::class)->findOneBy([]);
+        self::assertSame(DemandeRemplacement::POURVUE, $demande->getEtat());
+        self::assertStringContainsString('Jules remplace Iris', $this->alertes()[1]);
+        self::assertSame([
+            ['+33639980002', 'Merci Jules ! C’est noté : le samedi 16 janv., tu es au poste sonorisation.'],
+            ['+33639980003', 'C’est réglé pour le samedi 16 janv., quelqu’un a pris la place. Merci Karl !'],
+        ], $this->whatsapp->textes);
+
+        // Karl répond trop tard.
+        $this->bouton('w3', 'Je le remplace', $recues['+33639980003'], '+33639980003');
+        self::assertSame(['+33639980003', 'Merci Karl ! La place du samedi 16 janv. est déjà prise.'], end($this->whatsapp->textes));
+        self::assertSame('JULES', $this->place()->getPersonne()->getNom());
+    }
+
+    public function testPasCetteFoisNeChangeRien(): void
+    {
+        $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
+        $this->bouton('w2', 'Pas cette fois', $this->demandesRecues()['+33639980002'], '+33639980002');
+
+        self::assertSame('IRIS', $this->place()->getPersonne()->getNom());
+        self::assertSame([], $this->whatsapp->textes);
+        self::assertTrue($this->em->getRepository(DemandeRemplacement::class)->findOneBy([])->estEnCours());
+    }
+
+    public function testSansVolontaireLeResponsableEstPrevenu(): void
+    {
+        $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
+        $remplacements = static::getContainer()->get(Remplacements::class);
+
+        self::assertSame(0, $remplacements->cloreLesEchues(), 'Pas encore l’échéance.');
+        // 48 heures plus tard.
+        self::mockTime('2027-01-12 12:01');
+        self::assertSame(1, $remplacements->cloreLesEchues());
+        self::assertStringContainsString('personne n’a accepté de remplacer Iris', end($this->alertes()));
+        self::assertSame(DemandeRemplacement::SANS_REPONSE, $this->em->getRepository(DemandeRemplacement::class)->findOneBy([])->getEtat());
+    }
+
+    public function testLaVeilleAuSoirAuPlusTard(): void
+    {
+        self::mockTime('2027-01-14 18:00');
+        $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
+        $demande = $this->em->getRepository(DemandeRemplacement::class)->findOneBy([]);
+        self::assertSame('2027-01-15 20:00', $demande->getEcheance()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d H:i'));
+    }
+
+    public function testSansCandidatLeResponsableDoitChercher(): void
+    {
+        foreach (['JULES', 'KARL'] as $nom) {
+            $this->personne($nom)->donnerAccordWhatsapp(false);
+        }
+        $this->em->flush();
+
+        $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
+
+        self::assertSame([], $this->demandesRecues());
+        self::assertStringContainsString('personne de disponible n’a pu être prévenu', $this->alertes()[0]);
+        self::assertSame(0, $this->em->getRepository(DemandeRemplacement::class)->count([]));
+    }
+}

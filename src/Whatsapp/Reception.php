@@ -3,6 +3,7 @@
 namespace App\Whatsapp;
 
 use App\Entity\MessageRecu;
+use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Repository\MessageRecuRepository;
 use App\Repository\MessageWhatsappRepository;
@@ -30,8 +31,12 @@ final class Reception
         private readonly ReglagesWhatsapp $reglages,
         private readonly ClientWhatsapp $client,
         private readonly LoggerInterface $logger,
+        private readonly Remplacements $remplacements,
     ) {
     }
+
+    /** Message d'une demande de remplacement auquel répond le message en cours. */
+    private ?MessageWhatsapp $demandeCitee = null;
 
     /** @param array<mixed> $notification */
     public function enregistrer(array $notification): void
@@ -51,6 +56,13 @@ final class Reception
                     $this->em->persist($recu);
                     // Un par un : le suivant peut être un doublon ou une autre réponse.
                     $this->em->flush();
+                    if (null !== $this->demandeCitee) {
+                        try {
+                            $this->remplacements->repondre($recu, $this->demandeCitee);
+                        } catch (\Throwable $e) {
+                            $this->logger->warning('Réponse à une demande de remplacement non traitée : {erreur}', ['erreur' => $e->getMessage()]);
+                        }
+                    }
                     if ('reaction' !== ($message['type'] ?? null)) {
                         $this->repondreAutomatiquement($recu);
                     }
@@ -89,7 +101,10 @@ final class Reception
         $personne = $rappel?->getPersonne() ?? $this->personne($numero, $expediteur);
 
         $recu = new MessageRecu($id, $personne, $numero, $expediteur, $nom, self::contenu($message), $date);
-        $this->reponses->traiter($recu, null !== $cite, $rappel);
+        $this->demandeCitee = null !== $rappel?->getDemande() ? $rappel : null;
+        if (null === $this->demandeCitee) {
+            $this->reponses->traiter($recu, null !== $cite, $rappel);
+        }
 
         return $recu;
     }
