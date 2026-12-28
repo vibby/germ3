@@ -52,13 +52,15 @@ class MessageWhatsapp
     private ?string $sujet = null;
 
     public const SUJET_DISPONIBILITES = 'disponibilites';
+    /** Les services du trimestre, envoyés à J-15. */
+    public const SUJET_SERVICES = 'services';
 
-    public function __construct(Personne $personne, \DateTimeImmutable $date, string $texte)
+    public function __construct(Personne $personne, \DateTimeImmutable $date, string $texte, ?\DateTimeImmutable $creeLe = null)
     {
         $this->personne = $personne;
         $this->date = $date;
         $this->texte = $texte;
-        $this->creeLe = new \DateTimeImmutable();
+        $this->creeLe = $creeLe ?? new \DateTimeImmutable();
     }
 
     public function pourDemande(DemandeRemplacement $demande): self

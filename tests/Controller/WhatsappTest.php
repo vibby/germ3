@@ -61,6 +61,32 @@ final class WhatsappTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', 'Réglages WhatsApp enregistrés');
     }
 
+    public function testRappelsAutomatiquesAJ14EtJ3(): void
+    {
+        $this->configurer();
+        $rappels = static::getContainer()->get(\App\Whatsapp\Rappels::class);
+        $numeros = fn () => array_column($this->whatsapp->messages, 0);
+
+        // Le 10, J-6 du 16 : l'échéance J-14 est passée, Iris et Hugo n'ont rien reçu.
+        // Gaspard n'a pas donné son accord.
+        self::assertSame(2, $rappels->envoyerLesDus()['envoyes']);
+        self::assertSame(['+33639980002', '+33639980001'], $numeros());
+        // Le passage suivant ne renvoie rien.
+        self::assertSame(0, $rappels->envoyerLesDus()['envoyes']);
+
+        // Hugo s'est désisté : à J-3, seule Iris est rappelée.
+        foreach ($this->em->getRepository(\App\Entity\Affectation::class)->findBy(['personne' => $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'HUGO'])]) as $place) {
+            $place->setStatut(\App\Planning\Statut::Refuse);
+        }
+        $this->em->flush();
+        self::mockTime('2027-01-13 22:00');
+        self::assertSame(0, $rappels->envoyerLesDus()['envoyes'], 'pas de message la nuit');
+        self::mockTime('2027-01-14 08:00');
+        self::assertSame(1, $rappels->envoyerLesDus()['envoyes']);
+        self::assertSame(['+33639980002', '+33639980001', '+33639980001'], $numeros());
+        self::assertSame(0, $rappels->envoyerLesDus()['envoyes']);
+    }
+
     public function testReglagesEtMessageDEssai(): void
     {
         $this->configurer();

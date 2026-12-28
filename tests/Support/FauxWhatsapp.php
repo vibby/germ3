@@ -74,6 +74,6 @@ final class FauxWhatsapp implements ClientWhatsapp
     {
         $this->soumis[] = [$id, $modele, $langue, $texte, $exemples, $boutons];
         $this->liensSoumis[] = $lien;
-        $this->modele = new ModeleMessage($id ?? '1', 'PENDING', 'UTILITY', $texte);
+        $this->modele = new ModeleMessage($id ?? '1', 'PENDING', 'UTILITY', $texte, null, [...(null === $lien ? [] : [$lien['texte']]), ...$boutons]);
     }
 }

@@ -20,6 +20,7 @@ final class CycleTrimestre
         'sheet' => [90, 'Créer le Google Sheet du trimestre'],
         'disponibilites' => [30, 'Envoyer à chacun le lien de ses disponibilités'],
         'planning' => [15, 'Remplir le planning avec les disponibilités'],
+        'sabbats' => [15, 'Envoyer à chacun ses services du trimestre'],
     ];
 
     /** Au-delà, une étape non faite n'est plus lancée seule : un responsable décide. */

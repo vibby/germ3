@@ -127,6 +127,7 @@
                 {% endif %}
                 <a href="{{ path('whatsapp_modele') }}">Modifier le texte</a>
                 · <a href="{{ path('whatsapp_modele_fixe', {code: 'disponibilites'}) }}">Message du lien des disponibilités</a>
+                · <a href="{{ path('whatsapp_modele_fixe', {code: 'services'}) }}">Message des services du trimestre</a>
                 · <a href="{{ path('whatsapp_modele_fixe', {code: 'remplacement'}) }}">Message de demande de remplacement</a>
             </div>
             <form class="u-spacing--half u-space--bottom" method="post" action="{{ path('parametres_whatsapp_nom') }}">

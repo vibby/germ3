@@ -9,7 +9,9 @@ use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\AffectationRepository;
 use App\Repository\MessageWhatsappRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
 
 /** Rappelle à chacun, par WhatsApp, ce qu'il fait un samedi donné. */
 final class Rappels
@@ -24,13 +26,96 @@ final class Rappels
     /** Valeurs d'exemple, demandées par Meta pour vérifier le modèle. */
     public const EXEMPLE = ['Camille', 'samedi 2 janv.', 'sonorisation'];
 
+    /** Rappels automatiques : tant de jours avant le service. */
+    public const ECHEANCES = [14, 3];
+
+    /** Heures de Paris entre lesquelles les rappels automatiques partent. */
+    public const HEURE_DEBUT = 9;
+    public const HEURE_FIN = 20;
+
     public function __construct(
         private readonly AffectationRepository $affectations,
         private readonly MessageWhatsappRepository $messages,
         private readonly ClientWhatsapp $client,
         private readonly ReglagesWhatsapp $reglages,
         private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $horloge,
     ) {
+    }
+
+    /**
+     * Passage de la tâche horaire : rappelle à J-14, puis à J-3, chaque personne de
+     * service. Un rappel déjà parti depuis l'échéance, même à la main, suffit. Un
+     * envoi refusé est retenté le lendemain.
+     *
+     * @return array{envoyes: int, erreurs: list<string>}
+     */
+    public function envoyerLesDus(): array
+    {
+        $resultat = ['envoyes' => 0, 'erreurs' => []];
+        $maintenant = $this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
+        $heure = (int) $maintenant->format('G');
+        if (!$this->reglages->estConfigure() || $heure < self::HEURE_DEBUT || $heure >= self::HEURE_FIN) {
+            return $resultat;
+        }
+        $aujourdhui = new \DateTimeImmutable($maintenant->format('Y-m-d'));
+
+        $jours = $this->affectations->createQueryBuilder('a')
+            ->select('IDENTITY(a.trimestre) AS trimestre, a.date AS jour')->distinct()
+            ->where('a.personne IS NOT NULL AND a.date >= :debut AND a.date <= :fin')
+            ->setParameter('debut', $aujourdhui, Types::DATE_IMMUTABLE)
+            ->setParameter('fin', $aujourdhui->modify(sprintf('+%d days', max(self::ECHEANCES))), Types::DATE_IMMUTABLE)
+            ->orderBy('a.date')
+            ->getQuery()->getResult();
+        foreach ($jours as ['trimestre' => $id, 'jour' => $jour]) {
+            $trimestre = $this->em->find(Trimestre::class, $id);
+            $date = $jour->format('Y-m-d');
+            $echeance = $this->echeance($jour, $aujourdhui);
+            $rappels = $this->preparer($trimestre, $date);
+            $choisis = [];
+            foreach ($rappels as $personneId => $rappel) {
+                if (null === $rappel['empechement'] && Statut::Refuse !== $rappel['statut'] && $this->estDu($rappel['personne'], $jour, $echeance, $maintenant)) {
+                    $choisis[$personneId] = $rappel['dernier']?->getId() ?? 0;
+                }
+            }
+            if ([] === $choisis) {
+                continue;
+            }
+            $envoi = $this->envoyer($trimestre, $date, $choisis);
+            $resultat['envoyes'] += $envoi['envoyes'];
+            $resultat['erreurs'] = [...$resultat['erreurs'], ...array_map(fn (string $e) => sprintf('Rappel du %s, %s', Synchroniseur::dateLisible($date), $e), $envoi['erreurs'])];
+        }
+
+        return $resultat;
+    }
+
+    /** Le début de l'échéance en cours : J-14, ou J-3 une fois ce jour arrivé. */
+    private function echeance(\DateTimeImmutable $jour, \DateTimeImmutable $aujourdhui): \DateTimeImmutable
+    {
+        $echeances = self::ECHEANCES;
+        sort($echeances);
+        foreach ($echeances as $jours) {
+            $debut = $jour->modify(sprintf('-%d days', $jours));
+            if ($debut <= $aujourdhui) {
+                return $debut;
+            }
+        }
+
+        return $jour;
+    }
+
+    /** Pas de rappel réussi depuis le début de l'échéance, ni d'échec dans les dernières 24 heures. */
+    private function estDu(Personne $personne, \DateTimeImmutable $jour, \DateTimeImmutable $echeance, \DateTimeImmutable $maintenant): bool
+    {
+        $debut = new \DateTimeImmutable($echeance->format('Y-m-d'), new \DateTimeZone('Europe/Paris'));
+        foreach ($this->messages->findBy(['personne' => $personne, 'date' => $jour, 'sujet' => null, 'demande' => null]) as $message) {
+            $reussi = null === $message->getErreur();
+            if (($reussi && $message->getCreeLe() >= $debut) || (!$reussi && $message->getCreeLe() > $maintenant->modify('-1 day'))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -88,7 +173,7 @@ final class Rappels
             if (!isset($choisis[$id]) || null !== $rappel['empechement'] || ($rappel['dernier']?->getId() ?? 0) !== $choisis[$id]) {
                 continue;
             }
-            $message = new MessageWhatsapp($rappel['personne'], new \DateTimeImmutable($date), $rappel['texte']);
+            $message = new MessageWhatsapp($rappel['personne'], new \DateTimeImmutable($date), $rappel['texte'], $this->horloge->now());
             try {
                 $message->envoye($this->client->envoyerModele($rappel['personne']->getTelephone(), $this->reglages->modele(), ReglagesWhatsapp::LANGUE, $rappel['parametres']));
                 ++$envoyes;

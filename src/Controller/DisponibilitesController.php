@@ -26,6 +26,7 @@ final class DisponibilitesController extends AbstractController
     public function __construct(
         private readonly Disponibilites $disponibilites,
         private readonly Coordonnees $coordonnees,
+        private readonly \App\Whatsapp\Reponses $reponses,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
     ) {
     }
@@ -58,6 +59,8 @@ final class DisponibilitesController extends AbstractController
                 array_values(array_filter($periode->samedis(), fn ($s) => !\in_array($etat($s), [ReponseDisponibilites::INDISPONIBLE, ReponseDisponibilites::INCERTAIN], true))),
                 array_values(array_filter($periode->samedis(), fn ($s) => ReponseDisponibilites::INCERTAIN === $etat($s))),
             );
+            // Déjà placée un samedi devenu indisponible : la place est proposée à d'autres.
+            $this->reponses->desisterLesIndisponibles($personne, $periode);
 
             return $this->proteger($this->redirectToRoute('disponibilites', ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
         }

@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Planning\Cycle;
+
+use App\Entity\Alerte;
+use App\Entity\MessageWhatsapp;
+use App\Entity\Personne;
+use App\Planning\Disponibilites\Disponibilites;
+use App\Planning\Statut;
+use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Repository\AffectationRepository;
+use App\Repository\MessageWhatsappRepository;
+use App\Whatsapp\ClientWhatsapp;
+use App\Whatsapp\EnvoiRefuse;
+use App\Whatsapp\ReglagesWhatsapp;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Clock\ClockInterface;
+
+/**
+ * J-15, après le remplissage : chaque personne placée reçoit la liste de ses
+ * services du trimestre, avec « Tout est bon » et un lien vers ses
+ * disponibilités. Une personne placée nulle part ne reçoit rien. Relancée,
+ * l'étape n'écrit pas deux fois à la même personne.
+ */
+final class EnvoiDesSabbats implements EtapeDuCycle
+{
+    /** Modèle à faire approuver par Meta (Paramètres › WhatsApp). */
+    public const MODELE = 'services_du_trimestre';
+    public const TEXTE = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. Voici tes services de {{2}} : {{3}}. Si tout est bon, dis-le-nous ; sinon, modifie tes disponibilités et ta place sera proposée à quelqu’un d’autre.';
+    public const EXEMPLE = ['Camille', 'janvier – mars 2027', 'samedi 2 janv. (sonorisation), samedi 6 mars (vidéo)'];
+    public const BOUTON_OUI = 'Tout est bon';
+
+    public function __construct(
+        private readonly GenerateurTrimestre $generateur,
+        private readonly AffectationRepository $affectations,
+        private readonly MessageWhatsappRepository $envoyes,
+        private readonly Disponibilites $disponibilites,
+        private readonly ClientWhatsapp $client,
+        private readonly ReglagesWhatsapp $reglages,
+        private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $horloge,
+    ) {
+    }
+
+    public function code(): string
+    {
+        return 'sabbats';
+    }
+
+    public function executer(PeriodeTrimestre $periode): string
+    {
+        if (!$this->reglages->estConfigure()) {
+            throw new \RuntimeException('WhatsApp n’est pas configuré.');
+        }
+        $trimestre = $this->generateur->trimestreDe($periode)
+            ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
+        $debut = $periode->debut();
+        $joints = $deja = 0;
+        $injoignables = $echecs = [];
+        foreach ($this->services($trimestre) as $id => ['personne' => $personne, 'services' => $services]) {
+            if (null === $personne->getTelephone() || null === $personne->getAccordWhatsappLe()) {
+                $injoignables[] = self::prenom($personne);
+                continue;
+            }
+            if ($this->dejaEnvoye($personne, $debut)) {
+                ++$deja;
+                continue;
+            }
+            $parametres = [self::prenom($personne), mb_strtolower($periode->libelle()), implode(', ', $services)];
+            $message = (new MessageWhatsapp($personne, $debut, strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2]]), $this->horloge->now()))
+                ->pourSujet(MessageWhatsapp::SUJET_SERVICES);
+            $jeton = $this->disponibilites->creerLien($personne, $periode);
+            try {
+                $message->envoye($this->client->envoyerModele($personne->getTelephone(), self::MODELE, ReglagesWhatsapp::LANGUE, $parametres, $jeton));
+                ++$joints;
+            } catch (EnvoiRefuse $e) {
+                $message->echoue($e->getMessage());
+                $this->disponibilites->revoquer($personne, $periode);
+                $echecs[self::prenom($personne)] = $e->getMessage();
+            }
+            $this->em->persist($message);
+            $this->em->flush();
+        }
+
+        // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
+        if (0 === $joints && [] !== $echecs) {
+            throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($echecs)));
+        }
+
+        $resume = sprintf('%d personne(s) ont reçu leurs services par WhatsApp.', $joints);
+        if ($deja > 0) {
+            $resume .= sprintf(' %d déjà prévenue(s) avant.', $deja);
+        }
+        $aPrevenir = [];
+        if ([] !== $injoignables) {
+            $aPrevenir[] = 'sans numéro ou sans accord pour WhatsApp : '.implode(', ', $injoignables);
+        }
+        if ([] !== $echecs) {
+            $aPrevenir[] = 'envoi refusé : '.implode(', ', array_keys($echecs));
+        }
+        if ([] !== $aPrevenir) {
+            $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
+            $this->em->persist(new Alerte($trimestre, sprintf('Services de %s : %s.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
+            $this->em->flush();
+        }
+
+        return $resume;
+    }
+
+    /**
+     * Les services à venir de chacun, par date : « samedi 2 janv. (sonorisation) ».
+     *
+     * @return array<int, array{personne: Personne, services: list<string>}>
+     */
+    private function services(\App\Entity\Trimestre $trimestre): array
+    {
+        $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
+        $parPersonne = $postes = [];
+        foreach ($this->affectations->findBy(['trimestre' => $trimestre], ['date' => 'ASC']) as $place) {
+            $personne = $place->getPersonne();
+            $date = $place->getDate()->format('Y-m-d');
+            if (null === $personne || $date < $aujourdhui || Statut::Refuse === $place->getStatut()) {
+                continue;
+            }
+            $parPersonne[$personne->getId()] = $personne;
+            $postes[$personne->getId()][$date][$place->getPoste()->getOrdre().'-'.$place->getPoste()->getId()] = mb_strtolower($place->getPoste()->getLibelle());
+        }
+        uasort($parPersonne, fn (Personne $a, Personne $b) => $a->getNom() <=> $b->getNom());
+
+        $services = [];
+        foreach ($parPersonne as $id => $personne) {
+            $lignes = [];
+            ksort($postes[$id]);
+            foreach ($postes[$id] as $date => $libelles) {
+                ksort($libelles, \SORT_NATURAL);
+                $lignes[] = sprintf('%s (%s)', Synchroniseur::dateLisible($date), implode(' et ', array_unique($libelles)));
+            }
+            $services[$id] = ['personne' => $personne, 'services' => $lignes];
+        }
+
+        return $services;
+    }
+
+    private function dejaEnvoye(Personne $personne, \DateTimeImmutable $debut): bool
+    {
+        foreach ($this->envoyes->findBy(['personne' => $personne, 'sujet' => MessageWhatsapp::SUJET_SERVICES, 'date' => $debut]) as $message) {
+            if (null !== $message->getIdentifiant()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static function prenom(Personne $personne): string
+    {
+        return mb_convert_case($personne->getNom(), \MB_CASE_TITLE);
+    }
+}

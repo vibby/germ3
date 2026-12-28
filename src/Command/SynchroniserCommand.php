@@ -6,6 +6,7 @@ use App\Confidentialite\Purge;
 use App\Controller\TrimestreController;
 use App\Google\AutorisationGoogle;
 use App\Planning\Cycle\CycleTrimestre;
+use App\Whatsapp\Rappels;
 use App\Whatsapp\Remplacements;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\TrimestreRepository;
@@ -30,6 +31,7 @@ final class SynchroniserCommand extends Command
         private readonly TacheHoraire $tache,
         private readonly CycleTrimestre $cycle,
         private readonly Remplacements $remplacements,
+        private readonly Rappels $rappels,
     ) {
         parent::__construct();
     }
@@ -70,6 +72,18 @@ final class SynchroniserCommand extends Command
             $erreurs = [...$erreurs, ...$cycle['erreurs']];
         } catch (\Throwable $e) {
             $erreurs[] = 'Cycle du trimestre : '.$e->getMessage();
+        }
+        // Rappels à J-14 et J-3, avec le même automatisme que les étapes du trimestre.
+        if ($this->cycle->estActif()) {
+            try {
+                $rappels = $this->rappels->envoyerLesDus();
+                if ($rappels['envoyes'] > 0) {
+                    $io->writeln($rappels['envoyes'].' rappel(s) envoyé(s) par WhatsApp.');
+                }
+                $erreurs = [...$erreurs, ...$rappels['erreurs']];
+            } catch (\Throwable $e) {
+                $erreurs[] = 'Rappels : '.$e->getMessage();
+            }
         }
         try {
             if (($closes = $this->remplacements->cloreLesEchues()) > 0) {

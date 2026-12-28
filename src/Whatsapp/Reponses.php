@@ -6,9 +6,13 @@ use App\Entity\Affectation;
 use App\Entity\Alerte;
 use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
+use App\Entity\Personne;
+use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Grille\Texte;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Trimestre\PeriodeTrimestre;
+use Doctrine\DBAL\Types\Types;
 use App\Repository\AffectationRepository;
 use App\Repository\MessageRecuRepository;
 use App\Repository\MessageWhatsappRepository;
@@ -28,11 +32,14 @@ final class Reponses
 {
     /** Boutons « réponse rapide » du modèle de rappel. */
     public const BOUTON_OUI = 'Je confirme';
-    public const BOUTON_NON = 'Je ne peux pas';
+    public const BOUTON_NON = 'Je ne suis plus disponible';
 
     /** Message entier, sans accents ni ponctuation. */
     private const OUI = ['JE CONFIRME', 'OUI', 'OUI JE CONFIRME', 'OK', 'D ACCORD'];
-    private const NON = ['JE NE PEUX PAS', 'JE PEUX PAS', 'NON', 'NON JE NE PEUX PAS'];
+    /** Réponses au message des services du trimestre. */
+    private const TOUT_EST_BON = ['TOUT EST BON', 'C EST BON', 'OUI', 'OK', 'D ACCORD', 'JE CONFIRME', 'PARFAIT', 'MERCI'];
+
+    private const NON = ['JE NE SUIS PLUS DISPONIBLE', 'JE NE SUIS PAS DISPONIBLE', 'PLUS DISPONIBLE', 'JE NE PEUX PAS', 'JE PEUX PAS', 'NON', 'NON JE NE PEUX PAS'];
 
     public function __construct(
         private readonly MessageRecuRepository $recus,
@@ -43,6 +50,7 @@ final class Reponses
         private readonly ClockInterface $horloge,
         private readonly Remplacements $remplacements,
         private readonly LoggerInterface $logger,
+        private readonly Disponibilites $disponibilites,
     ) {
     }
 
@@ -78,6 +86,62 @@ final class Reponses
         }
     }
 
+    /**
+     * « Tout est bon », en réponse au message des services du trimestre : toutes
+     * les places à venir de la personne, ce trimestre, sont confirmées. Un autre
+     * texte reste à lire par le responsable.
+     */
+    public function toutEstBon(MessageRecu $message, MessageWhatsapp $envoi): void
+    {
+        $texte = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Texte::cle($message->getTexte())));
+        if (!\in_array($texte, self::TOUT_EST_BON, true)) {
+            return;
+        }
+        $aujourdhui = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
+        $periode = PeriodeTrimestre::contenant($envoi->getDate()->format('Y-m-d'));
+        $places = $this->affectations->createQueryBuilder('a')
+            ->where('a.personne = :personne AND a.date >= :debut AND a.date < :fin AND a.statut = :planifie')
+            ->setParameter('personne', $envoi->getPersonne())
+            ->setParameter('debut', max($aujourdhui, $periode->debut()), Types::DATE_IMMUTABLE)
+            ->setParameter('fin', $periode->suivant()->debut(), Types::DATE_IMMUTABLE)
+            ->setParameter('planifie', Statut::Planifie)
+            ->orderBy('a.date')
+            ->getQuery()->getResult();
+        foreach ($places as $place) {
+            $place->setStatut(Statut::Confirme);
+        }
+        if ([] !== $places) {
+            $message->comprendre(Statut::Confirme, $places[0]->getDate());
+        }
+    }
+
+    /**
+     * Après une nouvelle réponse sur la page des disponibilités : un samedi à venir où
+     * la personne est placée mais plus disponible vaut désistement.
+     *
+     * @return int nombre de jours libérés
+     */
+    public function desisterLesIndisponibles(Personne $personne, PeriodeTrimestre $periode): int
+    {
+        $aujourdhui = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
+        $parJour = [];
+        foreach ($this->affectations->findBy(['personne' => $personne]) as $place) {
+            $date = $place->getDate()->format('Y-m-d');
+            if ($place->getDate() >= $aujourdhui && Statut::Refuse !== $place->getStatut()
+                && PeriodeTrimestre::contenant($place->getPoste()->samediDe($date))->code() === $periode->code()
+                && !$this->disponibilites->estDisponible($personne, $place->getPoste()->samediDe($date))) {
+                $parJour[$date][] = $place;
+            }
+        }
+        ksort($parJour);
+        foreach ($parJour as $places) {
+            $this->appliquer($places, Statut::Refuse);
+        }
+        $this->em->flush();
+
+        return \count($parJour);
+    }
+
     private static function comprendre(string $texte): ?Statut
     {
         $texte = trim((string) preg_replace('/[^\p{L}\p{N}\[\]]+/u', ' ', Texte::cle($texte)));
@@ -101,8 +165,13 @@ final class Reponses
         return 1 === \count($jours) ? $jours[0] : null;
     }
 
-    /** @param non-empty-list<Affectation> $places de la même personne, le même jour */
-    private function appliquer(array $places, Statut $reponse): void
+    /**
+     * Confirmation ou désistement. Un désistement libère la place, prévient le
+     * responsable et demande un remplaçant. Le flush est à faire par l'appelant.
+     *
+     * @param non-empty-list<Affectation> $places de la même personne, le même jour
+     */
+    public function appliquer(array $places, Statut $reponse): void
     {
         $postes = $changees = [];
         $etaitDesistee = false;

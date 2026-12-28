@@ -104,14 +104,20 @@ final class CloudApi implements ClientWhatsapp
                 continue;
             }
             $texte = '';
+            $boutons = [];
             foreach ($m['components'] ?? [] as $composant) {
                 if ('BODY' === ($composant['type'] ?? null)) {
                     $texte = $composant['text'] ?? '';
                 }
+                if ('BUTTONS' === ($composant['type'] ?? null)) {
+                    foreach ($composant['buttons'] ?? [] as $bouton) {
+                        $boutons[] = (string) ($bouton['text'] ?? '');
+                    }
+                }
             }
             $motif = $m['rejected_reason'] ?? 'NONE';
 
-            return new ModeleMessage((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $texte, 'NONE' === $motif ? null : $motif);
+            return new ModeleMessage((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $texte, 'NONE' === $motif ? null : $motif, $boutons);
         }
 
         return null;
@@ -121,9 +127,12 @@ final class CloudApi implements ClientWhatsapp
     {
         $contenu = ['components' => [
             ['type' => 'BODY', 'text' => $texte, 'example' => ['body_text' => [$exemples]]],
-            ['type' => 'BUTTONS', 'buttons' => null === $lien
-                ? array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $boutons)
-                : [['type' => 'URL', 'text' => $lien['texte'], 'url' => $lien['adresse'], 'example' => [$lien['exemple']]]]],
+            // Le lien d'abord (bouton 0, celui que complète envoyerModele), puis les réponses rapides :
+            // Meta veut des boutons groupés par type.
+            ['type' => 'BUTTONS', 'buttons' => [
+                ...(null === $lien ? [] : [['type' => 'URL', 'text' => $lien['texte'], 'url' => $lien['adresse'], 'example' => [$lien['exemple']]]]),
+                ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $boutons),
+            ]],
         ]];
         if (null === $id) {
             $contenu = ['name' => $modele, 'language' => $langue, 'category' => 'UTILITY'] + $contenu;

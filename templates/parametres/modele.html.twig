@@ -16,6 +16,7 @@
                     <p>Modèle <code>{{ nom }}</code> chez Meta : <strong>{{ modele.statutLisible }}</strong>.</p>
                     {% if modele.motif %}<p class="u-space--half--top">Motif : {{ modele.motif }}</p>{% endif %}
                     {% if modele.categorie != 'UTILITY' %}<p class="u-space--half--top">Meta l’a classé en catégorie {{ modele.categorie }}, et non « Utilitaire » : le tarif est différent.</p>{% endif %}
+                    {% if modele and not boutons_a_jour %}<p class="u-space--half--top"><strong>Les boutons ont changé</strong> (« {{ boutons|join(' », « ') }} ») : soumettez de nouveau le texte, même inchangé, pour les mettre à jour chez Meta.</p>{% endif %}
                     {% if not modifiable %}<p class="u-space--half--top">Meta n’accepte pas de modification dans cet état. Rechargez cette page plus tard.</p>{% endif %}
                 {% else %}
                     <p>Le modèle <code>{{ nom }}</code> n’existe pas encore chez Meta. Il sera créé à l’envoi.</p>

@@ -55,7 +55,7 @@ final class ModeleWhatsappTest extends WebTestCase
         $this->client->submitForm('Soumettre à Meta');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'soumis à Meta');
-        self::assertSame([[null, 'rappel_planning', 'fr', Rappels::TEXTE, Rappels::EXEMPLE, ['Je confirme', 'Je ne peux pas']]], $this->whatsapp->soumis);
+        self::assertSame([[null, 'rappel_planning', 'fr', Rappels::TEXTE, Rappels::EXEMPLE, ['Je confirme', 'Je ne suis plus disponible']]], $this->whatsapp->soumis);
         self::assertSelectorTextContains('.u-padding.u-border', 'en cours de vérification');
         self::assertSelectorExists('button[disabled]');
     }

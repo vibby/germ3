@@ -218,8 +218,8 @@ Si l'expéditeur n'est pas connu, la page **Messages** propose dans « À
 vérifier » de créer la personne ou de l'associer à une fiche existante, qui
 reçoit alors son numéro. L'accord pour recevoir des rappels se coche à part.
 
-Les boutons du rappel, ou une réponse courte comme « oui » ou « je ne peux
-pas », changent le statut de la personne dans la page Planning. Un désistement
+Les boutons du rappel (« Je confirme », « Je ne suis plus disponible »), ou une
+réponse courte comme « oui » ou « je ne peux pas », changent le statut de la personne dans la page Planning. Un désistement
 est aussi signalé dans « À vérifier ». Les autres messages sont à lire par le
 responsable. L'application ne répond pas et ne modifie pas le Google Sheet.
 Un modèle déjà approuvé sans boutons continue de marcher.
@@ -340,10 +340,10 @@ avril, juillet ou octobre) :
 
 | Échéance | Étape | État |
 |---|---|---|
-| J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) | programmée |
+| J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) ; une alerte et un e-mail aux admins donnent son lien, à ranger dans le Drive et à partager | programmée |
 | J-30 | envoyer par WhatsApp à chaque bénévole le lien de ses disponibilités | programmée |
 | J-15 | remplir le planning avec les disponibilités (sans réponse : disponible) et l'écrire dans le Google Sheet ; les places restées vides sont signalées | programmée |
-| J-15 | envoyer à chacun ses samedis | à venir (#6) |
+| J-15 | envoyer à chaque personne placée ses services du trimestre, avec « Tout est bon » et un lien vers ses disponibilités | programmée |
 
 - Chaque étape ne se fait qu'une fois. Son état (fait, erreur, date passée)
   est affiché sur la page **Trimestres**, avec un bouton pour la lancer à la
@@ -353,7 +353,30 @@ avril, juillet ou octobre) :
 - Une étape en erreur arrête les suivantes et est relancée à chaque passage ;
   l'erreur s'affiche aussi dans Paramètres › Tâche horaire.
 - L'automatisme est **suspendu par défaut** : l'activer sur la page
-  Trimestres.
+  Trimestres. Il commande aussi les rappels automatiques.
+- Un seul Google Sheet par période : un Sheet dont les dates sont déjà celles
+  d'un autre trimestre n'est pas relié.
+
+### Services du trimestre (J-15)
+
+Modèle `services_du_trimestre`, à soumettre depuis **Paramètres › WhatsApp ›
+Message des services du trimestre** : la liste des services de la personne,
+un bouton lien « Mes disponibilités » et un bouton « Tout est bon ».
+
+- « Tout est bon » (ou « oui », « ok ») confirme toutes ses places à venir
+  du trimestre.
+- Une personne placée nulle part ne reçoit rien.
+- Si elle se déclare ensuite « pas disponible » un samedi où elle est placée,
+  c'est un désistement : le responsable est prévenu et la place est proposée
+  aux personnes disponibles (voir Remplacements).
+
+### Rappels automatiques (J-14 et J-3)
+
+Avec l'automatisme activé, la tâche horaire rappelle chaque personne de
+service **14 jours**, puis **3 jours** avant, entre 9 h et 20 h (heure de
+Paris), avec le modèle `rappel_planning`. Un rappel déjà envoyé depuis
+l'échéance, même à la main, suffit ; un envoi refusé est retenté le lendemain.
+Une personne désistée n'est pas rappelée.
 
 ## Disponibilités
 
@@ -385,7 +408,8 @@ il est compté disponible tous les samedis.
 
 ## Remplacements
 
-Quand quelqu'un répond « Je ne peux pas » à un rappel, germ propose la place
+Quand quelqu'un répond « Je ne suis plus disponible » (ou « Je ne peux pas ») à un rappel, ou se déclare
+indisponible sur sa page après avoir été placé, germ propose la place
 par WhatsApp à toutes les personnes de son lieu qui ont le rôle, sont disponibles ce
 samedi (sans réponse : oui), n'y sont pas déjà de service et ont donné leur
 numéro et leur accord.

@@ -11,6 +11,8 @@ final class ModeleMessage
         public readonly string $categorie,
         public readonly string $texte,
         public readonly ?string $motif = null,
+        /** @var ?list<string> les textes des boutons ; null : inconnus */
+        public readonly ?array $boutons = null,
     ) {
     }
 

@@ -13,7 +13,8 @@
         <p class="u-space--half--bottom u-padding--half u-background-color--gray--light">{{ texte }}</p>
         {% if lien %}
             <p class="u-space--half--bottom">Bouton lien : <strong>{{ lien.texte }}</strong>, vers <code>{{ lien.adresse }}</code> ({{ '{{1}}' }} : le jeton personnel).</p>
-        {% else %}
+        {% endif %}
+        {% if boutons is not empty %}
             <p class="u-space--half--bottom">Boutons : {% for b in boutons %}<span class="o-button o-button--outline o-button--small" style="pointer-events:none">{{ b }}</span>{% if not loop.last %} {% endif %}{% endfor %}</p>
         {% endif %}
         {% if not configure %}

@@ -8,6 +8,7 @@ use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
 use App\Whatsapp\Remplacements;
 use App\Planning\Cycle\EnvoiDesLiens;
+use App\Planning\Cycle\EnvoiDesSabbats;
 use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -65,7 +66,8 @@ final class ModeleWhatsappController extends AbstractController
             $texte = trim(str_replace(["\r\n", "\r"], "\n", (string) $request->request->get('texte')));
             $erreur ??= match (true) {
                 !$modifiable => 'Ce modèle ne peut pas être modifié pour le moment.',
-                $texte === $modele?->texte => 'Le texte n’a pas changé.',
+                // Un texte identique se soumet encore si les boutons ont changé dans germ.
+                $texte === $modele?->texte && \in_array($modele->boutons, [null, self::BOUTONS], true) => 'Le texte n’a pas changé.',
                 default => Rappels::erreurDeTexte($texte),
             };
             if (null === $erreur) {
@@ -91,6 +93,7 @@ final class ModeleWhatsappController extends AbstractController
             'erreur' => $erreur,
             'exemple' => Rappels::EXEMPLE,
             'boutons' => self::BOUTONS,
+            'boutons_a_jour' => null === $modele?->boutons || self::BOUTONS === $modele->boutons,
             'texte_max' => Rappels::TEXTE_MAX,
         ], new Response(status: $envoi ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
@@ -119,6 +122,15 @@ final class ModeleWhatsappController extends AbstractController
                 'texte' => EnvoiDesLiens::TEXTE,
                 'exemple' => EnvoiDesLiens::EXEMPLE,
                 'boutons' => [],
+                'lien' => $liens->bouton(),
+            ],
+            'services' => [
+                'nom' => EnvoiDesSabbats::MODELE,
+                'titre' => 'Message des services du trimestre',
+                'explication' => 'Quinze jours avant chaque trimestre, juste après le remplissage du planning, ce message part vers chaque personne placée, avec la liste de ses services. « '.EnvoiDesSabbats::BOUTON_OUI.' » confirme toutes ses places ; le bouton lien ouvre ses disponibilités : un samedi où elle n’est plus disponible est proposé aux personnes disponibles.',
+                'texte' => EnvoiDesSabbats::TEXTE,
+                'exemple' => EnvoiDesSabbats::EXEMPLE,
+                'boutons' => [EnvoiDesSabbats::BOUTON_OUI],
                 'lien' => $liens->bouton(),
             ],
             default => throw $this->createNotFoundException(),

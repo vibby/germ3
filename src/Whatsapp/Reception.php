@@ -99,6 +99,8 @@ final class Reception
         $cite = self::texteOuNull($message['context']['id'] ?? null);
         $rappel = null === $cite ? null : $this->envoyes->findOneBy(['identifiant' => $cite]);
         $personne = $rappel?->getPersonne() ?? $this->personne($numero, $expediteur);
+        // Réponse au message des services du trimestre : « Tout est bon » confirme ses places.
+        $services = MessageWhatsapp::SUJET_SERVICES === $rappel?->getSujet() ? $rappel : null;
         // Réponse à un message qui n'est pas un rappel (lien des disponibilités) : rien à confirmer.
         if (null !== $rappel?->getSujet()) {
             $rappel = $cite = null;
@@ -106,7 +108,9 @@ final class Reception
 
         $recu = new MessageRecu($id, $personne, $numero, $expediteur, $nom, self::contenu($message), $date);
         $this->demandeCitee = null !== $rappel?->getDemande() ? $rappel : null;
-        if (null === $this->demandeCitee) {
+        if (null !== $services) {
+            $this->reponses->toutEstBon($recu, $services);
+        } elseif (null === $this->demandeCitee) {
             $this->reponses->traiter($recu, null !== $cite, $rappel);
         }
 

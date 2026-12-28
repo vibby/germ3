@@ -40,7 +40,7 @@
     {% if messages is empty %}
         <p class="u-padding u-border u-space--top g-etroit">Aucun message reçu.</p>
     {% else %}
-        <p class="u-color--gray u-font--secondary--s">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne peux pas » en réponse à un rappel ; le reste est à lire. {{ whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'Elle ne répond pas.' }}</p>
+        <p class="u-color--gray u-font--secondary--s">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel ; le reste est à lire. {{ whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'Elle ne répond pas.' }}</p>
         <div class="u-padding u-border g-etroit">
             {% for m in messages %}
                 <article class="u-font--secondary--s u-padding--half--top u-padding--half--bottom u-border--bottom">

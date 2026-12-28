@@ -93,6 +93,42 @@ final class RemplacementTest extends WebTestCase
         return $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
     }
 
+    public function testServicesDuTrimestreEtToutEstBon(): void
+    {
+        $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
+
+        self::assertStringStartsWith('1 personne(s) ont reçu leurs services par WhatsApp.', $resume);
+        self::assertSame([['+33639980001', \App\Planning\Cycle\EnvoiDesSabbats::MODELE, 'fr', ['Iris', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation)']]], $this->whatsapp->messages);
+        self::assertNotEmpty($this->whatsapp->liens[0], 'le bouton ouvre ses disponibilités');
+
+        $this->bouton('w9', 'Tout est bon', 'wamid.1', '+33639980001');
+        $this->em->clear();
+        $place = $this->em->getRepository(Affectation::class)->findOneBy(['personne' => $this->personne('IRIS')]);
+        self::assertSame(Statut::Confirme, $place->getStatut());
+        self::assertSame([], $this->demandesRecues());
+
+        // Relancée, l'étape n'écrit pas deux fois.
+        static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
+        self::assertCount(1, $this->whatsapp->messages);
+    }
+
+    public function testPlusDisponibleSurSaPageLanceUnRemplacement(): void
+    {
+        $jeton = static::getContainer()->get(Disponibilites::class)->creerLien($this->personne('IRIS'), new PeriodeTrimestre(2027, 1));
+        $this->client->request('POST', '/disponibilites/'.$jeton, ['reponse' => [self::SAMEDI => \App\Entity\ReponseDisponibilites::INDISPONIBLE]]);
+        self::assertResponseRedirects();
+
+        $this->em->clear();
+        $place = $this->em->getRepository(Affectation::class)->findOneBy(['personne' => $this->personne('IRIS')]);
+        self::assertSame(Statut::Refuse, $place->getStatut());
+        self::assertSame(['+33639980002', '+33639980003'], array_keys($this->demandesRecues()));
+        self::assertStringContainsString('Iris ne peut pas venir', $this->alertes()[0]);
+
+        // Une deuxième réponse identique ne relance rien.
+        $this->client->request('POST', '/disponibilites/'.$jeton, ['reponse' => [self::SAMEDI => \App\Entity\ReponseDisponibilites::INDISPONIBLE]]);
+        self::assertCount(2, $this->demandesRecues());
+    }
+
     /** Clic sur un bouton d'un message envoyé, depuis le téléphone de la personne. */
     private function bouton(string $id, string $texte, string $cite, string $telephone): void
     {
