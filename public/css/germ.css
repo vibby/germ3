@@ -101,7 +101,7 @@ code{overflow-wrap:anywhere}
 .g-legende .g-point{margin-left:.75rem}
 .g-legende .g-point:first-child{margin-left:0}
 .g-semaine{border:1px solid #ddd;margin-bottom:.5rem;background:#fff}
-.g-semaine.is-passee{opacity:.7}
+
 .g-semaine>summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.75rem 1rem;cursor:pointer}
 .g-semaine[open]>summary{border-bottom:1px solid #ddd;background:#fff1e9}
 .g-semaine__date{font-weight:700;min-width:9.5rem}

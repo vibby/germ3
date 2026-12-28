@@ -33,6 +33,7 @@ final class PlanningController extends AbstractController
 
         $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         $lignes = [];
+        $passees = 0;
         $listePostes = [];
         if (null !== $trimestre) {
             $places = [];
@@ -42,6 +43,11 @@ final class PlanningController extends AbstractController
             }
             $ouverte = false;
             foreach ($trimestre->getSamedis() as $date) {
+                // Les semaines finies (vendredi qui suit leur samedi passé) ne sont pas affichées.
+                if ($date < $aujourdhui->modify('-6 days')->format('Y-m-d')) {
+                    ++$passees;
+                    continue;
+                }
                 // Une semaine : ses événements, chacun avec ses postes et leurs places.
                 $evenements = [];
                 $compte = ['places' => 0, 'confirme' => 0, 'attente' => 0, 'vide' => 0];
@@ -70,7 +76,6 @@ final class PlanningController extends AbstractController
                     'semaine' => self::semaine($date),
                     'jour' => $date,
                     'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
-                    'passee' => $date < $aujourdhui->modify('-6 days')->format('Y-m-d'),
                     'ouverte' => $ouvrir,
                     'compte' => $compte,
                     'evenements' => array_values($evenements),
@@ -87,6 +92,7 @@ final class PlanningController extends AbstractController
             'suivant_proche' => $suivant?->estProche($aujourdhui) ?? false,
             'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
             'lignes' => $lignes,
+            'passees' => $passees,
             'inconnus' => null === $trimestre ? [] : $inconnus->du($trimestre),
             'manquants' => null === $trimestre ? [] : $manquants->du($trimestre),
             'a_remplir' => null !== $trimestre && [] !== $proposition->placesLibres($trimestre, $aujourdhui),

@@ -126,8 +126,10 @@
                 </p>
                 <button type="button" class="o-button o-button--outline g-tout" hidden>Tout déplier</button>
             </div>
+            {% if passees %}<p class="u-font--secondary--s u-color--gray">{{ passees }} semaine{{ passees > 1 ? 's' }} passée{{ passees > 1 ? 's' }}, non affichée{{ passees > 1 ? 's' }}.</p>{% endif %}
+            {% if lignes is empty %}<p class="u-padding u-border">Toutes les semaines de ce trimestre sont passées.</p>{% endif %}
             {% for ligne in lignes %}
-                <details class="g-semaine {{ ligne.passee ? 'is-passee' }}" {{ ligne.ouverte ? 'open' }}>
+                <details class="g-semaine" {{ ligne.ouverte ? 'open' }}>
                     <summary>
                         <span class="g-semaine__date">{{ ligne.semaine }}</span>
                         <span class="g-semaine__points" aria-hidden="true">

@@ -220,6 +220,13 @@ final class PlanningControllerTest extends WebTestCase
         self::mockTime('2027-01-31 12:00');
         $client->followRedirect();
         self::assertSelectorTextNotContains('main', 'n’existe pas encore');
+        // Les semaines passées ne sont pas affichées.
+        self::assertSelectorNotExists('.g-semaine');
+        self::assertSelectorTextContains('main', '3 semaines passées, non affichées.');
+        self::mockTime('2027-01-10 12:00');
+        $crawler = $client->request('GET', '/planning');
+        self::assertSame(['Semaine du 9 janvier 2027', 'Semaine du 16 janvier 2027'], $crawler->filter('.g-semaine__date')->each(fn ($d) => $d->text()));
+        self::mockTime('2027-01-31 12:00');
 
         self::mockTime('2027-02-01 12:00');
         $crawler = $client->request('GET', '/planning');
