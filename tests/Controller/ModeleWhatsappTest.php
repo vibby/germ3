@@ -137,6 +137,11 @@ final class ModeleWhatsappTest extends WebTestCase
         self::assertSelectorTextContains('.is-erreur', 'nom affiché « Église de test » : jamais soumis à Meta');
         self::assertSelectorTextContains('.is-erreur', 'code 131037');
 
+        // Ce que Meta renvoie avant la première approbation, en minuscules.
+        $this->whatsapp->numero = new NumeroWhatsapp('+1 555-000-0000', 'Église de test', 'non_exists', 'PENDING_REVIEW');
+        $verifier();
+        self::assertSelectorTextContains('.is-erreur', '« Église de test » : aucun nom encore approuvé pour ce numéro. Changement de nom demandé : en cours d’examen par Meta.');
+
         $this->whatsapp->numero = new NumeroWhatsapp('+1 555-000-0000', 'Église de test', 'APPROVED', 'PENDING_REVIEW');
         $verifier();
         self::assertSelectorTextContains('.is-succes', 'approuvé. Changement de nom demandé : en cours d’examen par Meta.');

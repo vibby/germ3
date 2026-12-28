@@ -8,7 +8,7 @@ final class NumeroWhatsapp
     public function __construct(
         public readonly string $numero,
         public readonly string $nom,
-        /** APPROVED, PENDING_REVIEW, DECLINED, EXPIRED, AVAILABLE_WITHOUT_REVIEW, NONE */
+        /** APPROVED, PENDING_REVIEW, DECLINED, EXPIRED, AVAILABLE_WITHOUT_REVIEW, NON_EXISTS, NONE (Meta l'écrit parfois en minuscules) */
         public readonly string $statutNom,
         /** L'état d'un changement de nom demandé, ou null s'il n'y en a pas. */
         public readonly ?string $statutNouveauNom = null,
@@ -19,17 +19,18 @@ final class NumeroWhatsapp
     /** Meta laisse envoyer des messages depuis ce numéro. */
     public function peutEnvoyer(): bool
     {
-        return \in_array($this->statutNom, ['APPROVED', 'AVAILABLE_WITHOUT_REVIEW'], true);
+        return \in_array(strtoupper($this->statutNom), ['APPROVED', 'AVAILABLE_WITHOUT_REVIEW'], true);
     }
 
     public static function lisible(?string $statut): string
     {
-        return match ($statut) {
+        return match (null === $statut ? null : strtoupper($statut)) {
             'APPROVED' => 'approuvé',
             'AVAILABLE_WITHOUT_REVIEW' => 'utilisable sans examen',
             'PENDING_REVIEW' => 'en cours d’examen par Meta',
             'DECLINED' => 'refusé par Meta',
             'EXPIRED' => 'expiré : à soumettre de nouveau',
+            'NON_EXISTS' => 'aucun nom encore approuvé pour ce numéro',
             'NONE', null, '' => 'jamais soumis à Meta',
             default => mb_strtolower($statut),
         };
@@ -39,7 +40,7 @@ final class NumeroWhatsapp
     public function resume(): string
     {
         $phrase = sprintf('Numéro %s, nom affiché « %s » : %s.', $this->numero, $this->nom, self::lisible($this->statutNom));
-        if (null !== $this->statutNouveauNom && 'NONE' !== $this->statutNouveauNom) {
+        if (null !== $this->statutNouveauNom && !\in_array(strtoupper($this->statutNouveauNom), ['NONE', 'NON_EXISTS'], true)) {
             $phrase .= sprintf(' Changement de nom demandé : %s.', self::lisible($this->statutNouveauNom));
         }
         if (!$this->peutEnvoyer()) {
