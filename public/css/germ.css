@@ -23,8 +23,17 @@ input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;a
 /* Sur grand écran, la bande de la navigation secondaire d’ALPS recouvre les liens de la principale : les clics la traversent, sauf sur ses propres liens. */
 .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
 .c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
-/* ALPS cache la navigation principale sur mobile au profit d’un tiroir en JavaScript : germ la garde visible, sur plusieurs lignes. */
-@media (max-width:500px){.c-header__nav-primary .c-primary-nav{display:block}.c-header__nav-primary .c-primary-nav__list-item{display:inline-block}}
+/* Téléphone (sous 501 px, où ALPS masque la navigation principale) : bouton « Menu » qui déplie la liste ; sans JavaScript, elle reste affichée. */
+.g-menu-bouton{display:none}
+.c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:#361300;cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem}
+@media (max-width:500px){
+  .c-header .g-menu-bouton{display:flex}
+  .c-header:not(.g-js) .g-menu-bouton{display:none}
+  .c-header:not(.g-js) .c-header__nav-primary .c-primary-nav,.c-header.is-menu-ouvert .c-header__nav-primary .c-primary-nav{display:block;width:100%}
+  .c-header.is-menu-ouvert .c-primary-nav__list{display:block}
+  .c-header.is-menu-ouvert .c-primary-nav__list-item{display:block;border-top:1px solid #ddd}
+  .c-header:not(.g-js) .c-primary-nav__list-item{display:inline-block}
+}
 
 /* Messages après une action. */
 .g-flash{margin-bottom:1.25rem;padding:.75rem 1rem;border-left:4px solid #6f2727;background:#f5f5f5}

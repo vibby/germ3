@@ -167,7 +167,10 @@
     <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="departements">
         <h2 class="u-space--half--bottom u-font--primary--m" id="departements">Départements du planning</h2>
         <p class="u-color--gray u-space--bottom u-font--secondary--s">Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.</p>
-        <form class="u-spacing--half" method="post" action="{{ path('parametres_departements') }}">
+        {% set renseignes = departements|filter(d => d)|length %}
+        <details>
+            <summary class="u-font--secondary--s u-font-weight--bold">Département de chaque ligne : {{ renseignes }} renseigné(s) sur {{ lignes|length }}</summary>
+        <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_departements') }}">
             <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
             <datalist id="liste-departements">
                 {% for d in departements|filter(d => d)|reduce((vus, d) => d in vus ? vus : vus|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
@@ -179,6 +182,7 @@
             {% endfor %}
             <div><button class="o-button o-button--outline" type="submit">Enregistrer les départements</button></div>
         </form>
+        </details>
     </section>
 
     {% if outils_dev %}

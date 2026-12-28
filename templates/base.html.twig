@@ -21,6 +21,7 @@
             <div class="c-header__nav-secondary">
                 <nav class="c-secondary-nav" aria-label="Compte">
                     <ul class="c-secondary-nav__list">
+                        <li class="c-secondary-nav__list-item is-priority g-menu-bouton"><button type="button" class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" aria-expanded="false" aria-controls="menu-principal">Menu</button></li>
                         {% if app.user %}
                             <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }}</span></li>
                             <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('deconnexion') }}">Se déconnecter</a></li>
@@ -32,7 +33,7 @@
                 <a class="c-logo__link g-brand" href="{{ path('accueil') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
             </div>
             <div class="c-header__nav-primary">
-                <nav class="c-primary-nav" aria-label="Navigation">
+                <nav class="c-primary-nav" aria-label="Navigation" id="menu-principal">
                     <ul class="c-primary-nav__list">
                         {% for item in [
                             {texte: 'Planning', route: 'accueil', actif: route == 'accueil'},
@@ -51,6 +52,18 @@
             </div>
         </div>
     </header>
+    <script>
+        // Téléphone : le menu principal s'ouvre par le bouton « Menu ». Sans JavaScript, il reste affiché.
+        (function () {
+            var entete = document.getElementById('header'), bouton = entete.querySelector('.g-menu-bouton button');
+            entete.classList.add('g-js');
+            bouton.addEventListener('click', function () {
+                var ouvert = entete.classList.toggle('is-menu-ouvert');
+                bouton.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+                bouton.textContent = ouvert ? 'Fermer' : 'Menu';
+            });
+        })();
+    </script>
     {% endblock %}
     <main class="l-container u-padding--double--top u-padding--double--bottom">
         {% block messages %}
