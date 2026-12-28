@@ -107,6 +107,9 @@ jobs:
             echo "MAILER_FROM='${{ vars.MAILER_FROM || 'germ@beauvivre.fr' }}'"
             echo "GERM_OUTILS_DEV=${{ vars.GERM_OUTILS_DEV == '1' && '1' || '0' }}"
           } > .env.local
+      - name: CSS et JavaScript (AssetMapper)
+        # Copie versionnée dans public/assets : OVH sert ces fichiers sans passer par PHP.
+        run: php bin/console asset-map:compile
       - name: Envoi par FTP
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:

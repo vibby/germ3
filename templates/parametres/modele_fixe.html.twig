@@ -3,30 +3,35 @@
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
-    <p class="u-font--secondary--s"><a href="{{ path('parametres') }}#whatsapp">Paramètres</a></p>
-    <h1 class="u-font--primary--xl u-theme--color--darker">{{ titre }}</h1>
-    <p class="u-color--gray g-etroit">{{ explication }}</p>
-    {% if erreur %}<p class="g-flash is-erreur g-etroit" role="alert">{{ erreur }}</p>{% endif %}
+<div class="g-page">
+    <twig:EnTete :titre="titre" :intro="explication" :retour="{texte: 'Paramètres', href: path('parametres') ~ '#whatsapp'}" />
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
 
-    <div class="u-padding u-border u-space--top g-etroit u-font--secondary--s">
-        <p class="u-space--half--bottom">Modèle <code>{{ nom }}</code>, catégorie Utilitaire :</p>
-        <p class="u-space--half--bottom u-padding--half u-background-color--gray--light">{{ texte }}</p>
+    <twig:Section id="modele" titre="Le message">
+        <twig:block name="actions">{% if lu and modele %}<twig:Pastille :ton="modele.statut == 'APPROVED' ? 'ok' : (modele.statut == 'REJECTED' ? 'erreur' : 'attention')">{{ modele.statutLisible }}</twig:Pastille>{% endif %}</twig:block>
+        <p class="g-aide">Modèle <code>{{ nom }}</code>, catégorie Utilitaire.</p>
+        <div class="g-chat">
+            <div class="g-bubble is-in">
+                <span>{{ texte }}</span>
+                {% if lien or boutons is not empty %}
+                    <div class="g-replies">
+                        {% if lien %}<span class="g-badge">↗ {{ lien.texte }}</span>{% endif %}
+                        {% for b in boutons %}<span class="g-badge">{{ b }}</span>{% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
         {% if lien %}
-            <p class="u-space--half--bottom">Bouton lien : <strong>{{ lien.texte }}</strong>, vers <code>{{ lien.adresse }}</code> ({{ '{{1}}' }} : le jeton personnel).</p>
-        {% endif %}
-        {% if boutons is not empty %}
-            <p class="u-space--half--bottom">Boutons : {% for b in boutons %}<span class="o-button o-button--outline o-button--small" style="pointer-events:none">{{ b }}</span>{% if not loop.last %} {% endif %}{% endfor %}</p>
+            <p class="g-aide">Le bouton « {{ lien.texte }} » ouvre <code>{{ lien.adresse }}</code>, où {{ '{{1}}' }} est le jeton personnel.</p>
         {% endif %}
         {% if not configure %}
-            <p>Pour le soumettre à Meta, renseignez dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a> l’identifiant du compte WhatsApp et le jeton.</p>
+            <twig:Alerte type="attention">Pour le soumettre à Meta, renseignez dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a> l’identifiant du compte WhatsApp et le jeton.</twig:Alerte>
         {% elseif lu %}
-            <p class="u-space--half--bottom" role="status">{% if modele %}État chez Meta : <strong>{{ modele.statutLisible }}</strong>{{ modele.motif ? ' (motif : ' ~ modele.motif ~ ')' }}.{% else %}Pas encore soumis à Meta.{% endif %}</p>
+            <p role="status">{% if modele %}État chez Meta : <strong>{{ modele.statutLisible }}</strong>{{ modele.motif ? ' (motif : ' ~ modele.motif ~ ')' }}.{% else %}Pas encore soumis à Meta.{% endif %}</p>
             {% if soumettable %}
-                <form method="post">
-                    <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_modele_fixe') }}">
-                    <button class="o-button" type="submit">Soumettre à Meta</button>
-                </form>
+                <twig:Formulaire action="" jeton="whatsapp_modele_fixe"><twig:Bouton>Soumettre à Meta</twig:Bouton></twig:Formulaire>
             {% endif %}
         {% endif %}
-    </div>
+    </twig:Section>
+</div>
 {% endblock %}

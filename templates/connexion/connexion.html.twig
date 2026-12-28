@@ -1,26 +1,18 @@
-{% extends 'base.html.twig' %}
+{% extends 'mot_de_passe/_cadre.html.twig' %}
 
 {% block title %}Connexion · germ{% endblock %}
-{% block entete %}{% endblock %}
 {% block messages %}{% endblock %}
 
-{% block body %}
-    <div class="g-etroit u-center-block u-space--double--top">
-        <a class="g-brand" href="{{ path('presentation') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
-        <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">Connexion</h1>
-        <p class="u-color--gray">Réservée aux responsables du planning.</p>
-        {% for message in app.flashes('succes') %}<p class="g-flash is-succes" role="status">{{ message }}</p>{% endfor %}
-        {% if erreur %}<p class="g-flash is-erreur" role="alert">{{ erreur }}</p>{% endif %}
-        <form method="post" action="{{ path('connexion') }}" class="u-padding u-border u-spacing u-space--top">
-            <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
-            <label class="u-display--block u-font--secondary--s">E-mail
-                <input name="identifiant" type="text" required value="{{ identifiant }}" autocomplete="username" autocapitalize="none" spellcheck="false" {{ identifiant ? '' : 'autofocus' }}>
-            </label>
-            <label class="u-display--block u-font--secondary--s">Mot de passe
-                <input name="mot_de_passe" type="password" required autocomplete="current-password" {{ identifiant ? 'autofocus' }}>
-            </label>
-            <div><button class="o-button" type="submit">Se connecter</button></div>
-        </form>
-        <p class="u-display--block u-font--secondary--s u-color--gray u-space--top"><a href="{{ path('mot_de_passe_oublie') }}">Mot de passe oublié ?</a></p>
-    </div>
+{% block contenu %}
+    <twig:EnTete titre="Connexion" intro="Réservée aux responsables du planning." />
+    {% for message in app.flashes('succes') %}<twig:Alerte type="succes">{{ message }}</twig:Alerte>{% endfor %}
+    {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
+    <form method="post" action="{{ path('connexion') }}" class="g-section g-pile">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <twig:Champ libelle="E-mail" nom="identifiant" :valeur="identifiant" requis autocomplete="username" autocapitalize="none" spellcheck="false" :autofocus="not identifiant" />
+        <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis autocomplete="current-password" :autofocus="identifiant ? true : false" />
+        <twig:Actions><twig:Bouton>Se connecter</twig:Bouton></twig:Actions>
+    </form>
 {% endblock %}
+
+{% block pied %}<p class="g-aide"><a href="{{ path('mot_de_passe_oublie') }}">Mot de passe oublié ?</a></p>{% endblock %}

@@ -3,54 +3,57 @@
 {% block title %}Messages · germ{% endblock %}
 
 {% block body %}
-    <h1 class="u-font--primary--xl u-theme--color--darker">Messages reçus</h1>
+<div class="g-page">
+    <twig:EnTete titre="Messages reçus" :intro="messages is empty ? null : 'Les ' ~ max ~ ' derniers. germ reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel ; le reste est à lire. ' ~ (whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'germ ne répond pas.')" />
     {% if not whatsapp.peutRecevoir %}
-        <p class="g-flash u-space--top g-etroit">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
+        <twig:Alerte type="attention" class="g-etroit">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</twig:Alerte>
     {% endif %}
+
     {% if inconnus is not empty %}
-        <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="a-traiter">
-            <h2 class="u-space--half--bottom u-font--primary--m" id="a-traiter">À vérifier</h2>
-            {% for inconnu in inconnus %}
-                {% set m = inconnu.message %}
-                {% set qui = m.nomProfil ?: (m.numero ?: 'cet expéditeur') %}
-                <div class="u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
-                    <p class="u-space--half--bottom" style="overflow-wrap:anywhere"><strong>« {{ qui }} »</strong> a écrit et ne correspond à personne de connu <span class="u-color--gray">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length> 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
-                    <form class="g-ligne u-space--half--bottom" method="post" action="{{ path('message_identifier', {id: m.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('message_identifier') }}">
-                        <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="Nom de {{ qui }} dans le planning" autocomplete="off">
-                        <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> accepte de recevoir des rappels</label>
-                        <button class="o-button o-button--outline" type="submit" name="action" value="creer">Créer</button>
-                    </form>
-                    {% if personnes is not empty %}
-                        <form class="g-ligne" method="post" action="{{ path('message_identifier', {id: m.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('message_identifier') }}">
-                            <span class="u-color--gray">ou</span>
-                            <select name="personne" required aria-label="Personne à associer à {{ qui }}">
-                                <option value="">Choisir une personne</option>
-                                {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
-                            </select>
-                            <button class="o-button o-button--outline" type="submit" name="action" value="associer">Associer</button>
-                        </form>
-                    {% endif %}
-                </div>
-            {% endfor %}
-            <p class="u-display--block u-font--secondary--s u-color--gray">Pour créer, écrivez le nom comme dans le Google Sheet. Le numéro est enregistré dans la fiche, à la place de l’ancien s’il y en a un, et tous les messages de l’expéditeur lui sont rattachés. Cochez l’accord seulement si la personne l’a donné.</p>
-        </section>
+        <twig:Section id="a-traiter" titre="À vérifier" ton="attention" intro="Pour créer, écrivez le nom comme dans le Google Sheet. Le numéro est enregistré dans la fiche, à la place de l’ancien s’il y en a un, et tous les messages de l’expéditeur lui sont rattachés. Cochez l’accord seulement si la personne l’a donné.">
+            <ul class="g-liste">
+                {% for inconnu in inconnus %}
+                    {% set m = inconnu.message %}
+                    {% set qui = m.nomProfil ?: (m.numero ?: 'cet expéditeur') %}
+                    <li class="g-liste__item" data-inconnu>
+                        <p class="g-coupe"><strong>« {{ qui }} »</strong> a écrit et ne correspond à personne de connu <span class="u-color--gray">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length > 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
+                        <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
+                            <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="Nom de {{ qui }} dans le planning" autocomplete="off">
+                            <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> accepte de recevoir des rappels</label>
+                            <twig:Bouton variante="secondaire" petit name="action" value="creer">Créer</twig:Bouton>
+                        </twig:Formulaire>
+                        {% if personnes is not empty %}
+                            <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
+                                <span class="u-color--gray">ou</span>
+                                <select name="personne" required aria-label="Personne à associer à {{ qui }}">
+                                    <option value="">Choisir une personne</option>
+                                    {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
+                                </select>
+                                <twig:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Bouton>
+                            </twig:Formulaire>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </twig:Section>
     {% endif %}
+
     {% if messages is empty %}
-        <p class="u-padding u-border u-space--top g-etroit">Aucun message reçu.</p>
+        <twig:Vide>Aucun message reçu.</twig:Vide>
     {% else %}
-        <p class="u-color--gray u-font--secondary--s">Les {{ max }} derniers. L’application reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel ; le reste est à lire. {{ whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'Elle ne répond pas.' }}</p>
-        <div class="u-padding u-border g-etroit">
+        <div class="g-messages g-etroit">
             {% for m in messages %}
-                <article class="u-font--secondary--s u-padding--half--top u-padding--half--bottom u-border--bottom">
-                    <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
-                    {% if not m.personne %}<span class="g-badge">pas dans Personnes</span>{% endif %}
-                    <span class="u-color--gray">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
-                    {% if m.reponse %}<span class="g-badge">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</span>{% endif %}
-                    <p class="u-space--quarter--top" style="white-space:pre-line;overflow-wrap:anywhere">{{ m.texte }}</p>
+                <article class="g-message">
+                    <header class="g-ligne g-ligne--serree">
+                        <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
+                        {% if not m.personne %}<twig:Pastille ton="attention">pas dans Personnes</twig:Pastille>{% endif %}
+                        {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</twig:Pastille>{% endif %}
+                        <span class="g-aide">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
+                    </header>
+                    <p class="g-message__texte">{{ m.texte }}</p>
                 </article>
             {% endfor %}
         </div>
     {% endif %}
+</div>
 {% endblock %}

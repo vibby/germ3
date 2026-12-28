@@ -79,7 +79,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertNull($crawler->filter('#choisir-sheet')->attr('disabled'));
-        self::assertSelectorTextContains('#compte-google + p', 'Connecté');
+        self::assertSelectorTextContains('[aria-labelledby="compte-google"]', 'Connecté');
 
         $this->client->request('GET', '/google/selecteur');
         self::assertResponseIsSuccessful();

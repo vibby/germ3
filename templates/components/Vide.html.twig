@@ -1,0 +1,8 @@
+{#
+ # Rien à afficher : une phrase, et l'action qui permet d'avancer.
+ #   <twig:Vide>Aucune personne.<twig:block name="action">…</twig:block></twig:Vide>
+ #}
+<div {{ attributes.defaults({class: 'g-vide'}) }}>
+    <p>{% block content %}{% endblock %}</p>
+    {% if block('action') is defined and block('action')|trim %}<div class="g-ligne">{% block action %}{% endblock %}</div>{% endif %}
+</div>

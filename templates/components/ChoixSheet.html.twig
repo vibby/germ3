@@ -1,0 +1,18 @@
+{#
+ # Formulaire « Choisir dans Google Drive » puis « Relier et importer »
+ # (contrôleur Stimulus selecteur-google). Avec avecLibelle, un champ nomme le trimestre.
+ #}
+{% props action, jeton, pret, avecLibelle = false %}
+<form class="g-pile" method="post" action="{{ action }}"
+      data-controller="selecteur-google" data-selecteur-google-url-value="{{ path('google_selecteur') }}">
+    <input type="hidden" name="_token" value="{{ jeton }}">
+    <input type="hidden" name="adresse" id="sheet-id" data-selecteur-google-target="champ">
+    <div class="g-ligne">
+        <button class="o-button o-button--outline" type="button" id="choisir-sheet" data-selecteur-google-target="bouton" data-action="selecteur-google#ouvrir" {{ pret ? '' : 'disabled' }}>Choisir dans Google Drive</button>
+        <span id="sheet-nom" role="status" class="g-aide" data-selecteur-google-target="etat">{% if not pret %}Connectez le compte Google et renseignez la clé API dans les <a href="{{ path('parametres') }}#google">paramètres</a>.{% endif %}</span>
+    </div>
+    {% if avecLibelle %}
+        <twig:Champ libelle="Nom du trimestre" nom="libelle" requis placeholder="Janvier – mars 2027" data-selecteur-google-target="libelle" />
+    {% endif %}
+    <twig:Actions><button class="o-button" type="submit" id="relier" data-selecteur-google-target="envoi" disabled>Relier et importer</button></twig:Actions>
+</form>

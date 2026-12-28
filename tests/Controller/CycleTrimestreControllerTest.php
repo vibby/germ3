@@ -35,14 +35,14 @@ final class CycleTrimestreControllerTest extends WebTestCase
         self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($periode->libelle()));
         self::assertCount(4, $crawler->filter('tr[data-etape]'));
         self::assertNotSame('bientot', $crawler->filter('tr[data-etape="disponibilites"]')->attr('data-etat'), 'Toutes les étapes sont programmées.');
-        self::assertSelectorTextContains('#cycle + p', 'Automatisme suspendu');
+        self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme suspendu');
 
         $this->client->submit($crawler->selectButton('Activer l’automatisme')->form());
         self::assertResponseRedirects('/trimestres#cycle');
         self::assertTrue(static::getContainer()->get(CycleTrimestre::class)->estActif());
 
         $crawler = $this->client->request('GET', '/trimestres');
-        self::assertSelectorTextContains('#cycle + p', 'Automatisme activé');
+        self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme activé');
         $this->client->submit($crawler->filter('tr[data-etape="sheet"]')->selectButton('Lancer')->form());
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', $periode->libelle());

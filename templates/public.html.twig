@@ -11,8 +11,9 @@
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('alps/css/main-campfire.css') }}">
     <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
-    <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
+    {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="u-theme--campfire">
     <header class="u-border--bottom">

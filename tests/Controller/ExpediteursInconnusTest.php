@@ -65,7 +65,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->recevoir('3', null, 'Zoé Martin', 'FR.9', '2027-01-09');
 
         $crawler = $this->client->request('GET', '/messages');
-        self::assertSame('Zoé Martin', $crawler->filter('#a-traiter ~ div input[name=nom]')->first()->attr('value'));
+        self::assertSame('Zoé Martin', $crawler->filter('[data-inconnu] input[name=nom]')->first()->attr('value'));
         $formulaire = $crawler->selectButton('Créer')->form(['nom' => 'Zoé']);
         $this->client->submit($formulaire);
         $crawler = $this->client->followRedirect();

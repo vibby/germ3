@@ -26,3 +26,8 @@ planning*.json
 
 __pycache__/
 *.pyc
+
+###> symfony/asset-mapper ###
+/public/assets/
+# Stimulus est gardé dans le dépôt : le déploiement ne télécharge rien.
+###< symfony/asset-mapper ###

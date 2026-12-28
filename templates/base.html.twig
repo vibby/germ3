@@ -10,19 +10,20 @@
     {# Design system ALPS de l'Église adventiste (thème campfire). #}
     <link rel="stylesheet" href="{{ asset('alps/css/main-campfire.css') }}">
     <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
-    <link rel="stylesheet" href="{{ asset('css/polices.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/germ.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
+    {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="u-theme--campfire">
     {% block entete %}
     {% set route = app.request.attributes.get('_route') %}
     {# En-tête du design system ALPS (organisms/global/header) : navigation secondaire, logo, navigation principale. #}
-    <header class="c-header u-border--bottom" role="banner" id="header">
+    <header class="c-header u-border--bottom" role="banner" id="header" data-controller="menu">
         <div class="c-header--inner">
             <div class="c-header__nav-secondary">
                 <nav class="c-secondary-nav" aria-label="Compte">
                     <ul class="c-secondary-nav__list">
-                        <li class="c-secondary-nav__list-item is-priority g-menu-bouton"><button type="button" class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" aria-expanded="false" aria-controls="menu-principal">Menu</button></li>
+                        <li class="c-secondary-nav__list-item is-priority g-menu-bouton"><button type="button" class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" aria-expanded="false" aria-controls="menu-principal" data-menu-target="bouton" data-action="menu#basculer">Menu</button></li>
                         {% if app.user %}
                             <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }}</span></li>
                             <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('deconnexion') }}">Se déconnecter</a></li>
@@ -53,24 +54,24 @@
             </div>
         </div>
     </header>
-    <script>
-        // Téléphone : le menu principal s'ouvre par le bouton « Menu ». Sans JavaScript, il reste affiché.
-        (function () {
-            var entete = document.getElementById('header'), bouton = entete.querySelector('.g-menu-bouton button');
-            entete.classList.add('g-js');
-            bouton.addEventListener('click', function () {
-                var ouvert = entete.classList.toggle('is-menu-ouvert');
-                bouton.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
-                bouton.textContent = ouvert ? 'Fermer' : 'Menu';
-            });
-        })();
-    </script>
     {% endblock %}
     <main class="l-container u-padding--double--top u-padding--double--bottom">
         {% block messages %}
         {% for type, messages in app.flashes %}
             {% for message in messages %}
-                <p class="g-flash is-{{ type }}" role="status">{{ message }}</p>
+                {# Un lien à transmettre (lien personnel de disponibilités) se copie d'un clic. #}
+                {% set morceaux = message|split(' : http', 2) %}
+                {% if morceaux|length == 2 %}
+                    <twig:Alerte :type="type">
+                        <p>{{ morceaux[0] }} :</p>
+                        <div class="g-copie" data-controller="copier">
+                            <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="Lien à copier" data-copier-target="source">
+                            <button type="button" class="o-button o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button>
+                        </div>
+                    </twig:Alerte>
+                {% else %}
+                    <twig:Alerte :type="type">{{ message }}</twig:Alerte>
+                {% endif %}
             {% endfor %}
         {% endfor %}
         {% endblock %}

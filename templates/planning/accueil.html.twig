@@ -20,132 +20,114 @@
 {% endmacro %}
 
 {% block body %}
+<div class="g-page">
     {% if trimestre is null %}
-        <p class="u-color--gray u-font--secondary--s">Équipe technique · cultes et événements de la semaine</p>
-        <h1 class="u-font--primary--xl u-theme--color--darker">Planning</h1>
-        <div class="u-padding u-border u-space--top g-etroit">
-            <p>Aucun trimestre n’est encore relié à un Google Sheet.</p>
-            <a class="o-button" href="{{ path('trimestres') }}">Relier un Google Sheet</a>
-        </div>
+        <twig:EnTete surtitre="Équipe technique · cultes et événements de la semaine" titre="Planning" />
+        <twig:Vide>
+            Aucun trimestre n’est encore relié à un Google Sheet.
+            <twig:block name="action"><twig:Bouton :href="path('trimestres')">Relier un Google Sheet</twig:Bouton></twig:block>
+        </twig:Vide>
     {% else %}
-        <div class="g-ligne u-flex--align-end u-flex--justify-between">
-            <div>
-                <p class="u-color--gray u-font--secondary--s">Équipe technique · cultes et événements de la semaine</p>
-                <h1 class="u-font--primary--xl u-theme--color--darker">{{ trimestre.libelle }}</h1>
-                <p class="u-color--gray u-space--half--top u-font--secondary--s">
-                    {% if not trimestre.estRelie %}Délié de son Google Sheet : ce planning ne vit plus que dans germ.
-                    {% elseif trimestre.derniereSynchro %}Synchronisé avec le Google Sheet le {{ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') }}{% else %}Jamais synchronisé{% endif %}
-                </p>
-            </div>
-            <div class="g-ligne">
-                {% if trimestre.estRelie %}<a class="o-button o-button--outline" href="{{ trimestre.adresse }}" target="_blank" rel="noopener">Ouvrir le Google Sheet</a>{% endif %}
-                {% if a_remplir %}<a class="o-button o-button--outline" href="{{ path('remplissage', {id: trimestre.id}) }}">Proposer un remplissage</a>{% endif %}
+        <twig:EnTete surtitre="Équipe technique · cultes et événements de la semaine" :titre="trimestre.libelle"
+            :intro="not trimestre.estRelie ? 'Délié de son Google Sheet : ce planning ne vit plus que dans germ.' : (trimestre.derniereSynchro ? 'Synchronisé avec le Google Sheet le ' ~ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') : 'Jamais synchronisé')">
+            <twig:block name="actions">
+                {% if trimestre.estRelie %}<twig:Bouton variante="secondaire" :href="trimestre.adresse" target="_blank" rel="noopener">Ouvrir le Google Sheet</twig:Bouton>{% endif %}
+                {% if a_remplir %}<twig:Bouton variante="secondaire" :href="path('remplissage', {id: trimestre.id})">Proposer un remplissage</twig:Bouton>{% endif %}
                 {% if trimestre.estRelie %}
-                <form method="post" action="{{ path('trimestre_synchroniser', {id: trimestre.id}) }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('synchroniser') }}">
-                    <button class="o-button" type="submit">Synchroniser</button>
-                </form>
+                    <twig:Formulaire :action="path('trimestre_synchroniser', {id: trimestre.id})" jeton="synchroniser"><twig:Bouton>Synchroniser</twig:Bouton></twig:Formulaire>
                 {% endif %}
-            </div>
-        </div>
+            </twig:block>
+        </twig:EnTete>
 
         {% if suivant_existe or (suivant_proche and trimestre.estRelie) %}
-            <div class="u-padding u-border g-ligne u-flex--justify-between u-space--top">
+            <twig:Alerte class="g-ligne u-flex--justify-between">
                 {% if suivant_existe %}
-                    <span class="u-font--secondary--s">Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
+                    <span>Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
                 {% else %}
-                    <span class="u-font--secondary--s">Le Google Sheet « {{ suivant.libelle }} » n’existe pas encore. Il reprendra la mise en page et les responsables de ce trimestre, avec les nouvelles dates et une grille vide.</span>
-                    <form method="post" action="{{ path('trimestre_suivant', {id: trimestre.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('suivant') }}">
-                        <button class="o-button o-button--outline" type="submit">Préparer {{ suivant.libelle|lower }}</button>
-                    </form>
+                    <span>Le Google Sheet « {{ suivant.libelle }} » n’existe pas encore. Il reprendra la mise en page et les responsables de ce trimestre, avec les nouvelles dates et une grille vide.</span>
+                    <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Bouton variante="secondaire">Préparer {{ suivant.libelle|lower }}</twig:Bouton></twig:Formulaire>
                 {% endif %}
-            </div>
+            </twig:Alerte>
         {% endif %}
 
         {% if alertes is not empty or inconnus is not empty or manquants is not empty %}
-            <section class="u-padding u-border u-space--top" aria-labelledby="a-traiter">
-                <h2 class="u-space--half--bottom u-font--primary--m" id="a-traiter">À vérifier</h2>
-                {% for inconnu in inconnus %}
-                    <div class="u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
-                        <p class="u-space--half--bottom"><strong>« {{ inconnu.nom }} »</strong> ne correspond à personne de connu <span class="u-color--gray">({{ inconnu.places|join(' ; ') }})</span></p>
-                        <div class="g-ligne">
-                            <form method="post" action="{{ path('personne_identifier') }}">
-                                <input type="hidden" name="_token" value="{{ csrf_token('personne_identifier') }}">
-                                <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
-                                <input type="hidden" name="nom" value="{{ inconnu.nom }}">
-                                <button class="o-button o-button--outline" type="submit" name="action" value="creer">Créer {{ inconnu.nom|title }}</button>
-                                <button class="g-lien" type="submit" name="action" value="ecarter" title="Ce n’est pas une personne : ne plus le signaler">Écarter</button>
-                            </form>
-                            {% if personnes is not empty %}
-                                <span class="u-color--gray">ou</span>
-                                <form class="g-ligne" method="post" action="{{ path('personne_identifier') }}">
-                                    <input type="hidden" name="_token" value="{{ csrf_token('personne_identifier') }}">
+            <twig:Section id="a-traiter" titre="À vérifier" largeur="pleine" ton="attention">
+                <ul class="g-liste">
+                    {% for inconnu in inconnus %}
+                        <li class="g-liste__item">
+                            <p><strong>« {{ inconnu.nom }} »</strong> ne correspond à personne de connu <span class="u-color--gray">({{ inconnu.places|join(' ; ') }})</span></p>
+                            <div class="g-ligne">
+                                <twig:Formulaire :action="path('personne_identifier')" jeton="personne_identifier">
                                     <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                     <input type="hidden" name="nom" value="{{ inconnu.nom }}">
-                                    <select name="personne" required aria-label="Personne à associer à {{ inconnu.nom }}">
-                                        <option value="">Choisir une personne</option>
-                                        {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
-                                    </select>
-                                    <label class="g-ligne"><input type="checkbox" name="avec_postes" value="1" checked> lui donner {{ inconnu.postes|length> 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.postes|join(', ') }}</label>
-                                    <button class="o-button o-button--outline" type="submit" name="action" value="associer">Associer</button>
-                                </form>
-                            {% endif %}
-                        </div>
-                    </div>
-                {% endfor %}
-                {% if inconnus is not empty %}<p class="u-display--block u-font--secondary--s u-color--gray u-space--half--bottom">Une personne créée reçoit les postes tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
-                {% for m in manquants %}
-                    <div class="g-ligne u-flex--justify-between u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
-                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
-                        <form class="g-ligne" method="post" action="{{ path('personne_poste_manquant', {id: m.personne.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('poste_manquant') }}">
-                            <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
-                            <input type="hidden" name="poste" value="{{ m.poste.id }}">
-                            <button class="o-button o-button--outline" type="submit" name="action" value="ajouter">Lui ajouter le rôle</button>
-                            <button class="o-button o-button--outline" type="submit" name="action" value="accepter">Garder sans le rôle</button>
-                        </form>
-                    </div>
-                {% endfor %}
-                {% for alerte in alertes %}
-                    <div class="g-ligne u-flex--justify-between u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
-                        <span>{{ alerte.message }}</span>
-                        <form method="post" action="{{ path('alerte_traiter', {id: alerte.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('alerte') }}">
-                            <button class="o-button o-button--outline" type="submit">C’est vu</button>
-                        </form>
-                    </div>
-                {% endfor %}
-            </section>
+                                    <twig:Bouton variante="secondaire" petit name="action" value="creer">Créer {{ inconnu.nom|title }}</twig:Bouton>
+                                    <twig:Bouton variante="discret" name="action" value="ecarter" title="Ce n’est pas une personne : ne plus le signaler">Écarter</twig:Bouton>
+                                </twig:Formulaire>
+                                {% if personnes is not empty %}
+                                    <span class="u-color--gray">ou</span>
+                                    <twig:Formulaire :action="path('personne_identifier')" jeton="personne_identifier">
+                                        <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
+                                        <input type="hidden" name="nom" value="{{ inconnu.nom }}">
+                                        <select name="personne" required aria-label="Personne à associer à {{ inconnu.nom }}">
+                                            <option value="">Choisir une personne</option>
+                                            {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
+                                        </select>
+                                        <label class="g-ligne"><input type="checkbox" name="avec_postes" value="1" checked> lui donner {{ inconnu.postes|length > 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.postes|join(', ') }}</label>
+                                        <twig:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Bouton>
+                                    </twig:Formulaire>
+                                {% endif %}
+                            </div>
+                        </li>
+                    {% endfor %}
+                    {% for m in manquants %}
+                        <li class="g-liste__item g-liste__item--ligne">
+                            <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                            <twig:Formulaire :action="path('personne_poste_manquant', {id: m.personne.id})" jeton="poste_manquant">
+                                <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
+                                <input type="hidden" name="poste" value="{{ m.poste.id }}">
+                                <twig:Bouton variante="secondaire" petit name="action" value="ajouter">Lui ajouter le rôle</twig:Bouton>
+                                <twig:Bouton variante="secondaire" petit name="action" value="accepter">Garder sans le rôle</twig:Bouton>
+                            </twig:Formulaire>
+                        </li>
+                    {% endfor %}
+                    {% for alerte in alertes %}
+                        <li class="g-liste__item g-liste__item--ligne">
+                            <span>{{ alerte.message }}</span>
+                            <twig:Formulaire :action="path('alerte_traiter', {id: alerte.id})" jeton="alerte"><twig:Bouton variante="secondaire" petit>C’est vu</twig:Bouton></twig:Formulaire>
+                        </li>
+                    {% endfor %}
+                </ul>
+                {% if inconnus is not empty %}<p class="g-aide">Une personne créée reçoit les postes tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
+            </twig:Section>
         {% endif %}
 
-        {# Une semaine par bloc : la synthèse, puis le détail par événement en accordéon. #}
-        <div class="u-space--top g-semaines">
-            <div class="g-ligne u-flex--justify-between u-space--half--bottom">
-                <p class="u-font--secondary--s u-color--gray g-legende">
+        {# Une semaine par bloc : la synthèse, puis le détail par événement. #}
+        <div class="g-semaines" data-controller="accordeons">
+            <div class="g-ligne u-flex--justify-between">
+                <p class="g-aide g-legende">
                     <span class="g-point is-ok"></span> confirmé
                     <span class="g-point is-wait"></span> sans réponse
                     <span class="g-point is-empty"></span> à pourvoir
                 </p>
-                <button type="button" class="o-button o-button--outline g-tout" hidden>Tout déplier</button>
+                <button type="button" class="o-button o-button--outline o-button--small g-tout" data-accordeons-target="bouton" data-action="accordeons#basculer" hidden>Tout déplier</button>
             </div>
-            {% if passees %}<p class="u-font--secondary--s u-color--gray">{{ passees }} semaine{{ passees > 1 ? 's' }} passée{{ passees > 1 ? 's' }}, non affichée{{ passees > 1 ? 's' }}.</p>{% endif %}
-            {% if lignes is empty %}<p class="u-padding u-border">Toutes les semaines de ce trimestre sont passées.</p>{% endif %}
+            {% if passees %}<p class="g-aide">{{ passees }} semaine{{ passees > 1 ? 's' }} passée{{ passees > 1 ? 's' }}, non affichée{{ passees > 1 ? 's' }}.</p>{% endif %}
+            {% if lignes is empty %}<twig:Vide>Toutes les semaines de ce trimestre sont passées.</twig:Vide>{% endif %}
             {% for ligne in lignes %}
-                <details class="g-semaine" {{ ligne.ouverte ? 'open' }}>
+                <details class="g-semaine" data-accordeons-target="partie" {{ ligne.ouverte ? 'open' }}>
                     <summary>
                         <span class="g-semaine__date">{{ ligne.semaine }}</span>
                         <span class="g-semaine__points" aria-hidden="true">
                             {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait') }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
                         </span>
-                        <span class="g-semaine__compte u-font--secondary--s">
+                        <span class="g-semaine__compte">
                             {{ ligne.compte.confirme }} confirmé{{ ligne.compte.confirme > 1 ? 's' }} sur {{ ligne.compte.places }}{% if ligne.compte.attente %} · {{ ligne.compte.attente }} sans réponse{% endif %}{% if ligne.compte.vide %} · <strong class="u-color--error">{{ ligne.compte.vide }} à pourvoir</strong>{% endif %}
                         </span>
                     </summary>
                     <div class="g-semaine__detail">
                         {% for e in ligne.evenements %}
                             <section class="g-evenement">
-                                <h3 class="u-font--secondary--s u-font-weight--bold">{{ e.evenement.libelle }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.heure ? ', ' ~ e.evenement.heure|replace({':': ' h '}) }}</span></h3>
+                                <h3 class="g-evenement__titre">{{ e.evenement.libelle }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.heure ? ', ' ~ e.evenement.heure|replace({':': ' h '}) }}</span></h3>
                                 <dl class="g-postes">
                                     {% for p in e.postes %}
                                         <div><dt>{{ p.poste.libelle }}</dt><dd>{% for a in p.places %}{{ _self.chip(a) }} {% endfor %}</dd></div>
@@ -153,54 +135,27 @@
                                 </dl>
                             </section>
                         {% endfor %}
-                        {% if ligne.a_venir %}<p class="u-font--secondary--s"><a href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a></p>{% endif %}
+                        {% if ligne.a_venir %}<p class="g-aide"><a href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a></p>{% endif %}
                     </div>
                 </details>
             {% endfor %}
         </div>
-        <script>
-            (function () {
-                var bouton = document.querySelector('.g-tout'), semaines = document.querySelectorAll('.g-semaine');
-                if (!bouton) { return; }
-                bouton.hidden = false;
-                function maj() { bouton.textContent = Array.prototype.every.call(semaines, function (d) { return d.open; }) ? 'Tout replier' : 'Tout déplier'; }
-                bouton.addEventListener('click', function () {
-                    var ouvrir = bouton.textContent === 'Tout déplier';
-                    semaines.forEach(function (d) { d.open = ouvrir; });
-                    maj();
-                });
-                semaines.forEach(function (d) { d.addEventListener('toggle', maj); });
-                maj();
-            })();
-        </script>
-        {% if trimestre.estRelie %}
-            <details class="u-padding u-border u-space--double--top g-etroit" id="delier">
-                <summary class="u-font--secondary--s u-font-weight--bold">Délier ce planning de son Google Sheet</summary>
-                <div class="u-spacing--half u-space--half--top">
-                    <p class="u-font--secondary--s">Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Vous pourrez ensuite relier ce planning à un autre Google Sheet.</p>
-                    <form method="post" action="{{ path('trimestre_delier', {id: trimestre.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('delier_' ~ trimestre.id) }}">
-                        <button class="o-button o-button--outline" type="submit">Délier {{ trimestre.libelle|lower }}</button>
-                    </form>
-                </div>
-            </details>
-        {% else %}
-            <details class="u-padding u-border u-space--double--top g-etroit" id="relier-sheet">
-                <summary class="u-font--secondary--s u-font-weight--bold">Relier ce planning à un autre Google Sheet</summary>
-                <div class="u-spacing--half u-space--half--top">
-                    <p class="u-font--secondary--s">Le fichier choisi devient la source du planning : germ le lit entièrement, et ce qu’il contient remplace le planning actuel. Les samedis absents du fichier disparaissent. Ses dates ne doivent pas être celles d’un autre trimestre.</p>
-                    <form class="u-spacing--half" method="post" action="{{ path('trimestre_relier', {id: trimestre.id}) }}">
-                        <input type="hidden" name="_token" value="{{ csrf_token('relier_' ~ trimestre.id) }}">
-                        <input type="hidden" name="adresse" id="sheet-id">
-                        <div class="g-ligne">
-                            <button class="o-button o-button--outline" type="button" id="choisir-sheet" data-url="{{ path('google_selecteur') }}" {{ selecteur_pret ? '' : 'disabled' }}>Choisir dans Google Drive</button>
-                            <span id="sheet-nom" role="status" class="u-color--gray u-font--secondary--s">{% if not selecteur_pret %}Connectez le compte Google et renseignez la clé API dans les <a href="{{ path('parametres') }}#google">paramètres</a>.{% endif %}</span>
-                        </div>
-                        <div><button class="o-button" type="submit" id="relier" disabled>Relier et importer</button></div>
-                    </form>
-                </div>
-            </details>
-            <script src="{{ asset('js/selecteur-google.js') }}" defer></script>
-        {% endif %}
+
+        <div class="g-etroit">
+            {% if trimestre.estRelie %}
+                <twig:Accordeon id="delier" titre="Délier ce planning de son Google Sheet">
+                    <p>Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Vous pourrez ensuite relier ce planning à un autre Google Sheet.</p>
+                    <twig:Formulaire :action="path('trimestre_delier', {id: trimestre.id})" :jeton="'delier_' ~ trimestre.id">
+                        <twig:Bouton variante="danger" :confirmer="'Délier ' ~ trimestre.libelle|lower ~ ' de son Google Sheet ?'">Délier {{ trimestre.libelle|lower }}</twig:Bouton>
+                    </twig:Formulaire>
+                </twig:Accordeon>
+            {% else %}
+                <twig:Accordeon id="relier-sheet" titre="Relier ce planning à un autre Google Sheet">
+                    <p>Le fichier choisi devient la source du planning : germ le lit entièrement, et ce qu’il contient remplace le planning actuel. Les samedis absents du fichier disparaissent. Ses dates ne doivent pas être celles d’un autre trimestre.</p>
+                    <twig:ChoixSheet :action="path('trimestre_relier', {id: trimestre.id})" :jeton="csrf_token('relier_' ~ trimestre.id)" :pret="selecteur_pret" />
+                </twig:Accordeon>
+            {% endif %}
+        </div>
     {% endif %}
+</div>
 {% endblock %}

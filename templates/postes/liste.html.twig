@@ -3,18 +3,15 @@
 {% block title %}Postes · germ{% endblock %}
 
 {% block body %}
-    <div class="g-ligne u-flex--align-end u-flex--justify-between">
-        <div>
-            <h1 class="u-font--primary--xl u-theme--color--darker">Postes</h1>
-            <p class="u-color--gray g-etroit">Chaque poste est une ligne du Google Sheet, dans la section de son événement. Seules les lignes de ces postes sont lues. Chaque poste demande un rôle ; une personne est proposée aux postes de ses rôles, dans les événements de son lieu de culte.</p>
-        </div>
-        <a class="o-button" href="{{ path('poste_nouveau') }}">Ajouter un poste</a>
-    </div>
+<div class="g-page">
+    <twig:EnTete titre="Postes" intro="Chaque poste est une ligne du Google Sheet, dans la section de son événement ; seules ces lignes sont lues. Chaque poste demande un rôle : une personne est proposée aux postes de ses rôles, dans les événements de son lieu.">
+        <twig:block name="actions"><twig:Bouton :href="path('poste_nouveau')">Ajouter un poste</twig:Bouton></twig:block>
+    </twig:EnTete>
 
     {% if postes is empty %}
-        <p class="u-padding u-border u-space--top g-etroit">Aucun poste : le planning ne lit aucune ligne du Google Sheet.</p>
+        <twig:Vide>Aucun poste : le planning ne lit aucune ligne du Google Sheet.</twig:Vide>
     {% else %}
-        <div class="u-space--top g-defile">
+        <div class="g-defile">
             <table class="g-table g-cartes">
                 <thead><tr><th scope="col">Poste</th><th scope="col">Événement</th><th scope="col">Ligne du Sheet</th><th scope="col">Personnes par semaine</th><th scope="col">Personnes qui ont ce rôle</th></tr></thead>
                 <tbody>
@@ -22,9 +19,9 @@
                         <tr>
                             <th scope="row"><a href="{{ path('poste_modifier', {id: r.id}) }}">{{ r.libelle }}</a></th>
                             <td data-label="Événement">{{ r.evenement.libelle }} · {{ r.evenement.lieu.nom }}</td>
-                            <td data-label="Ligne du Sheet">{{ r.libelleSheet }}</td>
+                            <td data-label="Ligne du Sheet"><code>{{ r.libelleSheet }}</code></td>
                             <td data-label="Personnes par semaine">{{ r.places }}</td>
-                            <td data-label="Personnes qui ont ce rôle">{{ nombre[r.role.id] ?? 0 }}</td>
+                            <td data-label="Personnes qui ont ce rôle">{% set n = nombre[r.role.id] ?? 0 %}{% if n == 0 %}<twig:Pastille ton="vide">0</twig:Pastille>{% else %}{{ n }}{% endif %}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -32,23 +29,24 @@
         </div>
     {% endif %}
 
-    <h2 class="u-font--primary--l u-theme--color--darker u-space--double--top">Événements</h2>
-    <p class="u-color--gray g-etroit">Chaque semaine du Sheet (une colonne par samedi) compte ces événements. Le décalage donne leur jour : 0 le samedi, 1 le dimanche, 4 le mercredi.</p>
-    <div class="u-space--top g-defile">
-        <table class="g-table g-cartes">
-            <thead><tr><th scope="col">Événement</th><th scope="col">Lieu</th><th scope="col">Jour</th><th scope="col">Section du Sheet</th><th scope="col">Postes</th></tr></thead>
-            <tbody>
-                {% set jours = ['samedi', 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'] %}
-                {% for e in evenements %}
-                    <tr>
-                        <th scope="row">{{ e.libelle }}</th>
-                        <td data-label="Lieu">{{ e.lieu.nom }}</td>
-                        <td data-label="Jour">{{ jours[e.decalage % 7] }}{% if e.heure %} · {{ e.heure|replace({':': ' h '}) }}{% endif %}</td>
-                        <td data-label="Section du Sheet">{{ e.section ?? 'haut du Sheet, avec le culte' }}</td>
-                        <td data-label="Postes">{{ postes|filter(p => p.evenement is same as(e))|length }} · <a href="{{ path('poste_nouveau', {evenement: e.id}) }}">ajouter</a></td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
-    </div>
+    <twig:Section id="evenements" titre="Événements" largeur="pleine" intro="Chaque semaine du Sheet (une colonne par samedi) compte ces événements. Le décalage donne leur jour : 0 le samedi, 1 le dimanche, 4 le mercredi.">
+        <div class="g-defile">
+            <table class="g-table g-cartes">
+                <thead><tr><th scope="col">Événement</th><th scope="col">Lieu</th><th scope="col">Jour</th><th scope="col">Section du Sheet</th><th scope="col">Postes</th></tr></thead>
+                <tbody>
+                    {% set jours = ['samedi', 'dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi'] %}
+                    {% for e in evenements %}
+                        <tr>
+                            <th scope="row">{{ e.libelle }}</th>
+                            <td data-label="Lieu">{{ e.lieu.nom }}</td>
+                            <td data-label="Jour">{{ jours[e.decalage % 7] }}{% if e.heure %} · {{ e.heure|replace({':': ' h '}) }}{% endif %}</td>
+                            <td data-label="Section du Sheet">{{ e.section ?? 'haut du Sheet, avec le culte' }}</td>
+                            <td data-label="Postes">{{ postes|filter(p => p.evenement is same as(e))|length }} · <a href="{{ path('poste_nouveau', {evenement: e.id}) }}">ajouter</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </twig:Section>
+</div>
 {% endblock %}

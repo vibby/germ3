@@ -1,0 +1,16 @@
+{#
+ # Bloc de contenu encadré, avec son titre (h2) relié par aria-labelledby.
+ #   <twig:Section id="ajout" titre="Relier un trimestre" intro="…">…</twig:Section>
+ # largeur : « etroite » (formulaires, 44rem) ou « pleine ».
+ #}
+{% props titre = null, id = null, intro = null, largeur = 'etroite', ton = null %}
+<section {{ attributes.defaults({class: 'g-section' ~ (largeur == 'etroite' ? ' g-etroit') ~ (ton ? ' is-' ~ ton)}) }}{% if titre and id %} aria-labelledby="{{ id }}"{% endif %}>
+    {% if titre %}
+        <div class="g-section__tete">
+            <h2 class="u-font--primary--m"{% if id %} id="{{ id }}"{% endif %}>{{ titre }}</h2>
+            {% if block('actions') is defined and block('actions')|trim %}<div class="g-ligne">{% block actions %}{% endblock %}</div>{% endif %}
+        </div>
+    {% endif %}
+    {% if intro %}<p class="g-section__intro u-color--gray">{{ intro }}</p>{% endif %}
+    <div class="g-pile">{% block content %}{% endblock %}</div>
+</section>

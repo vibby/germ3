@@ -1,18 +1,16 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
 {% block title %}Mot de passe oublié · germ{% endblock %}
 {% block contenu %}
-    <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">Mot de passe oublié</h1>
     {% if envoye %}
-        <p class="g-flash is-succes" role="status">Si cette adresse est celle d’un responsable, un e-mail vient de partir. Le lien qu’il contient sert une fois, pendant une heure. Pensez à regarder dans les indésirables.</p>
+        <twig:EnTete titre="Mot de passe oublié" />
+        <twig:Alerte type="succes">Si cette adresse est celle d’un responsable, un e-mail vient de partir. Le lien qu’il contient sert une fois, pendant une heure. Pensez à regarder dans les indésirables.</twig:Alerte>
     {% else %}
-        <p class="u-color--gray">Saisissez l’adresse e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe.</p>
-        {% if erreur %}<p class="g-flash is-erreur" role="alert">{{ erreur }}</p>{% endif %}
-        <form method="post" class="u-padding u-border u-spacing u-space--top">
+        <twig:EnTete titre="Mot de passe oublié" intro="Saisissez l’adresse e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe." />
+        {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
+        <form method="post" class="g-section g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_oublie') }}">
-            <label class="u-display--block u-font--secondary--s">E-mail
-                <input name="email" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus>
-            </label>
-            <div><button class="o-button" type="submit">Recevoir le lien</button></div>
+            <twig:Champ libelle="E-mail" nom="email" type="email" requis autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
+            <twig:Actions><twig:Bouton>Recevoir le lien</twig:Bouton></twig:Actions>
         </form>
     {% endif %}
 {% endblock %}

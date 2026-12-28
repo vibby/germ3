@@ -3,34 +3,40 @@
 {% block title %}Rappels du {{ date }} · germ{% endblock %}
 
 {% block body %}
-    <p class="u-font--secondary--s"><a href="{{ path('accueil', {trimestre: trimestre.id}) }}">{{ trimestre.libelle }}</a></p>
-    <h1 class="u-font--primary--xl u-theme--color--darker">Rappels WhatsApp du {{ date }}</h1>
+<div class="g-page">
+    <twig:EnTete :titre="'Rappels WhatsApp du ' ~ date" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}"
+        intro="Les rappels partent aussi seuls, deux semaines puis trois jours avant, si l’automatisme est activé. Meta facture chaque message." />
     {% if passe %}
-        <p class="g-flash u-space--top g-etroit">Ce samedi est passé : les rappels ne peuvent plus être envoyés.</p>
+        <twig:Alerte type="attention" class="g-etroit">Ce samedi est passé : les rappels ne peuvent plus être envoyés.</twig:Alerte>
     {% elseif not configure %}
-        <p class="g-flash u-space--top g-etroit">Pour envoyer des rappels, configurez WhatsApp dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</p>
+        <twig:Alerte type="attention" class="g-etroit">Pour envoyer des rappels, configurez WhatsApp dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</twig:Alerte>
     {% endif %}
 
     {% if rappels is empty %}
-        <p class="u-padding u-border u-space--top g-etroit">Personne n’est au planning ce samedi.</p>
+        <twig:Vide>Personne n’est au planning ce samedi.</twig:Vide>
     {% else %}
-        <form method="post" class="u-padding u-border u-space--top g-etroit">
+        <form method="post" class="g-pile g-etroit">
             <input type="hidden" name="_token" value="{{ csrf_token('rappels') }}">
-            {% for id, r in rappels %}
-                <label class="g-ligne u-padding--half--top u-padding--half--bottom u-border--bottom">
-                    <input type="checkbox" name="personnes[]" value="{{ id }}" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
-                    <span class="u-font--secondary--s">
-                        <strong>{{ r.personne.nom|title }}</strong>
-                        {% if r.statut.value != 'planifie' %}<span class="g-badge">{{ r.statut.libelle }}</span>{% endif %}
-                        {% if r.empechement %}<span class="g-badge">{{ r.empechement }}</span>{% elseif r.dernier %}<span class="u-color--gray">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
-                        {% if r.echec %}<span class="u-display--block u-font--secondary--s u-color--gray">Dernier essai : {{ r.echec }}</span>{% endif %}
-                        <span class="u-display--block u-font--secondary--s u-color--gray">{{ r.texte }}</span>
-                    </span>
-                </label>
-                <input type="hidden" name="derniers[{{ id }}]" value="{{ r.dernier ? r.dernier.id : 0 }}">
-            {% endfor %}
-            <p class="u-display--block u-font--secondary--s u-color--gray u-space--half--top u-space--half--bottom">Meta facture chaque message. Le numéro et l’accord se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
-            <button class="o-button" type="submit" {{ passe or not configure ? 'disabled' }}>Envoyer aux personnes cochées</button>
+            <twig:Section>
+                {% for id, r in rappels %}
+                    <label class="g-rappel">
+                        <input type="checkbox" name="personnes[]" value="{{ id }}" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
+                        <span class="g-rappel__texte">
+                            <span class="g-ligne g-ligne--serree">
+                                <strong>{{ r.personne.nom|title }}</strong>
+                                {% if r.statut.value != 'planifie' %}<twig:Pastille :ton="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.libelle }}</twig:Pastille>{% endif %}
+                                {% if r.empechement %}<twig:Pastille ton="attention">{{ r.empechement }}</twig:Pastille>{% elseif r.dernier %}<span class="g-aide">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
+                            </span>
+                            {% if r.echec %}<span class="g-aide u-color--error">Dernier essai : {{ r.echec }}</span>{% endif %}
+                            <span class="g-aide">{{ r.texte }}</span>
+                        </span>
+                    </label>
+                    <input type="hidden" name="derniers[{{ id }}]" value="{{ r.dernier ? r.dernier.id : 0 }}">
+                {% endfor %}
+                <p class="g-aide">Le numéro et l’accord se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
+            </twig:Section>
+            <twig:Actions><twig:Bouton :disabled="passe or not configure">Envoyer aux personnes cochées</twig:Bouton></twig:Actions>
         </form>
     {% endif %}
+</div>
 {% endblock %}

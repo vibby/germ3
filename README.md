@@ -439,6 +439,15 @@ numéro et leur accord.
   tâche horaire clôt la demande et prévient le responsable (alerte).
 - Chaque étape laisse une alerte sur la page Planning.
 
+## Interface
+
+L’interface s’appuie sur [ALPS](https://alps.adventist.io), le design system de l’Église adventiste (thème campfire, copié dans `public/alps`, à ne pas modifier).
+
+- **Composants Twig** (`templates/components/`, Symfony UX Twig Component) : `EnTete`, `Section`, `Accordeon`, `Bouton`, `Formulaire`, `Champ`, `Coche`, `Alerte`, `Pastille`, `Vide`, `Actions`, `ChoixSheet`, `EtatMeta`. Une page s’écrit avec eux, par exemple `<twig:Section id="ajout" titre="Relier un trimestre">…</twig:Section>`.
+- **Styles** : `assets/styles/germ.css`, avec les couleurs du thème en variables (`--g-…`).
+- **JavaScript** : contrôleurs Stimulus dans `assets/controllers/` (menu du téléphone, « Tout déplier », confirmation, copie d’un lien, aperçu d’un message, état d’un modèle chez Meta, sélecteur Google Drive). Les pages restent utilisables sans JavaScript.
+- **AssetMapper** sert ces fichiers sans étape de build en développement. Stimulus est copié dans `assets/vendor/` : rien n’est téléchargé au déploiement. Le déploiement lance `php bin/console asset-map:compile`, qui écrit `public/assets/` (ignoré par git).
+
 ## Tests
 
 ```bash

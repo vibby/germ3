@@ -51,7 +51,7 @@ final class TacheHoraireTest extends WebTestCase
     {
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('#tache + p', 'Jamais lancée');
+        self::assertSelectorTextContains('[aria-labelledby="tache"]', 'Jamais lancée');
     }
 
     public function testPassageSansErreur(): void
@@ -59,7 +59,7 @@ final class TacheHoraireTest extends WebTestCase
         $this->lancer();
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('#tache + p', 'sans erreur');
+        self::assertSelectorTextContains('[aria-labelledby="tache"]', 'sans erreur');
     }
 
     public function testUneErreurEstNoteeSansFaireEchouerLaTache(): void
@@ -71,7 +71,7 @@ final class TacheHoraireTest extends WebTestCase
         $this->lancer();
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('#tache ~ ul', 'Janvier – mars 2027 :');
+        self::assertSelectorTextContains('[aria-labelledby="tache"] ul', 'Janvier – mars 2027 :');
     }
 
     public function testGoogleNonConnecteEstSignale(): void
@@ -82,7 +82,7 @@ final class TacheHoraireTest extends WebTestCase
         $this->lancer();
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('#tache ~ ul', 'compte Google n’est pas connecté');
+        self::assertSelectorTextContains('[aria-labelledby="tache"] ul', 'compte Google n’est pas connecté');
     }
 
     public function testTacheArreteeDepuisTroisHeures(): void
@@ -92,6 +92,6 @@ final class TacheHoraireTest extends WebTestCase
         self::mockTime('2027-01-02 14:00');
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('#tache ~ p.u-color--gray', 'peut-être désactivée');
+        self::assertSelectorTextContains('[aria-labelledby="tache"] .g-aide', 'peut-être désactivée');
     }
 }

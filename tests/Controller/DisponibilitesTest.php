@@ -51,7 +51,7 @@ final class DisponibilitesTest extends WebTestCase
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Lien personnel de Iris');
-        preg_match('#http://localhost(/disponibilites/[A-Za-z0-9_-]{43})#', $crawler->filter('.g-flash')->text(), $m);
+        preg_match('#http://localhost(/disponibilites/[A-Za-z0-9_-]{43})#', $crawler->filter('.g-flash input')->attr('value'), $m);
         self::assertNotEmpty($m, 'L’adresse du lien est affichée une fois.');
 
         return $m[1];
@@ -95,11 +95,11 @@ final class DisponibilitesTest extends WebTestCase
         // Côté responsables.
         self::connecter($this->client);
         $crawler = $this->client->request('GET', $this->suivi());
-        self::assertSelectorTextContains('main', '1 personne(s) sur 2 ont répondu');
+        self::assertSelectorTextContains('main', '1 sur 2 ont répondu');
         self::assertStringContainsString('pas de réponse', $crawler->filter('tr[data-personne]')->eq(1)->text(), 'Marc');
-        self::assertStringContainsString('1 disponible(s) sur 2', $crawler->filter('main li')->eq(0)->text());
-        self::assertStringContainsString('1 disponible(s) sur 2, 1 pas encore sûr(s)', $crawler->filter('main li')->eq(2)->text());
-        self::assertStringContainsString('2 disponible(s) sur 2', $crawler->filter('main li')->eq(3)->text());
+        self::assertStringContainsString('1 disponible sur 2', $crawler->filter('main li')->eq(0)->text());
+        self::assertStringContainsString('1 disponible sur 2, 1 pas encore sûr', $crawler->filter('main li')->eq(2)->text());
+        self::assertStringContainsString('2 disponibles sur 2', $crawler->filter('main li')->eq(3)->text());
     }
 
     public function testSansReponseOnEstDisponible(): void

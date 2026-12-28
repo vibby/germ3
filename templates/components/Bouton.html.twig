@@ -1,0 +1,17 @@
+{#
+ # Bouton ALPS (o-button). Lien si href est donné, sinon <button>.
+ #   variante : principal (plein), secondaire (contour), discret (lien), danger
+ #   confirmer : question posée avant d'envoyer le formulaire (contrôleur Stimulus « confirmation »)
+ #}
+{% props variante = 'principal', type = 'submit', href = null, petit = false, confirmer = null %}
+{% set classes = {
+    principal: 'o-button',
+    secondaire: 'o-button o-button--outline',
+    danger: 'o-button o-button--outline g-bouton--danger',
+    discret: 'g-lien',
+}[variante] ~ (petit ? ' o-button--small') %}
+{% if href %}
+    <a {{ attributes.defaults({class: classes, href: href}) }}>{% block content %}{% endblock %}</a>
+{% else %}
+    <button {{ attributes.defaults({class: classes, type: type}|merge(confirmer ? {'data-controller': 'confirmation', 'data-action': 'confirmation#demander', 'data-confirmation-question-value': confirmer} : {})) }}>{{ block('content') }}</button>
+{% endif %}

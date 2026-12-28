@@ -3,99 +3,92 @@
 {% block title %}Paramètres · germ{% endblock %}
 
 {% block body %}
-    <h1 class="u-font--primary--xl u-theme--color--darker">Paramètres</h1>
+<div class="g-page">
+    <twig:EnTete titre="Paramètres" intro="Les accès à Google et à WhatsApp, la tâche horaire et ce qui s’affiche publiquement. Les secrets enregistrés ici sont chiffrés." />
 
-    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="google">
-        <h2 class="u-space--half--bottom u-font--primary--m" id="google">Compte Google</h2>
-        <details class="u-space--bottom" {{ google_configure ? '' : 'open' }}>
-            <summary class="u-font--secondary--s u-font-weight--bold">Identifiants de l’application Google{{ google_configure ? '' : ' : à renseigner' }}</summary>
-            <p class="u-color--gray u-font--secondary--s">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :<br><code style="word-break:break-all">{{ google_retour }}</code></p>
-            <p class="u-color--gray u-font--secondary--s">Pour le bouton « Choisir dans Google Drive » : dans la Bibliothèque, activez « Google Picker API » ; puis, onglet Identifiants, créez une « Clé API » limitée à cette API et à ce site.</p>
-            <form class="u-spacing--half" method="post" action="{{ path('google_identifiants') }}">
+    <twig:Section id="google" titre="Compte Google">
+        <twig:block name="actions">{% if google_configure %}<twig:Pastille :ton="google_connecte ? 'ok' : 'attention'">{{ google_connecte ? 'connecté' : 'pas connecté' }}</twig:Pastille>{% endif %}</twig:block>
+        <twig:Accordeon titre="Identifiants de l’application Google" :ouvert="not google_configure" :etat="google_configure ? null : 'à renseigner'" ton="attention">
+            <p class="g-aide">Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :</p>
+            <code class="g-code">{{ google_retour }}</code>
+            <p class="g-aide">Pour le bouton « Choisir dans Google Drive » : dans la Bibliothèque, activez « Google Picker API » ; puis, onglet Identifiants, créez une « Clé API » limitée à cette API et à ce site.</p>
+            <form class="g-pile" method="post" action="{{ path('google_identifiants') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
-                <label class="u-display--block u-font--secondary--s">ID client
-                    <input type="text" name="client_id" required value="{{ google_client_id }}" placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false">
-                </label>
-                <label class="u-display--block u-font--secondary--s">Code secret du client
-                    <input name="client_secret" type="password" autocomplete="new-password" spellcheck="false" {{ google_a_un_secret ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
-                </label>
-                <label class="u-display--block u-font--secondary--s">Clé API (sélecteur Google Drive)
-                    <input type="text" name="cle_api" value="{{ google_cle_api }}" placeholder="AIza…" autocomplete="off" spellcheck="false">
-                </label>
-                <div><button class="o-button o-button--outline" type="submit">Enregistrer les identifiants</button></div>
+                <twig:Champ libelle="ID client" nom="client_id" :valeur="google_client_id" requis placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
+                <twig:Champ libelle="Code secret du client" nom="client_secret" type="password" :requis="not google_a_un_secret" :placeholder="google_a_un_secret ? 'Enregistré. Laissez vide pour le garder.' : false" autocomplete="new-password" spellcheck="false" />
+                <twig:Champ libelle="Clé API (sélecteur Google Drive)" nom="cle_api" :valeur="google_cle_api" placeholder="AIza…" autocomplete="off" spellcheck="false" />
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les identifiants</twig:Bouton></twig:Actions>
             </form>
-        </details>
+        </twig:Accordeon>
         {% if google_configure %}
-            <p>{{ google_connecte ? 'Compte Google connecté.' : 'Compte Google pas encore connecté.' }} La connexion et le choix des Google Sheets se font sur la page <a href="{{ path('trimestres') }}">Trimestres</a>.</p>
+            <p>La connexion du compte et le choix des Google Sheets se font sur la page <a href="{{ path('trimestres') }}">Trimestres</a>.</p>
         {% endif %}
-    </section>
+    </twig:Section>
 
-    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="tache">
-        <h2 class="u-space--half--bottom u-font--primary--m" id="tache">Tâche horaire</h2>
+    <twig:Section id="tache" titre="Tâche horaire">
+        <twig:block name="actions">
+            {% if tache is null %}<twig:Pastille ton="erreur">jamais lancée</twig:Pastille>
+            {% else %}<twig:Pastille :ton="tache.en_retard or tache.erreurs is not empty ? 'erreur' : 'ok'">{{ tache.en_retard ? 'en retard' : (tache.erreurs is empty ? 'en marche' : 'erreurs') }}</twig:Pastille>{% endif %}
+        </twig:block>
         {% if tache is null %}
-            <p class="u-font--secondary--s u-color--error">Jamais lancée. Dans l’espace client OVH, onglet Cron : ajoutez <code>germ/bin/cron.php</code>, langage PHP 8.3, toutes les heures.</p>
+            <p class="u-color--error">Jamais lancée. Dans l’espace client OVH, onglet Cron : ajoutez <code>germ/bin/cron.php</code>, langage PHP 8.3, toutes les heures.</p>
         {% else %}
-            <p style="margin:0;font-size:14px{{ tache.en_retard or tache.erreurs is not empty ? ';color:var(--danger)' : '' }}">Dernier passage le {{ tache.le|date('d/m/Y à H:i', 'Europe/Paris') }}{{ tache.erreurs is empty ? ', sans erreur.' : ' :' }}</p>
+            <p{{ tache.en_retard or tache.erreurs is not empty ? ' class="u-color--error"' }}>Dernier passage le {{ tache.le|date('d/m/Y à H:i', 'Europe/Paris') }}{{ tache.erreurs is empty ? ', sans erreur.' : ' :' }}</p>
             {% if tache.erreurs is not empty %}
-                <ul class="u-space--half--top u-font--secondary--s">
+                <ul class="g-erreurs">
                     {% for erreur in tache.erreurs %}<li>{{ erreur }}</li>{% endfor %}
                 </ul>
             {% endif %}
             {% if tache.en_retard %}
-                <p class="u-color--gray u-space--half--top u-font--secondary--s">Plus de passage depuis trois heures : la tâche est peut-être désactivée. Vérifiez l’onglet Cron de l’espace client OVH.</p>
+                <p class="g-aide">Plus de passage depuis trois heures : la tâche est peut-être désactivée. Vérifiez l’onglet Cron de l’espace client OVH.</p>
             {% endif %}
         {% endif %}
-    </section>
+    </twig:Section>
 
-    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="whatsapp">
-        <h2 class="u-space--half--bottom u-font--primary--m" id="whatsapp">WhatsApp</h2>
-        <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Pour envoyer les rappels du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.</p>
-        <details class="u-space--bottom" {{ whatsapp.estConfigure ? '' : 'open' }}>
-            <summary class="u-font--secondary--s u-font-weight--bold">Accès à l’API{{ whatsapp.estConfigure ? '' : ' : à renseigner' }}</summary>
-            <form class="u-spacing--half" method="post" action="{{ path('parametres_whatsapp') }}">
+    <twig:Section id="whatsapp" titre="WhatsApp" intro="Pour envoyer les messages du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.">
+        <twig:block name="actions"><twig:Pastille :ton="whatsapp.estConfigure ? 'ok' : 'attention'">{{ whatsapp.estConfigure ? 'configuré' : 'à configurer' }}</twig:Pastille></twig:block>
+
+        <twig:Accordeon titre="Accès à l’API" :ouvert="not whatsapp.estConfigure" :etat="whatsapp.estConfigure ? null : 'à renseigner'" ton="attention">
+            <form class="g-pile" method="post" action="{{ path('parametres_whatsapp') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
-                <label class="u-display--block u-font--secondary--s">Identifiant du numéro (Phone number ID)
-                    <input type="text" name="id_numero" required inputmode="numeric" value="{{ whatsapp.idNumero }}" autocomplete="off">
-                </label>
-                <label class="u-display--block u-font--secondary--s">Identifiant du compte WhatsApp (facultatif)
-                    <input type="text" name="id_compte" inputmode="numeric" value="{{ whatsapp.idCompte }}" autocomplete="off" aria-describedby="compte-aide">
-                    <span id="compte-aide" class="u-color--gray">Sert à modifier le texte du rappel ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID.</span>
-                </label>
-                <label class="u-display--block u-font--secondary--s">Jeton d’accès
-                    <input name="jeton" type="password" autocomplete="new-password" spellcheck="false" {{ whatsapp_a_un_jeton ? 'placeholder="Enregistré. Laissez vide pour le garder."' : 'required' }}>
-                </label>
-                <div><button class="o-button o-button--outline" type="submit">Enregistrer WhatsApp</button></div>
+                <twig:Champ libelle="Identifiant du numéro (Phone number ID)" nom="id_numero" :valeur="whatsapp.idNumero" requis inputmode="numeric" autocomplete="off" />
+                <twig:Champ libelle="Identifiant du compte WhatsApp (facultatif)" nom="id_compte" :valeur="whatsapp.idCompte" inputmode="numeric" autocomplete="off"
+                    aide="Sert à gérer les modèles de message ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID." />
+                <twig:Champ libelle="Jeton d’accès" nom="jeton" type="password" :requis="not whatsapp_a_un_jeton" :placeholder="whatsapp_a_un_jeton ? 'Enregistré. Laissez vide pour le garder.' : false" autocomplete="new-password" spellcheck="false" />
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer WhatsApp</twig:Bouton></twig:Actions>
             </form>
-        </details>
-        {% if whatsapp.estConfigure %}
-            <form class="g-ligne u-space--bottom" method="post" action="{{ path('parametres_whatsapp_numero') }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_numero') }}">
-                <button class="o-button o-button--outline" type="submit">Vérifier le nom affiché auprès de Meta</button>
-                <span class="u-font--secondary--s u-color--gray">Tant que Meta n’a pas approuvé le nom du numéro, les messages sont refusés (code 131037).</span>
-            </form>
-        {% endif %}
-        <details class="u-space--bottom">
-            <summary class="u-font--secondary--s u-font-weight--bold">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
-            <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_whatsapp_reception') }}">
+            {% if whatsapp.estConfigure %}
+                <twig:Formulaire :action="path('parametres_whatsapp_numero')" jeton="whatsapp_numero">
+                    <twig:Bouton variante="secondaire" petit>Vérifier le nom affiché auprès de Meta</twig:Bouton>
+                    <span class="g-aide">Tant que Meta n’a pas approuvé le nom du numéro, les messages sont refusés (code 131037).</span>
+                </twig:Formulaire>
+            {% endif %}
+        </twig:Accordeon>
+
+        <twig:Accordeon titre="Réception des messages" :etat="whatsapp.peutRecevoir ? null : 'à renseigner'" ton="attention">
+            <form class="g-pile" method="post" action="{{ path('parametres_whatsapp_reception') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reception') }}">
-                <label class="u-display--block u-font--secondary--s">Clé secrète de l’application Meta
-                    <input name="secret" type="password" autocomplete="new-password" spellcheck="false" aria-describedby="secret-aide" {{ whatsapp_a_un_secret ? 'placeholder="Enregistrée. Laissez vide pour la garder."' : 'required' }}>
-                    <span id="secret-aide" class="u-color--gray">Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès.</span>
-                </label>
-                <div><button class="o-button o-button--outline" type="submit">Enregistrer la réception</button></div>
+                <twig:Champ libelle="Clé secrète de l’application Meta" nom="secret" type="password" :requis="not whatsapp_a_un_secret" :placeholder="whatsapp_a_un_secret ? 'Enregistrée. Laissez vide pour la garder.' : false" autocomplete="new-password" spellcheck="false"
+                    aide="Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès." />
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer la réception</twig:Bouton></twig:Actions>
             </form>
             {% if whatsapp.peutRecevoir %}
-                <p class="u-font--secondary--s">Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
-                <p class="u-font--secondary--s">URL de rappel :<br><code style="word-break:break-all">{{ whatsapp_webhook }}</code></p>
-                <p class="u-font--secondary--s">Jeton de vérification :<br><code style="word-break:break-all">{{ whatsapp.jetonVerification }}</code></p>
-                <form class="g-ligne u-font--secondary--s" method="post" action="{{ path('parametres_whatsapp_reponse_automatique') }}">
-                    <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reponse_automatique') }}">
+                <p>Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
+                <div class="g-champ">
+                    <span class="g-champ__libelle">URL de rappel</span>
+                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp_webhook }}" aria-label="URL de rappel" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
+                </div>
+                <div class="g-champ">
+                    <span class="g-champ__libelle">Jeton de vérification</span>
+                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp.jetonVerification }}" aria-label="Jeton de vérification" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
+                </div>
+                <twig:Formulaire :action="path('parametres_whatsapp_reponse_automatique')" jeton="whatsapp_reponse_automatique">
                     <label class="g-ligne"><input type="checkbox" name="active" value="1" {{ whatsapp.reponseAutomatique ? 'checked' }}> Pour les essais : répondre « Oui » à chaque message reçu</label>
-                    <button class="o-button o-button--outline" type="submit">Enregistrer</button>
-                </form>
+                    <twig:Bouton variante="secondaire" petit>Enregistrer</twig:Bouton>
+                </twig:Formulaire>
                 {% set derniere = whatsapp.derniereReponseAutomatique %}
                 {% if whatsapp.reponseAutomatique %}
-                    <p id="derniere-reponse" style="font-size:14px{{ derniere and derniere.erreur ? ';color:var(--danger)' }}">
+                    <p id="derniere-reponse" class="g-aide{{ derniere and derniere.erreur ? ' u-color--error' }}">
                         {% if derniere is null %}
                             Aucun message reçu depuis l’activation. Si vous avez écrit au numéro, Meta n’a pas transmis le message : vérifiez l’abonnement au champ <code>messages</code> et la page Messages.
                         {% elseif derniere.erreur %}
@@ -106,119 +99,89 @@
                     </p>
                 {% endif %}
             {% endif %}
-        </details>
-        <details id="rappel" class="u-space--half--bottom">
-            <summary class="u-font--secondary--s u-font-weight--bold">Message de rappel</summary>
-            <div class="u-space--half--top u-space--bottom u-font--secondary--s">
-                <p class="u-space--half--bottom u-padding--half u-background-color--gray--light" style="white-space:pre-line">{{ whatsapp_texte }}</p>
-                {% if whatsapp.peutGererModele %}
-                    <p class="u-space--half--bottom g-etat-modele" id="etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat') }}">Lecture de l’état chez Meta…</p>
-                {% elseif whatsapp.modele != 'hello_world' %}
-                    <p class="u-color--gray u-space--half--bottom">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
-                {% endif %}
-                <p class="u-space--half--bottom">Boutons : <span class="g-chip">{{ constant('App\\Whatsapp\\Reponses::BOUTON_OUI') }}</span> <span class="g-chip">{{ constant('App\\Whatsapp\\Reponses::BOUTON_NON') }}</span></p>
-                <a href="{{ path('whatsapp_modele') }}">Modifier le texte</a>
-            </div>
-            <form class="u-spacing--half u-space--bottom" method="post" action="{{ path('parametres_whatsapp_nom') }}">
+        </twig:Accordeon>
+
+        <h3 class="g-sous-titre">Messages envoyés</h3>
+        <twig:Accordeon id="rappel" titre="Message de rappel">
+            <p class="g-aide">Deux semaines puis trois jours avant le service, à chaque personne placée.</p>
+            <p class="g-citation">{{ whatsapp_texte }}</p>
+            <p class="g-ligne g-ligne--serree">Boutons : <twig:Pastille>{{ constant('App\\Whatsapp\\Reponses::BOUTON_OUI') }}</twig:Pastille> <twig:Pastille>{{ constant('App\\Whatsapp\\Reponses::BOUTON_NON') }}</twig:Pastille></p>
+            {% if whatsapp.peutGererModele %}
+                <twig:EtatMeta id="etat-modele" :url="path('whatsapp_modele_etat')" />
+            {% elseif whatsapp.modele != 'hello_world' %}
+                <p class="g-aide">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
+            {% endif %}
+            <p><a href="{{ path('whatsapp_modele') }}">Modifier le texte</a></p>
+            <form class="g-pile" method="post" action="{{ path('parametres_whatsapp_nom') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
-                <label class="u-display--block u-font--secondary--s">Nom du modèle chez Meta
-                    <input type="text" name="modele" required value="{{ whatsapp.modele }}" autocomplete="off" spellcheck="false" aria-describedby="modele-aide">
-                    <span id="modele-aide" class="u-color--gray">Pour un premier essai avec le numéro de test de Meta : <code>hello_world</code>.</span>
-                </label>
-                <div><button class="o-button o-button--outline" type="submit">Enregistrer le modèle</button></div>
+                <twig:Champ libelle="Nom du modèle chez Meta" nom="modele" :valeur="whatsapp.modele" requis autocomplete="off" spellcheck="false"
+                    aide="Pour un premier essai avec le numéro de test de Meta : hello_world." />
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer le modèle</twig:Bouton></twig:Actions>
             </form>
             {% if whatsapp.estConfigure %}
                 <form class="g-ligne u-flex--align-end" method="post" action="{{ path('parametres_whatsapp_essai') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_essai') }}">
-                    <label class="u-display--block u-font--secondary--s">Votre numéro
-                        <input name="numero" type="tel" required placeholder="06 39 98 00 01">
-                    </label>
-                    <button class="o-button o-button--outline" type="submit">Envoyer un essai</button>
+                    <twig:Champ libelle="Votre numéro" nom="numero" type="tel" requis placeholder="06 39 98 00 01" />
+                    <twig:Bouton variante="secondaire">Envoyer un essai</twig:Bouton>
                 </form>
             {% endif %}
-        </details>
+        </twig:Accordeon>
         {% for m in [
             {code: 'disponibilites', titre: 'Message du lien des disponibilités', quand: 'Un mois avant chaque trimestre, à chaque bénévole.', classe: 'App\\Planning\\Cycle\\EnvoiDesLiens', lien: true, boutons: []},
             {code: 'services', titre: 'Message des services du trimestre', quand: 'Quinze jours avant chaque trimestre, à chaque personne placée.', classe: 'App\\Planning\\Cycle\\EnvoiDesSabbats', lien: true, boutons: [constant('App\\Planning\\Cycle\\EnvoiDesSabbats::BOUTON_OUI')]},
             {code: 'remplacement', titre: 'Message de demande de remplacement', quand: 'Après un désistement, aux personnes qui peuvent remplacer.', classe: 'App\\Whatsapp\\Remplacements', lien: false, boutons: [constant('App\\Whatsapp\\Remplacements::BOUTON_OUI'), constant('App\\Whatsapp\\Remplacements::BOUTON_NON')]},
         ] %}
-            <details id="modele-{{ m.code }}" class="u-space--half--bottom">
-                <summary class="u-font--secondary--s u-font-weight--bold">{{ m.titre }}</summary>
-                <div class="u-space--half--top u-space--bottom u-font--secondary--s">
-                    <p class="u-space--half--bottom u-color--gray">{{ m.quand }} Modèle <code>{{ constant(m.classe ~ '::MODELE') }}</code>.</p>
-                    <p class="u-space--half--bottom u-padding--half u-background-color--gray--light">{{ constant(m.classe ~ '::TEXTE') }}</p>
-                    <p class="u-space--half--bottom">Boutons :
-                        {% if m.lien %}<span class="g-chip">↗ {{ constant('App\\Planning\\Cycle\\EnvoiDesLiens::BOUTON') }}</span>{% endif %}
-                        {% for b in m.boutons %}<span class="g-chip">{{ b }}</span>{% endfor %}
-                    </p>
-                    {% if whatsapp.peutGererModele %}
-                        <p class="u-space--half--bottom g-etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat', {code: m.code}) }}">Lecture de l’état chez Meta…</p>
-                    {% endif %}
-                    <a href="{{ path('whatsapp_modele_fixe', {code: m.code}) }}">Voir et soumettre à Meta</a>
-                </div>
-            </details>
+            <twig:Accordeon :id="'modele-' ~ m.code" :titre="m.titre">
+                <p class="g-aide">{{ m.quand }} Modèle <code>{{ constant(m.classe ~ '::MODELE') }}</code>.</p>
+                <p class="g-citation">{{ constant(m.classe ~ '::TEXTE') }}</p>
+                <p class="g-ligne g-ligne--serree">Boutons :
+                    {% if m.lien %}<twig:Pastille>↗ {{ constant('App\\Planning\\Cycle\\EnvoiDesLiens::BOUTON') }}</twig:Pastille>{% endif %}
+                    {% for b in m.boutons %}<twig:Pastille>{{ b }}</twig:Pastille>{% endfor %}
+                </p>
+                {% if whatsapp.peutGererModele %}<twig:EtatMeta :url="path('whatsapp_modele_etat', {code: m.code})" />{% endif %}
+                <p><a href="{{ path('whatsapp_modele_fixe', {code: m.code}) }}">Voir et soumettre à Meta</a></p>
+            </twig:Accordeon>
         {% endfor %}
-        <script>
-            document.querySelectorAll('.g-etat-modele').forEach((etat) => {
-                fetch(etat.dataset.url)
-                    .then((r) => r.ok ? r.text() : Promise.reject())
-                    .then((html) => { etat.innerHTML = html; })
-                    .catch(() => { etat.textContent = 'État chez Meta inconnu : rechargez la page.'; });
-            });
-        </script>
-    </section>
+    </twig:Section>
 
-    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="confidentialite">
-        <h2 class="u-space--half--bottom u-font--primary--m" id="confidentialite">Politique de confidentialité</h2>
-        <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.</p>
-        {% if coordonnees.sontCompletes %}<p class="u-space--half--bottom u-font--secondary--s"><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
-        <details {{ coordonnees.sontCompletes ? '' : 'open' }}>
-            <summary class="u-font--secondary--s u-font-weight--bold">Coordonnées du responsable des données{{ coordonnees.sontCompletes ? '' : ' : à renseigner' }}</summary>
-            <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_confidentialite') }}">
+    <twig:Section id="confidentialite" titre="Politique de confidentialité" intro="Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.">
+        {% if coordonnees.sontCompletes %}<p><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
+        <twig:Accordeon titre="Coordonnées du responsable des données" :ouvert="not coordonnees.sontCompletes" :etat="coordonnees.sontCompletes ? null : 'à renseigner'" ton="attention">
+            <form class="g-pile" method="post" action="{{ path('parametres_confidentialite') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('confidentialite') }}">
-                <label class="u-display--block u-font--secondary--s">Nom de l’organisation responsable
-                    <input type="text" name="responsable" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.responsable }}">
-                </label>
-                <label class="u-display--block u-font--secondary--s">E-mail de contact
-                    <input name="email" type="email" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.email }}">
-                </label>
-                <label class="u-display--block u-font--secondary--s">Adresse postale
-                    <input type="text" name="adresse" required maxlength="{{ coordonnees_max }}" value="{{ coordonnees.adresse }}">
-                </label>
-                <div><button class="o-button o-button--outline" type="submit">Enregistrer les coordonnées</button></div>
+                <twig:Champ libelle="Nom de l’organisation responsable" nom="responsable" :valeur="coordonnees.responsable" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="E-mail de contact" nom="email" type="email" :valeur="coordonnees.email" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Adresse postale" nom="adresse" :valeur="coordonnees.adresse" requis :maxlength="coordonnees_max" />
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les coordonnées</twig:Bouton></twig:Actions>
             </form>
-        </details>
-    </section>
+        </twig:Accordeon>
+    </twig:Section>
 
-    <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="departements">
-        <h2 class="u-space--half--bottom u-font--primary--m" id="departements">Départements du planning</h2>
-        <p class="u-color--gray u-space--bottom u-font--secondary--s">Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.</p>
+    <twig:Section id="departements" titre="Départements du planning" intro="Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.">
         {% set renseignes = departements|filter(d => d)|length %}
-        <details>
-            <summary class="u-font--secondary--s u-font-weight--bold">Département de chaque ligne : {{ renseignes }} renseigné(s) sur {{ lignes|length }}</summary>
-        <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_departements') }}">
-            <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
-            <datalist id="liste-departements">
-                {% for d in departements|filter(d => d)|reduce((vus, d) => d in vus ? vus : vus|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
-            </datalist>
-            {% for cle, ligne in lignes %}
-                <label class="u-display--block u-font--secondary--s">{{ ligne.libelle }}
-                    <input type="text" name="departements[{{ cle }}]" value="{{ departements[cle] }}" maxlength="{{ departement_max }}" list="liste-departements" autocomplete="off">
-                </label>
-            {% endfor %}
-            <div><button class="o-button o-button--outline" type="submit">Enregistrer les départements</button></div>
-        </form>
-        </details>
-    </section>
+        <twig:Accordeon titre="Département de chaque ligne" :etat="renseignes ~ ' sur ' ~ lignes|length">
+            <p class="g-aide">Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas.</p>
+            <form class="g-pile" method="post" action="{{ path('parametres_departements') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
+                <datalist id="liste-departements">
+                    {% for d in departements|filter(d => d)|reduce((vus, d) => d in vus ? vus : vus|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
+                </datalist>
+                <div class="g-champs">
+                    {% for cle, ligne in lignes %}
+                        <twig:Champ :libelle="ligne.libelle" :nom="'departements[' ~ cle ~ ']'" :valeur="departements[cle]" :maxlength="departement_max" list="liste-departements" autocomplete="off" />
+                    {% endfor %}
+                </div>
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les départements</twig:Bouton></twig:Actions>
+            </form>
+        </twig:Accordeon>
+    </twig:Section>
 
     {% if outils_dev %}
-        <section class="u-padding u-border u-space--double--top g-etroit u-border--red" aria-labelledby="dev">
-            <h2 class="u-space--half--bottom u-font--primary--m" id="dev">Outils de développement</h2>
-            <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
-            <form method="post" action="{{ path('dev_vider') }}" onsubmit="return confirm('Vider toute la base ?')">
-                <input type="hidden" name="_token" value="{{ csrf_token('dev_vider') }}">
-                <button class="o-button o-button--outline u-color--error" type="submit">Vider la base</button>
-            </form>
-        </section>
+        <twig:Section id="dev" titre="Outils de développement" ton="danger" intro="Supprime de la base les trimestres, le planning, les personnes et les alertes. Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.">
+            <twig:Formulaire :action="path('dev_vider')" jeton="dev_vider">
+                <twig:Bouton variante="danger" confirmer="Vider toute la base ?">Vider la base</twig:Bouton>
+            </twig:Formulaire>
+        </twig:Section>
     {% endif %}
+</div>
 {% endblock %}

@@ -3,27 +3,27 @@
 {% block title %}Personnes · germ{% endblock %}
 
 {% block body %}
-    <div class="g-ligne u-flex--align-end u-flex--justify-between">
-        <div>
-            <h1 class="u-font--primary--xl u-theme--color--darker">Personnes</h1>
-            <p class="u-color--gray g-etroit">Les postes d’une personne disent quelles tâches elle peut prendre dans le planning.</p>
-        </div>
-        <a class="o-button" href="{{ path('personne_nouvelle') }}">Ajouter une personne</a>
-    </div>
+<div class="g-page">
+    <twig:EnTete titre="Personnes" intro="Les rôles d’une personne disent quels postes elle peut prendre dans le planning, dans les événements de son lieu.">
+        <twig:block name="actions"><twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton></twig:block>
+    </twig:EnTete>
 
     {% if personnes is empty %}
-        <p class="u-padding u-border u-space--top g-etroit">Personne pour l’instant. Ajoutez quelqu’un. Les noms d’un Google Sheet relié qui ne sont pas encore ici apparaissent dans « À vérifier », sur la page Planning, pour les créer.</p>
+        <twig:Vide>
+            Personne pour l’instant. Les noms d’un Google Sheet relié qui ne sont pas encore ici apparaissent dans « À vérifier », sur la page Planning, pour les créer.
+            <twig:block name="action"><twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton></twig:block>
+        </twig:Vide>
     {% else %}
-        <div class="u-space--top g-defile">
+        <div class="g-defile">
             <table class="g-table g-cartes">
                 <thead><tr><th scope="col">Nom</th><th scope="col">Lieu</th><th scope="col">Rôles</th><th scope="col">Téléphone</th><th scope="col">Autres orthographes</th></tr></thead>
                 <tbody>
                     {% for p in personnes %}
                         <tr>
-                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a>{% if p.estAdmin %} <span class="g-chip">admin</span>{% endif %}</th>
+                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a>{% if p.estAdmin %} <twig:Pastille ton="accent">admin</twig:Pastille>{% endif %}</th>
                             <td data-label="Lieu">{{ p.lieu ? p.lieu.nom : lieu_par_defaut }}</td>
-                            <td data-label="Rôles">{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="u-color--gray">Aucun rôle</span>{% endfor %}</td>
-                            <td data-label="Téléphone">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% endif %}</td>
+                            <td data-label="Rôles"><span class="g-ligne g-ligne--serree">{% for r in p.roles %}<twig:Pastille>{{ r.libelle }}</twig:Pastille>{% else %}<span class="u-color--gray">Aucun rôle</span>{% endfor %}</span></td>
+                            <td data-label="Téléphone">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% if not p.accordWhatsappLe %} <twig:Pastille ton="attention">sans accord</twig:Pastille>{% endif %}{% endif %}</td>
                             <td data-label="Autres orthographes">{{ p.alias|join(', ')|title }}</td>
                         </tr>
                     {% endfor %}
@@ -31,38 +31,33 @@
             </table>
         </div>
     {% endif %}
-    <section id="inviter" class="u-padding u-border u-spacing u-space--double--top g-etroit">
-        <h2 class="u-font--primary--m u-theme--color--darker">Inviter un responsable</h2>
-        <p class="u-font--secondary--s u-color--gray">La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint le groupe admin et peut se connecter à germ.</p>
-        <form method="post" action="{{ path('invitation_envoyer') }}" class="u-spacing--half">
+
+    <twig:Section id="inviter" titre="Inviter un responsable" intro="La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint le groupe admin et peut se connecter à germ.">
+        <form method="post" action="{{ path('invitation_envoyer') }}" class="g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
-            <label class="u-display--block u-font--secondary--s">Adresse e-mail
-                <input type="email" name="email" required maxlength="180" autocomplete="off">
-            </label>
+            <twig:Champ libelle="Adresse e-mail" nom="email" type="email" requis maxlength="180" autocomplete="off" />
             {% set sans_compte = personnes|filter(p => not p.peutSeConnecter) %}
             {% if sans_compte is not empty %}
-                <label class="u-display--block u-font--secondary--s">Pour la fiche
-                    <select name="personne">
+                <twig:Champ libelle="Pour la fiche" nom="personne">
+                    <select name="personne" id="champ-personne">
                         <option value="">Nouvelle personne (elle indiquera son nom)</option>
                         {% for p in sans_compte %}<option value="{{ p.id }}">{{ p.nom|title }}</option>{% endfor %}
                     </select>
-                </label>
+                </twig:Champ>
             {% endif %}
-            <div><button class="o-button" type="submit">Envoyer l’invitation</button></div>
+            <twig:Actions><twig:Bouton>Envoyer l’invitation</twig:Bouton></twig:Actions>
         </form>
         {% if invitations is not empty %}
-            <h3 class="u-font--secondary--s u-font-weight--bold u-space--top">En attente</h3>
-            <ul class="u-spacing--quarter">
+            <h3 class="g-sous-titre">En attente</h3>
+            <ul class="g-liste">
                 {% for i in invitations %}
-                    <li class="g-ligne u-flex--justify-between u-font--secondary--s u-border--bottom u-padding--half--bottom" data-invitation>
+                    <li class="g-liste__item g-liste__item--ligne" data-invitation>
                         <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
-                        <form method="post" action="{{ path('invitation_annuler', {id: i.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('invitation_annuler_' ~ i.id) }}">
-                            <button class="o-button o-button--outline o-button--small" type="submit">Annuler</button>
-                        </form>
+                        <twig:Formulaire :action="path('invitation_annuler', {id: i.id})" :jeton="'invitation_annuler_' ~ i.id"><twig:Bouton variante="secondaire" petit>Annuler</twig:Bouton></twig:Formulaire>
                     </li>
                 {% endfor %}
             </ul>
         {% endif %}
-    </section>
+    </twig:Section>
+</div>
 {% endblock %}

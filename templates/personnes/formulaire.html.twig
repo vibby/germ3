@@ -4,59 +4,59 @@
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
-    <p class="u-font--secondary--s"><a href="{{ path('personnes') }}">Personnes</a></p>
-    <h1 class="u-font--primary--xl u-theme--color--darker">{{ titre }}</h1>
-    {% if erreur %}<p class="g-flash is-erreur u-space--top g-etroit" role="alert">{{ erreur }}</p>{% endif %}
+<div class="g-page">
+    <twig:EnTete :titre="titre" :retour="{texte: 'Personnes', href: path('personnes')}" />
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
 
-    <form method="post" class="u-padding u-border u-spacing u-space--top g-etroit">
+    <form method="post" class="g-pile g-etroit">
         <input type="hidden" name="_token" value="{{ csrf_token('personne') }}">
-        <label class="u-display--block u-font--secondary--s">Nom, comme dans le Google Sheet
-            <input type="text" name="nom" required maxlength="100" value="{{ saisie.nom }}" autocomplete="off">
-        </label>
-        <label class="u-display--block u-font--secondary--s">Autres orthographes, séparées par des virgules
-            <input type="text" name="alias" value="{{ saisie.alias }}" autocomplete="off">
-            <span class="u-display--block u-font--secondary--s u-color--gray">Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici.</span>
-        </label>
-        <label class="u-display--block u-font--secondary--s">Téléphone (WhatsApp)
-            <input name="telephone" type="tel" maxlength="30" value="{{ saisie.telephone }}" placeholder="06 39 98 00 01" autocomplete="off">
-            <span class="u-display--block u-font--secondary--s u-color--gray">Facultatif. Reste dans l’application, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays.</span>
-        </label>
-        <label class="g-dispo"><input type="checkbox" name="accord_whatsapp" value="1" {{ saisie.accord_whatsapp ? 'checked' }}> Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} (accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }}){% endif %}</label>
-        <label class="u-display--block u-font--secondary--s">Lieu de culte
-            <select name="lieu">
-                {% for l in lieux %}<option value="{{ l.id }}" {{ saisie.lieu == l.id ? 'selected' }}>{{ l.nom }}</option>{% endfor %}
-            </select>
-            <span class="u-display--block u-font--secondary--s u-color--gray">La personne n’est proposée qu’aux postes de ses rôles, dans les événements de son lieu.</span>
-        </label>
-        <fieldset>
-            <legend class="u-font--secondary--s u-font-weight--bold">Rôles : ce que cette personne peut faire</legend>
-            {% for r in roles %}
-                {% set evenements = postes|filter(p => p.role is same as(r))|map(p => p.evenement.libelle)|reduce((l, e) => e in l ? l : l|merge([e]), []) %}
-                <label class="g-dispo"><input type="checkbox" name="roles[]" value="{{ r.id }}" {{ r.id in saisie.roles ? 'checked' }}> {{ r.libelle }} <span class="u-color--gray u-font--secondary--s">({{ evenements|join(', ') }})</span></label>
-            {% else %}
-                <p class="u-color--gray u-font--secondary--s">Aucun rôle : ils viennent des postes. <a href="{{ path('poste_nouveau') }}">Ajouter un poste</a></p>
-            {% endfor %}
-        </fieldset>
-        <fieldset class="u-spacing--half">
-            <legend class="u-font--secondary--s u-font-weight--bold">Groupe admin : peut se connecter à germ</legend>
-            <label class="g-dispo"><input type="checkbox" name="admin" value="1" {{ saisie.admin ? 'checked' }}> Admin</label>
-            <label class="u-display--block u-font--secondary--s">E-mail
-                <input name="email" type="email" maxlength="180" value="{{ saisie.email }}" autocomplete="off" spellcheck="false">
-                <span class="u-display--block u-font--secondary--s u-color--gray">Sert d’identifiant de connexion. Obligatoire pour un admin.</span>
-            </label>
-            <label class="u-display--block u-font--secondary--s">{{ personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe' }}
-                <input name="mot_de_passe" type="password" minlength="{{ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') }}" autocomplete="new-password">
-                <span class="u-display--block u-font--secondary--s u-color--gray">{{ personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') ~ ' caractères.' }} Retirer la personne du groupe admin efface son mot de passe.</span>
-            </label>
-        </fieldset>
-        <div><button class="o-button" type="submit">Enregistrer</button></div>
+        <twig:Section id="identite" titre="Identité">
+            <twig:Champ libelle="Nom, comme dans le Google Sheet" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="off" />
+            <twig:Champ libelle="Autres orthographes, séparées par des virgules" nom="alias" :valeur="saisie.alias" autocomplete="off"
+                aide="Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici." />
+            <twig:Champ libelle="Lieu de culte" nom="lieu" aide="La personne n’est proposée qu’aux postes de ses rôles, dans les événements de son lieu.">
+                <select name="lieu" id="champ-lieu" aria-describedby="champ-lieu-aide">
+                    {% for l in lieux %}<option value="{{ l.id }}" {{ saisie.lieu == l.id ? 'selected' }}>{{ l.nom }}</option>{% endfor %}
+                </select>
+            </twig:Champ>
+        </twig:Section>
+
+        <twig:Section id="contact" titre="WhatsApp">
+            <twig:Champ libelle="Téléphone" nom="telephone" type="tel" :valeur="saisie.telephone" maxlength="30" placeholder="06 39 98 00 01" autocomplete="off"
+                aide="Facultatif. Reste dans germ, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays." />
+            <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} <span class="u-color--gray">(accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }})</span>{% endif %}</twig:Coche>
+        </twig:Section>
+
+        <twig:Section id="roles" titre="Rôles" intro="Ce que cette personne peut faire.">
+            <fieldset class="g-champ">
+                <legend class="g-sr">Rôles</legend>
+                {% for r in roles %}
+                    {% set evenements = postes|filter(p => p.role is same as(r))|map(p => p.evenement.libelle)|reduce((l, e) => e in l ? l : l|merge([e]), []) %}
+                    <twig:Coche nom="roles[]" :valeur="r.id" :coche="r.id in saisie.roles">{{ r.libelle }} <span class="u-color--gray">({{ evenements|join(', ') }})</span></twig:Coche>
+                {% else %}
+                    <p class="g-aide">Aucun rôle : ils viennent des postes. <a href="{{ path('poste_nouveau') }}">Ajouter un poste</a></p>
+                {% endfor %}
+            </fieldset>
+        </twig:Section>
+
+        <twig:Section id="acces" titre="Groupe admin" intro="Un admin peut se connecter à germ.">
+            <twig:Coche nom="admin" :coche="saisie.admin">Admin</twig:Coche>
+            <twig:Champ libelle="E-mail" nom="email" type="email" :valeur="saisie.email" maxlength="180" autocomplete="off" spellcheck="false"
+                aide="Sert d’identifiant de connexion. Obligatoire pour un admin." />
+            {% set min = constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') %}
+            <twig:Champ :libelle="personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe'" nom="mot_de_passe" type="password" :minlength="min" autocomplete="new-password"
+                :aide="(personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ min ~ ' caractères.') ~ ' Retirer la personne du groupe admin efface son mot de passe.'" />
+        </twig:Section>
+
+        <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
     </form>
 
     {% if personne %}
-        <form class="u-space--top g-etroit" method="post" action="{{ path('personne_supprimer', {id: personne.id}) }}" onsubmit="return confirm('Supprimer cette personne ?')">
-            <input type="hidden" name="_token" value="{{ csrf_token('personne_supprimer') }}">
-            <button class="o-button o-button--outline u-color--error" type="submit">Supprimer</button>
-            <span class="u-display--block u-font--secondary--s u-color--gray">Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.</span>
-        </form>
+        <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.">
+            <twig:Formulaire :action="path('personne_supprimer', {id: personne.id})" jeton="personne_supprimer">
+                <twig:Bouton variante="danger" confirmer="Supprimer cette personne ?">Supprimer</twig:Bouton>
+            </twig:Formulaire>
+        </twig:Section>
     {% endif %}
+</div>
 {% endblock %}

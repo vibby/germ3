@@ -8,18 +8,18 @@
 {% endblock %}
 
 {% block contenu %}
-    <div class="g-etroit u-spacing">
+    <div class="g-etroit g-pile">
         {% if enregistre %}
-            <p id="merci" class="g-flash is-succes" role="status">C’est enregistré, merci ! Tu peux revenir sur cette page pour changer tes réponses jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }}.</p>
+            <twig:Alerte id="merci" type="succes">C’est enregistré, merci ! Tu peux revenir sur cette page pour changer tes réponses jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }}.</twig:Alerte>
         {% elseif reponse %}
-            <p id="merci" class="g-flash">Tu as répondu le {{ reponse.reponduLe|date('d/m/Y', 'Europe/Paris') }}. Tu peux changer tes réponses ci-dessous.</p>
+            <twig:Alerte id="merci">Tu as répondu le {{ reponse.reponduLe|date('d/m/Y', 'Europe/Paris') }}. Tu peux changer tes réponses ci-dessous.</twig:Alerte>
         {% endif %}
 
-        <form method="post" class="u-spacing">
+        <form method="post" class="g-pile">
             {% for samedi in samedis %}
-                <fieldset class="g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom u-border--bottom" data-samedi="{{ samedi.date }}">
+                <fieldset class="g-samedi" data-samedi="{{ samedi.date }}">
                     <legend class="g-sr">{{ samedi.libelle }}</legend>
-                    <span aria-hidden="true" class="u-font-weight--bold">{{ samedi.libelle }}</span>
+                    <span aria-hidden="true" class="g-samedi__date">{{ samedi.libelle }}</span>
                     <span class="g-ligne g-choix-trois">
                         {% for valeur, libelle in {oui: 'Disponible', non: 'Pas disponible', peut_etre: 'Je ne sais pas encore'} %}
                             <label class="g-choix"><input type="radio" name="reponse[{{ samedi.date }}]" value="{{ valeur }}" {{ samedi.etat == valeur ? 'checked' }}> {{ libelle }}</label>
@@ -27,9 +27,9 @@
                     </span>
                 </fieldset>
             {% endfor %}
-            <button class="o-button" type="submit">Enregistrer</button>
+            <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
         </form>
 
-        <p class="u-font--secondary--s u-color--gray">Ce lien est personnel : ne le transmets pas. Tes réponses servent seulement à établir le planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+        <p class="g-aide">Ce lien est personnel : ne le transmets pas. Tes réponses servent seulement à établir le planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
     </div>
 {% endblock %}

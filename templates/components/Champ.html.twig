@@ -1,0 +1,19 @@
+{#
+ # Champ de formulaire : libellé, contrôle, aide.
+ #   <twig:Champ libelle="Nom" nom="nom" :valeur="personne.nom" requis />
+ #   <twig:Champ libelle="Rôle" aide="…"><select name="role">…</select></twig:Champ>
+ # Les attributs en plus (placeholder, autocomplete, maxlength…) vont sur l'input.
+ #}
+{% props libelle, nom = null, type = 'text', valeur = null, aide = null, requis = false, id = null %}
+{% set id = id ?? (nom ? 'champ-' ~ nom|replace({'[': '-', ']': ''}) : null) %}
+<div class="g-champ">
+    <label class="g-champ__libelle"{% if id %} for="{{ id }}"{% endif %}>{{ libelle }}{% if requis %}<span class="g-sr"> (obligatoire)</span>{% endif %}</label>
+    {% if block('content') is defined and block('content')|trim %}
+        {% block content %}{% endblock %}
+    {% elseif type == 'textarea' %}
+        <textarea {{ attributes.defaults({name: nom, id: id, rows: 4, required: requis, 'aria-describedby': aide ? id ~ '-aide' : false}) }}>{{ valeur }}</textarea>
+    {% else %}
+        <input {{ attributes.defaults({type: type, name: nom, id: id, value: valeur ?? false, required: requis, 'aria-describedby': aide ? id ~ '-aide' : false}) }}>
+    {% endif %}
+    {% if aide %}<p class="g-champ__aide" id="{{ id }}-aide">{{ aide }}</p>{% endif %}
+</div>

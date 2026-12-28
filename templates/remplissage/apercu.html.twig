@@ -3,16 +3,16 @@
 {% block title %}Remplissage · germ{% endblock %}
 
 {% block body %}
-    <p class="u-font--secondary--s"><a href="{{ path('accueil', {trimestre: trimestre.id}) }}">{{ trimestre.libelle }}</a></p>
-    <h1 class="u-font--primary--xl u-theme--color--darker">Proposition de remplissage</h1>
-    {% if erreur %}<p class="g-flash is-erreur u-space--top g-etroit" role="alert">{{ erreur }}</p>{% endif %}
+<div class="g-page">
+    <twig:EnTete titre="Proposition de remplissage" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}" />
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
 
     {% if choix is empty %}
-        <p class="u-padding u-border u-space--top g-etroit">Aucune place libre sur les samedis à venir.</p>
+        <twig:Vide>Aucune place libre sur les samedis à venir.</twig:Vide>
     {% else %}
-        <p class="u-color--gray g-etroit">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Personne n’est placé un samedi où il s’est dit indisponible : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
-        {% if manque %}<p class="g-flash g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</p>{% endif %}
-        <form method="post">
+        <p class="g-entete__intro u-color--gray">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Personne n’est placé un samedi où il s’est dit indisponible : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
+        {% if manque %}<twig:Alerte type="attention" class="g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</twig:Alerte>{% endif %}
+        <form method="post" class="g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
             <div class="g-propositions">
                 {% for date, parPoste in choix %}
@@ -22,7 +22,7 @@
                         {% for r in postes|filter(r => parPoste[r.id] is defined or deja[date][r.id] is defined) %}
                             {% if r.evenement is not same as(evenement) %}
                                 {% set evenement = r.evenement %}
-                                <h3 class="u-font--secondary--s u-font-weight--bold u-color--gray">{{ evenement.libelle }}</h3>
+                                <h3 class="g-proposition__evenement">{{ evenement.libelle }}</h3>
                             {% endif %}
                             <div class="g-proposition__poste">
                                 <span class="g-proposition__libelle">{{ r.libelle }}</span>
@@ -40,8 +40,11 @@
                     </article>
                 {% endfor %}
             </div>
-            <p class="u-font--secondary--s"><strong>Services dans le trimestre avec cette proposition :</strong> {% for nom, n in total %}{{ nom|title }} {{ n }}{{ loop.last ? '' : ', ' }}{% endfor %}</p>
-            <button class="o-button" type="submit">{{ trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning' }}</button>
+            <twig:Section id="total" titre="Services dans le trimestre" largeur="pleine" intro="Avec cette proposition, en comptant ce qui est déjà au planning.">
+                <p class="g-ligne g-ligne--serree">{% for nom, n in total %}<twig:Pastille>{{ nom|title }} · {{ n }}</twig:Pastille>{% endfor %}</p>
+            </twig:Section>
+            <twig:Actions class="g-actions--collant"><twig:Bouton>{{ trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning' }}</twig:Bouton></twig:Actions>
         </form>
     {% endif %}
+</div>
 {% endblock %}

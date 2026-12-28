@@ -1,0 +1,277 @@
+/*
+ * germ, au-dessus du design system ALPS (thème campfire, chargé avant ce
+ * fichier). ALPS donne la typographie, les couleurs, l'en-tête, les boutons et
+ * les utilitaires u-* ; germ ajoute ce qu'il n'a pas, sous forme de composants
+ * (templates/components) qui portent les classes g-*.
+ */
+
+/* ---------- Jetons : les couleurs du thème campfire d'ALPS ---------- */
+:root{
+  --g-encre:#361300;      /* u-theme--color--darker */
+  --g-brun:#6f2727;       /* liens, accents */
+  --g-orange:#cd4900;     /* u-theme--color--base, boutons */
+  --g-peche:#fff1e9;      /* u-theme--background-color--lighter */
+  --g-texte:#222;
+  --g-gris:#4a4a4a;
+  --g-gris-clair:#717171;
+  --g-filet:#ddd;
+  --g-filet-doux:#eee;
+  --g-fond:#f5f5f0;
+  --g-ok:#089e00;
+  --g-attente:#b45309;
+  --g-erreur:#c00;
+  --g-espace:1rem;
+}
+
+/* ---------- Corrections d'ALPS hors de ses composants ---------- */
+/* ALPS retire le soulignement et la couleur des liens. */
+main a:not(.o-button):not(.g-brand){color:var(--g-brun);text-decoration:underline}
+/* ALPS masque les cases à cocher natives sans les redessiner. */
+input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:var(--g-brun)}
+:focus-visible{outline:2px solid var(--g-orange);outline-offset:2px}
+summary{cursor:pointer}
+/* Adresses et identifiants longs : coupés plutôt que de déborder sur téléphone. */
+code{overflow-wrap:anywhere}
+button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
+
+/* ---------- Mise en page ---------- */
+.g-pile{display:flex;flex-direction:column;gap:var(--g-espace)}
+.g-pile>*{margin:0}
+.g-ligne{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.g-ligne select{width:auto}
+.g-etroit{max-width:44rem}
+.g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:var(--g-espace)}
+.g-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.g-page{display:flex;flex-direction:column;gap:1.5rem}
+.g-page>*{margin:0}
+.g-aide{font-size:.875rem;color:var(--g-gris)}
+
+/* ---------- En-tête du site (organisme c-header d'ALPS) ---------- */
+/* Marque : symbole de l'Église | feuille germ. */
+.g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:var(--g-encre)}
+.g-brand svg{width:34px;height:auto;color:var(--g-brun);flex:none}
+.g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--g-filet)}
+.g-brand .germ-marque{width:26px}
+/* Sur grand écran, la bande de la navigation secondaire d'ALPS recouvre les liens de la principale : les clics la traversent, sauf sur ses propres liens. */
+.c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
+.c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
+/* Téléphone (sous 501 px, où ALPS masque la navigation principale) : bouton « Menu » qui déplie la liste ; sans JavaScript, elle reste affichée. */
+.c-header .g-menu-bouton{display:none}
+.c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:var(--g-encre);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem}
+@media (max-width:500px){
+  .c-header .g-menu-bouton{display:flex}
+  .c-header:not(.g-js) .g-menu-bouton{display:none}
+  .c-header:not(.g-js) .c-header__nav-primary .c-primary-nav,.c-header.is-menu-ouvert .c-header__nav-primary .c-primary-nav{display:block;width:100%}
+  .c-header.is-menu-ouvert .c-primary-nav__list{display:block}
+  .c-header.is-menu-ouvert .c-primary-nav__list-item{display:block;border-top:1px solid var(--g-filet)}
+  .c-header:not(.g-js) .c-primary-nav__list-item{display:inline-block}
+}
+
+/* ---------- Composants ---------- */
+/* <twig:EnTete> */
+.g-entete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;padding-bottom:1rem;border-bottom:1px solid var(--g-filet)}
+.g-entete__texte{flex:1 1 28rem;display:flex;flex-direction:column;gap:.375rem}
+.g-entete__texte>*{margin:0}
+.g-entete__retour{padding:0}
+.g-entete__surtitre{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
+.g-entete__intro{max-width:44rem}
+.g-entete__actions{display:flex;flex-wrap:wrap;gap:.5rem}
+
+/* <twig:Section> : le bloc encadré de chaque page. */
+.g-section{border:1px solid var(--g-filet);background:#fff;padding:1.25rem}
+.g-section.is-attention{border-left:4px solid var(--g-attente)}
+.g-section.is-danger{border-color:var(--g-erreur)}
+.g-section__tete{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.5rem;margin-bottom:.75rem}
+.g-section__tete h2{margin:0}
+.g-section__intro{margin:-.25rem 0 1rem}
+@media (max-width:640px){.g-section{padding:1rem}}
+
+/* <twig:Accordeon> : partie repliable d'une section. */
+.g-accordeon{border-top:1px solid var(--g-filet-doux)}
+.g-accordeon:last-child{border-bottom:1px solid var(--g-filet-doux)}
+.g-accordeon__titre{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;font-weight:700;font-size:.9375rem;list-style:none}
+.g-accordeon__titre::-webkit-details-marker{display:none}
+.g-accordeon__titre::before{content:"";flex:none;width:.5rem;height:.5rem;border-right:2px solid var(--g-orange);border-bottom:2px solid var(--g-orange);transform:rotate(-45deg);transition:transform .15s}
+.g-accordeon[open]>.g-accordeon__titre::before{transform:rotate(45deg)}
+.g-accordeon__titre>span:first-child{flex:1}
+.g-accordeon__contenu{padding:0 0 1rem 1.25rem;font-size:.9375rem}
+
+/* <twig:Alerte> et messages flash. */
+.g-flash{padding:.75rem 1rem;border-left:4px solid var(--g-brun);background:var(--g-fond)}
+.g-flash>*{margin:0}
+.g-flash>*+*{margin-top:.5rem}
+.g-flash.is-succes{border-color:var(--g-ok)}
+.g-flash.is-erreur{border-color:var(--g-erreur);color:var(--g-erreur)}
+.g-flash.is-attention{border-color:var(--g-attente)}
+main>.g-flash{margin-bottom:1.25rem}
+
+/* <twig:Champ> */
+.g-champ{display:flex;flex-direction:column;gap:.25rem}
+.g-champ__libelle{font-size:.875rem;font-weight:700;color:var(--g-gris)}
+.g-champ__aide{margin:0;font-size:.8125rem;color:var(--g-gris-clair)}
+.g-champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+fieldset.g-champ{border:0;padding:0;margin:0}
+
+/* <twig:Actions> et boutons. */
+.g-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.g-actions .o-button,.g-ligne .o-button{margin:0}
+.g-bouton--danger{color:var(--g-erreur)!important;border-color:var(--g-erreur)!important}
+.g-bouton--danger:hover{background:var(--g-erreur)!important;color:#fff!important}
+/* Bouton qui se présente comme un lien. */
+.g-lien,body button.g-lien,body button.g-lien:hover,body button.g-lien:focus{background:none;border:0;padding:0 .25rem;color:var(--g-brun);text-decoration:underline;cursor:pointer;font:inherit;text-transform:none;letter-spacing:normal;min-height:0;box-shadow:none}
+
+/* <twig:Pastille> */
+.g-pastille{display:inline-flex;align-items:center;padding:.0625rem .5rem;border:1px solid var(--g-filet);font-size:.75rem;font-weight:700;line-height:1.5;white-space:nowrap;color:var(--g-gris)}
+.g-pastille.is-ok{border-color:var(--g-ok);color:var(--g-ok)}
+.g-pastille.is-attente,.g-pastille.is-attention{border-color:var(--g-attente);color:var(--g-attente)}
+.g-pastille.is-vide,.g-pastille.is-erreur{border-color:var(--g-erreur);color:var(--g-erreur)}
+.g-pastille.is-accent{border-color:var(--g-orange);color:var(--g-orange)}
+/* Ancien nom, gardé pour les boutons de modèles WhatsApp. */
+.g-badge{display:inline-block;padding:0 6px;border:1px solid var(--g-attente);color:var(--g-attente);font-size:.75rem;font-weight:700}
+
+/* <twig:Vide> */
+.g-vide{padding:1.5rem;border:1px dashed var(--g-filet);text-align:center;color:var(--g-gris)}
+.g-vide>p{margin:0 0 .75rem}
+.g-vide>p:last-child{margin:0}
+.g-vide .g-ligne{justify-content:center}
+
+/* <twig:Carte> */
+.g-carte{border:1px solid var(--g-filet);background:#fff;padding:1rem;display:flex;flex-direction:column;gap:.5rem}
+.g-carte>*{margin:0}
+.g-carte__titre{font-size:1.0625rem;font-weight:700;margin:0}
+.g-cartes-grille{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}
+
+/* Bloc de texte cité : modèle de message, adresse à copier. */
+.g-citation{margin:0;padding:.75rem 1rem;background:var(--g-fond);white-space:pre-line}
+.g-copie{display:flex;gap:.5rem;align-items:stretch}
+.g-copie input{flex:1;font-family:monospace;font-size:.875rem}
+
+/* ---------- Tableaux ---------- */
+.g-table{width:100%;font-size:.9375rem}
+.g-table th,.g-table td{padding:.625rem .75rem;border-bottom:1px solid var(--g-filet);text-align:left;vertical-align:top}
+.g-table thead th{font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--g-gris)}
+.g-table tbody tr:hover{background:#fcfaf8}
+.g-defile{overflow-x:auto}
+/* Téléphone : chaque ligne d'un tableau .g-cartes devient une carte ; chaque cellule rappelle sa colonne (data-label). */
+@media (max-width:640px){
+  .g-defile{overflow-x:visible}
+  .g-cartes{min-width:0!important}
+  .g-cartes,.g-cartes tbody,.g-cartes tr,.g-cartes th,.g-cartes td{display:block;width:auto!important}
+  .g-cartes thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .g-cartes tbody tr{border:1px solid var(--g-filet);padding:.75rem;margin-bottom:.75rem;background:#fff}
+  .g-cartes th,.g-cartes td{border:0;padding:.25rem 0;text-align:left!important;white-space:normal}
+  .g-cartes tbody th{font-size:1.0625rem;font-weight:700;padding-bottom:.5rem}
+  .g-cartes td[data-label]{padding-left:8.5rem}
+  .g-cartes td[data-label]::after{content:"";display:table;clear:both}
+  .g-cartes td[data-label]::before{content:attr(data-label);float:left;width:7.75rem;margin-left:-8.5rem;line-height:1.4;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--g-gris);padding-top:.125rem}
+  .g-cartes td:empty{display:none}
+  .g-cartes td:not([data-label]):not(:empty){padding-top:.5rem}
+}
+
+/* ---------- Pages ---------- */
+/* Planning : une personne à une place, avec son état. */
+.g-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border:1px solid #ddd;font-size:.875rem;white-space:nowrap}
+.g-chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.g-chip.is-ok svg{color:#089e00}
+.g-chip.is-replaced{border-color:#cd4900}
+.g-chip.is-empty{border-style:dashed;border-color:#c00;color:#c00;font-weight:700}
+.g-badge{display:inline-block;padding:0 6px;border:1px solid #b45309;color:#b45309;font-size:.75rem;font-weight:700}
+
+/* Messages WhatsApp, présentés comme une conversation. */
+.g-chat{display:flex;flex-direction:column;gap:.5rem;padding:1rem;background:#f5f5f0}
+.g-bubble{max-width:300px;padding:10px 12px;border:1px solid #ddd;border-radius:12px;background:#fff;white-space:pre-line}
+.g-bubble.is-out{align-self:flex-end;background:#dcfce7}
+.g-bubble time{display:block;text-align:right;color:#717171;font-size:.75rem}
+.g-replies{display:flex;gap:6px;margin-top:.5rem}
+
+/* Case à cocher sur toute une ligne. */
+.g-dispo{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid #ddd}
+.g-dispo input{width:22px;height:22px;margin:0}
+
+/* Un des trois choix d'un samedi (page des disponibilités). */
+.g-choix{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .75rem;border:1px solid #ddd;cursor:pointer}
+.g-choix:has(input:checked){border-color:#6f2727;background:#fff1e9}
+@media (max-width:640px){.g-choix-trois{display:grid;grid-template-columns:repeat(3,1fr);gap:.375rem;width:100%;align-items:stretch}.g-choix-trois .g-choix{justify-content:center;text-align:center;font-size:.875rem;padding:.5rem .25rem;flex-direction:column}}
+
+/* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
+.g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
+/* Grande feuille du bandeau des pages publiques. */
+#bandeau .germ-marque{width:12rem;--germ-tige:#ffa06c}
+
+/* Planning : une semaine par bloc repliable ; jamais d'ascenseur horizontal. */
+.g-point{display:inline-block;width:.625rem;height:.625rem;border-radius:50%;background:#089e00;vertical-align:middle}
+.g-point.is-wait{background:#e8a33d}
+.g-point.is-empty{background:#fff;border:2px solid #c0392b}
+.g-legende .g-point{margin-left:.75rem}
+.g-legende .g-point:first-child{margin-left:0}
+.g-semaine{border:1px solid #ddd;margin-bottom:.5rem;background:#fff}
+
+.g-semaine>summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.75rem 1rem;cursor:pointer}
+.g-semaine[open]>summary{border-bottom:1px solid #ddd;background:#fff1e9}
+.g-semaine__date{font-weight:700;min-width:9.5rem}
+.g-semaine__points{display:flex;flex-wrap:wrap;gap:3px .625rem;flex:1 1 10rem}
+.g-semaine__groupe{display:inline-flex;gap:3px}
+.g-semaine__detail{padding:.75rem 1rem;display:grid;gap:1rem}
+.g-evenement h3{margin-bottom:.375rem}
+.g-postes>div{display:grid;grid-template-columns:11rem 1fr;gap:.25rem .75rem;padding:.375rem 0;border-top:1px solid #eee}
+.g-postes dt{font-size:.875rem;color:#4a4a4a}
+.g-postes dd{margin:0;display:flex;flex-wrap:wrap;gap:.375rem}
+.g-postes .g-chip{white-space:normal}
+@media (max-width:640px){
+  .g-postes>div{grid-template-columns:1fr}
+  .g-semaine__date{min-width:0}
+}
+
+/* Proposition de remplissage : une carte par date. */
+.g-propositions{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));margin:1rem 0}
+.g-proposition{border:1px solid #ddd;background:#fff;padding:1rem;display:grid;gap:.5rem;align-content:start}
+.g-proposition__date{font-size:1.0625rem;font-weight:700;margin:0}
+.g-proposition h3{margin-top:.25rem;text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}
+.g-proposition__poste{display:grid;gap:.25rem;padding-top:.375rem;border-top:1px solid #eee}
+.g-proposition__libelle{font-size:.875rem;color:#4a4a4a}
+.g-proposition__places{display:flex;flex-direction:column;gap:.375rem}
+.g-proposition__places .g-chip{align-self:flex-start}
+.g-proposition select{width:100%}
+.g-proposition select.is-vide{border-color:#b00020}
+
+/* Liste d'éléments à traiter (« À vérifier »…). */
+.g-liste{list-style:none;margin:0;padding:0}
+.g-liste__item{padding:.75rem 0;border-top:1px solid var(--g-filet-doux);display:flex;flex-direction:column;gap:.5rem;font-size:.9375rem}
+.g-liste__item:first-child{border-top:0;padding-top:0}
+.g-liste__item>*{margin:0}
+.g-liste__item--ligne{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.g-evenement__titre{font-size:.875rem;font-weight:700;margin:0 0 .375rem}
+.g-semaine__compte{font-size:.875rem}
+.g-semaines{display:flex;flex-direction:column;gap:.5rem}
+.g-semaines>*{margin:0}
+.g-semaine{margin:0}
+.g-ligne--serree{gap:.375rem}
+.g-sous-titre{font-size:.875rem;font-weight:700;margin:.5rem 0 0}
+/* Case à cocher sur toute une ligne. */
+.g-dispo{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid var(--g-filet-doux)}
+.g-dispo:last-child{border-bottom:0}
+.g-dispo input{width:22px;height:22px;margin:0;flex:none}
+.g-coupe{overflow-wrap:anywhere}
+/* Messages reçus. */
+.g-messages{display:flex;flex-direction:column;border:1px solid var(--g-filet);background:#fff}
+.g-message{padding:.75rem 1rem;border-top:1px solid var(--g-filet-doux);display:flex;flex-direction:column;gap:.375rem;font-size:.9375rem}
+.g-message:first-child{border-top:0}
+.g-message__texte{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+/* Une personne à rappeler. */
+.g-rappel{display:flex;gap:.75rem;align-items:flex-start;padding:.75rem 0;border-bottom:1px solid var(--g-filet-doux);cursor:pointer}
+.g-rappel input{width:20px;height:20px;margin:.125rem 0 0;flex:none}
+.g-rappel__texte{display:flex;flex-direction:column;gap:.25rem}
+.u-flex--justify-end{justify-content:flex-end}
+/* Une ligne de réponse par samedi. */
+.g-samedi{border:0;margin:0;padding:.75rem 0;border-bottom:1px solid var(--g-filet-doux);display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}
+.g-samedi__date{font-weight:700}
+.g-code{display:block;padding:.5rem .75rem;background:var(--g-fond);border:1px solid var(--g-filet-doux);font-size:.8125rem;overflow-wrap:anywhere}
+.g-erreurs{margin:0;padding-left:1.25rem;color:var(--g-erreur);font-size:.9375rem}
+.g-section .g-sous-titre{margin-top:1rem;text-transform:uppercase;letter-spacing:.04em;color:var(--g-gris);font-size:.75rem}
+/* Bouton de validation toujours visible au bas d'un long formulaire. */
+.g-actions--collant{position:sticky;bottom:0;z-index:2;padding:.75rem 0;background:linear-gradient(to top,var(--g-fond-page,#fff) 70%,transparent)}
+.g-proposition__evenement{color:var(--g-gris)}
+/* Pages sans menu (connexion, mot de passe, invitation). */
+.g-cadre{max-width:28rem;margin:3rem auto 0;display:flex;flex-direction:column;gap:1.25rem}
+.g-cadre>*{margin:0}
+.g-cadre .g-brand{align-self:flex-start}
