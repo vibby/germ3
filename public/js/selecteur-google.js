@@ -45,6 +45,8 @@
         .setOAuthToken(d.jeton)
         .setDeveloperKey(d.cle)
         .setAppId(d.projet)
+        // La clé API est limitée au site : Google compare cette origine.
+        .setOrigin(window.location.protocol + '//' + window.location.host)
         .addView(vue)
         .setCallback(choisi)
         .build()

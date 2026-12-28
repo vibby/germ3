@@ -2,6 +2,9 @@
 
 {% block title %}Trimestres · germ{% endblock %}
 
+{# Google compare l'origine du site à la restriction de la clé API du sélecteur Drive. #}
+{% block meta %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endblock %}
+
 {% block body %}
     <h1 class="u-font--primary--xl u-theme--color--darker">Trimestres</h1>
     <p class="u-color--gray g-etroit">Chaque trimestre est un fichier Google Sheet. L’application lit la grille, garde la base à jour et écrit dans les lignes Sono et Diaporama / vidéo quand l’agent remplace quelqu’un.</p>
