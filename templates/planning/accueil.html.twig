@@ -129,7 +129,7 @@
             {% for ligne in lignes %}
                 <details class="g-semaine {{ ligne.passee ? 'is-passee' }}" {{ ligne.ouverte ? 'open' }}>
                     <summary>
-                        <span class="g-semaine__date">{{ ligne.date|capitalize }}</span>
+                        <span class="g-semaine__date">{{ ligne.semaine }}</span>
                         <span class="g-semaine__points" aria-hidden="true">
                             {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait') }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
                         </span>

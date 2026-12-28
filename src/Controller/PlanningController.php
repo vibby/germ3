@@ -67,6 +67,7 @@ final class PlanningController extends AbstractController
                 $ouverte = $ouverte || $ouvrir;
                 $lignes[] = [
                     'date' => Synchroniseur::dateLisible($date),
+                    'semaine' => self::semaine($date),
                     'jour' => $date,
                     'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
                     'passee' => $date < $aujourdhui->modify('-6 days')->format('Y-m-d'),
@@ -104,5 +105,15 @@ final class PlanningController extends AbstractController
         $em->flush();
 
         return $this->redirectToRoute('accueil', ['trimestre' => $alerte->getTrimestre()?->getId()]);
+    }
+
+    /** « Semaine du 2 janvier 2027 », « Semaine du 1er mai 2027 ». */
+    private static function semaine(string $samedi): string
+    {
+        static $mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        $d = new \DateTimeImmutable($samedi);
+        $jour = (int) $d->format('j');
+
+        return sprintf('Semaine du %s %s %s', 1 === $jour ? '1er' : $jour, $mois[(int) $d->format('n')], $d->format('Y'));
     }
 }

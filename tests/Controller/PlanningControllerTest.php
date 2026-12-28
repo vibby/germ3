@@ -65,10 +65,10 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', 'Planning importé');
         self::assertCount(3, $crawler->filter('.g-semaine'));
         $premiere = $crawler->filter('.g-semaine')->first()->text();
-        self::assertStringContainsString('Samedi 2 janv.', $premiere);
+        self::assertStringContainsString('Semaine du 2 janvier 2027', $premiere);
         // Vue synthétique : seule la prochaine semaine est dépliée, sans tableau à faire défiler.
         self::assertCount(1, $crawler->filter('.g-semaine[open]'));
-        self::assertStringContainsString('Samedi 2 janv.', $crawler->filter('.g-semaine[open] summary')->text());
+        self::assertStringContainsString('Semaine du 2 janvier 2027', $crawler->filter('.g-semaine[open] summary')->text());
         self::assertCount(0, $crawler->filter('.g-defile table'));
         self::assertStringContainsString('Iris', $premiere);
         self::assertStringContainsString('Gaspard', $premiere);
@@ -214,7 +214,7 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', 'Avril – juin 2027');
         self::assertSelectorTextContains('.g-flash', 'est prêt');
-        self::assertStringContainsString('Samedi 3 avr.', $crawler->filter('.g-semaine')->first()->text());
+        self::assertStringContainsString('Semaine du 3 avril 2027', $crawler->filter('.g-semaine')->first()->text());
         self::assertSelectorTextNotContains('main', 'Préparer juillet');
         // Le lien vers un trimestre déjà créé reste affiché.
         $client->request('GET', '/planning?trimestre=1');
