@@ -31,6 +31,13 @@ interface ClientWhatsapp
     public function envoyerTexte(string $numero, string $texte): string;
 
     /**
+     * Le numéro d'envoi chez Meta, avec l'état de son nom affiché.
+     *
+     * @throws EnvoiRefuse
+     */
+    public function lireNumero(): NumeroWhatsapp;
+
+    /**
      * Le modèle de ce nom chez Meta, ou null s'il n'existe pas.
      *
      * @throws EnvoiRefuse

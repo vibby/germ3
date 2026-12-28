@@ -67,6 +67,13 @@
                 <div><button class="o-button o-button--outline" type="submit">Enregistrer WhatsApp</button></div>
             </form>
         </details>
+        {% if whatsapp.estConfigure %}
+            <form class="g-ligne u-space--bottom" method="post" action="{{ path('parametres_whatsapp_numero') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_numero') }}">
+                <button class="o-button o-button--outline" type="submit">Vérifier le nom affiché auprès de Meta</button>
+                <span class="u-font--secondary--s u-color--gray">Tant que Meta n’a pas approuvé le nom du numéro, les messages sont refusés (code 131037).</span>
+            </form>
+        {% endif %}
         <details class="u-space--bottom">
             <summary class="u-font--secondary--s u-font-weight--bold">Réception des messages{{ whatsapp.peutRecevoir ? '' : ' : à renseigner' }}</summary>
             <form class="u-spacing--half u-space--half--top" method="post" action="{{ path('parametres_whatsapp_reception') }}">

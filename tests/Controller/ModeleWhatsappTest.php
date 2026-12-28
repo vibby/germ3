@@ -6,6 +6,7 @@ use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxWhatsapp;
 use App\Whatsapp\ModeleMessage;
+use App\Whatsapp\NumeroWhatsapp;
 use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
@@ -121,6 +122,28 @@ final class ModeleWhatsappTest extends WebTestCase
         $this->whatsapp->modele = null;
         $this->client->request('GET', $url);
         self::assertSelectorTextContains('body', 'n’existe pas chez Meta');
+    }
+
+    public function testVerifierLeNomAffiche(): void
+    {
+        $verifier = function (): void {
+            $crawler = $this->client->request('GET', '/parametres');
+            $this->client->submit($crawler->selectButton('Vérifier le nom affiché auprès de Meta')->form());
+            $this->client->followRedirect();
+        };
+
+        $this->whatsapp->numero = new NumeroWhatsapp('+1 555-000-0000', 'Église de test', 'NONE');
+        $verifier();
+        self::assertSelectorTextContains('.is-erreur', 'nom affiché « Église de test » : jamais soumis à Meta');
+        self::assertSelectorTextContains('.is-erreur', 'code 131037');
+
+        $this->whatsapp->numero = new NumeroWhatsapp('+1 555-000-0000', 'Église de test', 'APPROVED', 'PENDING_REVIEW');
+        $verifier();
+        self::assertSelectorTextContains('.is-succes', 'approuvé. Changement de nom demandé : en cours d’examen par Meta.');
+
+        $this->whatsapp->refuse = 'Refusé par WhatsApp : jeton expiré (code 190).';
+        $verifier();
+        self::assertSelectorTextContains('.is-erreur', 'jeton expiré');
     }
 
     public function testSansCompteLesParametresNInterrogentPasMeta(): void

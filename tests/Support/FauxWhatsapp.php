@@ -5,6 +5,7 @@ namespace App\Tests\Support;
 use App\Whatsapp\ClientWhatsapp;
 use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\ModeleMessage;
+use App\Whatsapp\NumeroWhatsapp;
 
 /** N'envoie rien : garde les messages en mémoire. */
 final class FauxWhatsapp implements ClientWhatsapp
@@ -49,6 +50,17 @@ final class FauxWhatsapp implements ClientWhatsapp
 
     /** @var list<array{?string, string, string, string, list<string>, list<string>}> */
     public array $soumis = [];
+
+    public ?NumeroWhatsapp $numero = null;
+
+    public function lireNumero(): NumeroWhatsapp
+    {
+        if (null !== $this->refuse) {
+            throw new EnvoiRefuse($this->refuse);
+        }
+
+        return $this->numero ?? new NumeroWhatsapp('+33 6 00 00 00 00', 'Test', 'APPROVED');
+    }
 
     public function lireModele(string $modele, string $langue): ?ModeleMessage
     {

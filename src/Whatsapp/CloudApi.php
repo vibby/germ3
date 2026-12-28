@@ -68,6 +68,26 @@ final class CloudApi implements ClientWhatsapp
         return \is_string($id) ? $id : throw self::refus($statut, $donnees);
     }
 
+    public function lireNumero(): NumeroWhatsapp
+    {
+        $champs = 'display_phone_number,verified_name,name_status,quality_rating';
+        // new_name_status n'existe pas pour tous les numéros : sans lui si Meta le refuse.
+        foreach ([$champs.',new_name_status', $champs] as $liste) {
+            [$statut, $donnees] = $this->appeler('GET', $this->reglages->idNumero(), ['query' => ['fields' => $liste]], 'WhatsApp n’a pas répondu : l’état du numéro est inconnu.');
+            if (isset($donnees['display_phone_number'])) {
+                return new NumeroWhatsapp(
+                    (string) $donnees['display_phone_number'],
+                    (string) ($donnees['verified_name'] ?? ''),
+                    (string) ($donnees['name_status'] ?? 'NONE'),
+                    isset($donnees['new_name_status']) ? (string) $donnees['new_name_status'] : null,
+                    isset($donnees['quality_rating']) ? (string) $donnees['quality_rating'] : null,
+                );
+            }
+        }
+
+        throw self::refus($statut, $donnees);
+    }
+
     public function lireModele(string $modele, string $langue): ?ModeleMessage
     {
         [$statut, $donnees] = $this->appeler('GET', $this->reglages->idCompte().'/message_templates', ['query' => [

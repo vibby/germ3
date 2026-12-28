@@ -163,6 +163,27 @@ final class WhatsappController extends AbstractController
         return $this->redirectToRoute('parametres');
     }
 
+    /** Demande à Meta l'état du numéro d'envoi et de son nom affiché. */
+    #[Route('/parametres/whatsapp/numero', name: 'parametres_whatsapp_numero', methods: ['POST'])]
+    public function verifierLeNumero(Request $request, ClientWhatsapp $client): Response
+    {
+        if (!$this->isCsrfTokenValid('whatsapp_numero', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        if (!$this->reglages->estConfigure()) {
+            $this->addFlash('erreur', 'Renseignez d’abord l’accès à l’API WhatsApp.');
+        } else {
+            try {
+                $numero = $client->lireNumero();
+                $this->addFlash($numero->peutEnvoyer() ? 'succes' : 'erreur', $numero->resume());
+            } catch (EnvoiRefuse $e) {
+                $this->addFlash('erreur', $e->getMessage());
+            }
+        }
+
+        return $this->redirect($this->generateUrl('parametres').'#whatsapp');
+    }
+
     #[Route('/parametres/whatsapp/nom', name: 'parametres_whatsapp_nom', methods: ['POST'])]
     public function nomDuModele(Request $request): Response
     {
