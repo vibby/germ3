@@ -66,6 +66,11 @@ final class CycleTrimestreTest extends KernelTestCase
 
     public function testCreeLeSheetUneSeuleFois(): void
     {
+        $admin = new \App\Entity\Personne('Ada');
+        $admin->setEmail('ada@example.org');
+        $admin->setAdmin(true);
+        $this->em->persist($admin);
+        $this->em->flush();
         $this->cycle->activer(true);
 
         $resultat = $this->cycle->passer(self::jour('2027-01-02'));
@@ -73,6 +78,11 @@ final class CycleTrimestreTest extends KernelTestCase
         self::assertStringContainsString('Google Sheet vierge « Avril – juin 2027 » créé', $resultat['faites'][0]);
         self::assertSame(1, $this->trimestres());
         self::assertSame('faite', $this->etats(new PeriodeTrimestre(2027, 2), '2027-01-02')['sheet']);
+        // Les responsables sont prévenus, dans germ et par e-mail.
+        $alerte = $this->em->getRepository(\App\Entity\Alerte::class)->findOneBy([]);
+        self::assertStringContainsString('rangez-le dans le bon dossier du Drive', $alerte->getMessage());
+        self::assertStringContainsString('1 responsable(s) prévenu(s)', $resultat['faites'][0]);
+        self::assertEmailCount(1);
 
         // Le passage suivant ne refait rien.
         self::assertSame(['faites' => [], 'erreurs' => []], $this->cycle->passer(self::jour('2027-01-02')));
