@@ -307,6 +307,28 @@ final class RemplissageTest extends WebTestCase
         self::assertSame('OLGA', $lu->texte($this->em->find(Poste::class, $dimanche->getId()), (new \DateTimeImmutable($premier))->modify('-1 day')->format('Y-m-d')));
     }
 
+    public function testLesPostesDesAutresEvenementsTrouventLeurLigne(): void
+    {
+        $evenement = fn (string $libelle) => $this->em->getRepository(Evenement::class)->findOneBy(['libelle' => $libelle]);
+        $postes = [
+            new Poste($evenement('Culte de Nord Loire'), 'a', 'Prise de parole', 'PRÉDICATION NORD LOIRE'),
+            new Poste($evenement('Culte des Brouzils'), 'b', 'Prise de parole', 'PRÉDICATION LES BROUZILS'),
+            new Poste($evenement('Culte des Brouzils'), 'c', 'Musique', 'MUSIQUE LES BROUZILS'),
+            new Poste($evenement('Samedi après-midi'), 'd', 'Programme de l’après-midi', 'SABBAT APRÈS-MIDI'),
+            new Poste($evenement('Dimanche'), 'e', 'Activité du dimanche', 'EN SEMAINE'),
+            new Poste($evenement('Mercredi soir'), 'f', 'Réunion du mercredi', 'MERCREDI*'),
+        ];
+
+        // Le Sheet vierge que germ génère : chaque poste a sa ligne, distincte des autres.
+        $lu = (new \App\Planning\Grille\LecteurGrille())->lire($this->sheets->lire($this->trimestre->getSpreadsheetId()), $postes);
+
+        self::assertSame(['a', 'b', 'c', 'd', 'e', 'f'], array_keys($lu->lignes));
+        self::assertCount(6, array_unique($lu->lignes));
+        // Dimanche et mercredi : la ligne des noms est sous celle des dates.
+        self::assertGreaterThan($lu->lignes['d'], $lu->lignes['e']);
+        self::assertGreaterThan($lu->lignes['e'], $lu->lignes['f']);
+    }
+
     public function testLEtapeJ15RemplitLeSheetEtSignaleLesPlacesVides(): void
     {
         $this->repondre();
