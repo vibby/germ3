@@ -3,14 +3,15 @@
 namespace App\Controller;
 
 use App\Entity\Personne;
-use App\Entity\Role;
+use App\Entity\Poste;
 use App\Planning\Grille\Texte;
 use App\Planning\Synchronisation\NomsInconnus;
-use App\Planning\Synchronisation\RolesManquants;
+use App\Planning\Synchronisation\PostesManquants;
 use App\Planning\Telephone;
 use App\Repository\AffectationRepository;
+use App\Repository\LieuRepository;
 use App\Repository\PersonneRepository;
-use App\Repository\RoleRepository;
+use App\Repository\PosteRepository;
 use App\Repository\TrimestreRepository;
 use App\Security\Responsable;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,7 +26,8 @@ final class PersonneController extends AbstractController
 {
     public function __construct(
         private readonly PersonneRepository $personnes,
-        private readonly RoleRepository $roles,
+        private readonly PosteRepository $postes,
+        private readonly LieuRepository $lieux,
         private readonly AffectationRepository $affectations,
         private readonly EntityManagerInterface $em,
         private readonly PasswordHasherFactoryInterface $hachage,
@@ -63,7 +65,7 @@ final class PersonneController extends AbstractController
                 $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes.', $inconnus->creer($nom)->getNom()));
             } else {
                 $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
-                $inconnus->associer($nom, $personne, $request->request->getBoolean('avec_roles'));
+                $inconnus->associer($nom, $personne, $request->request->getBoolean('avec_postes'));
                 $this->addFlash('succes', sprintf('« %s » est maintenant reconnu comme %s.', $nom, $personne->getNom()));
             }
         } catch (\DomainException $e) {
@@ -73,21 +75,21 @@ final class PersonneController extends AbstractController
         return $this->redirectToRoute('accueil', ['trimestre' => $request->request->getInt('trimestre')]);
     }
 
-    /** Depuis « À vérifier » : une personne placée sur un rôle qu'elle n'a pas. */
-    #[Route('/{id}/role-manquant', name: 'personne_role_manquant', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function roleManquant(Personne $personne, Request $request, RolesManquants $manquants, TrimestreRepository $trimestres): Response
+    /** Depuis « À vérifier » : une personne placée sur un poste qu'elle n'a pas. */
+    #[Route('/{id}/poste-manquant', name: 'personne_poste_manquant', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function posteManquant(Personne $personne, Request $request, PostesManquants $manquants, TrimestreRepository $trimestres): Response
     {
-        if (!$this->isCsrfTokenValid('role_manquant', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('poste_manquant', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $role = $this->roles->find($request->request->getInt('role')) ?? throw $this->createNotFoundException();
+        $poste = $this->postes->find($request->request->getInt('poste')) ?? throw $this->createNotFoundException();
         $trimestre = $trimestres->find($request->request->getInt('trimestre')) ?? throw $this->createNotFoundException();
         if ('ajouter' === $request->request->get('action')) {
-            $manquants->ajouterLeRole($personne, $role);
-            $this->addFlash('succes', sprintf('%s a maintenant le rôle « %s ».', $personne->getNom(), $role->getLibelle()));
+            $manquants->ajouterLePoste($personne, $poste);
+            $this->addFlash('succes', sprintf('%s a maintenant le poste « %s ».', $personne->getNom(), $poste->getLibelle()));
         } else {
-            $manquants->accepter($personne, $role, $trimestre);
-            $this->addFlash('succes', sprintf('%s reste au planning sans avoir le rôle « %s ».', $personne->getNom(), $role->getLibelle()));
+            $manquants->accepter($personne, $poste, $trimestre);
+            $this->addFlash('succes', sprintf('%s reste au planning sans avoir le poste « %s ».', $personne->getNom(), $poste->getLibelle()));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
@@ -119,7 +121,8 @@ final class PersonneController extends AbstractController
             'alias' => implode(', ', $personne?->getAlias() ?? []),
             'telephone' => $personne?->getTelephoneLisible() ?? '',
             'accord_whatsapp' => null !== $personne?->getAccordWhatsappLe(),
-            'roles' => array_map(fn (Role $r) => $r->getId(), $personne?->getRoles() ?? []),
+            'postes' => array_map(fn (Poste $r) => $r->getId(), $personne?->getPostes() ?? []),
+            'lieu' => ($personne?->getLieu() ?? $this->lieux->parDefaut())?->getId() ?? 0,
             'admin' => $personne?->estAdmin() ?? false,
             'email' => $personne?->getEmail() ?? '',
         ];
@@ -133,7 +136,8 @@ final class PersonneController extends AbstractController
                 'alias' => trim((string) $request->request->get('alias')),
                 'telephone' => trim((string) $request->request->get('telephone')),
                 'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
-                'roles' => array_map('intval', $request->request->all('roles')),
+                'postes' => array_map('intval', $request->request->all('postes')),
+                'lieu' => (int) $request->request->get('lieu'),
                 'admin' => $request->request->getBoolean('admin'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
             ];
@@ -146,7 +150,7 @@ final class PersonneController extends AbstractController
             }
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email'], $motDePasse);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['postes'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse);
             }
         }
 
@@ -154,7 +158,8 @@ final class PersonneController extends AbstractController
             'personne' => $personne,
             'saisie' => $saisie,
             'erreur' => $erreur,
-            'roles' => $this->roles->enOrdre(),
+            'postes' => $this->postes->enOrdre(),
+            'lieux' => $this->lieux->enOrdre(),
         ], new Response(status: null === $erreur ? 200 : 422));
     }
 
@@ -172,7 +177,7 @@ final class PersonneController extends AbstractController
 
     /**
      * @param list<string> $alias
-     * @param list<int>    $idRoles
+     * @param list<int>    $idPostes
      */
     private function erreurDeConnexion(?Personne $personne, bool $admin, string $email, string $motDePasse): ?string
     {
@@ -198,7 +203,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idPostes, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -208,7 +213,9 @@ final class PersonneController extends AbstractController
         $personne->renommer($nom);
         $personne->setTelephone($telephone);
         $personne->donnerAccordWhatsapp($accordWhatsapp);
-        $personne->setRoles([] === $idRoles ? [] : $this->roles->findBy(['id' => $idRoles]));
+        $personne->setPostes([] === $idPostes ? [] : $this->postes->findBy(['id' => $idPostes]));
+        $lieu = $this->lieux->find($idLieu);
+        $personne->setLieu(null === $lieu || $lieu->estParDefaut() ? null : $lieu);
         $personne->setEmail($email);
         $personne->setAdmin($admin);
         if ($admin && '' !== $motDePasse) {

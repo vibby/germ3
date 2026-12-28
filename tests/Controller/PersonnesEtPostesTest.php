@@ -4,7 +4,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\Affectation;
 use App\Entity\Personne;
-use App\Entity\Role;
+use App\Entity\Poste;
 use App\Entity\Trimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Tests\Support\BaseVide;
@@ -14,7 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-final class PersonnesEtRolesTest extends WebTestCase
+final class PersonnesEtPostesTest extends WebTestCase
 {
     use BaseVide;
     use Connexion;
@@ -43,9 +43,9 @@ final class PersonnesEtRolesTest extends WebTestCase
         return $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
     }
 
-    private function role(string $cle): ?Role
+    private function poste(string $cle): ?Poste
     {
-        return $this->em->getRepository(Role::class)->findOneBy(['cle' => $cle]);
+        return $this->em->getRepository(Poste::class)->findOneBy(['cle' => $cle]);
     }
 
     private function synchroniser(): \App\Planning\Synchronisation\Rapport
@@ -63,8 +63,8 @@ final class PersonnesEtRolesTest extends WebTestCase
 
     public function testCycleDeVieDUnePersonne(): void
     {
-        $sono = (string) $this->role('sonorisation')->getId();
-        $this->enregistrer('/personnes/nouvelle', ['nom' => 'zoé', 'alias' => 'Zozo, zo', 'roles' => [$sono]]);
+        $sono = (string) $this->poste('sonorisation')->getId();
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'zoé', 'alias' => 'Zozo, zo', 'postes' => [$sono]]);
         self::assertResponseRedirects('/personnes');
         $this->client->followRedirect();
         self::assertSelectorTextContains('tbody', 'Zoé');
@@ -73,13 +73,13 @@ final class PersonnesEtRolesTest extends WebTestCase
         $zoe = $this->personne('ZOÉ');
         self::assertSame(['ZOZO', 'ZO'], $zoe->getAlias());
         $formulaire = $this->client->request('GET', '/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['nom' => 'Zélie', 'alias' => '']);
-        self::assertTrue($formulaire['roles'][0]->hasValue());
-        $formulaire['roles'][0]->untick();
+        self::assertTrue($formulaire['postes'][0]->hasValue());
+        $formulaire['postes'][0]->untick();
         $this->client->submit($formulaire);
         self::assertResponseRedirects('/personnes');
         $zoe = $this->personne('ZÉLIE');
         self::assertSame(['ZOÉ'], $zoe->getAlias());
-        self::assertSame([], $zoe->getRoles());
+        self::assertSame([], $zoe->getPostes());
 
         $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
@@ -127,64 +127,64 @@ final class PersonnesEtRolesTest extends WebTestCase
         self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['personne' => null]));
     }
 
-    public function testUnNouveauRoleImporteSaLigneEtSesPersonnes(): void
+    public function testUnNouveauPosteImporteSaLigneEtSesPersonnes(): void
     {
         $this->synchroniser();
         self::assertNull($this->personne('ALINE'));
 
-        $this->enregistrer('/roles/nouveau', ['libelle' => 'Entretien', 'libelle_sheet' => 'Entretien', 'places' => '3']);
-        self::assertResponseRedirects('/roles');
+        $this->enregistrer('/postes/nouveau', ['libelle' => 'Entretien', 'libelle_sheet' => 'Entretien', 'places' => '3']);
+        self::assertResponseRedirects('/postes');
         $rapport = $this->synchroniser();
 
         self::assertSame([], $rapport->alertes);
         self::assertSame([], $rapport->changements);
-        self::assertTrue($this->personne('ALINE')->aLeRole($this->role('entretien')));
+        self::assertTrue($this->personne('ALINE')->aLePoste($this->poste('entretien')));
         $crawler = $this->client->request('GET', '/planning');
         self::assertSelectorTextContains('thead', 'Entretien 3');
         self::assertStringContainsString('Cécile', $crawler->filter('tbody tr')->first()->text());
     }
 
-    public function testModifierEtSupprimerUnRole(): void
+    public function testModifierEtSupprimerUnPoste(): void
     {
         $this->synchroniser();
-        $sono = $this->role('sonorisation');
-        $this->enregistrer('/roles/'.$sono->getId(), ['libelle' => 'Son', 'places' => '3']);
-        self::assertResponseRedirects('/roles');
-        self::assertSame('Son', $this->role('sonorisation')->getLibelle());
+        $sono = $this->poste('sonorisation');
+        $this->enregistrer('/postes/'.$sono->getId(), ['libelle' => 'Son', 'places' => '3']);
+        self::assertResponseRedirects('/postes');
+        self::assertSame('Son', $this->poste('sonorisation')->getLibelle());
         // La ligne est relue sans rien changer au planning.
         self::assertSame([], $this->synchroniser()->changements);
 
         $id = $sono->getId();
-        $crawler = $this->client->request('GET', '/roles/'.$id);
+        $crawler = $this->client->request('GET', '/postes/'.$id);
         $this->client->submit($crawler->selectButton('Supprimer')->form());
-        self::assertResponseRedirects('/roles');
+        self::assertResponseRedirects('/postes');
         $this->em->clear();
-        self::assertNull($this->role('sonorisation'));
-        self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['role' => $id]));
+        self::assertNull($this->poste('sonorisation'));
+        self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['poste' => $id]));
         self::assertNotNull($this->personne('IRIS'));
         $this->synchroniser();
         $this->client->request('GET', '/planning');
         self::assertResponseIsSuccessful();
     }
 
-    public function testReunirDeuxRolesRelitLaCasePartagee(): void
+    public function testReunirDeuxPostesRelitLaCasePartagee(): void
     {
         $this->synchroniser();
-        $crawler = $this->client->request('GET', '/roles/'.$this->role('video')->getId());
+        $crawler = $this->client->request('GET', '/postes/'.$this->poste('video')->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
-        $this->enregistrer('/roles/'.$this->role('diaporama')->getId(), ['places' => '2']);
-        self::assertResponseRedirects('/roles');
+        $this->enregistrer('/postes/'.$this->poste('diaporama')->getId(), ['places' => '2']);
+        self::assertResponseRedirects('/postes');
         $this->synchroniser();
 
         // Félix et Gaspard, Hugo, Gaspard et Félix.
-        self::assertSame(5, $this->em->getRepository(Affectation::class)->count(['role' => $this->role('diaporama')]));
+        self::assertSame(5, $this->em->getRepository(Affectation::class)->count(['poste' => $this->poste('diaporama')]));
     }
 
-    public function testDeuxRolesNePeuventPasLireLaMemeLigne(): void
+    public function testDeuxPostesNePeuventPasLireLaMemeLigne(): void
     {
-        $this->enregistrer('/roles/nouveau', ['libelle' => 'Vidéo', 'libelle_sheet' => 'DIAPORAMAS PROD. VIDÉO', 'places' => '1']);
+        $this->enregistrer('/postes/nouveau', ['libelle' => 'Vidéo', 'libelle_sheet' => 'DIAPORAMAS PROD. VIDÉO', 'places' => '1']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'déjà celle du rôle « Diaporama »');
+        self::assertSelectorTextContains('.is-erreur', 'déjà celle du poste « Diaporama »');
     }
 }

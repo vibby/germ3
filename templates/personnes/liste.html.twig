@@ -6,7 +6,7 @@
     <div class="g-ligne u-flex--align-end u-flex--justify-between">
         <div>
             <h1 class="u-font--primary--xl u-theme--color--darker">Personnes</h1>
-            <p class="u-color--gray g-etroit">Les rôles d’une personne disent quelles tâches elle peut prendre dans le planning.</p>
+            <p class="u-color--gray g-etroit">Les postes d’une personne disent quelles tâches elle peut prendre dans le planning.</p>
         </div>
         <a class="o-button" href="{{ path('personne_nouvelle') }}">Ajouter une personne</a>
     </div>
@@ -16,12 +16,12 @@
     {% else %}
         <div class="u-space--top g-defile">
             <table class="g-table g-cartes">
-                <thead><tr><th scope="col">Nom</th><th scope="col">Rôles</th><th scope="col">Téléphone</th><th scope="col">Autres orthographes</th></tr></thead>
+                <thead><tr><th scope="col">Nom</th><th scope="col">Postes</th><th scope="col">Téléphone</th><th scope="col">Autres orthographes</th></tr></thead>
                 <tbody>
                     {% for p in personnes %}
                         <tr>
                             <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a>{% if p.estAdmin %} <span class="g-chip">admin</span>{% endif %}</th>
-                            <td data-label="Rôles">{% for r in p.roles %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="u-color--gray">Aucun rôle</span>{% endfor %}</td>
+                            <td data-label="Postes">{% for r in p.postes %}<span class="g-chip">{{ r.libelle }}</span> {% else %}<span class="u-color--gray">Aucun poste</span>{% endfor %}</td>
                             <td data-label="Téléphone">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% endif %}</td>
                             <td data-label="Autres orthographes">{{ p.alias|join(', ')|title }}</td>
                         </tr>

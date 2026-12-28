@@ -18,7 +18,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * J-30 : envoie par WhatsApp à chaque bénévole (une personne qui a au moins
- * un rôle) son lien personnel vers ses disponibilités. Relancée, l'étape
+ * un poste) son lien personnel vers ses disponibilités. Relancée, l'étape
  * n'écrit pas deux fois à la même personne.
  */
 final class EnvoiDesLiens implements EtapeDuCycle
@@ -63,7 +63,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
         $joints = $deja = 0;
         $injoignables = $echecs = [];
         foreach ($this->personnes->findBy([], ['nom' => 'ASC']) as $personne) {
-            if ([] === $personne->getRoles()) {
+            if ([] === $personne->getPostes()) {
                 continue;
             }
             if (null === $personne->getTelephone() || null === $personne->getAccordWhatsappLe()) {

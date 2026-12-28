@@ -60,7 +60,7 @@ final class ExpediteursInconnus
         foreach ($this->affectations->findBy(['personne' => null]) as $affectation) {
             if ($personne->repondA($affectation->getNomDansLeSheet())) {
                 $affectation->reconnaitre($personne);
-                $personne->ajouterRole($affectation->getRole());
+                $personne->ajouterPoste($affectation->getPoste());
             }
         }
         $this->relier($message, $personne);

@@ -7,7 +7,7 @@ use App\Entity\Alerte;
 use App\Entity\DemandeRemplacement;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
-use App\Entity\Role;
+use App\Entity\Poste;
 use App\Entity\Trimestre;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Statut;
@@ -56,9 +56,9 @@ final class RemplacementTest extends WebTestCase
         $reglages->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
         $reglages->enregistrerReception(self::SECRET);
 
-        $sono = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'sonorisation']);
-        $video = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'video']);
-        // nom => [rôle, téléphone, accord]
+        $sono = $this->em->getRepository(Poste::class)->findOneBy(['cle' => 'sonorisation']);
+        $video = $this->em->getRepository(Poste::class)->findOneBy(['cle' => 'video']);
+        // nom => [poste, téléphone, accord]
         foreach ([
             'IRIS' => [$sono, '+33639980001', true],
             'JULES' => [$sono, '+33639980002', true],
@@ -66,10 +66,10 @@ final class RemplacementTest extends WebTestCase
             'LÉA' => [$sono, '+33639980004', true],   // pas disponible ce samedi
             'MONA' => [$sono, '+33639980005', false], // pas d'accord pour WhatsApp
             'NILS' => [$sono, null, true],            // pas de numéro
-            'OLGA' => [$video, '+33639980007', true], // pas le rôle
-        ] as $nom => [$role, $telephone, $accord]) {
+            'OLGA' => [$video, '+33639980007', true], // pas le poste
+        ] as $nom => [$poste, $telephone, $accord]) {
             $personne = new Personne($nom);
-            $personne->setRoles([$role]);
+            $personne->setPostes([$poste]);
             $personne->setTelephone($telephone);
             $personne->donnerAccordWhatsapp($accord);
             $this->em->persist($personne);

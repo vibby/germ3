@@ -22,12 +22,19 @@
             <span class="u-display--block u-font--secondary--s u-color--gray">Facultatif. Reste dans l’application, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays.</span>
         </label>
         <label class="g-dispo"><input type="checkbox" name="accord_whatsapp" value="1" {{ saisie.accord_whatsapp ? 'checked' }}> Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} (accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }}){% endif %}</label>
+        <label class="u-display--block u-font--secondary--s">Lieu de culte
+            <select name="lieu">
+                {% for l in lieux %}<option value="{{ l.id }}" {{ saisie.lieu == l.id ? 'selected' }}>{{ l.nom }}</option>{% endfor %}
+            </select>
+            <span class="u-display--block u-font--secondary--s u-color--gray">La personne n’est proposée qu’aux postes des événements de son lieu.</span>
+        </label>
         <fieldset>
-            <legend class="u-font--secondary--s u-font-weight--bold">Rôles : les tâches que cette personne peut prendre</legend>
-            {% for r in roles %}
-                <label class="g-dispo"><input type="checkbox" name="roles[]" value="{{ r.id }}" {{ r.id in saisie.roles ? 'checked' }}> {{ r.libelle }}</label>
+            <legend class="u-font--secondary--s u-font-weight--bold">Postes : les tâches que cette personne peut prendre</legend>
+            {% for r in postes %}
+                {% if loop.first or r.evenement is not same as(postes[loop.index0 - 1].evenement) %}<p class="u-font--secondary--s u-color--gray u-space--half--top">{{ r.evenement.libelle }} · {{ r.evenement.lieu.nom }}</p>{% endif %}
+                <label class="g-dispo"><input type="checkbox" name="postes[]" value="{{ r.id }}" {{ r.id in saisie.postes ? 'checked' }}> {{ r.libelle }}</label>
             {% else %}
-                <p class="u-color--gray u-font--secondary--s">Aucun rôle. <a href="{{ path('role_nouveau') }}">Ajouter un rôle</a></p>
+                <p class="u-color--gray u-font--secondary--s">Aucun poste. <a href="{{ path('poste_nouveau') }}">Ajouter un poste</a></p>
             {% endfor %}
         </fieldset>
         <fieldset class="u-spacing--half">

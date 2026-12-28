@@ -21,7 +21,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class OutilsDevController extends AbstractController
 {
-    /** Dans l'ordre où on peut les supprimer. Les rôles, les réglages et le compte Google restent. */
+    /** Dans l'ordre où on peut les supprimer. Les postes, les réglages et le compte Google restent. */
     private const A_VIDER = [MessageRecu::class, MessageWhatsapp::class, Affectation::class, CelluleSynchronisee::class, Alerte::class, Trimestre::class, Personne::class];
 
     public function __construct(

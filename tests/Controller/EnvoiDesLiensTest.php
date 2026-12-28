@@ -6,7 +6,7 @@ use App\Entity\Alerte;
 use App\Entity\LienDisponibilites;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
-use App\Entity\Role;
+use App\Entity\Poste;
 use App\Planning\Cycle\CycleTrimestre;
 use App\Planning\Cycle\EnvoiDesLiens;
 use App\Planning\Trimestre\PeriodeTrimestre;
@@ -45,16 +45,16 @@ final class EnvoiDesLiensTest extends WebTestCase
         $c->get(ReglagesWhatsapp::class)->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
         $this->periode = new PeriodeTrimestre(2027, 1);
 
-        $sono = $this->em->getRepository(Role::class)->findOneBy(['cle' => 'sonorisation']);
-        // nom => [rôle, téléphone, accord]
+        $sono = $this->em->getRepository(Poste::class)->findOneBy(['cle' => 'sonorisation']);
+        // nom => [poste, téléphone, accord]
         foreach ([
             'IRIS' => [$sono, '+33639980001', true],
             'JULES' => [$sono, '+33639980002', true], // WhatsApp refuse
             'KARL' => [$sono, null, true],            // pas de numéro
-            'LÉA' => [null, '+33639980004', true],    // pas de rôle : pas bénévole
-        ] as $nom => [$role, $telephone, $accord]) {
+            'LÉA' => [null, '+33639980004', true],    // pas de poste : pas bénévole
+        ] as $nom => [$poste, $telephone, $accord]) {
             $personne = new Personne($nom);
-            $personne->setRoles(null === $role ? [] : [$role]);
+            $personne->setPostes(null === $poste ? [] : [$poste]);
             $personne->setTelephone($telephone);
             $personne->donnerAccordWhatsapp($accord);
             $this->em->persist($personne);

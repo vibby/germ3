@@ -20,23 +20,23 @@ final class NomsInconnus
     ) {
     }
 
-    /** @return list<array{nom: string, places: list<string>, roles: list<string>, proche: ?Personne}> */
+    /** @return list<array{nom: string, places: list<string>, postes: list<string>, proche: ?Personne}> */
     public function du(Trimestre $trimestre): array
     {
         $inconnus = [];
         foreach ($this->affectations->findBy(['trimestre' => $trimestre, 'personne' => null], ['date' => 'ASC']) as $a) {
             $cle = Texte::cle($a->getNomDansLeSheet());
-            $inconnus[$cle] ??= ['nom' => $a->getNomDansLeSheet(), 'places' => [], 'roles' => [], 'proche' => $this->personnes->laPlusProche($cle)];
-            if (!\in_array($a->getRole()->getLibelle(), $inconnus[$cle]['roles'], true)) {
-                $inconnus[$cle]['roles'][] = $a->getRole()->getLibelle();
+            $inconnus[$cle] ??= ['nom' => $a->getNomDansLeSheet(), 'places' => [], 'postes' => [], 'proche' => $this->personnes->laPlusProche($cle)];
+            if (!\in_array($a->getPoste()->getLibelle(), $inconnus[$cle]['postes'], true)) {
+                $inconnus[$cle]['postes'][] = $a->getPoste()->getLibelle();
             }
-            $inconnus[$cle]['places'][] = sprintf('%s, %s', Synchroniseur::dateLisible($a->getDate()->format('Y-m-d')), mb_strtolower($a->getRole()->getLibelle()));
+            $inconnus[$cle]['places'][] = sprintf('%s, %s', Synchroniseur::dateLisible($a->getDate()->format('Y-m-d')), mb_strtolower($a->getPoste()->getLibelle()));
         }
 
         return array_values($inconnus);
     }
 
-    /** Crée la personne, avec les rôles qu'elle tient déjà dans le planning. */
+    /** Crée la personne, avec les postes qu'elle tient déjà dans le planning. */
     public function creer(string $nom): Personne
     {
         $places = $this->places($nom);
@@ -53,10 +53,10 @@ final class NomsInconnus
     }
 
     /**
-     * Le nom devient une autre orthographe de la personne. Elle reçoit les rôles
-     * tenus sous ce nom, ou garde ces places sans les rôles.
+     * Le nom devient une autre orthographe de la personne. Elle reçoit les postes
+     * tenus sous ce nom, ou garde ces places sans les postes.
      */
-    public function associer(string $nom, Personne $personne, bool $avecRoles): void
+    public function associer(string $nom, Personne $personne, bool $avecPostes): void
     {
         $places = $this->places($nom);
         foreach ($this->personnes->findAll() as $autre) {
@@ -67,7 +67,7 @@ final class NomsInconnus
         if (!$personne->repondA($nom)) {
             $personne->ajouterAlias($nom);
         }
-        $this->placer($personne, $places, $avecRoles);
+        $this->placer($personne, $places, $avecPostes);
     }
 
     /** @return non-empty-list<Affectation> dans tous les trimestres */
@@ -83,14 +83,14 @@ final class NomsInconnus
     }
 
     /** @param list<Affectation> $places */
-    private function placer(Personne $personne, array $places, bool $avecRoles = true): void
+    private function placer(Personne $personne, array $places, bool $avecPostes = true): void
     {
         foreach ($places as $affectation) {
             $affectation->reconnaitre($personne);
-            if ($avecRoles) {
-                $personne->ajouterRole($affectation->getRole());
-            } elseif (!$personne->aLeRole($affectation->getRole())) {
-                $affectation->accepterSansRole();
+            if ($avecPostes) {
+                $personne->ajouterPoste($affectation->getPoste());
+            } elseif (!$personne->aLePoste($affectation->getPoste())) {
+                $affectation->accepterSansPoste();
             }
         }
         $this->em->flush();

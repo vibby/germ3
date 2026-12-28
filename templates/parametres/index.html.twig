@@ -188,7 +188,7 @@
     {% if outils_dev %}
         <section class="u-padding u-border u-space--double--top g-etroit u-border--red" aria-labelledby="dev">
             <h2 class="u-space--half--bottom u-font--primary--m" id="dev">Outils de développement</h2>
-            <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les rôles, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
+            <p class="u-color--gray u-space--half--bottom u-font--secondary--s">Supprime de la base les trimestres, le planning, les personnes et les alertes. Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.</p>
             <form method="post" action="{{ path('dev_vider') }}" onsubmit="return confirm('Vider toute la base ?')">
                 <input type="hidden" name="_token" value="{{ csrf_token('dev_vider') }}">
                 <button class="o-button o-button--outline u-color--error" type="submit">Vider la base</button>

@@ -104,7 +104,7 @@ final class Reponses
     /** @param non-empty-list<Affectation> $places de la même personne, le même jour */
     private function appliquer(array $places, Statut $reponse): void
     {
-        $roles = $changees = [];
+        $postes = $changees = [];
         $etaitDesistee = false;
         foreach ($places as $place) {
             if ($reponse === $place->getStatut()) {
@@ -112,10 +112,10 @@ final class Reponses
             }
             $etaitDesistee = $etaitDesistee || Statut::Refuse === $place->getStatut();
             $place->setStatut($reponse);
-            $roles[] = mb_strtolower($place->getRole()->getLibelle());
+            $postes[] = mb_strtolower($place->getPoste()->getLibelle());
             $changees[] = $place;
         }
-        if ([] === $roles || (Statut::Confirme === $reponse && !$etaitDesistee)) {
+        if ([] === $postes || (Statut::Confirme === $reponse && !$etaitDesistee)) {
             return;
         }
         $joints = 0;
@@ -136,7 +136,7 @@ final class Reponses
                 default => 'Le %s, %s : %s ne peut pas venir, et personne de disponible n’a pu être prévenu. Trouvez un remplaçant et corrigez le Google Sheet.',
             },
             Synchroniseur::dateLisible($places[0]->getDate()->format('Y-m-d')),
-            implode(' et ', array_unique($roles)),
+            implode(' et ', array_unique($postes)),
             mb_convert_case($places[0]->getPersonne()->getNom(), \MB_CASE_TITLE),
         )));
     }

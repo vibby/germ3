@@ -7,7 +7,7 @@ use App\Entity\Alerte;
 use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
-use App\Entity\Role;
+use App\Entity\Poste;
 use App\Entity\Trimestre;
 use App\Planning\Statut;
 use App\Reglages\Reglages;
@@ -210,18 +210,18 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSame('Non remis : Message undeliverable (code 131026).', $depot->findOneBy(['identifiant' => 'wamid.B'])->getErreur());
     }
 
-    /** Iris est à la première place du premier rôle, et a reçu un rappel, chacun de ces samedis. */
+    /** Iris est à la première place du premier poste, et a reçu un rappel, chacun de ces samedis. */
     private function rappeler(string ...$jours): void
     {
         $this->configurer();
         self::mockTime('2027-01-10 12:00');
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        $role = $this->em->getRepository(Role::class)->findOneBy([], ['id' => 'ASC']);
+        $poste = $this->em->getRepository(Poste::class)->findOneBy([], ['id' => 'ASC']);
         $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');
         $trimestre->setSamedis($jours);
         $this->em->persist($trimestre);
         foreach ($jours as $jour) {
-            $place = new Affectation($trimestre, new \DateTimeImmutable($jour), $role, 0);
+            $place = new Affectation($trimestre, new \DateTimeImmutable($jour), $poste, 0);
             $place->placer($iris, 'IRIS', Affectation::PAR_SHEET);
             $this->em->persist($place);
             $rappel = new MessageWhatsapp($iris, new \DateTimeImmutable($jour), 'Bonjour');

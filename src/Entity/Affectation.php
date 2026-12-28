@@ -7,9 +7,9 @@ use App\Repository\AffectationRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Une place d'un rôle, un samedi. */
+/** Une place d'un poste, un samedi. */
 #[ORM\Entity(repositoryClass: AffectationRepository::class)]
-#[ORM\UniqueConstraint(name: 'affectation_place', columns: ['trimestre_id', 'date', 'role_id', 'position'])]
+#[ORM\UniqueConstraint(name: 'affectation_place', columns: ['trimestre_id', 'date', 'poste_id', 'position'])]
 class Affectation
 {
     public const PAR_SHEET = 'sheet';
@@ -29,9 +29,9 @@ class Affectation
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private Role $role;
+    private Poste $poste;
 
-    /** 0 pour la première place du rôle, 1 pour la deuxième… */
+    /** 0 pour la première place du poste, 1 pour la deuxième… */
     #[ORM\Column]
     private int $position;
 
@@ -50,18 +50,18 @@ class Affectation
     #[ORM\Column(length: 20)]
     private string $modifieePar = self::PAR_SHEET;
 
-    /** Un responsable garde la personne à cette place bien qu'elle n'ait pas le rôle. */
+    /** Un responsable garde la personne à cette place bien qu'elle n'ait pas le poste. */
     #[ORM\Column(options: ['default' => false])]
-    private bool $sansRoleAccepte = false;
+    private bool $sansPosteAccepte = false;
 
     #[ORM\Column]
     private \DateTimeImmutable $modifieeLe;
 
-    public function __construct(Trimestre $trimestre, \DateTimeImmutable $date, Role $role, int $position)
+    public function __construct(Trimestre $trimestre, \DateTimeImmutable $date, Poste $poste, int $position)
     {
         $this->trimestre = $trimestre;
         $this->date = $date;
-        $this->role = $role;
+        $this->poste = $poste;
         $this->position = $position;
         $this->modifieeLe = new \DateTimeImmutable();
     }
@@ -72,13 +72,13 @@ class Affectation
         $this->nomDansLeSheet = $nomDansLeSheet;
         $this->modifieePar = $par;
         $this->statut = $statut;
-        $this->sansRoleAccepte = false;
+        $this->sansPosteAccepte = false;
         $this->modifieeLe = new \DateTimeImmutable();
     }
 
-    public function accepterSansRole(): void
+    public function accepterSansPoste(): void
     {
-        $this->sansRoleAccepte = true;
+        $this->sansPosteAccepte = true;
     }
 
     /** Un nom resté inconnu correspond finalement à cette personne. */
@@ -102,9 +102,9 @@ class Affectation
         return $this->date;
     }
 
-    public function getRole(): Role
+    public function getPoste(): Poste
     {
-        return $this->role;
+        return $this->poste;
     }
 
     public function getPosition(): int

@@ -28,7 +28,7 @@ culte du samedi matin).
 | Donnée | Où | Pourquoi |
 | --- | --- | --- |
 | Qui est placé sur quelle place, quel samedi | **Google Sheet** du trimestre | les responsables le modifient comme aujourd'hui |
-| Personnes, rôles et qui peut tenir quel rôle | MySQL | pages Personnes et Rôles |
+| Personnes, postes et qui peut tenir quel poste | MySQL | pages Personnes et Postes |
 | Statuts (confirmé, sans réponse, remplacé) | MySQL | n'existent pas dans le Sheet |
 | Disponibilités, historique de service | MySQL | |
 | Numéros WhatsApp, accords des personnes | MySQL | données personnelles, hors du Sheet |
@@ -57,7 +57,7 @@ culte du samedi matin).
   « Celestin »), comme MySQL. Une variante rencontrée est gardée comme alias.
 - **Repérage** : lignes par leur libellé (« SONORISATION »), colonnes par leur
   date, jamais par leur position. L'application ne lit et n'écrit que les
-  lignes des rôles définis dans la page Rôles (au départ, Sono et Diaporama /
+  lignes des postes définis dans la page Postes (au départ, Sono et Diaporama /
   vidéo).
 - **Sheet → application** : l'application garde une copie de chaque cellule à
   la dernière synchronisation. Une cellule différente = une modification d'un

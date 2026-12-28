@@ -1,0 +1,192 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\CelluleSynchronisee;
+use App\Entity\Evenement;
+use App\Entity\Poste;
+use App\Planning\Grille\Texte;
+use App\Repository\EvenementRepository;
+use App\Repository\PersonneRepository;
+use App\Repository\PosteRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+#[Route('/postes')]
+final class PosteController extends AbstractController
+{
+    private const PLACES_MAX = 20;
+
+    public function __construct(
+        private readonly PosteRepository $postes,
+        private readonly EvenementRepository $evenements,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    #[Route('', name: 'postes', methods: ['GET'])]
+    public function liste(PersonneRepository $personnes): Response
+    {
+        $nombre = [];
+        foreach ($personnes->findAll() as $personne) {
+            foreach ($personne->getPostes() as $poste) {
+                $nombre[$poste->getId()] = ($nombre[$poste->getId()] ?? 0) + 1;
+            }
+        }
+
+        return $this->render('postes/liste.html.twig', ['postes' => $this->postes->enOrdre(), 'evenements' => $this->evenements->enOrdre(), 'nombre' => $nombre]);
+    }
+
+    #[Route('/nouveau', name: 'poste_nouveau', methods: ['GET', 'POST'])]
+    public function nouveau(Request $request): Response
+    {
+        return $this->formulaire($request, null);
+    }
+
+    #[Route('/{id}', name: 'poste_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function modifier(Poste $poste, Request $request): Response
+    {
+        return $this->formulaire($request, $poste);
+    }
+
+    #[Route('/{id}/supprimer', name: 'poste_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function supprimer(Poste $poste, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('poste_supprimer', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $this->relireLaLigne($poste);
+        $this->em->remove($poste);
+        $this->em->flush();
+        $this->addFlash('succes', sprintf('Le poste « %s » a été supprimé. Le Google Sheet n’a pas été touché.', $poste->getLibelle()));
+
+        return $this->redirectToRoute('postes');
+    }
+
+    private function formulaire(Request $request, ?Poste $poste): Response
+    {
+        $existants = $this->postes->enOrdre();
+        $evenements = $this->evenements->enOrdre();
+        $saisie = [
+            'evenement' => $poste?->getEvenement()->getId() ?? $request->query->getInt('evenement', $evenements[0]?->getId() ?? 0),
+            'libelle' => $poste?->getLibelle() ?? '',
+            'libelle_sheet' => $poste?->getLibelleSheet() ?? '',
+            'places' => $poste?->getPlaces() ?? 1,
+            'ordre' => $poste?->getOrdre() ?? ([] === $existants ? 1 : end($existants)->getOrdre() + 1),
+        ];
+        $erreur = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('poste', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $saisie = [
+                'evenement' => (int) $request->request->get('evenement'),
+                'libelle' => trim((string) $request->request->get('libelle')),
+                'libelle_sheet' => trim((string) $request->request->get('libelle_sheet')),
+                'places' => (int) $request->request->get('places'),
+                'ordre' => (int) $request->request->get('ordre'),
+            ];
+            $evenement = $this->evenements->find($saisie['evenement']);
+            $erreur = null === $evenement ? 'Choisissez l’événement du poste.' : $this->erreur($poste, $evenement, $saisie, $existants);
+            if (null === $erreur) {
+                return $this->enregistrer($poste, $evenement, $saisie, $existants);
+            }
+        }
+
+        return $this->render('postes/formulaire.html.twig', [
+            'poste' => $poste,
+            'saisie' => $saisie,
+            'evenements' => $evenements,
+            'erreur' => $erreur,
+            'places_max' => self::PLACES_MAX,
+        ], new Response(status: null === $erreur ? 200 : 422));
+    }
+
+    /**
+     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int} $saisie
+     * @param list<Poste>                                                                              $existants
+     */
+    private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): ?string
+    {
+        if ('' === $saisie['libelle'] || '' === rtrim($saisie['libelle_sheet'], '* ')) {
+            return 'Indiquez le nom du poste et le libellé de sa ligne dans le Sheet.';
+        }
+        if (mb_strlen($saisie['libelle']) > 100 || mb_strlen($saisie['libelle_sheet']) > 100) {
+            return 'Un libellé ne peut pas dépasser 100 caractères.';
+        }
+        if ($saisie['places'] < 1 || $saisie['places'] > self::PLACES_MAX) {
+            return sprintf('Le nombre de personnes va de 1 à %d.', self::PLACES_MAX);
+        }
+        if ($saisie['ordre'] < 0 || $saisie['ordre'] > 1000) {
+            return 'L’ordre va de 0 à 1000.';
+        }
+        // Même libellé : les postes se partagent la case. Des libellés différents qui
+        // reconnaissent la même ligne seraient ambigus.
+        $candidat = new Poste($evenement, '', $saisie['libelle'], $saisie['libelle_sheet']);
+        $norme = fn (Poste $r) => Texte::libelle(rtrim($r->getLibelleSheet(), '* '));
+        foreach ($existants as $autre) {
+            if ($autre !== $poste && !$autre->partageSaLigneAvec($candidat) && ($autre->correspondA($norme($candidat)) || $candidat->correspondA($norme($autre)))) {
+                return sprintf('Cette ligne du Sheet est déjà celle du poste « %s ». Pour partager ses cases, écrivez le même libellé : %s', $autre->getLibelle(), $autre->getLibelleSheet());
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int} $saisie
+     * @param list<Poste>                                                                              $existants
+     */
+    private function enregistrer(?Poste $poste, Evenement $evenement, array $saisie, array $existants): Response
+    {
+        $relire = null === $poste || $poste->getEvenement() !== $evenement || $poste->getLibelleSheet() !== $saisie['libelle_sheet'] || $poste->getPlaces() !== $saisie['places'] || $poste->getOrdre() !== $saisie['ordre'];
+        if (null === $poste) {
+            $poste = new Poste($evenement, $this->cle($saisie['libelle'], $existants), $saisie['libelle'], $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+            $this->em->persist($poste);
+        } else {
+            if ($relire) {
+                $this->relireLaLigne($poste);
+            }
+            if ($poste->getEvenement() !== $evenement) {
+                // Les dates changent avec l'événement : le planning du poste est relu du Sheet.
+                $this->em->createQuery('DELETE FROM '.\App\Entity\Affectation::class.' a WHERE a.poste = :poste')->execute(['poste' => $poste]);
+                $poste->deplacer($evenement);
+            }
+            $poste->modifier($saisie['libelle'], $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+        }
+        if ($relire) {
+            $this->relireLaLigne($poste);
+        }
+        $this->em->flush();
+        $this->addFlash('succes', sprintf('Le poste « %s » est enregistré.%s', $poste->getLibelle(), $relire ? ' Synchronisez le trimestre pour lire sa ligne dans le Google Sheet.' : ''));
+
+        return $this->redirectToRoute('postes');
+    }
+
+    /**
+     * Sans copie de ses cellules, une ligne est relue en entier à la prochaine
+     * synchronisation, pour tous les postes qui se la partagent.
+     */
+    private function relireLaLigne(Poste $poste): void
+    {
+        $groupe = array_filter($this->postes->findAll(), fn (Poste $r) => $r->partageSaLigneAvec($poste));
+        if ([] !== $groupe) {
+            $this->em->createQuery('DELETE FROM '.CelluleSynchronisee::class.' c WHERE c.poste IN (:postes)')->execute(['postes' => array_values($groupe)]);
+        }
+    }
+
+    /** @param list<Poste> $existants */
+    private function cle(string $libelle, array $existants): string
+    {
+        $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Texte::sansAccents($libelle))), 0, 50), '_') ?: 'poste';
+        $prises = array_map(fn (Poste $r) => $r->getCle(), $existants);
+        for ($cle = $base, $n = 2; \in_array($cle, $prises, true); ++$n) {
+            $cle = $base.'_'.$n;
+        }
+
+        return $cle;
+    }
+}

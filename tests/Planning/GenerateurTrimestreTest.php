@@ -142,7 +142,7 @@ final class GenerateurTrimestreTest extends KernelTestCase
         self::assertSame("SABBAT\nAPRÈS-MIDI", $valeurs[20][1]);
         self::assertSame(FauxSheets::serie('2028-07-02'), $valeurs[22][2]);
         self::assertSame(FauxSheets::serie('2028-07-05'), $valeurs[24][2]);
-        // Les deux lignes de rôles sont reconnues.
+        // Les deux lignes de postes sont reconnues.
         self::assertSame(0, $this->em->getRepository(Alerte::class)->count(['trimestre' => $nouveau]));
 
         $suivant = $this->generateur->generer($nouveau);

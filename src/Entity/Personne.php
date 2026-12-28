@@ -26,10 +26,15 @@ class Personne
     #[ORM\Column(type: Types::JSON)]
     private array $alias = [];
 
-    /** Rôles que la personne peut tenir. @var Collection<int, Role> */
-    #[ORM\ManyToMany(targetEntity: Role::class)]
+    /** Lieu de culte ; sans lieu, la personne est du lieu par défaut. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Lieu $lieu = null;
+
+    /** Postes que la personne peut tenir. @var Collection<int, Poste> */
+    #[ORM\ManyToMany(targetEntity: Poste::class)]
     #[ORM\OrderBy(['ordre' => 'ASC'])]
-    private Collection $roles;
+    private Collection $postes;
 
     /** Au format international (« +33… »), pour WhatsApp. */
     #[ORM\Column(length: 16, nullable: true)]
@@ -57,7 +62,7 @@ class Personne
     public function __construct(string $nom)
     {
         $this->nom = Texte::nom($nom);
-        $this->roles = new ArrayCollection();
+        $this->postes = new ArrayCollection();
         $this->creeeLe = new \DateTimeImmutable();
     }
 
@@ -121,33 +126,54 @@ class Personne
         return false;
     }
 
-    /** @return list<Role> */
-    public function getRoles(): array
+    /** @return list<Poste> */
+    public function getPostes(): array
     {
-        return array_values($this->roles->toArray());
+        return array_values($this->postes->toArray());
     }
 
-    public function aLeRole(Role $role): bool
+    public function aLePoste(Poste $poste): bool
     {
-        return $this->roles->contains($role);
+        return $this->postes->contains($poste);
     }
 
-    public function ajouterRole(Role $role): void
+    public function getLieu(): ?Lieu
     {
-        if (!$this->roles->contains($role)) {
-            $this->roles->add($role);
+        return $this->lieu;
+    }
+
+    public function setLieu(?Lieu $lieu): void
+    {
+        $this->lieu = $lieu;
+    }
+
+    public function estDuLieu(Lieu $lieu): bool
+    {
+        return null === $this->lieu ? $lieu->estParDefaut() : $this->lieu === $lieu;
+    }
+
+    /** Peut être proposée à ce poste : elle l'a coché, et c'est un poste de son lieu. */
+    public function peutTenir(Poste $poste): bool
+    {
+        return $this->aLePoste($poste) && $this->estDuLieu($poste->getEvenement()->getLieu());
+    }
+
+    public function ajouterPoste(Poste $poste): void
+    {
+        if (!$this->postes->contains($poste)) {
+            $this->postes->add($poste);
         }
     }
 
-    /** @param list<Role> $roles */
-    public function setRoles(array $roles): void
+    /** @param list<Poste> $postes */
+    public function setPostes(array $postes): void
     {
-        foreach ($this->getRoles() as $role) {
-            if (!\in_array($role, $roles, true)) {
-                $this->roles->removeElement($role);
+        foreach ($this->getPostes() as $poste) {
+            if (!\in_array($poste, $postes, true)) {
+                $this->postes->removeElement($poste);
             }
         }
-        array_map($this->ajouterRole(...), $roles);
+        array_map($this->ajouterPoste(...), $postes);
     }
 
     public function getTelephone(): ?string

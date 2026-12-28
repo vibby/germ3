@@ -12,7 +12,7 @@ use Doctrine\ORM\Mapping as ORM;
  * responsable ; l'agent n'écrit dans une cellule que si elle n'a pas changé.
  */
 #[ORM\Entity(repositoryClass: CelluleSynchroniseeRepository::class)]
-#[ORM\UniqueConstraint(name: 'cellule_place', columns: ['trimestre_id', 'role_id', 'date'])]
+#[ORM\UniqueConstraint(name: 'cellule_place', columns: ['trimestre_id', 'poste_id', 'date'])]
 class CelluleSynchronisee
 {
     #[ORM\Id]
@@ -26,7 +26,7 @@ class CelluleSynchronisee
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
-    private Role $role;
+    private Poste $poste;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
@@ -37,17 +37,17 @@ class CelluleSynchronisee
     #[ORM\Column]
     private \DateTimeImmutable $majLe;
 
-    public function __construct(Trimestre $trimestre, Role $role, \DateTimeImmutable $date)
+    public function __construct(Trimestre $trimestre, Poste $poste, \DateTimeImmutable $date)
     {
         $this->trimestre = $trimestre;
-        $this->role = $role;
+        $this->poste = $poste;
         $this->date = $date;
         $this->majLe = new \DateTimeImmutable();
     }
 
-    public function correspondA(Trimestre $trimestre, Role $role, string $date): bool
+    public function correspondA(Trimestre $trimestre, Poste $poste, string $date): bool
     {
-        return $this->trimestre === $trimestre && $this->role === $role && $this->date->format('Y-m-d') === $date;
+        return $this->trimestre === $trimestre && $this->poste === $poste && $this->date->format('Y-m-d') === $date;
     }
 
     public function getValeur(): string

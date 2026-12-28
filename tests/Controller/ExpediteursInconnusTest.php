@@ -5,7 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Affectation;
 use App\Entity\MessageRecu;
 use App\Entity\Personne;
-use App\Entity\Role;
+use App\Entity\Poste;
 use App\Entity\Trimestre;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
@@ -56,8 +56,8 @@ final class ExpediteursInconnusTest extends WebTestCase
     {
         $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');
         $this->em->persist($trimestre);
-        $role = $this->em->getRepository(Role::class)->findOneBy([], ['id' => 'ASC']);
-        $place = new Affectation($trimestre, new \DateTimeImmutable('2027-01-16'), $role, 0);
+        $poste = $this->em->getRepository(Poste::class)->findOneBy([], ['id' => 'ASC']);
+        $place = new Affectation($trimestre, new \DateTimeImmutable('2027-01-16'), $poste, 0);
         $place->placer(null, 'ZOÉ', Affectation::PAR_SHEET);
         $this->em->persist($place);
         $this->recevoir('1', '+33639980009', 'Zoé Martin', 'FR.9');
@@ -75,7 +75,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $zoe = $this->personne('ZOÉ');
         self::assertSame('+33639980009', $zoe->getTelephone());
         self::assertNull($zoe->getAccordWhatsappLe(), 'Écrire ne vaut pas accord.');
-        self::assertCount(1, $zoe->getRoles());
+        self::assertCount(1, $zoe->getPostes());
         self::assertSame(0, $this->sansPersonne());
 
         // Le même formulaire renvoyé ne crée rien.

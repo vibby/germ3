@@ -7,7 +7,7 @@ namespace App\Planning\Grille;
  */
 final class Texte
 {
-    /** Valeurs qui ne désignent pas une personne : thème, rôle générique ou programme. */
+    /** Valeurs qui ne désignent pas une personne : thème, poste générique ou programme. */
     private const NON_PERSONNES = ['PASTEUR', 'SANTE', 'COMMUNION'];
 
     public static function sansAccents(string $texte): string
@@ -24,6 +24,19 @@ final class Texte
         $texte = str_replace('.', ' ', $texte);
 
         return trim((string) preg_replace('/\s+/u', ' ', $texte));
+    }
+
+    /**
+     * Un libellé de ligne déjà normalisé correspond-il au motif écrit par un
+     * responsable ? « * » à la fin du motif accepte n'importe quelle suite.
+     */
+    public static function correspond(string $motif, string $libelleNormalise): bool
+    {
+        $attendu = self::libelle(rtrim($motif, '* '));
+
+        return str_ends_with(trim($motif), '*')
+            ? str_starts_with($libelleNormalise, $attendu)
+            : $libelleNormalise === $attendu;
     }
 
     /** Nom de personne : majuscules, espaces réduits ; les accents sont gardés. */
@@ -94,7 +107,7 @@ final class Texte
 
     /**
      * Les noms d'une cellule, place par place. Une ligne vide ou « - » avant un
-     * nom laisse la place libre : dans une case partagée par deux rôles,
+     * nom laisse la place libre : dans une case partagée par deux postes,
      * « -⏎NOAH » place Noah dans le deuxième.
      *
      * @return list<?string>

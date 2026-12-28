@@ -7,7 +7,7 @@ use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\AffectationRepository;
 use App\Repository\PersonneRepository;
-use App\Repository\RoleRepository;
+use App\Repository\PosteRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -18,10 +18,10 @@ use Symfony\Component\Routing\Attribute\Route;
 final class RemplissageController extends AbstractController
 {
     #[Route('/remplissage/{id}', name: 'remplissage', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function remplir(Trimestre $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, RoleRepository $roles, PersonneRepository $personnes, AffectationRepository $affectations, ClockInterface $horloge): Response
+    public function remplir(Trimestre $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, PosteRepository $postes, PersonneRepository $personnes, AffectationRepository $affectations, ClockInterface $horloge): Response
     {
         $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
-        $listeRoles = $roles->enOrdre();
+        $listePostes = $postes->enOrdre();
         $listePersonnes = $personnes->findBy([], ['nom' => 'ASC']);
         $erreur = null;
 
@@ -35,14 +35,14 @@ final class RemplissageController extends AbstractController
             }
             $saisie = $request->request->all('choix');
             $choix = $aEcrire = [];
-            foreach ($proposition->placesLibres($trimestre, $aujourdhui) as $date => $parRole) {
-                foreach ($listeRoles as $role) {
-                    for ($i = 0; $i < ($parRole[$role->getId()] ?? 0); ++$i) {
-                        $personne = $parId[(int) ($saisie[$date][$role->getId()][$i] ?? 0)] ?? null;
-                        $personne = $personne?->aLeRole($role) ? $personne : null;
-                        $choix[$date][$role->getId()][] = $personne;
+            foreach ($proposition->placesLibres($trimestre, $aujourdhui) as $date => $parPoste) {
+                foreach ($listePostes as $poste) {
+                    for ($i = 0; $i < ($parPoste[$poste->getId()] ?? 0); ++$i) {
+                        $personne = $parId[(int) ($saisie[$date][$poste->getId()][$i] ?? 0)] ?? null;
+                        $personne = $personne?->peutTenir($poste) ? $personne : null;
+                        $choix[$date][$poste->getId()][] = $personne;
                         if (null !== $personne) {
-                            $aEcrire[$date][$role->getId()][] = $personne;
+                            $aEcrire[$date][$poste->getId()][] = $personne;
                         }
                     }
                 }
@@ -63,14 +63,14 @@ final class RemplissageController extends AbstractController
 
         $dejaPlaces = $total = [];
         foreach ($affectations->findBy(['trimestre' => $trimestre], ['position' => 'ASC']) as $a) {
-            $dejaPlaces[$a->getDate()->format('Y-m-d')][$a->getRole()->getId()][] = $a->getPersonne()?->getNom() ?? $a->getNomDansLeSheet();
+            $dejaPlaces[$a->getDate()->format('Y-m-d')][$a->getPoste()->getId()][] = $a->getPersonne()?->getNom() ?? $a->getNomDansLeSheet();
             if (null !== $a->getPersonne()) {
                 $total[$a->getPersonne()->getNom()] = ($total[$a->getPersonne()->getNom()] ?? 0) + 1;
             }
         }
         $manque = 0;
-        foreach ($choix as $parRole) {
-            foreach (array_merge(...array_values($parRole)) as $personne) {
+        foreach ($choix as $parPoste) {
+            foreach (array_merge(...array_values($parPoste)) as $personne) {
                 if (null === $personne) {
                     ++$manque;
                 } else {
@@ -86,7 +86,7 @@ final class RemplissageController extends AbstractController
 
         return $this->render('remplissage/apercu.html.twig', [
             'trimestre' => $trimestre,
-            'roles' => $listeRoles,
+            'postes' => $listePostes,
             'personnes' => $listePersonnes,
             'choix' => $choix,
             'dates' => $dates,

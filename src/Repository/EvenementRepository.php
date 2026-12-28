@@ -2,19 +2,19 @@
 
 namespace App\Repository;
 
-use App\Entity\Role;
+use App\Entity\Evenement;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
-/** @extends ServiceEntityRepository<Role> */
-class RoleRepository extends ServiceEntityRepository
+/** @extends ServiceEntityRepository<Evenement> */
+final class EvenementRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, Role::class);
+        parent::__construct($registry, Evenement::class);
     }
 
-    /** @return list<Role> dans l'ordre d'affichage */
+    /** @return list<Evenement> dans l'ordre d'affichage */
     public function enOrdre(): array
     {
         return $this->findBy([], ['ordre' => 'ASC', 'id' => 'ASC']);

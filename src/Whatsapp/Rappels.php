@@ -34,27 +34,27 @@ final class Rappels
     }
 
     /**
-     * Un rappel par personne, même si elle tient plusieurs rôles.
+     * Un rappel par personne, même si elle tient plusieurs postes.
      *
      * @return array<int, array{personne: Personne, parametres: list<string>, texte: string, empechement: ?string, statut: Statut, dernier: ?MessageWhatsapp, echec: ?string}>
      */
     public function preparer(Trimestre $trimestre, string $date): array
     {
         $jour = new \DateTimeImmutable($date);
-        $roles = $personnes = $statuts = [];
+        $postes = $personnes = $statuts = [];
         foreach ($this->affectations->findBy(['trimestre' => $trimestre, 'date' => $jour]) as $a) {
             if (null !== $p = $a->getPersonne()) {
                 $personnes[$p->getId()] = $p;
                 $statuts[$p->getId()][$a->getStatut()->value] = $a->getStatut();
-                $roles[$p->getId()][$a->getRole()->getOrdre().'-'.$a->getRole()->getId()] = mb_strtolower($a->getRole()->getLibelle());
+                $postes[$p->getId()][$a->getPoste()->getOrdre().'-'.$a->getPoste()->getId()] = mb_strtolower($a->getPoste()->getLibelle());
             }
         }
         uasort($personnes, fn (Personne $a, Personne $b) => $a->getNom() <=> $b->getNom());
 
         $rappels = [];
         foreach ($personnes as $id => $personne) {
-            ksort($roles[$id], \SORT_NATURAL);
-            $parametres = [mb_convert_case($personne->getNom(), \MB_CASE_TITLE), Synchroniseur::dateLisible($date), implode(' et ', array_unique($roles[$id]))];
+            ksort($postes[$id], \SORT_NATURAL);
+            $parametres = [mb_convert_case($personne->getNom(), \MB_CASE_TITLE), Synchroniseur::dateLisible($date), implode(' et ', array_unique($postes[$id]))];
             $plusRecent = $this->messages->findOneBy(['personne' => $personne, 'date' => $jour], ['id' => 'DESC']);
             $rappels[$id] = [
                 'personne' => $personne,

@@ -7,7 +7,7 @@ use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Repository\RoleRepository;
+use App\Repository\PosteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -22,7 +22,7 @@ final class RemplissageAutomatique implements EtapeDuCycle
         private readonly GenerateurTrimestre $generateur,
         private readonly Proposition $proposition,
         private readonly Synchroniseur $synchroniseur,
-        private readonly RoleRepository $roles,
+        private readonly PosteRepository $postes,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
     ) {
@@ -43,16 +43,16 @@ final class RemplissageAutomatique implements EtapeDuCycle
         $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         $aEcrire = $vides = [];
         $noms = [];
-        foreach ($this->roles->enOrdre() as $role) {
-            $noms[$role->getId()] = $role->getLibelle();
+        foreach ($this->postes->enOrdre() as $poste) {
+            $noms[$poste->getId()] = $poste->getLibelle();
         }
-        foreach ($this->proposition->proposer($trimestre, $aujourdhui) as $date => $parRole) {
-            foreach ($parRole as $idRole => $personnes) {
+        foreach ($this->proposition->proposer($trimestre, $aujourdhui) as $date => $parPoste) {
+            foreach ($parPoste as $idPoste => $personnes) {
                 foreach ($personnes as $personne) {
                     if (null === $personne) {
-                        $vides[] = sprintf('%s (%s)', Synchroniseur::dateLisible($date), mb_strtolower($noms[$idRole]));
+                        $vides[] = sprintf('%s (%s)', Synchroniseur::dateLisible($date), mb_strtolower($noms[$idPoste]));
                     } else {
-                        $aEcrire[$date][$idRole][] = $personne;
+                        $aEcrire[$date][$idPoste][] = $personne;
                     }
                 }
             }

@@ -18,7 +18,7 @@
 
 {% block body %}
     {% if trimestre is null %}
-        <p class="u-color--gray u-font--secondary--s">Équipe technique · culte du samedi matin</p>
+        <p class="u-color--gray u-font--secondary--s">Équipe technique · cultes et événements de la semaine</p>
         <h1 class="u-font--primary--xl u-theme--color--darker">Planning</h1>
         <div class="u-padding u-border u-space--top g-etroit">
             <p>Aucun trimestre n’est encore relié à un Google Sheet.</p>
@@ -27,7 +27,7 @@
     {% else %}
         <div class="g-ligne u-flex--align-end u-flex--justify-between">
             <div>
-                <p class="u-color--gray u-font--secondary--s">Équipe technique · culte du samedi matin</p>
+                <p class="u-color--gray u-font--secondary--s">Équipe technique · cultes et événements de la semaine</p>
                 <h1 class="u-font--primary--xl u-theme--color--darker">{{ trimestre.libelle }}</h1>
                 <p class="u-color--gray u-space--half--top u-font--secondary--s">
                     {% if not trimestre.estRelie %}Délié de son Google Sheet : ce planning ne vit plus que dans germ.
@@ -83,23 +83,23 @@
                                         <option value="">Choisir une personne</option>
                                         {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                     </select>
-                                    <label class="g-ligne"><input type="checkbox" name="avec_roles" value="1" checked> lui donner {{ inconnu.roles|length> 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.roles|join(', ') }}</label>
+                                    <label class="g-ligne"><input type="checkbox" name="avec_postes" value="1" checked> lui donner {{ inconnu.postes|length> 1 ? 'les postes' : 'le poste' }} {{ inconnu.postes|join(', ') }}</label>
                                     <button class="o-button o-button--outline" type="submit" name="action" value="associer">Associer</button>
                                 </form>
                             {% endif %}
                         </div>
                     </div>
                 {% endfor %}
-                {% if inconnus is not empty %}<p class="u-display--block u-font--secondary--s u-color--gray u-space--half--bottom">Une personne créée reçoit les rôles tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
+                {% if inconnus is not empty %}<p class="u-display--block u-font--secondary--s u-color--gray u-space--half--bottom">Une personne créée reçoit les postes tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
                 {% for m in manquants %}
                     <div class="g-ligne u-flex--justify-between u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
-                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.role.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
-                        <form class="g-ligne" method="post" action="{{ path('personne_role_manquant', {id: m.personne.id}) }}">
-                            <input type="hidden" name="_token" value="{{ csrf_token('role_manquant') }}">
+                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le poste {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                        <form class="g-ligne" method="post" action="{{ path('personne_poste_manquant', {id: m.personne.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('poste_manquant') }}">
                             <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
-                            <input type="hidden" name="role" value="{{ m.role.id }}">
-                            <button class="o-button o-button--outline" type="submit" name="action" value="ajouter">Lui ajouter le rôle</button>
-                            <button class="o-button o-button--outline" type="submit" name="action" value="accepter">Garder sans le rôle</button>
+                            <input type="hidden" name="poste" value="{{ m.poste.id }}">
+                            <button class="o-button o-button--outline" type="submit" name="action" value="ajouter">Lui ajouter le poste</button>
+                            <button class="o-button o-button--outline" type="submit" name="action" value="accepter">Garder sans le poste</button>
                         </form>
                     </div>
                 {% endfor %}
@@ -115,15 +115,27 @@
             </section>
         {% endif %}
 
+        {# Les colonnes, regroupées par événement : [événement, nombre de colonnes]. #}
+        {% set groupes = [] %}
+        {% for poste in postes %}
+            {% if loop.first or poste.evenement is not same as(postes[loop.index0 - 1].evenement) %}{% set groupes = groupes|merge([[poste.evenement, 0]]) %}{% endif %}
+            {% set groupes = groupes|slice(0, -1)|merge([[poste.evenement, (groupes|last)[1] + poste.places]]) %}
+        {% endfor %}
         {% set colonnes = [] %}
-        {% for role in roles %}{% for place in 1..role.places %}{% set colonnes = colonnes|merge([role.libelle ~ (role.places > 1 ? ' ' ~ place : '')]) %}{% endfor %}{% endfor %}
+        {% for poste in postes %}{% for place in 1..poste.places %}{% set colonnes = colonnes|merge([(groupes|length > 1 ? poste.evenement.libelle ~ ' · ' : '') ~ poste.libelle ~ (poste.places > 1 ? ' ' ~ place : '')]) %}{% endfor %}{% endfor %}
         <div class="u-space--top g-defile">
-            <table class="g-table g-cartes" style="min-width:{{ 120 + 135 * roles|reduce((total, r) => total + r.places, 0) }}px">
+            <table class="g-table g-cartes" style="min-width:{{ 120 + 135 * postes|reduce((total, r) => total + r.places, 0) }}px">
                 <thead>
+                    {% if groupes|length > 1 %}
+                        <tr>
+                            <td></td>
+                            {% for g in groupes %}<th scope="colgroup" colspan="{{ g[1] }}" class="u-font--secondary--s">{{ g[0].libelle }}{% if g[0].decalage %} <span class="u-color--gray">(samedi + {{ g[0].decalage }})</span>{% endif %}</th>{% endfor %}
+                        </tr>
+                    {% endif %}
                     <tr>
-                        <th scope="col" style="width:16%">Samedi</th>
-                        {% for role in roles %}
-                            {% for place in 1..role.places %}<th scope="col">{{ role.libelle }}{{ role.places> 1 ? ' ' ~ place }}</th>{% endfor %}
+                        <th scope="col" style="width:16%">Semaine du</th>
+                        {% for poste in postes %}
+                            {% for place in 1..poste.places %}<th scope="col">{{ poste.libelle }}{{ poste.places> 1 ? ' ' ~ place }}</th>{% endfor %}
                         {% endfor %}
                     </tr>
                 </thead>

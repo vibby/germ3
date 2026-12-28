@@ -146,8 +146,8 @@ signalé dans « À vérifier », où l'on peut créer la personne ou associer c
 ### Remplir le planning
 
 Sur la page Planning d'un trimestre, **Proposer un remplissage** cherche qui
-mettre aux places libres des samedis à venir, pour tous les rôles de la page
-Rôles. Chacun n'est proposé que pour ses rôles, une seule fois par samedi, en
+mettre aux places libres des samedis à venir, pour tous les postes de la page
+Postes. Chacun n'est proposé que pour ses postes, une seule fois par samedi, en
 évitant les samedis rapprochés et en partageant les services, trimestre
 précédent compris. Les samedis de retraite sont laissés vides.
 
@@ -227,24 +227,36 @@ Un modèle déjà approuvé sans boutons continue de marcher.
 
 Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Paramètres
 propose **Vider la base** : supprime trimestres, planning, personnes et
-alertes, garde les rôles, les identifiants et le compte Google, ne touche pas aux
+alertes, garde les postes, les identifiants et le compte Google, ne touche pas aux
 Google Sheets. Sur l'hébergement, l'activer en ajoutant la variable
 `GERM_OUTILS_DEV` = `1` dans l'environnement GitHub `beauvivre`, puis en
 redéployant ; à retirer avant d'y mettre de vraies données.
 
-### Personnes et rôles
+### Personnes et postes
 
-- Page **Rôles** : ajouter, modifier ou supprimer une tâche. Un rôle a un nom,
+- **Lieux et événements** : chaque semaine du Sheet (une colonne par samedi)
+  compte plusieurs événements : culte du samedi matin, samedi après-midi,
+  dimanche, mercredi soir à Nantes, cultes de Nord Loire et des Brouzils. Un
+  événement a un lieu, un jour (samedi + décalage) et une section du Sheet : la
+  ligne qui l'ouvre (« EN SEMAINE », « MERCREDI* ») ; sans section, ses lignes
+  sont en haut, avec le culte. Sous « EN SEMAINE » et « MERCREDI », la ligne du
+  libellé porte les dates et les noms sont sur la ligne du dessous.
+- Chaque personne a un **lieu de culte** (Nantes par défaut). Elle n'est
+  proposée, au remplissage comme pour un remplacement, qu'aux postes qu'elle a
+  cochés et dont l'événement est dans son lieu. Les disponibilités, demandées
+  par samedi, valent pour toute la semaine.
+
+- Page **Postes** : ajouter, modifier ou supprimer une tâche. Un poste appartient à un événement et a un nom,
   le libellé de sa ligne dans le Sheet (colonne B, partie culte du samedi
   matin) et un nombre de personnes par samedi. Sonorisation, Diaporama et Vidéo
-  existent au départ. Des rôles de même libellé se partagent la case : pour
+  existent au départ. Des postes de même libellé se partagent la case : pour
   « DIAPORAMAS PROD. VIDÉO », le premier nom est au diaporama, le deuxième à la
-  vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau rôle
+  vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau poste
   importe sa ligne et crée les personnes qu'il ne connaît pas.
 - Page **Personnes** : ajouter, modifier ou supprimer une personne, ses autres
-  orthographes, son téléphone et ses rôles, c'est-à-dire les tâches qu'elle peut prendre. Une
-  personne placée dans le Sheet sans avoir le rôle est signalée dans « À
-  vérifier » : on lui ajoute le rôle, ou on la garde à cette place sans le lui
+  orthographes, son téléphone et ses postes, c'est-à-dire les tâches qu'elle peut prendre. Une
+  personne placée dans le Sheet sans avoir le poste est signalée dans « À
+  vérifier » : on lui ajoute le poste, ou on la garde à cette place sans le lui
   donner. L'application, elle, refuse de la prendre comme remplaçante.
 
 Le téléphone est gardé au format international et ouvre une conversation
@@ -365,7 +377,7 @@ il est compté disponible tous les samedis.
 - Seule l'empreinte SHA-256 du jeton est en base. Après 30 liens invalides en
   dix minutes, une adresse IP est bloquée (429).
 - Liens et réponses sont effacés un an après la fin du trimestre.
-- **À J-30**, chaque bénévole (une personne qui a au moins un rôle) reçoit
+- **À J-30**, chaque bénévole (une personne qui a au moins un poste) reçoit
   son lien par WhatsApp : modèle `lien_disponibilites`, avec un bouton
   « Mes disponibilités », à soumettre à Meta depuis **Paramètres › WhatsApp ›
   Message du lien des disponibilités**. La colonne « Lien par WhatsApp » du
@@ -378,7 +390,7 @@ il est compté disponible tous les samedis.
 ## Remplacements
 
 Quand quelqu'un répond « Je ne peux pas » à un rappel, germ propose la place
-par WhatsApp à toutes les personnes qui ont le rôle, sont disponibles ce
+par WhatsApp à toutes les personnes qui ont le poste, sont disponibles ce
 samedi (sans réponse : oui), n'y sont pas déjà de service et ont donné leur
 numéro et leur accord.
 
@@ -401,7 +413,7 @@ php bin/phpunit
 ## Import d'un planning XLSX
 
 `outils/import-python/` contient un premier outil, en Python, qui lit le
-planning trimestriel exporté en XLSX (un samedi par colonne, un rôle par
+planning trimestriel exporté en XLSX (un samedi par colonne, un poste par
 ligne) et en tire les affectations et l'historique de chaque personne. Sa
 logique de découpage des cellules servira à lire le Google Sheet.
 

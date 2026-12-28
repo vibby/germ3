@@ -22,7 +22,7 @@ use Symfony\Component\Clock\ClockInterface;
 
 /**
  * Après un désistement, propose la place par WhatsApp à toutes les personnes
- * qui ont le rôle, sont disponibles ce samedi et n'y sont pas déjà de service.
+ * qui ont le poste, sont disponibles ce samedi et n'y sont pas déjà de service.
  * La première qui accepte prend la place, dans la base et dans le Google Sheet.
  */
 final class Remplacements
@@ -57,7 +57,7 @@ final class Remplacements
     }
 
     /**
-     * Qui peut remplacer : le rôle, disponible ce samedi (sans réponse : oui),
+     * Qui peut remplacer : le poste et son lieu, disponible cette semaine (sans réponse : oui),
      * pas déjà de service ce jour-là, un numéro et l'accord pour WhatsApp.
      *
      * @return list<Personne>
@@ -74,11 +74,11 @@ final class Remplacements
 
         return array_values(array_filter(
             $this->personnes->findBy([], ['nom' => 'ASC']),
-            fn (Personne $p) => $p->aLeRole($place->getRole())
+            fn (Personne $p) => $p->peutTenir($place->getPoste())
                 && !isset($occupes[$p->getId()])
                 && null !== $p->getTelephone()
                 && null !== $p->getAccordWhatsappLe()
-                && $this->disponibilites->estDisponible($p, $date),
+                && $this->disponibilites->estDisponible($p, $place->getPoste()->samediDe($date)),
         ));
     }
 
@@ -168,7 +168,7 @@ final class Remplacements
             $this->logger->warning('Remplacement non écrit : {erreur}', ['erreur' => $e->getMessage()]);
             $ecrit = false;
             $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : %s veut remplacer %s, mais le Google Sheet n’a pas pu être modifié (%s). Faites-le à la main.',
-                $date, mb_strtolower($place->getRole()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $e->getMessage())));
+                $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $e->getMessage())));
         }
         if (!$ecrit) {
             $demande->terminer(DemandeRemplacement::ANNULEE, $maintenant);
@@ -180,7 +180,7 @@ final class Remplacements
 
         $demande->pourvoir($personne, $maintenant);
         $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : %s remplace %s (réponse WhatsApp).',
-            $date, mb_strtolower($place->getRole()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande))));
+            $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande))));
         $this->em->flush();
 
         $this->ecrire($personne, sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::prenom($personne), $date, self::poste($place)));
@@ -204,7 +204,7 @@ final class Remplacements
             $place = $demande->getPlace();
             $demande->terminer(DemandeRemplacement::SANS_REPONSE, $maintenant);
             $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : personne n’a accepté de remplacer %s. Trouvez un remplaçant et corrigez le Google Sheet.',
-                Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')), mb_strtolower($place->getRole()->getLibelle()), $this->nomAbsent($demande))));
+                Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')), mb_strtolower($place->getPoste()->getLibelle()), $this->nomAbsent($demande))));
             ++$closes;
         }
         $this->em->flush();
@@ -253,9 +253,9 @@ final class Remplacements
         return mb_convert_case($personne->getNom(), \MB_CASE_TITLE);
     }
 
-    /** « sonorisation » : les rôles sont libres, on évite l'article. */
+    /** « sonorisation » : les postes sont libres, on évite l'article. */
     private static function poste(Affectation $place): string
     {
-        return mb_strtolower($place->getRole()->getLibelle());
+        return mb_strtolower($place->getPoste()->getLibelle());
     }
 }
