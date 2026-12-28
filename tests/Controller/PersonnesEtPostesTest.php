@@ -55,6 +55,7 @@ final class PersonnesEtPostesTest extends WebTestCase
             static::getContainer()->get(FauxSheets::class)->fichiers[self::SHEET] = FauxSheets::planning();
             $trimestre = new Trimestre('T1', self::SHEET);
             $this->em->persist($trimestre);
+            $this->connaitreLesBenevoles($this->em);
             $this->em->flush();
         }
 
@@ -130,7 +131,7 @@ final class PersonnesEtPostesTest extends WebTestCase
     public function testUnNouveauPosteImporteSaLigneEtSesPersonnes(): void
     {
         $this->synchroniser();
-        self::assertNull($this->personne('ALINE'));
+        self::assertSame([], $this->personne('ALINE')->getRoles());
 
         $this->enregistrer('/postes/nouveau', ['libelle' => 'Entretien', 'libelle_sheet' => 'Entretien', 'places' => '3']);
         self::assertResponseRedirects('/postes');

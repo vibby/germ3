@@ -138,10 +138,10 @@ Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
    secrète : le navigateur la reçoit pour ouvrir le sélecteur.
 
 Ensuite, page **Trimestres** : **Connecter le compte Google**, puis **Choisir
-dans Google Drive** le Sheet du trimestre et le relier. Le premier
-import crée les personnes, sauf si un nom est presque identique à un autre ; ensuite, un nom inconnu dans le Sheet est
-signalé dans « À vérifier », où l'on peut créer la personne ou associer ce nom
-à une personne existante.
+dans Google Drive** le Sheet du trimestre et le relier. Le Sheet ne
+crée jamais de personne : il ne place que celles que germ connaît déjà. Un nom
+inconnu est signalé dans « À vérifier », où l'on peut créer la personne,
+associer ce nom à une personne existante, ou l'écarter (une note, un horaire).
 
 ### Remplir le planning
 
@@ -256,7 +256,7 @@ redéployant ; à retirer avant d'y mettre de vraies données.
   existent au départ. Des postes de même libellé se partagent la case : pour
   « DIAPORAMAS PROD. VIDÉO », le premier nom est au diaporama, le deuxième à la
   vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau poste
-  importe sa ligne et crée les personnes qu'il ne connaît pas.
+  importe sa ligne ; les noms qu'il ne connaît pas vont dans « À vérifier ».
 - Page **Personnes** : ajouter, modifier ou supprimer une personne, ses autres
   orthographes, son téléphone, son lieu et ses rôles, c'est-à-dire ce qu'elle sait faire. Une
   personne placée dans le Sheet sans avoir le rôle est signalée dans « À

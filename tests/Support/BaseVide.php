@@ -2,6 +2,7 @@
 
 namespace App\Tests\Support;
 
+use App\Entity\Personne;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 
@@ -15,6 +16,20 @@ trait BaseVide
         $outil->dropSchema($metadonnees);
         $outil->createSchema($metadonnees);
         array_map($em->persist(...), PostesDeDepart::tous());
+        $em->flush();
+    }
+
+    /**
+     * Les bénévoles du planning de test (FauxSheets::planning()) : le Sheet ne
+     * crée pas de personne, il place celles que germ connaît déjà.
+     */
+    protected function connaitreLesBenevoles(EntityManagerInterface $em, string ...$sauf): void
+    {
+        foreach (['ALINE', 'BRUNO', 'CÉCILE', 'DORIAN', 'FÉLIX', 'GASPARD', 'HUGO', 'IRIS', 'JULES', 'KARL', 'LÉA', 'LOUIS', 'ARTHUR'] as $nom) {
+            if (!\in_array($nom, $sauf, true)) {
+                $em->persist(new Personne($nom));
+            }
+        }
         $em->flush();
     }
 }

@@ -36,6 +36,7 @@ final class WhatsappTest extends WebTestCase
         $c = static::getContainer();
         $this->em = $c->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
+        $this->connaitreLesBenevoles($this->em);
         $this->whatsapp = $c->get(FauxWhatsapp::class);
         $c->get(FauxSheets::class)->fichiers['sheet-de-test-0000000000'] = FauxSheets::planning();
         $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');

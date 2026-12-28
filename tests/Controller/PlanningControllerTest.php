@@ -26,6 +26,7 @@ final class PlanningControllerTest extends WebTestCase
         // Garde le même conteneur, donc le même faux Sheet, d'une requête à l'autre.
         $client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+        $this->connaitreLesBenevoles(static::getContainer()->get(EntityManagerInterface::class));
         static::getContainer()->get(FauxSheets::class)->fichiers['sheet-de-test-0000000000'] = FauxSheets::planning();
 
         return $client;
@@ -233,13 +234,13 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', 'est prêt');
         self::assertCount(\count($prochain->samedis()), $crawler->filter('.g-semaine'));
 
-        // Aucune personne connue : les premiers noms saisis créent les personnes.
+        // Iris et Jules sont connus de germ, mais pas encore pour la sono.
         $sheets = static::getContainer()->get(FauxSheets::class);
         $sheets->taper((string) array_key_first($sheets->noms), 'C9', "IRIS\nJULES");
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
         self::assertStringContainsString('Iris', $crawler->filter('.g-semaine')->first()->text());
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSelectorTextContains('section[aria-labelledby=a-traiter]', 'Iris n’a pas le rôle Sonorisation');
 
         // Le même formulaire renvoyé ne crée pas un deuxième fichier.
         $client->submit($formulaire);

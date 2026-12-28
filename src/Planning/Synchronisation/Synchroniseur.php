@@ -357,21 +357,16 @@ final class Synchroniseur
     }
 
     /**
-     * Au premier import d'un trimestre ou d'un poste, ou tant que la base ne
-     * connaît personne, les noms inconnus créent les personnes et chacun reçoit
-     * le poste qu'il tient ; un nom presque identique à un autre est signalé, au
-     * cas où ce serait une faute de frappe. Ensuite, un nom inconnu est signalé, jamais inventé,
-     * et une personne placée sans avoir le poste est signalée aussi.
+     * Seules les personnes déjà connues de germ sont placées ; un nom inconnu est
+     * signalé, jamais inventé. Au premier import d'un trimestre ou d'un poste,
+     * chaque personne reconnue reçoit le rôle qu'elle tient ; ensuite, une
+     * personne placée sans avoir le rôle est signalée.
      */
     private function personne(string $nom, Poste $poste, Trimestre $trimestre, string $date, Rapport $rapport, bool $premierImport): ?Personne
     {
+        // Le Sheet ne crée jamais de personne : il contient aussi des notes et des
+        // horaires. Un nom inconnu va dans « À vérifier », à créer ou à écarter.
         $personne = $this->trouverPersonne($nom);
-        if (null === $personne && $premierImport && null === $this->personnes->laPlusProche($nom)) {
-            $personne = new Personne($nom);
-            $lieu = $poste->getEvenement()->getLieu();
-            $personne->setLieu($lieu->estParDefaut() ? null : $lieu);
-            $this->em->persist($personne);
-        }
         if (null === $personne) {
             // Pas d'alerte en base : la page Planning propose de créer la personne ou
             // de l'associer, tant que la place n'a personne (voir NomsInconnus).

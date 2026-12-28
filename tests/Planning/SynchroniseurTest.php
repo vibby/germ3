@@ -31,6 +31,7 @@ final class SynchroniseurTest extends KernelTestCase
         $c = static::getContainer();
         $this->em = $c->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
+        $this->connaitreLesBenevoles($this->em);
         $this->sheets = $c->get(FauxSheets::class);
         $this->sheets->fichiers[self::ID] = FauxSheets::planning();
         $this->synchro = $c->get(Synchroniseur::class);
@@ -57,7 +58,7 @@ final class SynchroniseurTest extends KernelTestCase
         return array_map(fn (Alerte $a) => $a->getMessage(), $this->em->getRepository(Alerte::class)->findAll());
     }
 
-    public function testPremiereSynchroImporteLaGrilleEtCreeLesPersonnes(): void
+    public function testPremiereSynchroImporteLaGrilleEtDonneLesRoles(): void
     {
         $rapport = $this->synchro->tirer($this->trimestre);
 
@@ -77,7 +78,7 @@ final class SynchroniseurTest extends KernelTestCase
         $hugo = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'HUGO']);
         self::assertEqualsCanonicalizing(['Diaporama', 'Sonorisation'], array_map(fn (\App\Entity\Role $r) => $r->getLibelle(), $hugo->getRoles()));
         // L'entretien ne fait pas partie de la V1.
-        self::assertNull($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ALINE']));
+        self::assertSame([], $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ALINE'])->getRoles());
 
         $trimestre = $this->em->find(Trimestre::class, $this->trimestre->getId());
         self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $trimestre->getProgrammes());
@@ -134,29 +135,22 @@ final class SynchroniseurTest extends KernelTestCase
         self::assertNull($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']));
     }
 
-    public function testAuPremierImportUnNomPresqueIdentiqueEstSignale(): void
+    public function testAuPremierImportUnNomInconnuNEstJamaisCree(): void
     {
         $this->sheets->taper(self::ID, 'D9', "JULES P.\nJULES G.");
         $this->sheets->taper(self::ID, 'D8', "HUGO\nGASPAR");
+        $personnes = $this->em->getRepository(Personne::class)->count([]);
 
         $rapport = $this->synchro->tirer($this->trimestre);
 
         self::assertTrue($rapport->premiereSynchro);
-        self::assertCount(1, $rapport->alertes);
-        self::assertStringContainsString('« GASPAR »', $rapport->alertes[0]);
+        self::assertCount(3, $rapport->alertes);
+        self::assertStringContainsString('« JULES P. »', $rapport->alertes[0]);
         $planning = $this->planningEnBase();
         self::assertSame(['?GASPAR'], $planning['2027-01-09 video']);
-        // Deux initiales différentes : deux personnes.
-        self::assertSame(['JULES P.', 'JULES G.'], $planning['2027-01-09 sonorisation']);
-    }
-
-    public function testAuPremierImportLaPremiereOrthographeLueSertDeReference(): void
-    {
-        // La sono est lue avant la projection, où Gaspard est bien écrit deux fois.
-        $this->sheets->taper(self::ID, 'E9', "IRIS\nGASPAR");
-
-        self::assertCount(2, $this->synchro->tirer($this->trimestre)->alertes);
-        self::assertSame(['?GASPARD'], $this->planningEnBase()['2027-01-16 diaporama']);
+        // Deux initiales différentes : ce n'est pas Jules.
+        self::assertSame(['?JULES P.', '?JULES G.'], $planning['2027-01-09 sonorisation']);
+        self::assertSame($personnes, $this->em->getRepository(Personne::class)->count([]));
     }
 
     public function testUneVarianteSansAccentEstLaMemePersonne(): void
