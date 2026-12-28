@@ -132,6 +132,29 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
     }
 
+    public function testEcarterUnTexteQuiNEstPasUnePersonne(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $crawler = $client->followRedirect();
+        $sheets = static::getContainer()->get(FauxSheets::class);
+        $sheets->taper('sheet-de-test-0000000000', 'D8', "HUGO\nREUNION");
+        $client->submit($crawler->selectButton('Synchroniser')->form());
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains("section[aria-labelledby=a-traiter]", "« REUNION »");
+
+        $client->submit($crawler->selectButton('Écarter')->form());
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', '« REUNION » est écarté');
+        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'REUNION']));
+
+        // Tant que la case ne change pas, il ne revient pas.
+        $client->submit($crawler->selectButton('Synchroniser')->form());
+        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+    }
+
     public function testUnePersonneSansLePoste(): void
     {
         $client = $this->connecte();

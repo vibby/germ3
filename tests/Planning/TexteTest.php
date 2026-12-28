@@ -41,5 +41,11 @@ final class TexteTest extends TestCase
         self::assertSame('DIAPORAMAS PROD VIDEO', Texte::libelle("DIAPORAMAS\nPROD. VIDÉO"));
         self::assertFalse(Texte::estUnePersonne('Pasteur'));
         self::assertTrue(Texte::estUnePersonne('Iris'));
+        self::assertTrue(Texte::estUnePersonne('Pascal P.'));
+        self::assertFalse(Texte::estUnePersonne("#VALUE! (Function YEAR parameter 1 expects number values. But 'IRIS' is a text)"));
+        self::assertFalse(Texte::estUnePersonne('#REF!'));
+        self::assertFalse(Texte::estUnePersonne('15H'));
+        self::assertFalse(Texte::estUnePersonne('14H30 + 15H30'));
+        self::assertFalse(Texte::estUnePersonne('MARDI 2'));
     }
 }

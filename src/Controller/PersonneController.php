@@ -64,7 +64,10 @@ final class PersonneController extends AbstractController
         }
         $nom = (string) $request->request->get('nom');
         try {
-            if ('creer' === $request->request->get('action')) {
+            if ('ecarter' === $request->request->get('action')) {
+                $inconnus->ecarter($nom);
+                $this->addFlash('succes', sprintf('« %s » est écarté : ce n’est pas une personne.', $nom));
+            } elseif ('creer' === $request->request->get('action')) {
                 $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes.', $inconnus->creer($nom)->getNom()));
             } else {
                 $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');

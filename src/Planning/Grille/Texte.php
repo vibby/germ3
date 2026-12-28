@@ -59,9 +59,17 @@ final class Texte
         return null !== $initiale($a) && null !== $initiale($b) && $initiale($a) !== $initiale($b);
     }
 
+    /**
+     * Ni « Pasteur », ni une erreur de formule du Sheet (« #VALUE! », « #REF! »…),
+     * ni un horaire ou une date (« 15H », « MARDI 2/03 ») : un nom n'a pas de chiffre.
+     */
     public static function estUnePersonne(string $nom): bool
     {
-        return !\in_array(self::libelle($nom), self::NON_PERSONNES, true);
+        $nom = trim($nom);
+
+        return !str_starts_with($nom, '#')
+            && !preg_match('/\d/u', $nom)
+            && !\in_array(self::libelle($nom), self::NON_PERSONNES, true);
     }
 
     /**

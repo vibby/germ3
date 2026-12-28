@@ -70,6 +70,23 @@ final class NomsInconnus
         $this->placer($personne, $places, $avecPostes);
     }
 
+    /**
+     * Ce texte du Sheet n'est pas une personne (horaire, note…) : ses places
+     * sortent du planning de germ. Elles reviennent si la case change dans le Sheet.
+     *
+     * @return int le nombre de places écartées
+     */
+    public function ecarter(string $nom): int
+    {
+        $places = $this->places($nom);
+        foreach ($places as $affectation) {
+            $this->em->remove($affectation);
+        }
+        $this->em->flush();
+
+        return \count($places);
+    }
+
     /** @return non-empty-list<Affectation> dans tous les trimestres */
     private function places(string $nom): array
     {

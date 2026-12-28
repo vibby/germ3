@@ -72,6 +72,7 @@
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="nom" value="{{ inconnu.nom }}">
                                 <button class="o-button o-button--outline" type="submit" name="action" value="creer">Créer {{ inconnu.nom|title }}</button>
+                                <button class="g-lien" type="submit" name="action" value="ecarter" title="Ce n’est pas une personne : ne plus le signaler">Écarter</button>
                             </form>
                             {% if personnes is not empty %}
                                 <span class="u-color--gray">ou</span>

@@ -119,3 +119,5 @@ code{overflow-wrap:anywhere}
 }
 /* Accordéons : la main au survol, comme .c-accordion__heading d'ALPS. */
 summary{cursor:pointer}
+/* Bouton qui se présente comme un lien. */
+.g-lien{background:none;border:0;padding:0 .25rem;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
