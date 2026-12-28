@@ -301,7 +301,13 @@ En bas de la page Planning, **Délier ce planning de son Google Sheet** :
 le planning reste dans germ tel quel (rappels, confirmations, remplacements,
 remplissage automatique compris), mais germ ne lit plus le fichier et n'y
 écrit plus rien. Le fichier n'est pas supprimé. Le trimestre garde ses dates :
-aucun autre Google Sheet ne peut être relié sur la même période. Le trimestre suivant d'un
+aucun autre trimestre ne peut être créé sur la même période.
+
+Un trimestre délié peut ensuite être **relié à un autre Google Sheet**, au même
+endroit de la page Planning : le fichier choisi est lu entièrement et devient
+la source du planning (son contenu remplace le planning de germ ; les samedis
+absents du fichier disparaissent). Si le fichier ne peut pas être lu, ou si ses
+dates sont celles d'un autre trimestre, rien ne change. Le trimestre suivant d'un
 trimestre délié se crée en Google Sheet vierge, depuis la page Trimestres.
 
 ### Trimestre suivant

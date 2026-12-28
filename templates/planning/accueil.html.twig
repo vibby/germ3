@@ -2,6 +2,9 @@
 
 {% block title %}Planning · germ{% endblock %}
 
+{# Google compare l'origine du site à la restriction de la clé API du sélecteur Drive. #}
+{% block meta %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endblock %}
+
 {% macro chip(a) %}
     {% if a is null %}
         <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>Non pourvu</span></span>
@@ -174,13 +177,30 @@
             <details class="u-padding u-border u-space--double--top g-etroit" id="delier">
                 <summary class="u-font--secondary--s u-font-weight--bold">Délier ce planning de son Google Sheet</summary>
                 <div class="u-spacing--half u-space--half--top">
-                    <p class="u-font--secondary--s">Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Le trimestre garde ses dates : aucun autre Google Sheet ne pourra être relié sur cette période.</p>
+                    <p class="u-font--secondary--s">Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Vous pourrez ensuite relier ce planning à un autre Google Sheet.</p>
                     <form method="post" action="{{ path('trimestre_delier', {id: trimestre.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('delier_' ~ trimestre.id) }}">
                         <button class="o-button o-button--outline" type="submit">Délier {{ trimestre.libelle|lower }}</button>
                     </form>
                 </div>
             </details>
+        {% else %}
+            <details class="u-padding u-border u-space--double--top g-etroit" id="relier-sheet">
+                <summary class="u-font--secondary--s u-font-weight--bold">Relier ce planning à un autre Google Sheet</summary>
+                <div class="u-spacing--half u-space--half--top">
+                    <p class="u-font--secondary--s">Le fichier choisi devient la source du planning : germ le lit entièrement, et ce qu’il contient remplace le planning actuel. Les samedis absents du fichier disparaissent. Ses dates ne doivent pas être celles d’un autre trimestre.</p>
+                    <form class="u-spacing--half" method="post" action="{{ path('trimestre_relier', {id: trimestre.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('relier_' ~ trimestre.id) }}">
+                        <input type="hidden" name="adresse" id="sheet-id">
+                        <div class="g-ligne">
+                            <button class="o-button o-button--outline" type="button" id="choisir-sheet" data-url="{{ path('google_selecteur') }}" {{ selecteur_pret ? '' : 'disabled' }}>Choisir dans Google Drive</button>
+                            <span id="sheet-nom" role="status" class="u-color--gray u-font--secondary--s">{% if not selecteur_pret %}Connectez le compte Google et renseignez la clé API dans les <a href="{{ path('parametres') }}#google">paramètres</a>.{% endif %}</span>
+                        </div>
+                        <div><button class="o-button" type="submit" id="relier" disabled>Relier et importer</button></div>
+                    </form>
+                </div>
+            </details>
+            <script src="{{ asset('js/selecteur-google.js') }}" defer></script>
         {% endif %}
     {% endif %}
 {% endblock %}

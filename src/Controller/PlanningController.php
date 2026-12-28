@@ -25,7 +25,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PlanningController extends AbstractController
 {
     #[Route('/planning', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes): Response
+    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes, \App\Google\AutorisationGoogle $google): Response
     {
         $trimestre = $request->query->has('trimestre')
             ? $trimestres->find($request->query->getInt('trimestre'))
@@ -92,6 +92,7 @@ final class PlanningController extends AbstractController
             'suivant_proche' => $suivant?->estProche($aujourdhui) ?? false,
             'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
             'lignes' => $lignes,
+            'selecteur_pret' => null !== $trimestre && !$trimestre->estRelie() && $google->selecteurPret(),
             'passees' => $passees,
             'inconnus' => null === $trimestre ? [] : $inconnus->du($trimestre),
             'manquants' => null === $trimestre ? [] : $manquants->du($trimestre),

@@ -5,6 +5,7 @@
   if (!bouton) return;
   const champ = document.getElementById('sheet-id');
   const etat = document.getElementById('sheet-nom');
+  // Absent quand on relie un trimestre existant à un autre fichier.
   const libelle = bouton.form.querySelector('input[name="libelle"]');
   const relier = document.getElementById('relier');
   let chargement = null;
@@ -25,7 +26,7 @@
     const fichier = donnees.docs[0];
     champ.value = fichier.id;
     etat.textContent = 'Choisi : ' + fichier.name;
-    if (!libelle.value) libelle.value = fichier.name;
+    if (libelle && !libelle.value) libelle.value = fichier.name;
     relier.disabled = false;
   }
 

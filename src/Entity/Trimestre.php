@@ -72,6 +72,12 @@ class Trimestre
     }
 
     /** Le planning reste dans germ ; plus rien n'est lu ni écrit dans le Google Sheet. */
+    /** Relie un trimestre délié à un autre Google Sheet. */
+    public function relier(string $spreadsheetId): void
+    {
+        $this->spreadsheetId = $spreadsheetId;
+    }
+
     public function delier(): void
     {
         $this->spreadsheetId = null;

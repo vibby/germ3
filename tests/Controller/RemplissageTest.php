@@ -160,6 +160,29 @@ final class RemplissageTest extends WebTestCase
             self::assertCount(4, array_unique($noms));
         }
         self::assertContains('IRIS', $parDate['2027-01-09']);
+
+        // Relier un autre fichier : il devient la source du planning.
+        $this->sheets->fichiers['autre-sheet-00000000000'] = $feuille;
+        $relier = function (string $adresse) {
+            $crawler = $this->client->request('GET', '/planning');
+            $this->client->request('POST', $crawler->filter('#relier-sheet form')->attr('action'), [
+                '_token' => $crawler->filter('#relier-sheet input[name="_token"]')->attr('value'),
+                'adresse' => $adresse,
+            ]);
+
+            return $this->client->followRedirect();
+        };
+        // Un fichier illisible : rien ne change.
+        $relier('sheet-absent-0000000000');
+        self::assertSelectorTextContains('.is-erreur', 'Ce Google Sheet n’est pas relié : sa lecture a échoué');
+        self::assertFalse($this->em->find(Trimestre::class, $this->trimestre->getId())->estRelie());
+
+        $crawler = $relier('autre-sheet-00000000000');
+        self::assertSelectorTextContains('.is-succes', 'est relié au nouveau Google Sheet');
+        self::assertCount(1, $crawler->filter('button:contains("Synchroniser")'));
+        self::assertSame('autre-sheet-00000000000', $this->em->find(Trimestre::class, $this->trimestre->getId())->getSpreadsheetId());
+        $parDate = $this->parDate();
+        self::assertSame(['2027-01-09' => ['IRIS']], $parDate, 'Le contenu du fichier remplace le planning.');
     }
 
     public function testRespecteCeQuUnResponsableVientDEcrire(): void

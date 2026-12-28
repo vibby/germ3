@@ -158,6 +158,55 @@ final class TrimestreController extends AbstractController
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
     }
 
+    /**
+     * Un trimestre délié reprend ses dates dans un autre Google Sheet : le fichier
+     * est lu entièrement et devient la source du planning.
+     */
+    #[Route('/trimestres/{id}/relier', name: 'trimestre_relier', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function relier(Trimestre $trimestre, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('relier_'.$trimestre->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $id = Trimestre::identifiantDepuisAdresse((string) $request->request->get('adresse'));
+        $retour = $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+        if ($trimestre->estRelie() || null === $id) {
+            $this->addFlash('erreur', $trimestre->estRelie() ? 'Ce trimestre est déjà relié : déliez-le d’abord.' : 'Choisissez le Google Sheet dans Google Drive.');
+
+            return $retour;
+        }
+        if (null !== $this->trimestres->findOneBy(['spreadsheetId' => $id])) {
+            $this->addFlash('erreur', 'Ce Google Sheet est déjà relié à un trimestre.');
+
+            return $retour;
+        }
+
+        $trimestre->relier($id);
+        $this->em->flush();
+        try {
+            $rapport = $this->synchroniseur->tirer($trimestre);
+        } catch (\Throwable $e) {
+            // Rien n'a été repris du fichier : le trimestre reste délié.
+            $this->em->clear();
+            $this->trimestres->find($trimestre->getId())->delier();
+            $this->em->flush();
+            $this->addFlash('erreur', 'Ce Google Sheet n’est pas relié : '.($e instanceof \DomainException ? '' : 'sa lecture a échoué, ').$e->getMessage());
+
+            return $retour;
+        }
+        // Les places de samedis que le nouveau fichier n'a pas disparaissent : pas de rappel pour elles.
+        $samedis = $trimestre->getSamedis();
+        foreach ($this->em->getRepository(\App\Entity\Affectation::class)->findBy(['trimestre' => $trimestre]) as $place) {
+            if (!\in_array($place->getPoste()->samediDe($place->getDate()->format('Y-m-d')), $samedis, true)) {
+                $this->em->remove($place);
+            }
+        }
+        $this->em->flush();
+        $this->addFlash('succes', sprintf('%s est relié au nouveau Google Sheet. ', $trimestre->getLibelle()).self::resume($rapport));
+
+        return $retour;
+    }
+
     #[Route('/trimestres/{id}/synchroniser', name: 'trimestre_synchroniser', methods: ['POST'])]
     public function synchroniser(Trimestre $trimestre, Request $request): Response
     {
