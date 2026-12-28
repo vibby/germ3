@@ -168,5 +168,17 @@
                 maj();
             })();
         </script>
+        {% if trimestre.estRelie %}
+            <details class="u-padding u-border u-space--double--top g-etroit" id="delier">
+                <summary class="u-font--secondary--s u-font-weight--bold">Délier ce planning de son Google Sheet</summary>
+                <div class="u-spacing--half u-space--half--top">
+                    <p class="u-font--secondary--s">Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Le trimestre garde ses dates : aucun autre Google Sheet ne pourra être relié sur cette période.</p>
+                    <form method="post" action="{{ path('trimestre_delier', {id: trimestre.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('delier_' ~ trimestre.id) }}">
+                        <button class="o-button o-button--outline" type="submit">Délier {{ trimestre.libelle|lower }}</button>
+                    </form>
+                </div>
+            </details>
+        {% endif %}
     {% endif %}
 {% endblock %}
