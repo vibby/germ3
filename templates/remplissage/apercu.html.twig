@@ -10,8 +10,8 @@
     {% if choix is empty %}
         <p class="u-padding u-border u-space--top g-etroit">Aucune place libre sur les samedis à venir.</p>
     {% else %}
-        <p class="u-color--gray g-etroit">Rien n’est encore écrit. Chacun n’est proposé que pour ses postes, une seule fois par samedi, en espaçant et en partageant les services. Les absences ne sont pas connues : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
-        {% if manque %}<p class="g-flash g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le poste. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</p>{% endif %}
+        <p class="u-color--gray g-etroit">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Les absences ne sont pas connues : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
+        {% if manque %}<p class="g-flash g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</p>{% endif %}
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
             <div class="g-defile">

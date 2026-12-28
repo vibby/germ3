@@ -15,7 +15,7 @@
             {% for ligne in personnes %}
                 <tr class="u-border--top" data-personne="{{ ligne.personne.id }}">
                     <th scope="row">{{ ligne.personne.nom|title }}</th>
-                    <td data-envoi data-label="Lien par WhatsApp">{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.postes is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
+                    <td data-envoi data-label="Lien par WhatsApp">{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
                     <td data-label="Réponse">{{ ligne.reponse ? 'le ' ~ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') : 'pas de réponse' }}</td>
                     <td data-label="Pas disponible">{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'disponible partout' : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
                     <td data-label="Ne sait pas encore">{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>

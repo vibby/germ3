@@ -119,7 +119,7 @@ final class PlanningControllerTest extends WebTestCase
 
         $karl = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'KARL']);
         self::assertSame(['KARLL'], $karl->getAlias());
-        self::assertCount(2, $karl->getPostes());
+        self::assertCount(2, $karl->getRoles());
 
         // Le même formulaire renvoyé ne fait rien.
         $client->submit($formulaire);
@@ -149,19 +149,19 @@ final class PlanningControllerTest extends WebTestCase
         // Gaspard fait le diaporama et la vidéo, pas la sono : on le garde sans le poste.
         $sheets->taper('sheet-de-test-0000000000', 'D9', "JULES\nGASPARD");
         $crawler = $synchroniser();
-        self::assertStringContainsString('Gaspard n’a pas le poste Sonorisation (samedi 9 janv.)', $crawler->filter('section')->text());
-        $client->submit($crawler->selectButton('Garder sans le poste')->form());
+        self::assertStringContainsString('Gaspard n’a pas le rôle Sonorisation (samedi 9 janv.)', $crawler->filter('section')->text());
+        $client->submit($crawler->selectButton('Garder sans le rôle')->form());
         $crawler = $client->followRedirect();
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
         self::assertStringContainsString('Gaspard', $crawler->filter('.g-semaine')->eq(1)->text());
-        self::assertCount(2, $gaspard()->getPostes());
+        self::assertCount(2, $gaspard()->getRoles());
         self::assertSame(0, $synchroniser()->filter('#a-traiter')->count());
 
         // Une nouvelle place est signalée ; cette fois on lui ajoute le poste.
         $sheets->taper('sheet-de-test-0000000000', 'C9', "IRIS\nGASPARD");
-        $client->submit($synchroniser()->selectButton('Lui ajouter le poste')->form());
+        $client->submit($synchroniser()->selectButton('Lui ajouter le rôle')->form());
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
-        self::assertCount(3, $gaspard()->getPostes());
+        self::assertCount(3, $gaspard()->getRoles());
 
         // Associer un nom inconnu sans donner le poste.
         $sheets->taper('sheet-de-test-0000000000', 'D8', "HUGO\nIRISS");
@@ -170,7 +170,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($formulaire);
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
         $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        self::assertCount(1, $iris->getPostes());
+        self::assertCount(1, $iris->getRoles());
     }
 
     public function testPreparerLeTrimestreSuivant(): void

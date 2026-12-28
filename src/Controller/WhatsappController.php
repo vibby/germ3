@@ -96,7 +96,7 @@ final class WhatsappController extends AbstractController
         try {
             if ('creer' === $request->request->get('action')) {
                 $personne = $inconnus->creer($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
-                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes. Complétez ses postes dans sa fiche.', $personne->getNom()));
+                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes. Complétez ses rôles et son lieu dans sa fiche.', $personne->getNom()));
             } else {
                 $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
                 $ancien = $inconnus->associer($message, $personne);

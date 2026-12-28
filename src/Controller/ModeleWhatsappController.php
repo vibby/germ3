@@ -106,7 +106,7 @@ final class ModeleWhatsappController extends AbstractController
             'remplacement' => [
                 'nom' => Remplacements::MODELE,
                 'titre' => 'Message de demande de remplacement',
-                'explication' => 'Quand quelqu’un se désiste, ce message part vers toutes les personnes qui ont le poste, sont disponibles ce samedi et n’y sont pas déjà de service. La première qui répond « '.Remplacements::BOUTON_OUI.' » prend la place, dans germ et dans le Google Sheet ; les autres sont remerciées. Sans volontaire après 48 heures, ou la veille au soir, le responsable est prévenu.',
+                'explication' => 'Quand quelqu’un se désiste, ce message part vers toutes les personnes de son lieu qui ont le rôle, sont disponibles cette semaine et n’y sont pas déjà de service. La première qui répond « '.Remplacements::BOUTON_OUI.' » prend la place, dans germ et dans le Google Sheet ; les autres sont remerciées. Sans volontaire après 48 heures, ou la veille au soir, le responsable est prévenu.',
                 'texte' => Remplacements::TEXTE,
                 'exemple' => Remplacements::EXEMPLE,
                 'boutons' => [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON],

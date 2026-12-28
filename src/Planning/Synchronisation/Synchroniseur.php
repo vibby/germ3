@@ -99,7 +99,7 @@ final class Synchroniseur
         $poste = $affectation->getPoste();
         $date = $affectation->getDate()->format('Y-m-d');
         if (!$remplacant->aLePoste($poste)) {
-            throw new \DomainException(sprintf('%s n’a pas le poste « %s ».', $remplacant->getNom(), $poste->getLibelle()));
+            throw new \DomainException(sprintf('%s n’a pas le rôle « %s ».', $remplacant->getNom(), $poste->getLibelle()));
         }
         if (!$trimestre->estRelie()) {
             $affectation->placer($remplacant, $remplacant->getNom(), Affectation::PAR_AGENT, $statut);
@@ -387,7 +387,7 @@ final class Synchroniseur
         } elseif (!$personne->aLePoste($poste)) {
             // Comme pour un nom inconnu, la page Planning propose quoi faire (voir PostesManquants).
             $rapport->alertes[] = sprintf(
-                'Le %s, %s : %s n’a pas ce poste.',
+                'Le %s, %s : %s n’a pas ce rôle.',
                 self::dateLisible($date), mb_strtolower($poste->getLibelle()), $personne->getNom(),
             );
         }

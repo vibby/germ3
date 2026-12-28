@@ -147,7 +147,7 @@ signalé dans « À vérifier », où l'on peut créer la personne ou associer c
 
 Sur la page Planning d'un trimestre, **Proposer un remplissage** cherche qui
 mettre aux places libres des samedis à venir, pour tous les postes de la page
-Postes. Chacun n'est proposé que pour ses postes, une seule fois par samedi, en
+Postes. Chacun n'est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en
 évitant les samedis rapprochés et en partageant les services, trimestre
 précédent compris. Les samedis de retraite sont laissés vides.
 
@@ -232,7 +232,7 @@ Google Sheets. Sur l'hébergement, l'activer en ajoutant la variable
 `GERM_OUTILS_DEV` = `1` dans l'environnement GitHub `beauvivre`, puis en
 redéployant ; à retirer avant d'y mettre de vraies données.
 
-### Personnes et postes
+### Personnes, rôles et postes
 
 - **Lieux et événements** : chaque semaine du Sheet (une colonne par samedi)
   compte plusieurs événements : culte du samedi matin, samedi après-midi,
@@ -242,21 +242,24 @@ redéployant ; à retirer avant d'y mettre de vraies données.
   sont en haut, avec le culte. Sous « EN SEMAINE » et « MERCREDI », la ligne du
   libellé porte les dates et les noms sont sur la ligne du dessous.
 - Chaque personne a un **lieu de culte** (Nantes par défaut). Elle n'est
-  proposée, au remplissage comme pour un remplacement, qu'aux postes qu'elle a
-  cochés et dont l'événement est dans son lieu. Les disponibilités, demandées
+  proposée, au remplissage comme pour un remplacement, qu'aux postes de ses
+  rôles et dont l'événement est dans son lieu. Les disponibilités, demandées
   par samedi, valent pour toute la semaine.
 
-- Page **Postes** : ajouter, modifier ou supprimer une tâche. Un poste appartient à un événement et a un nom,
-  le libellé de sa ligne dans le Sheet (colonne B, partie culte du samedi
-  matin) et un nombre de personnes par samedi. Sonorisation, Diaporama et Vidéo
+- Page **Postes** : ajouter, modifier ou supprimer une tâche. Un poste a un
+  événement, un rôle (sonorisation, prise de parole…) dont il prend le nom, le
+  libellé de sa ligne dans le Sheet (colonne B, dans la section de
+  l'événement) et un nombre de personnes par semaine. Plusieurs postes peuvent
+  demander le même rôle : les deux « Prise de parole », à Nord Loire et aux
+  Brouzils, puisent chacun dans les personnes de leur lieu qui ont ce rôle. Sonorisation, Diaporama et Vidéo
   existent au départ. Des postes de même libellé se partagent la case : pour
   « DIAPORAMAS PROD. VIDÉO », le premier nom est au diaporama, le deuxième à la
   vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau poste
   importe sa ligne et crée les personnes qu'il ne connaît pas.
 - Page **Personnes** : ajouter, modifier ou supprimer une personne, ses autres
-  orthographes, son téléphone et ses postes, c'est-à-dire les tâches qu'elle peut prendre. Une
-  personne placée dans le Sheet sans avoir le poste est signalée dans « À
-  vérifier » : on lui ajoute le poste, ou on la garde à cette place sans le lui
+  orthographes, son téléphone, son lieu et ses rôles, c'est-à-dire ce qu'elle sait faire. Une
+  personne placée dans le Sheet sans avoir le rôle est signalée dans « À
+  vérifier » : on lui ajoute le rôle, ou on la garde à cette place sans le lui
   donner. L'application, elle, refuse de la prendre comme remplaçante.
 
 Le téléphone est gardé au format international et ouvre une conversation
@@ -369,7 +372,7 @@ il est compté disponible tous les samedis.
 - Seule l'empreinte SHA-256 du jeton est en base. Après 30 liens invalides en
   dix minutes, une adresse IP est bloquée (429).
 - Liens et réponses sont effacés un an après la fin du trimestre.
-- **À J-30**, chaque bénévole (une personne qui a au moins un poste) reçoit
+- **À J-30**, chaque bénévole (une personne qui a au moins un rôle) reçoit
   son lien par WhatsApp : modèle `lien_disponibilites`, avec un bouton
   « Mes disponibilités », à soumettre à Meta depuis **Paramètres › WhatsApp ›
   Message du lien des disponibilités**. La colonne « Lien par WhatsApp » du
@@ -382,7 +385,7 @@ il est compté disponible tous les samedis.
 ## Remplacements
 
 Quand quelqu'un répond « Je ne peux pas » à un rappel, germ propose la place
-par WhatsApp à toutes les personnes qui ont le poste, sont disponibles ce
+par WhatsApp à toutes les personnes de son lieu qui ont le rôle, sont disponibles ce
 samedi (sans réponse : oui), n'y sont pas déjà de service et ont donné leur
 numéro et leur accord.
 

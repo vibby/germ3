@@ -75,7 +75,7 @@ final class SynchroniseurTest extends KernelTestCase
         ], $this->planningEnBase());
 
         $hugo = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'HUGO']);
-        self::assertEqualsCanonicalizing(['diaporama', 'sonorisation'], array_map(fn (Poste $r) => $r->getCle(), $hugo->getPostes()));
+        self::assertEqualsCanonicalizing(['Diaporama', 'Sonorisation'], array_map(fn (\App\Entity\Role $r) => $r->getLibelle(), $hugo->getRoles()));
         // L'entretien ne fait pas partie de la V1.
         self::assertNull($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ALINE']));
 
@@ -229,7 +229,7 @@ final class SynchroniseurTest extends KernelTestCase
 
         $rapport = $this->synchro->tirer($this->trimestre);
 
-        self::assertStringContainsString('GASPARD n’a pas ce poste', $rapport->alertes[0]);
+        self::assertStringContainsString('GASPARD n’a pas ce rôle', $rapport->alertes[0]);
         self::assertSame(['JULES', 'GASPARD'], $this->planningEnBase()['2027-01-09 sonorisation']);
 
         $jules = $this->trouverAffectation('2027-01-09', 'sonorisation', 0);

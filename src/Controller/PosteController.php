@@ -7,7 +7,9 @@ use App\Entity\Evenement;
 use App\Entity\Poste;
 use App\Planning\Grille\Texte;
 use App\Repository\EvenementRepository;
+use App\Entity\Role;
 use App\Repository\PersonneRepository;
+use App\Repository\RoleRepository;
 use App\Repository\PosteRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,6 +25,7 @@ final class PosteController extends AbstractController
     public function __construct(
         private readonly PosteRepository $postes,
         private readonly EvenementRepository $evenements,
+        private readonly RoleRepository $roles,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -32,8 +35,8 @@ final class PosteController extends AbstractController
     {
         $nombre = [];
         foreach ($personnes->findAll() as $personne) {
-            foreach ($personne->getPostes() as $poste) {
-                $nombre[$poste->getId()] = ($nombre[$poste->getId()] ?? 0) + 1;
+            foreach ($personne->getRoles() as $role) {
+                $nombre[$role->getId()] = ($nombre[$role->getId()] ?? 0) + 1;
             }
         }
 
@@ -58,10 +61,12 @@ final class PosteController extends AbstractController
         if (!$this->isCsrfTokenValid('poste_supprimer', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
+        $libelle = $poste->getLibelle();
         $this->relireLaLigne($poste);
         $this->em->remove($poste);
         $this->em->flush();
-        $this->addFlash('succes', sprintf('Le poste « %s » a été supprimé. Le Google Sheet n’a pas été touché.', $poste->getLibelle()));
+        $this->oublierLesRolesSansPoste();
+        $this->addFlash('succes', sprintf('Le poste « %s » a été supprimé. Le Google Sheet n’a pas été touché.', $libelle));
 
         return $this->redirectToRoute('postes');
     }
@@ -101,6 +106,7 @@ final class PosteController extends AbstractController
             'saisie' => $saisie,
             'evenements' => $evenements,
             'erreur' => $erreur,
+            'roles' => $this->roles->enOrdre(),
             'places_max' => self::PLACES_MAX,
         ], new Response(status: null === $erreur ? 200 : 422));
     }
@@ -112,7 +118,7 @@ final class PosteController extends AbstractController
     private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): ?string
     {
         if ('' === $saisie['libelle'] || '' === rtrim($saisie['libelle_sheet'], '* ')) {
-            return 'Indiquez le nom du poste et le libellé de sa ligne dans le Sheet.';
+            return 'Indiquez le rôle du poste et le libellé de sa ligne dans le Sheet.';
         }
         if (mb_strlen($saisie['libelle']) > 100 || mb_strlen($saisie['libelle_sheet']) > 100) {
             return 'Un libellé ne peut pas dépasser 100 caractères.';
@@ -143,8 +149,15 @@ final class PosteController extends AbstractController
     private function enregistrer(?Poste $poste, Evenement $evenement, array $saisie, array $existants): Response
     {
         $relire = null === $poste || $poste->getEvenement() !== $evenement || $poste->getLibelleSheet() !== $saisie['libelle_sheet'] || $poste->getPlaces() !== $saisie['places'] || $poste->getOrdre() !== $saisie['ordre'];
+        $role = $this->roles->nomme($saisie['libelle']);
+        if (null === $role && null !== $poste && 1 === $this->postes->count(['role' => $poste->getRole()])) {
+            // Un nouveau nom pour un rôle que seul ce poste utilise : on le renomme, les personnes le gardent.
+            $role = $poste->getRole();
+            $role->renommer($saisie['libelle']);
+        }
+        $role ??= new Role($saisie['libelle']);
         if (null === $poste) {
-            $poste = new Poste($evenement, $this->cle($saisie['libelle'], $existants), $saisie['libelle'], $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+            $poste = new Poste($evenement, $this->cle($saisie['libelle'], $existants), $role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
             $this->em->persist($poste);
         } else {
             if ($relire) {
@@ -155,12 +168,13 @@ final class PosteController extends AbstractController
                 $this->em->createQuery('DELETE FROM '.\App\Entity\Affectation::class.' a WHERE a.poste = :poste')->execute(['poste' => $poste]);
                 $poste->deplacer($evenement);
             }
-            $poste->modifier($saisie['libelle'], $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+            $poste->modifier($role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
         }
         if ($relire) {
             $this->relireLaLigne($poste);
         }
         $this->em->flush();
+        $this->oublierLesRolesSansPoste();
         $this->addFlash('succes', sprintf('Le poste « %s » est enregistré.%s', $poste->getLibelle(), $relire ? ' Synchronisez le trimestre pour lire sa ligne dans le Google Sheet.' : ''));
 
         return $this->redirectToRoute('postes');
@@ -176,6 +190,12 @@ final class PosteController extends AbstractController
         if ([] !== $groupe) {
             $this->em->createQuery('DELETE FROM '.CelluleSynchronisee::class.' c WHERE c.poste IN (:postes)')->execute(['postes' => array_values($groupe)]);
         }
+    }
+
+    /** Un rôle qui ne sert plus à aucun poste disparaît, et des fiches des personnes. */
+    private function oublierLesRolesSansPoste(): void
+    {
+        $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.Poste::class.' p)')->execute();
     }
 
     /** @param list<Poste> $existants */

@@ -63,8 +63,8 @@ final class PersonnesEtPostesTest extends WebTestCase
 
     public function testCycleDeVieDUnePersonne(): void
     {
-        $sono = (string) $this->poste('sonorisation')->getId();
-        $this->enregistrer('/personnes/nouvelle', ['nom' => 'zoé', 'alias' => 'Zozo, zo', 'postes' => [$sono]]);
+        $sono = (string) $this->poste('sonorisation')->getRole()->getId();
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'zoé', 'alias' => 'Zozo, zo', 'roles' => [1 => $sono]]); // Diaporama, Sonorisation, Vidéo
         self::assertResponseRedirects('/personnes');
         $this->client->followRedirect();
         self::assertSelectorTextContains('tbody', 'Zoé');
@@ -73,13 +73,13 @@ final class PersonnesEtPostesTest extends WebTestCase
         $zoe = $this->personne('ZOÉ');
         self::assertSame(['ZOZO', 'ZO'], $zoe->getAlias());
         $formulaire = $this->client->request('GET', '/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['nom' => 'Zélie', 'alias' => '']);
-        self::assertTrue($formulaire['postes'][0]->hasValue());
-        $formulaire['postes'][0]->untick();
+        self::assertTrue($formulaire['roles'][1]->hasValue());
+        $formulaire['roles'][1]->untick();
         $this->client->submit($formulaire);
         self::assertResponseRedirects('/personnes');
         $zoe = $this->personne('ZÉLIE');
         self::assertSame(['ZOÉ'], $zoe->getAlias());
-        self::assertSame([], $zoe->getPostes());
+        self::assertSame([], $zoe->getRoles());
 
         $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
@@ -153,6 +153,7 @@ final class PersonnesEtPostesTest extends WebTestCase
         $this->enregistrer('/postes/'.$sono->getId(), ['libelle' => 'Son', 'places' => '3']);
         self::assertResponseRedirects('/postes');
         self::assertSame('Son', $this->poste('sonorisation')->getLibelle());
+        self::assertSame('Son', $this->personne('IRIS')->getRoles()[0]->getLibelle(), 'Le rôle est renommé, Iris le garde.');
         // La ligne est relue sans rien changer au planning.
         self::assertSame([], $this->synchroniser()->changements);
 

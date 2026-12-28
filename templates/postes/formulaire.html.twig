@@ -15,8 +15,10 @@
                 {% for e in evenements %}<option value="{{ e.id }}" {{ saisie.evenement == e.id ? 'selected' }}>{{ e.libelle }} · {{ e.lieu.nom }}</option>{% endfor %}
             </select>
         </label>
-        <label class="u-display--block u-font--secondary--s">Nom du poste
-            <input type="text" name="libelle" required maxlength="100" value="{{ saisie.libelle }}" placeholder="Chantres">
+        <label class="u-display--block u-font--secondary--s">Rôle
+            <input type="text" name="libelle" required maxlength="100" value="{{ saisie.libelle }}" placeholder="Chantres" list="roles" autocomplete="off">
+            <datalist id="roles">{% for r in roles %}<option value="{{ r.libelle }}">{% endfor %}</datalist>
+            <span class="u-display--block u-font--secondary--s u-color--gray">Ce qu’il faut savoir faire. Un rôle déjà utilisé par un autre poste (par exemple « Prise de parole » à Nord Loire et aux Brouzils) : les mêmes personnes y sont proposées, chacune dans son lieu. Un nouveau nom crée un nouveau rôle.</span>
         </label>
         <label class="u-display--block u-font--secondary--s">Libellé de sa ligne dans le Google Sheet (colonne B)
             <input type="text" name="libelle_sheet" required maxlength="100" value="{{ saisie.libelle_sheet }}" placeholder="CHANTRES">

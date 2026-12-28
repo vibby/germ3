@@ -69,7 +69,7 @@ final class RemplacementTest extends WebTestCase
             'OLGA' => [$video, '+33639980007', true], // pas le poste
         ] as $nom => [$poste, $telephone, $accord]) {
             $personne = new Personne($nom);
-            $personne->setPostes([$poste]);
+            $personne->setRoles([$poste->getRole()]);
             $personne->setTelephone($telephone);
             $personne->donnerAccordWhatsapp($accord);
             $this->em->persist($personne);

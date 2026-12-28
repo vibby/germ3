@@ -63,7 +63,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
         $joints = $deja = 0;
         $injoignables = $echecs = [];
         foreach ($this->personnes->findBy([], ['nom' => 'ASC']) as $personne) {
-            if ([] === $personne->getPostes()) {
+            if ([] === $personne->getRoles()) {
                 continue;
             }
             if (null === $personne->getTelephone() || null === $personne->getAccordWhatsappLe()) {

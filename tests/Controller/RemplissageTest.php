@@ -52,7 +52,7 @@ final class RemplissageTest extends WebTestCase
             'FÉLIX' => ['diaporama'], 'GASPARD' => ['diaporama', 'video'], 'HUGO' => ['diaporama'], 'OLGA' => ['video'], 'JEAN PAUL' => ['video'], 'ALINE' => [],
         ] as $nom => $cles) {
             $personne = new Personne($nom);
-            $personne->setPostes(array_map(fn (string $cle) => $postes[$cle], $cles));
+            $personne->setRoles(array_map(fn (string $cle) => $postes[$cle]->getRole(), $cles));
             $this->em->persist($personne);
         }
         $this->em->flush();
@@ -306,6 +306,36 @@ final class RemplissageTest extends WebTestCase
         self::assertSame($premier, $affectation->getDate()->format('Y-m-d'));
         $lu = (new \App\Planning\Grille\LecteurGrille())->lire($this->sheets->lire($this->trimestre->getSpreadsheetId()), [$this->em->find(Poste::class, $dimanche->getId())]);
         self::assertSame('OLGA', $lu->texte($this->em->find(Poste::class, $dimanche->getId()), (new \DateTimeImmutable($premier))->modify('-1 day')->format('Y-m-d')));
+    }
+
+    public function testUnRoleSertDansChaqueLieu(): void
+    {
+        $evenement = fn (string $libelle) => $this->em->getRepository(Evenement::class)->findOneBy(['libelle' => $libelle]);
+        $lieu = fn (string $nom) => $this->em->getRepository(Lieu::class)->findOneBy(['nom' => $nom]);
+        $nordLoire = new Poste($evenement('Culte de Nord Loire'), 'parole_nord', 'Prise de parole', 'PRÉDICATION NORD LOIRE', 1, 20);
+        $brouzils = new Poste($evenement('Culte des Brouzils'), 'parole_brouzils', $nordLoire->getRole(), 'PRÉDICATION LES BROUZILS', 1, 21);
+        $this->em->persist($nordLoire);
+        $this->em->persist($brouzils);
+        foreach (['PAUL' => 'Nord Loire', 'RUTH' => 'Les Brouzils'] as $nom => $l) {
+            $personne = new Personne($nom);
+            $personne->setLieu($lieu($l));
+            $personne->ajouterRole($nordLoire->getRole());
+            $this->em->persist($personne);
+        }
+        $this->em->flush();
+
+        $proposition = static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'));
+
+        $proposes = [];
+        foreach ($proposition as $parPoste) {
+            foreach ([$nordLoire, $brouzils] as $poste) {
+                foreach ($parPoste[$poste->getId()] ?? [] as $p) {
+                    $proposes[$poste->getCle()][$p?->getNom()] = true;
+                }
+            }
+        }
+        // Un seul rôle « Prise de parole » ; chacun est proposé dans son lieu.
+        self::assertSame(['parole_nord' => ['PAUL'], 'parole_brouzils' => ['RUTH']], array_map('array_keys', $proposes));
     }
 
     public function testLesPostesDesAutresEvenementsTrouventLeurLigne(): void

@@ -83,7 +83,7 @@
                                         <option value="">Choisir une personne</option>
                                         {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                     </select>
-                                    <label class="g-ligne"><input type="checkbox" name="avec_postes" value="1" checked> lui donner {{ inconnu.postes|length> 1 ? 'les postes' : 'le poste' }} {{ inconnu.postes|join(', ') }}</label>
+                                    <label class="g-ligne"><input type="checkbox" name="avec_postes" value="1" checked> lui donner {{ inconnu.postes|length> 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.postes|join(', ') }}</label>
                                     <button class="o-button o-button--outline" type="submit" name="action" value="associer">Associer</button>
                                 </form>
                             {% endif %}
@@ -93,13 +93,13 @@
                 {% if inconnus is not empty %}<p class="u-display--block u-font--secondary--s u-color--gray u-space--half--bottom">Une personne créée reçoit les postes tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
                 {% for m in manquants %}
                     <div class="g-ligne u-flex--justify-between u-border--top u-font--secondary--s u-padding--half--top u-padding--half--bottom">
-                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le poste {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                        <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
                         <form class="g-ligne" method="post" action="{{ path('personne_poste_manquant', {id: m.personne.id}) }}">
                             <input type="hidden" name="_token" value="{{ csrf_token('poste_manquant') }}">
                             <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                             <input type="hidden" name="poste" value="{{ m.poste.id }}">
-                            <button class="o-button o-button--outline" type="submit" name="action" value="ajouter">Lui ajouter le poste</button>
-                            <button class="o-button o-button--outline" type="submit" name="action" value="accepter">Garder sans le poste</button>
+                            <button class="o-button o-button--outline" type="submit" name="action" value="ajouter">Lui ajouter le rôle</button>
+                            <button class="o-button o-button--outline" type="submit" name="action" value="accepter">Garder sans le rôle</button>
                         </form>
                     </div>
                 {% endfor %}

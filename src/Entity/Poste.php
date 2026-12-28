@@ -26,8 +26,10 @@ class Poste
     #[ORM\Column(length: 60, unique: true)]
     private string $cle;
 
-    #[ORM\Column(length: 100)]
-    private string $libelle;
+    /** Ce qu'il faut savoir faire ; le poste en prend le nom. */
+    #[ORM\ManyToOne(cascade: ['persist'])]
+    #[ORM\JoinColumn(nullable: false)]
+    private Role $role;
 
     /** Libellé de la ligne en colonne B du Sheet ; « * » à la fin accepte n'importe quelle suite. */
     #[ORM\Column(length: 100)]
@@ -41,11 +43,17 @@ class Poste
     #[ORM\Column]
     private int $ordre;
 
-    public function __construct(Evenement $evenement, string $cle, string $libelle, string $libelleSheet, int $places = 1, int $ordre = 0)
+    /** @param Role|string $role un nom crée un nouveau rôle */
+    public function __construct(Evenement $evenement, string $cle, Role|string $role, string $libelleSheet, int $places = 1, int $ordre = 0)
     {
         $this->evenement = $evenement;
         $this->cle = $cle;
-        $this->modifier($libelle, $libelleSheet, $places, $ordre);
+        $this->modifier(\is_string($role) ? new Role($role) : $role, $libelleSheet, $places, $ordre);
+    }
+
+    public function getRole(): Role
+    {
+        return $this->role;
     }
 
     public function getEvenement(): Evenement
@@ -70,9 +78,9 @@ class Poste
         return $this->evenement->samediDe($date);
     }
 
-    public function modifier(string $libelle, string $libelleSheet, int $places, int $ordre): void
+    public function modifier(Role $role, string $libelleSheet, int $places, int $ordre): void
     {
-        $this->libelle = $libelle;
+        $this->role = $role;
         $this->libelleSheet = $libelleSheet;
         $this->places = $places;
         $this->ordre = $ordre;
@@ -90,7 +98,7 @@ class Poste
 
     public function getLibelle(): string
     {
-        return $this->libelle;
+        return $this->role->getLibelle();
     }
 
     public function getLibelleSheet(): string

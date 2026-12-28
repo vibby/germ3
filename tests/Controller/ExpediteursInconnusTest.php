@@ -75,7 +75,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $zoe = $this->personne('ZOÉ');
         self::assertSame('+33639980009', $zoe->getTelephone());
         self::assertNull($zoe->getAccordWhatsappLe(), 'Écrire ne vaut pas accord.');
-        self::assertCount(1, $zoe->getPostes());
+        self::assertCount(1, $zoe->getRoles());
         self::assertSame(0, $this->sansPersonne());
 
         // Le même formulaire renvoyé ne crée rien.

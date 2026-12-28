@@ -54,7 +54,7 @@ final class EnvoiDesLiensTest extends WebTestCase
             'LÉA' => [null, '+33639980004', true],    // pas de poste : pas bénévole
         ] as $nom => [$poste, $telephone, $accord]) {
             $personne = new Personne($nom);
-            $personne->setPostes(null === $poste ? [] : [$poste]);
+            $personne->setRoles(null === $poste ? [] : [$poste->getRole()]);
             $personne->setTelephone($telephone);
             $personne->donnerAccordWhatsapp($accord);
             $this->em->persist($personne);

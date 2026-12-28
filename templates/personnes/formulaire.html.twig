@@ -26,15 +26,15 @@
             <select name="lieu">
                 {% for l in lieux %}<option value="{{ l.id }}" {{ saisie.lieu == l.id ? 'selected' }}>{{ l.nom }}</option>{% endfor %}
             </select>
-            <span class="u-display--block u-font--secondary--s u-color--gray">La personne n’est proposée qu’aux postes des événements de son lieu.</span>
+            <span class="u-display--block u-font--secondary--s u-color--gray">La personne n’est proposée qu’aux postes de ses rôles, dans les événements de son lieu.</span>
         </label>
         <fieldset>
-            <legend class="u-font--secondary--s u-font-weight--bold">Postes : les tâches que cette personne peut prendre</legend>
-            {% for r in postes %}
-                {% if loop.first or r.evenement is not same as(postes[loop.index0 - 1].evenement) %}<p class="u-font--secondary--s u-color--gray u-space--half--top">{{ r.evenement.libelle }} · {{ r.evenement.lieu.nom }}</p>{% endif %}
-                <label class="g-dispo"><input type="checkbox" name="postes[]" value="{{ r.id }}" {{ r.id in saisie.postes ? 'checked' }}> {{ r.libelle }}</label>
+            <legend class="u-font--secondary--s u-font-weight--bold">Rôles : ce que cette personne peut faire</legend>
+            {% for r in roles %}
+                {% set evenements = postes|filter(p => p.role is same as(r))|map(p => p.evenement.libelle)|reduce((l, e) => e in l ? l : l|merge([e]), []) %}
+                <label class="g-dispo"><input type="checkbox" name="roles[]" value="{{ r.id }}" {{ r.id in saisie.roles ? 'checked' }}> {{ r.libelle }} <span class="u-color--gray u-font--secondary--s">({{ evenements|join(', ') }})</span></label>
             {% else %}
-                <p class="u-color--gray u-font--secondary--s">Aucun poste. <a href="{{ path('poste_nouveau') }}">Ajouter un poste</a></p>
+                <p class="u-color--gray u-font--secondary--s">Aucun rôle : ils viennent des postes. <a href="{{ path('poste_nouveau') }}">Ajouter un poste</a></p>
             {% endfor %}
         </fieldset>
         <fieldset class="u-spacing--half">
