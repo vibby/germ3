@@ -133,6 +133,20 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
     }
 
+    public function testDeuxSheetsSurLesMemesDatesSontRefuses(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        static::getContainer()->get(FauxSheets::class)->fichiers['copie-du-sheet-00000000'] = FauxSheets::planning();
+
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'Copie', 'adresse' => 'https://docs.google.com/spreadsheets/d/copie-du-sheet-00000000/edit']));
+        $client->followRedirect();
+        self::assertSelectorTextContains('.is-erreur', 'Ce Google Sheet n’est pas relié : ses dates (dont le samedi 2 janv.) sont déjà celles du trimestre « T1 »');
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Trimestre::class)->count([]));
+    }
+
     public function testEcarterUnTexteQuiNEstPasUnePersonne(): void
     {
         $client = $this->connecte();

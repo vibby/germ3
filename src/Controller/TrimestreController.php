@@ -69,8 +69,21 @@ final class TrimestreController extends AbstractController
         $trimestre = new Trimestre($libelle, $id);
         $this->em->persist($trimestre);
         $this->em->flush();
+        try {
+            $this->addFlash('succes', self::resume($this->synchroniseur->tirer($trimestre)));
+        } catch (\DomainException $e) {
+            // Ses dates sont déjà celles d'un autre trimestre : il n'est pas gardé.
+            $this->em->clear();
+            $this->em->remove($this->trimestres->find($trimestre->getId()));
+            $this->em->flush();
+            $this->addFlash('erreur', 'Ce Google Sheet n’est pas relié : '.$e->getMessage());
 
-        return $this->synchroniserEtRevenir($trimestre);
+            return $this->redirectToRoute('trimestres');
+        } catch (\Throwable $e) {
+            $this->addFlash('erreur', 'La lecture du Google Sheet a échoué : '.$e->getMessage());
+        }
+
+        return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
     }
 
     #[Route('/trimestres/vierge', name: 'trimestre_vierge', methods: ['POST'])]

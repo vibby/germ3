@@ -41,6 +41,7 @@ final class Synchroniseur
         private readonly AffectationRepository $affectations,
         private readonly PersonneRepository $personnes,
         private readonly PosteRepository $postes,
+        private readonly \App\Repository\TrimestreRepository $trimestres,
     ) {
     }
 
@@ -51,12 +52,19 @@ final class Synchroniseur
         if (!$trimestre->estRelie()) {
             return $rapport;
         }
-        // Tant que la base ne connaît personne (Sheet créé vierge, pas encore
-        // rempli), on reste au premier import : les noms créent les personnes.
+        // Au premier import, et tant que la base ne connaît personne, chaque
+        // personne reconnue reçoit le rôle qu'elle tient.
         $rapport->premiereSynchro = null === $trimestre->getDerniereSynchro() || 0 === $this->personnes->count([]);
         $postes = $this->postes->enOrdre();
         $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $postes);
 
+        // Deux Sheets sur les mêmes dates feraient deux plannings et des rappels en double.
+        foreach ($this->trimestres->findAll() as $autre) {
+            $communs = array_intersect($grille->samedis(), $autre->getSamedis());
+            if ($autre !== $trimestre && [] !== $communs) {
+                throw new \DomainException(sprintf('ses dates (dont le %s) sont déjà celles du trimestre « %s ». Un seul Google Sheet par période.', self::dateLisible(reset($communs)), $autre->getLibelle()));
+            }
+        }
         $trimestre->setSamedis($grille->samedis());
         $trimestre->setProgrammes($grille->programmes);
 
