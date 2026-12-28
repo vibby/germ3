@@ -129,11 +129,12 @@ final class RemplissageTest extends WebTestCase
         $this->sheets->taper($id, 'D9', 'IRIS');
         $this->synchroniser();
 
+        // Plus de bouton pour délier un trimestre ; germ sait encore vivre sans Sheet.
         $crawler = $this->client->request('GET', '/planning');
-        $this->client->submit($crawler->selectButton('Délier janvier – mars 2027')->form());
-        self::assertResponseRedirects();
-        $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'délié de son Google Sheet');
+        self::assertCount(0, $crawler->filter('#delier'));
+        $this->em->find(Trimestre::class, $this->trimestre->getId())->delier();
+        $this->em->flush();
+        $crawler = $this->client->request('GET', '/planning');
         self::assertSelectorTextContains('main', 'ne vit plus que dans germ');
         self::assertSelectorNotExists('a[href*="docs.google.com"]');
         self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));

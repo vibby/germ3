@@ -291,14 +291,6 @@ Le compte de secours `admin` (mot de passe dont l'empreinte est
 `GERM_ADMIN_PASSWORD_HASH`) marche toujours sur le même formulaire : pour
 créer le premier admin, ou si plus personne ne se souvient de son mot de passe.
 
-### Délier un trimestre de son Google Sheet
-
-En bas de la page Planning, **Délier ce planning de son Google Sheet** :
-le planning reste dans germ tel quel (rappels, confirmations, remplacements,
-remplissage automatique compris), mais germ ne lit plus le fichier et n'y
-écrit plus rien. Le fichier n'est pas supprimé. Le trimestre suivant d'un
-trimestre délié se crée en Google Sheet vierge, depuis la page Trimestres.
-
 ### Trimestre suivant
 
 Sur la page Planning d'un trimestre, **Préparer …** crée le Google Sheet du

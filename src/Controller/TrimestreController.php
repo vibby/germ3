@@ -128,23 +128,6 @@ final class TrimestreController extends AbstractController
         return $this->redirect($this->generateUrl('trimestres').'#cycle');
     }
 
-    #[Route('/trimestres/{id}/delier', name: 'trimestre_delier', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function delier(Trimestre $trimestre, Request $request): Response
-    {
-        if (!$this->isCsrfTokenValid('delier_'.$trimestre->getId(), (string) $request->request->get('_token'))) {
-            throw $this->createAccessDeniedException();
-        }
-        if ($trimestre->estRelie()) {
-            $trimestre->delier();
-            // Les copies des cellules ne servaient qu'à comparer avec le Sheet.
-            $this->em->createQuery('DELETE FROM App\Entity\CelluleSynchronisee c WHERE c.trimestre = :t')->setParameter('t', $trimestre)->execute();
-            $this->em->flush();
-            $this->addFlash('succes', sprintf('%s est délié de son Google Sheet : le planning reste dans germ, et plus rien n’est lu ni écrit dans le fichier, qui n’est pas supprimé.', $trimestre->getLibelle()));
-        }
-
-        return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
-    }
-
     #[Route('/trimestres/{id}/synchroniser', name: 'trimestre_synchroniser', methods: ['POST'])]
     public function synchroniser(Trimestre $trimestre, Request $request): Response
     {
