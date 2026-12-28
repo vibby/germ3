@@ -121,3 +121,15 @@ code{overflow-wrap:anywhere}
 summary{cursor:pointer}
 /* Bouton qui se présente comme un lien. */
 .g-lien{background:none;border:0;padding:0 .25rem;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
+
+/* Proposition de remplissage : une carte par date */
+.g-propositions{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));margin:1rem 0}
+.g-proposition{border:1px solid #ddd;background:#fff;padding:1rem;display:grid;gap:.5rem;align-content:start}
+.g-proposition__date{font-size:1.0625rem;font-weight:700;margin:0}
+.g-proposition h3{margin-top:.25rem;text-transform:uppercase;letter-spacing:.04em;font-size:.75rem}
+.g-proposition__poste{display:grid;gap:.25rem;padding-top:.375rem;border-top:1px solid #eee}
+.g-proposition__libelle{font-size:.875rem;color:#4a4a4a}
+.g-proposition__places{display:flex;flex-direction:column;gap:.375rem}
+.g-proposition__places .g-chip{align-self:flex-start}
+.g-proposition select{width:100%}
+.g-proposition select.is-vide{border-color:#b00020}

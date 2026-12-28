@@ -10,34 +10,35 @@
     {% if choix is empty %}
         <p class="u-padding u-border u-space--top g-etroit">Aucune place libre sur les samedis à venir.</p>
     {% else %}
-        <p class="u-color--gray g-etroit">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Les absences ne sont pas connues : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
+        <p class="u-color--gray g-etroit">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Personne n’est placé un samedi où il s’est dit indisponible : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
         {% if manque %}<p class="g-flash g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</p>{% endif %}
         <form method="post">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
-            <div class="g-defile">
-                <table class="g-table g-cartes" style="min-width:{{ 120 + 200 * postes|length }}px">
-                    <thead><tr><th scope="col">Samedi</th>{% for r in postes %}<th scope="col">{{ r.libelle }}</th>{% endfor %}</tr></thead>
-                    <tbody>
-                        {% for date, parPoste in choix %}
-                            <tr>
-                                <th scope="row">{{ dates[date]|capitalize }}</th>
-                                {% for r in postes %}
-                                    <td data-label="{{ r.libelle }}">
-                                        <div class="u-spacing--quarter">
-                                            {% for nom in deja[date][r.id] ?? [] %}<span>{{ nom|title }}</span>{% endfor %}
-                                            {% for propose in parPoste[r.id] ?? [] %}
-                                                <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.libelle }}, {{ dates[date] }}">
-                                                    <option value="">Laisser vide</option>
-                                                    {% for p in personnes|filter(p => p.peutTenir(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
-                                                </select>
-                                            {% endfor %}
-                                        </div>
-                                    </td>
-                                {% endfor %}
-                            </tr>
+            <div class="g-propositions">
+                {% for date, parPoste in choix %}
+                    <article class="g-proposition" aria-labelledby="p-{{ date }}">
+                        <h2 id="p-{{ date }}" class="g-proposition__date">{{ dates[date]|capitalize }}</h2>
+                        {% set evenement = null %}
+                        {% for r in postes|filter(r => parPoste[r.id] is defined or deja[date][r.id] is defined) %}
+                            {% if r.evenement is not same as(evenement) %}
+                                {% set evenement = r.evenement %}
+                                <h3 class="u-font--secondary--s u-font-weight--bold u-color--gray">{{ evenement.libelle }}</h3>
+                            {% endif %}
+                            <div class="g-proposition__poste">
+                                <span class="g-proposition__libelle">{{ r.libelle }}</span>
+                                <div class="g-proposition__places">
+                                    {% for nom in deja[date][r.id] ?? [] %}<span class="g-chip">{{ nom|title }}</span>{% endfor %}
+                                    {% for propose in parPoste[r.id] ?? [] %}
+                                        <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.libelle }}, {{ dates[date] }}" class="{{ propose is null ? 'is-vide' }}">
+                                            <option value="">Laisser vide</option>
+                                            {% for p in personnes|filter(p => p.peutTenir(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
+                                        </select>
+                                    {% endfor %}
+                                </div>
+                            </div>
                         {% endfor %}
-                    </tbody>
-                </table>
+                    </article>
+                {% endfor %}
             </div>
             <p class="u-font--secondary--s"><strong>Services dans le trimestre avec cette proposition :</strong> {% for nom, n in total %}{{ nom|title }} {{ n }}{{ loop.last ? '' : ', ' }}{% endfor %}</p>
             <button class="o-button" type="submit">{{ trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning' }}</button>

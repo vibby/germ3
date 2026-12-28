@@ -201,7 +201,7 @@ final class RemplissageTest extends WebTestCase
         $this->sheets->taper($this->trimestre->getSpreadsheetId(), 'E10', "RETRAITE\nSPIRITUELLE");
         $this->synchroniser();
 
-        $lignes = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->filter('tbody th')->each(fn ($th) => $th->text());
+        $lignes = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->filter('.g-proposition h2')->each(fn ($h) => $h->text());
 
         self::assertCount(10, $lignes);
         self::assertSame('Samedi 23 janv.', $lignes[0]);
