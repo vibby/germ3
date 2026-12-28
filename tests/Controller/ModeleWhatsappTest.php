@@ -159,4 +159,20 @@ final class ModeleWhatsappTest extends WebTestCase
         $this->client->request('GET', '/parametres/whatsapp/etat');
         self::assertResponseStatusCodeSame(404);
     }
+
+    public function testChaqueModeleASonAccordeonEtSonEtat(): void
+    {
+        $crawler = $this->client->request('GET', '/parametres');
+        self::assertSame(['Message de rappel', 'Message du lien des disponibilités', 'Message des services du trimestre', 'Message de demande de remplacement'],
+            $crawler->filter('#rappel > summary, [id^="modele-"] > summary')->each(fn ($s) => $s->text()));
+        self::assertSelectorTextContains('#modele-services', 'Tout est bon');
+        self::assertSelectorTextContains('#modele-services', 'services_du_trimestre');
+
+        $this->whatsapp->modele = new ModeleMessage('7', 'PENDING', 'UTILITY', 'x');
+        $this->client->request('GET', '/parametres/whatsapp/etat/services');
+        self::assertSelectorTextContains('body', 'en cours de vérification');
+        self::assertSelectorTextContains('body', 'Ces messages seront refusés');
+        $this->client->request('GET', '/parametres/whatsapp/etat/inconnu');
+        self::assertResponseStatusCodeSame(404);
+    }
 }

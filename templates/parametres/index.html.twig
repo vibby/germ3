@@ -107,28 +107,17 @@
                 {% endif %}
             {% endif %}
         </details>
-        <details id="rappel">
+        <details id="rappel" class="u-space--half--bottom">
             <summary class="u-font--secondary--s u-font-weight--bold">Message de rappel</summary>
             <div class="u-space--half--top u-space--bottom u-font--secondary--s">
                 <p class="u-space--half--bottom u-padding--half u-background-color--gray--light" style="white-space:pre-line">{{ whatsapp_texte }}</p>
                 {% if whatsapp.peutGererModele %}
-                    <p class="u-space--half--bottom" id="etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat') }}">Lecture de l’état chez Meta…</p>
-                    <script>
-                        (() => {
-                            const etat = document.getElementById('etat-modele');
-                            fetch(etat.dataset.url)
-                                .then((r) => r.ok ? r.text() : Promise.reject())
-                                .then((html) => { etat.innerHTML = html; })
-                                .catch(() => { etat.textContent = 'État chez Meta inconnu : rechargez la page.'; });
-                        })();
-                    </script>
+                    <p class="u-space--half--bottom g-etat-modele" id="etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat') }}">Lecture de l’état chez Meta…</p>
                 {% elseif whatsapp.modele != 'hello_world' %}
                     <p class="u-color--gray u-space--half--bottom">Pour voir ici si Meta a approuvé le modèle, renseignez l’identifiant du compte WhatsApp et le jeton.</p>
                 {% endif %}
+                <p class="u-space--half--bottom">Boutons : <span class="g-chip">{{ constant('App\\Whatsapp\\Reponses::BOUTON_OUI') }}</span> <span class="g-chip">{{ constant('App\\Whatsapp\\Reponses::BOUTON_NON') }}</span></p>
                 <a href="{{ path('whatsapp_modele') }}">Modifier le texte</a>
-                · <a href="{{ path('whatsapp_modele_fixe', {code: 'disponibilites'}) }}">Message du lien des disponibilités</a>
-                · <a href="{{ path('whatsapp_modele_fixe', {code: 'services'}) }}">Message des services du trimestre</a>
-                · <a href="{{ path('whatsapp_modele_fixe', {code: 'remplacement'}) }}">Message de demande de remplacement</a>
             </div>
             <form class="u-spacing--half u-space--bottom" method="post" action="{{ path('parametres_whatsapp_nom') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
@@ -148,6 +137,35 @@
                 </form>
             {% endif %}
         </details>
+        {% for m in [
+            {code: 'disponibilites', titre: 'Message du lien des disponibilités', quand: 'Un mois avant chaque trimestre, à chaque bénévole.', classe: 'App\\Planning\\Cycle\\EnvoiDesLiens', lien: true, boutons: []},
+            {code: 'services', titre: 'Message des services du trimestre', quand: 'Quinze jours avant chaque trimestre, à chaque personne placée.', classe: 'App\\Planning\\Cycle\\EnvoiDesSabbats', lien: true, boutons: [constant('App\\Planning\\Cycle\\EnvoiDesSabbats::BOUTON_OUI')]},
+            {code: 'remplacement', titre: 'Message de demande de remplacement', quand: 'Après un désistement, aux personnes qui peuvent remplacer.', classe: 'App\\Whatsapp\\Remplacements', lien: false, boutons: [constant('App\\Whatsapp\\Remplacements::BOUTON_OUI'), constant('App\\Whatsapp\\Remplacements::BOUTON_NON')]},
+        ] %}
+            <details id="modele-{{ m.code }}" class="u-space--half--bottom">
+                <summary class="u-font--secondary--s u-font-weight--bold">{{ m.titre }}</summary>
+                <div class="u-space--half--top u-space--bottom u-font--secondary--s">
+                    <p class="u-space--half--bottom u-color--gray">{{ m.quand }} Modèle <code>{{ constant(m.classe ~ '::MODELE') }}</code>.</p>
+                    <p class="u-space--half--bottom u-padding--half u-background-color--gray--light">{{ constant(m.classe ~ '::TEXTE') }}</p>
+                    <p class="u-space--half--bottom">Boutons :
+                        {% if m.lien %}<span class="g-chip">↗ {{ constant('App\\Planning\\Cycle\\EnvoiDesLiens::BOUTON') }}</span>{% endif %}
+                        {% for b in m.boutons %}<span class="g-chip">{{ b }}</span>{% endfor %}
+                    </p>
+                    {% if whatsapp.peutGererModele %}
+                        <p class="u-space--half--bottom g-etat-modele" role="status" data-url="{{ path('whatsapp_modele_etat', {code: m.code}) }}">Lecture de l’état chez Meta…</p>
+                    {% endif %}
+                    <a href="{{ path('whatsapp_modele_fixe', {code: m.code}) }}">Voir et soumettre à Meta</a>
+                </div>
+            </details>
+        {% endfor %}
+        <script>
+            document.querySelectorAll('.g-etat-modele').forEach((etat) => {
+                fetch(etat.dataset.url)
+                    .then((r) => r.ok ? r.text() : Promise.reject())
+                    .then((html) => { etat.innerHTML = html; })
+                    .catch(() => { etat.textContent = 'État chez Meta inconnu : rechargez la page.'; });
+            });
+        </script>
     </section>
 
     <section class="u-padding u-border u-space--top g-etroit" aria-labelledby="confidentialite">

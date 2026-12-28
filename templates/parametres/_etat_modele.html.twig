@@ -1,8 +1,8 @@
 {% if erreur %}
     <span class="u-color--error">{{ erreur }}</span>
 {% elseif modele is null %}
-    Le modèle <code>{{ nom }}</code> n’existe pas chez Meta. Soumettez le texte pour le créer.
+    Le modèle <code>{{ nom }}</code> n’existe pas chez Meta. {{ rappel ? 'Soumettez le texte pour le créer.' : 'Soumettez-le depuis sa page pour le créer.' }}
 {% else %}
     État chez Meta : <strong>{{ modele.statutLisible }}</strong>{{ modele.motif ? ' (motif : ' ~ modele.motif ~ ')' }}.
-    {% if modele.statut != 'APPROVED' %}Les rappels et l’essai seront refusés tant qu’il n’est pas approuvé.{% endif %}
+    {% if modele.statut != 'APPROVED' %}{{ rappel ? 'Les rappels et l’essai seront refusés' : 'Ces messages seront refusés' }} tant qu’il n’est pas approuvé.{% endif %}
 {% endif %}
