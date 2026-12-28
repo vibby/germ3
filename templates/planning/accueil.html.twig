@@ -115,40 +115,58 @@
             </section>
         {% endif %}
 
-        {# Les colonnes, regroupées par événement : [événement, nombre de colonnes]. #}
-        {% set groupes = [] %}
-        {% for poste in postes %}
-            {% if loop.first or poste.evenement is not same as(postes[loop.index0 - 1].evenement) %}{% set groupes = groupes|merge([[poste.evenement, 0]]) %}{% endif %}
-            {% set groupes = groupes|slice(0, -1)|merge([[poste.evenement, (groupes|last)[1] + poste.places]]) %}
-        {% endfor %}
-        {% set colonnes = [] %}
-        {% for poste in postes %}{% for place in 1..poste.places %}{% set colonnes = colonnes|merge([(groupes|length > 1 ? poste.evenement.libelle ~ ' · ' : '') ~ poste.libelle ~ (poste.places > 1 ? ' ' ~ place : '')]) %}{% endfor %}{% endfor %}
-        <div class="u-space--top g-defile">
-            <table class="g-table g-cartes" style="min-width:{{ 120 + 135 * postes|reduce((total, r) => total + r.places, 0) }}px">
-                <thead>
-                    {% if groupes|length > 1 %}
-                        <tr>
-                            <td></td>
-                            {% for g in groupes %}<th scope="colgroup" colspan="{{ g[1] }}" class="u-font--secondary--s">{{ g[0].libelle }}{% if g[0].decalage %} <span class="u-color--gray">(samedi + {{ g[0].decalage }})</span>{% endif %}</th>{% endfor %}
-                        </tr>
-                    {% endif %}
-                    <tr>
-                        <th scope="col" style="width:16%">Semaine du</th>
-                        {% for poste in postes %}
-                            {% for place in 1..poste.places %}<th scope="col">{{ poste.libelle }}{{ poste.places> 1 ? ' ' ~ place }}</th>{% endfor %}
+        {# Une semaine par bloc : la synthèse, puis le détail par événement en accordéon. #}
+        <div class="u-space--top g-semaines">
+            <div class="g-ligne u-flex--justify-between u-space--half--bottom">
+                <p class="u-font--secondary--s u-color--gray g-legende">
+                    <span class="g-point is-ok"></span> confirmé
+                    <span class="g-point is-wait"></span> sans réponse
+                    <span class="g-point is-empty"></span> à pourvoir
+                </p>
+                <button type="button" class="o-button o-button--outline g-tout" hidden>Tout déplier</button>
+            </div>
+            {% for ligne in lignes %}
+                <details class="g-semaine {{ ligne.passee ? 'is-passee' }}" {{ ligne.ouverte ? 'open' }}>
+                    <summary>
+                        <span class="g-semaine__date">{{ ligne.date|capitalize }}</span>
+                        <span class="g-semaine__points" aria-hidden="true">
+                            {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait') }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
+                        </span>
+                        <span class="g-semaine__compte u-font--secondary--s">
+                            {{ ligne.compte.confirme }} confirmé{{ ligne.compte.confirme > 1 ? 's' }} sur {{ ligne.compte.places }}{% if ligne.compte.attente %} · {{ ligne.compte.attente }} sans réponse{% endif %}{% if ligne.compte.vide %} · <strong class="u-color--error">{{ ligne.compte.vide }} à pourvoir</strong>{% endif %}
+                        </span>
+                    </summary>
+                    <div class="g-semaine__detail">
+                        {% for e in ligne.evenements %}
+                            <section class="g-evenement">
+                                <h3 class="u-font--secondary--s u-font-weight--bold">{{ e.evenement.libelle }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.heure ? ', ' ~ e.evenement.heure|replace({':': ' h '}) }}</span></h3>
+                                <dl class="g-postes">
+                                    {% for p in e.postes %}
+                                        <div><dt>{{ p.poste.libelle }}</dt><dd>{% for a in p.places %}{{ _self.chip(a) }} {% endfor %}</dd></div>
+                                    {% endfor %}
+                                </dl>
+                            </section>
                         {% endfor %}
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for ligne in lignes %}
-                        <tr>
-                            <th scope="row">{{ ligne.date|capitalize }}{% if ligne.a_venir %}<a class="u-display--block u-font--secondary--s u-color--gray" href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a>{% endif %}</th>
-                            {% for a in ligne.cellules %}<td data-label="{{ colonnes[loop.index0] }}">{{ _self.chip(a) }}</td>{% endfor %}
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+                        {% if ligne.a_venir %}<p class="u-font--secondary--s"><a href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a></p>{% endif %}
+                    </div>
+                </details>
+            {% endfor %}
         </div>
+        <script>
+            (function () {
+                var bouton = document.querySelector('.g-tout'), semaines = document.querySelectorAll('.g-semaine');
+                if (!bouton) { return; }
+                bouton.hidden = false;
+                function maj() { bouton.textContent = Array.prototype.every.call(semaines, function (d) { return d.open; }) ? 'Tout replier' : 'Tout déplier'; }
+                bouton.addEventListener('click', function () {
+                    var ouvrir = bouton.textContent === 'Tout déplier';
+                    semaines.forEach(function (d) { d.open = ouvrir; });
+                    maj();
+                });
+                semaines.forEach(function (d) { d.addEventListener('toggle', maj); });
+                maj();
+            })();
+        </script>
         {% if trimestre.estRelie %}
             <details class="u-padding u-border u-space--double--top g-etroit" id="delier">
                 <summary class="u-font--secondary--s u-font-weight--bold">Délier ce planning de son Google Sheet</summary>

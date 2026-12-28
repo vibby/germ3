@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Entity\Alerte;
 use App\Entity\Trimestre;
 use App\Planning\Remplissage\Proposition;
+use App\Planning\Statut;
 use App\Planning\Synchronisation\NomsInconnus;
 use App\Planning\Synchronisation\PostesManquants;
 use App\Planning\Synchronisation\Synchroniseur;
@@ -39,18 +40,39 @@ final class PlanningController extends AbstractController
             foreach ($affectations->findBy(['trimestre' => $trimestre]) as $a) {
                 $places[$a->getDate()->format('Y-m-d')][$a->getPoste()->getCle()][$a->getPosition()] = $a;
             }
+            $ouverte = false;
             foreach ($trimestre->getSamedis() as $date) {
-                $cellules = [];
+                // Une semaine : ses événements, chacun avec ses postes et leurs places.
+                $evenements = [];
+                $compte = ['places' => 0, 'confirme' => 0, 'attente' => 0, 'vide' => 0];
                 foreach ($listePostes as $poste) {
+                    $evenement = $poste->getEvenement();
+                    $jour = $poste->dateDuSamedi($date);
+                    $evenements[$evenement->getId()] ??= ['evenement' => $evenement, 'date' => Synchroniseur::dateLisible($jour), 'postes' => []];
+                    $cases = [];
                     for ($p = 0; $p < $poste->getPlaces(); ++$p) {
-                        $cellules[] = $places[$poste->dateDuSamedi($date)][$poste->getCle()][$p] ?? null;
+                        $a = $places[$jour][$poste->getCle()][$p] ?? null;
+                        $cases[] = $a;
+                        ++$compte['places'];
+                        match (true) {
+                            null === $a?->getPersonne() || Statut::Refuse === $a->getStatut() => ++$compte['vide'],
+                            Statut::Confirme === $a->getStatut() => ++$compte['confirme'],
+                            default => ++$compte['attente'],
+                        };
                     }
+                    $evenements[$evenement->getId()]['postes'][] = ['poste' => $poste, 'places' => $cases];
                 }
+                // La semaine en cours (jusqu'au vendredi qui suit son samedi), ou sinon la prochaine, est ouverte.
+                $ouvrir = !$ouverte && $date >= $aujourdhui->modify('-6 days')->format('Y-m-d');
+                $ouverte = $ouverte || $ouvrir;
                 $lignes[] = [
                     'date' => Synchroniseur::dateLisible($date),
                     'jour' => $date,
                     'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
-                    'cellules' => $cellules,
+                    'passee' => $date < $aujourdhui->modify('-6 days')->format('Y-m-d'),
+                    'ouverte' => $ouvrir,
+                    'compte' => $compte,
+                    'evenements' => array_values($evenements),
                 ];
             }
         }

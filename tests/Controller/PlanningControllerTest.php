@@ -62,14 +62,18 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', 'Janvier – mars 2027');
         self::assertSelectorTextContains('.g-flash', 'Planning importé');
-        self::assertCount(3, $crawler->filter('tbody tr'));
-        $premiere = $crawler->filter('tbody tr')->first()->text();
+        self::assertCount(3, $crawler->filter('.g-semaine'));
+        $premiere = $crawler->filter('.g-semaine')->first()->text();
         self::assertStringContainsString('Samedi 2 janv.', $premiere);
+        // Vue synthétique : seule la prochaine semaine est dépliée, sans tableau à faire défiler.
+        self::assertCount(1, $crawler->filter('.g-semaine[open]'));
+        self::assertStringContainsString('Samedi 2 janv.', $crawler->filter('.g-semaine[open] summary')->text());
+        self::assertCount(0, $crawler->filter('.g-defile table'));
         self::assertStringContainsString('Iris', $premiere);
         self::assertStringContainsString('Gaspard', $premiere);
         // Le 9 janvier, une seule personne en projection : une place non pourvue.
-        self::assertStringContainsString('Non pourvu', $crawler->filter('tbody tr')->eq(1)->text());
-        self::assertSelectorTextNotContains('thead', 'Programme');
+        self::assertStringContainsString('Non pourvu', $crawler->filter('.g-semaine')->eq(1)->text());
+        self::assertSelectorTextNotContains('.g-semaines dt', 'Programme');
     }
 
     public function testSynchroniserReprendLesModificationsDuSheet(): void
@@ -89,7 +93,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Créer Zoé')->form());
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
-        self::assertStringContainsString('Zoé', $crawler->filter('tbody tr')->eq(1)->text());
+        self::assertStringContainsString('Zoé', $crawler->filter('.g-semaine')->eq(1)->text());
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
     }
 
@@ -149,7 +153,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Garder sans le poste')->form());
         $crawler = $client->followRedirect();
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
-        self::assertStringContainsString('Gaspard', $crawler->filter('tbody tr')->eq(1)->text());
+        self::assertStringContainsString('Gaspard', $crawler->filter('.g-semaine')->eq(1)->text());
         self::assertCount(2, $gaspard()->getPostes());
         self::assertSame(0, $synchroniser()->filter('#a-traiter')->count());
 
@@ -186,7 +190,7 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', 'Avril – juin 2027');
         self::assertSelectorTextContains('.g-flash', 'est prêt');
-        self::assertStringContainsString('Samedi 3 avr.', $crawler->filter('tbody tr')->first()->text());
+        self::assertStringContainsString('Samedi 3 avr.', $crawler->filter('.g-semaine')->first()->text());
         self::assertSelectorTextNotContains('main', 'Préparer juillet');
         // Le lien vers un trimestre déjà créé reste affiché.
         $client->request('GET', '/planning?trimestre=1');
@@ -204,14 +208,14 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', $prochain->libelle());
         self::assertSelectorTextContains('.g-flash', 'est prêt');
-        self::assertCount(\count($prochain->samedis()), $crawler->filter('tbody tr'));
+        self::assertCount(\count($prochain->samedis()), $crawler->filter('.g-semaine'));
 
         // Aucune personne connue : les premiers noms saisis créent les personnes.
         $sheets = static::getContainer()->get(FauxSheets::class);
         $sheets->taper((string) array_key_first($sheets->noms), 'C9', "IRIS\nJULES");
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
-        self::assertStringContainsString('Iris', $crawler->filter('tbody tr')->first()->text());
+        self::assertStringContainsString('Iris', $crawler->filter('.g-semaine')->first()->text());
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
 
         // Le même formulaire renvoyé ne crée pas un deuxième fichier.

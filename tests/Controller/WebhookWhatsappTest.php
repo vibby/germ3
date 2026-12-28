@@ -272,7 +272,7 @@ final class WebhookWhatsappTest extends WebTestCase
 
         self::connecter($this->client);
         $this->client->request('GET', '/planning');
-        self::assertSelectorTextContains('table', 'Iris (désisté)');
+        self::assertSelectorTextContains('.g-semaines', 'Iris (désisté)');
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');

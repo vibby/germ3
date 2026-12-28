@@ -140,8 +140,10 @@ final class PersonnesEtPostesTest extends WebTestCase
         self::assertSame([], $rapport->changements);
         self::assertTrue($this->personne('ALINE')->aLePoste($this->poste('entretien')));
         $crawler = $this->client->request('GET', '/planning');
-        self::assertSelectorTextContains('thead', 'Entretien 3');
-        self::assertStringContainsString('Cécile', $crawler->filter('tbody tr')->first()->text());
+        // Trois places pour l'entretien dans la première semaine.
+        $entretien = $crawler->filter('.g-semaine')->first()->filter('.g-postes > div')->reduce(fn ($d) => 'Entretien' === $d->filter('dt')->text());
+        self::assertCount(3, $entretien->filter('.g-chip'));
+        self::assertStringContainsString('Cécile', $entretien->text());
     }
 
     public function testModifierEtSupprimerUnPoste(): void

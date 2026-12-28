@@ -93,3 +93,27 @@ code{overflow-wrap:anywhere}
 .g-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
 /* Grande feuille du bandeau des pages publiques. */
 #bandeau .germ-marque{width:12rem;--germ-tige:#ffa06c}
+
+/* Planning : une semaine par bloc repliable ; jamais d'ascenseur horizontal. */
+.g-point{display:inline-block;width:.625rem;height:.625rem;border-radius:50%;background:#089e00;vertical-align:middle}
+.g-point.is-wait{background:#e8a33d}
+.g-point.is-empty{background:#fff;border:2px solid #c0392b}
+.g-legende .g-point{margin-left:.75rem}
+.g-legende .g-point:first-child{margin-left:0}
+.g-semaine{border:1px solid #ddd;margin-bottom:.5rem;background:#fff}
+.g-semaine.is-passee{opacity:.7}
+.g-semaine>summary{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.75rem 1rem;cursor:pointer}
+.g-semaine[open]>summary{border-bottom:1px solid #ddd;background:#fff1e9}
+.g-semaine__date{font-weight:700;min-width:9.5rem}
+.g-semaine__points{display:flex;flex-wrap:wrap;gap:3px .625rem;flex:1 1 10rem}
+.g-semaine__groupe{display:inline-flex;gap:3px}
+.g-semaine__detail{padding:.75rem 1rem;display:grid;gap:1rem}
+.g-evenement h3{margin-bottom:.375rem}
+.g-postes>div{display:grid;grid-template-columns:11rem 1fr;gap:.25rem .75rem;padding:.375rem 0;border-top:1px solid #eee}
+.g-postes dt{font-size:.875rem;color:#4a4a4a}
+.g-postes dd{margin:0;display:flex;flex-wrap:wrap;gap:.375rem}
+.g-postes .g-chip{white-space:normal}
+@media (max-width:640px){
+  .g-postes>div{grid-template-columns:1fr}
+  .g-semaine__date{min-width:0}
+}
