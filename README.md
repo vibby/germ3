@@ -162,7 +162,8 @@ sur https://developers.facebook.com :
 
 1. Créer une application de type « Business » et y ajouter **WhatsApp**.
 2. Ajouter un numéro de téléphone dédié à l'envoi, avec le nom affiché
-   **Assistant E.ADN** (Meta le valide), et un moyen de paiement : Meta facture
+   de l'église, **Eglise Adventiste du Septième Jour de Nantes** (Meta le valide : dans WhatsApp Manager ›
+   Numéros de téléphone › Profil › Nom affiché › Modifier), et un moyen de paiement : Meta facture
    chaque message. Dans les messages, l'assistant se présente sous le petit nom
    **Onésime** et dit qu'il est un assistant, pour qu'on ne le prenne pas pour
    un membre de l'église.
