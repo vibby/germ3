@@ -4,16 +4,12 @@ namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
 use App\Entity\MessageWhatsapp;
+use App\Messagerie\Repondeur;
 use App\Messagerie\Reponse;
-use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
-use App\Repository\AffectationRepository;
 use App\Repository\MessageWhatsappRepository;
-use App\Whatsapp\Remplacements;
-use App\Whatsapp\Reponses;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
-use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -33,11 +29,8 @@ final class ReponseController extends AbstractController
 
     public function __construct(
         private readonly MessageWhatsappRepository $messages,
-        private readonly AffectationRepository $affectations,
-        private readonly Reponses $reponses,
-        private readonly Remplacements $remplacements,
+        private readonly Repondeur $repondeur,
         private readonly EntityManagerInterface $em,
-        private readonly ClockInterface $horloge,
         private readonly Coordonnees $coordonnees,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
     ) {
@@ -51,7 +44,7 @@ final class ReponseController extends AbstractController
             return self::proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
         }
         $message = $this->messages->parJetonDeReponse($jeton);
-        if (null === $message || !\in_array($reponse, $this->possibles($message), true)) {
+        if (null === $message || !\in_array($reponse, $this->repondeur->possibles($message), true)) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
             return self::proteger($this->render('reponse/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordonnees], new Response('', 404)));
@@ -59,11 +52,10 @@ final class ReponseController extends AbstractController
 
         $personne = $message->getPersonne();
         $date = Synchroniseur::dateLisible($message->getDate()->format('Y-m-d'));
-        $aujourdhui = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
-        $passe = Reponse::TOUT_EST_BON !== $reponse && $message->getDate() < $aujourdhui;
+        $passe = $this->repondeur->estPasse($message, $reponse);
         $resultat = null;
         if ($request->isMethod('POST') && !$passe) {
-            $resultat = $this->appliquer($message, $reponse);
+            $resultat = $this->repondeur->appliquer($message, $reponse, 'réponse par e-mail');
             $this->em->flush();
         }
 
@@ -77,40 +69,6 @@ final class ReponseController extends AbstractController
             'date' => $date,
             'resultat' => $resultat,
         ]));
-    }
-
-    /** @return list<string> les réponses que ce message propose */
-    private function possibles(MessageWhatsapp $message): array
-    {
-        return match (true) {
-            null !== $message->getDemande() => [Reponse::REMPLACE],
-            MessageWhatsapp::SUJET_SERVICES === $message->getSujet() => [Reponse::TOUT_EST_BON],
-            $message->estUnRappel() => [Reponse::CONFIRME, Reponse::PLUS_DISPONIBLE],
-            default => [],
-        };
-    }
-
-    /** @return string le mot de remerciement affiché */
-    private function appliquer(MessageWhatsapp $message, string $reponse): string
-    {
-        if (Reponse::REMPLACE === $reponse) {
-            return $this->remplacements->accepter($message);
-        }
-        if (Reponse::TOUT_EST_BON === $reponse) {
-            $places = $this->reponses->confirmerLeTrimestre($message);
-
-            return [] === $places ? 'Merci ! Il n’y avait rien de plus à confirmer.' : sprintf('Merci ! %d service(s) confirmé(s).', \count($places));
-        }
-        $places = $this->affectations->findBy(['personne' => $message->getPersonne(), 'date' => $message->getDate()]);
-        if ([] === $places) {
-            return 'Tu n’es plus au planning ce jour-là. Merci quand même !';
-        }
-        $statut = Reponse::CONFIRME === $reponse ? Statut::Confirme : Statut::Refuse;
-        $this->reponses->appliquer($places, $statut);
-
-        return Statut::Confirme === $statut
-            ? 'Merci, c’est confirmé !'
-            : 'C’est noté : ta place est libérée, et ton responsable est prévenu. Merci d’avoir prévenu.';
     }
 
     /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */

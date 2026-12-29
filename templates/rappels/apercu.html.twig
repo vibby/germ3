@@ -5,7 +5,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete :titre="'Rappels du ' ~ date" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}"
-        intro="Chacun reçoit son rappel par WhatsApp ou par e-mail, selon sa fiche. Les rappels partent aussi seuls, deux semaines puis trois jours avant, si l’automatisme est activé. Meta facture chaque message WhatsApp." />
+        intro="Chacun reçoit son rappel par WhatsApp, e-mail ou Telegram, selon sa fiche. Les rappels partent aussi seuls, deux semaines puis trois jours avant, si l’automatisme est activé. Meta facture chaque message WhatsApp." />
     {% if passe %}
         <twig:Alerte type="attention" class="g-etroit">Ce samedi est passé : les rappels ne peuvent plus être envoyés.</twig:Alerte>
     {% elseif not configure %}
@@ -24,7 +24,7 @@
                         <span class="g-rappel__texte">
                             <span class="g-ligne g-ligne--serree">
                                 <strong>{{ r.personne.nom|title }}</strong>
-                                <span class="g-aide">{{ r.personne.recoitParEmail ? 'par e-mail' : 'par WhatsApp' }}</span>
+                                <span class="g-aide">par {{ {whatsapp: 'WhatsApp', email: 'e-mail', telegram: 'Telegram'}[r.personne.canal] }}</span>
                                 {% if r.statut.value != 'planifie' %}<twig:Pastille :ton="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.libelle }}</twig:Pastille>{% endif %}
                                 {% if r.empechement %}<twig:Pastille ton="attention">{{ r.empechement }}</twig:Pastille>{% elseif r.dernier %}<span class="g-aide">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
                             </span>

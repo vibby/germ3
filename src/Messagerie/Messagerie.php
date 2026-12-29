@@ -4,6 +4,8 @@ namespace App\Messagerie;
 
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
+use App\Telegram\ClientTelegram;
+use App\Telegram\ReglagesTelegram;
 use App\Whatsapp\ClientWhatsapp;
 use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\ReglagesWhatsapp;
@@ -20,12 +22,16 @@ use Twig\Environment;
  * - WhatsApp : un modèle approuvé par Meta ; les réponses arrivent par le webhook.
  * - E-mail : le même texte ; chaque bouton devient un lien personnel vers une
  *   page de germ, où la personne confirme sa réponse (voir ReponseController).
+ * - Telegram : le même texte et les mêmes boutons ; un clic revient par le
+ *   webhook du bot (voir ReceptionTelegram).
  */
 final class Messagerie
 {
     public function __construct(
         private readonly ClientWhatsapp $whatsapp,
         private readonly ReglagesWhatsapp $reglages,
+        private readonly ClientTelegram $telegram,
+        private readonly ReglagesTelegram $reglagesTelegram,
         private readonly MailerInterface $mailer,
         private readonly Environment $twig,
         private readonly UrlGeneratorInterface $urls,
@@ -43,6 +49,13 @@ final class Messagerie
     {
         if ($personne->recoitParEmail()) {
             return null === $personne->getEmail() ? 'pas d’adresse e-mail' : null;
+        }
+        if ($personne->recoitParTelegram()) {
+            return match (true) {
+                !$this->reglagesTelegram->estConfigure() => 'Telegram n’est pas configuré',
+                null === $personne->getTelegramChat() => 'n’a pas encore ouvert le bot Telegram',
+                default => null,
+            };
         }
 
         return match (true) {
@@ -65,6 +78,18 @@ final class Messagerie
     public function envoyer(MessageWhatsapp $message, string $modele, array $parametres, ?string $jetonDisponibilites = null, array $reponses = []): void
     {
         $personne = $message->getPersonne();
+        if ($personne->recoitParTelegram()) {
+            // Court : Telegram limite les données d'un bouton à 64 octets.
+            $jeton = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
+            $message->parCanal(Personne::CANAL_TELEGRAM, $jeton);
+            $boutons = array_map(fn (string $r) => ['texte' => Reponse::libelle($r), 'reponse' => Reponse::donneesDuBouton($jeton, $r)], $reponses);
+            if (null !== $jetonDisponibilites) {
+                $boutons[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('disponibilites', ['jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
+            }
+            $message->envoye($this->telegram->envoyer((string) $personne->getTelegramChat(), $message->getTexte(), $boutons));
+
+            return;
+        }
         if (!$personne->recoitParEmail()) {
             $message->envoye($this->whatsapp->envoyerModele((string) $personne->getTelephone(), $modele, ReglagesWhatsapp::LANGUE, $parametres, $jetonDisponibilites));
 
@@ -72,7 +97,7 @@ final class Messagerie
         }
 
         $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $message->parEmail($jeton);
+        $message->parCanal(Personne::CANAL_EMAIL, $jeton);
         $liens = [];
         foreach ($reponses as $reponse) {
             $liens[] = ['texte' => Reponse::libelle($reponse), 'adresse' => $this->urls->generate('reponse', ['jeton' => $jeton, 'reponse' => $reponse], UrlGeneratorInterface::ABSOLUTE_URL)];
@@ -88,7 +113,11 @@ final class Messagerie
     public function ecrire(Personne $personne, string $texte): void
     {
         try {
-            if ($personne->recoitParEmail()) {
+            if ($personne->recoitParTelegram()) {
+                if (null !== $personne->getTelegramChat()) {
+                    $this->telegram->envoyer($personne->getTelegramChat(), $texte);
+                }
+            } elseif ($personne->recoitParEmail()) {
                 if (null !== $personne->getEmail()) {
                     $this->courriel($personne, 'Planning : '.mb_strimwidth($texte, 0, 60, '…'), $texte, []);
                 }

@@ -23,9 +23,9 @@ security:
         deploiement:
             pattern: ^/_deploiement/
             security: false
-        # Appelé par Meta : protégé par un jeton et une signature.
+        # Appelés par Meta (jeton et signature) et par Telegram (secret convenu).
         webhook:
-            pattern: ^/webhook/whatsapp$
+            pattern: ^/webhook/(whatsapp|telegram)$
             security: false
         main:
             lazy: true

@@ -33,6 +33,7 @@ final class PersonneController extends AbstractController
         private readonly AffectationRepository $affectations,
         private readonly EntityManagerInterface $em,
         private readonly PasswordHasherFactoryInterface $hachage,
+        private readonly \App\Telegram\ReglagesTelegram $telegram,
     ) {
     }
 
@@ -171,6 +172,7 @@ final class PersonneController extends AbstractController
             'postes' => $this->postes->enOrdre(),
             'lieux' => $this->lieux->enOrdre(),
             'canaux' => Personne::CANAUX,
+            'telegram_configure' => $this->telegram->estConfigure(),
         ], new Response(status: null === $erreur ? 200 : 422));
     }
 

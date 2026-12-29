@@ -29,7 +29,7 @@
                         <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }}> {{ libelle }}</label>
                     {% endfor %}
                 </span>
-                <p class="g-aide">Par e-mail, les boutons de réponse deviennent des liens personnels vers germ.</p>
+                <p class="g-aide">Par e-mail, les boutons de réponse deviennent des liens personnels vers germ. Telegram : la personne ouvre une fois le bot par son lien (ci-dessous, après l’enregistrement).</p>
             </fieldset>
             <twig:Champ libelle="Téléphone" nom="telephone" type="tel" :valeur="saisie.telephone" maxlength="30" placeholder="06 39 98 00 01" autocomplete="off"
                 aide="Pour WhatsApp. Reste dans germ, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays." />
@@ -61,6 +61,22 @@
     </form>
 
     {% if personne %}
+        <twig:Section id="telegram" titre="Telegram">
+            {% if not telegram_configure %}
+                <p class="g-aide">Pour utiliser Telegram, reliez d’abord un bot dans les <a href="{{ path('parametres') }}#telegram">paramètres</a>.</p>
+            {% else %}
+                {% if personne.telegramChat %}
+                    <p><twig:Pastille ton="ok">relié</twig:Pastille> Le {{ personne.telegramReliLe|date('d/m/Y', 'Europe/Paris') }}, {{ personne.nom|title }} a ouvert le bot.{% if not personne.recoitParTelegram %} Ses messages partent pourtant par {{ canaux[personne.canal] }}.{% endif %}</p>
+                {% else %}
+                    <p>Créez son lien et transmettez-le-lui. En l’ouvrant, puis en appuyant sur « Démarrer », la personne reçoit les messages par Telegram.</p>
+                {% endif %}
+                <twig:Formulaire :action="path('personne_telegram', {id: personne.id})" jeton="personne_telegram" class="g-ligne">
+                    <twig:Bouton variante="secondaire" petit>{{ personne.telegramChat ? 'Nouveau lien Telegram' : 'Créer le lien Telegram' }}</twig:Bouton>
+                    {% if personne.telegramChat %}<button class="g-lien" type="submit" name="delier" value="1">Délier Telegram</button>{% endif %}
+                </twig:Formulaire>
+            {% endif %}
+        </twig:Section>
+
         <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.">
             <twig:Formulaire :action="path('personne_supprimer', {id: personne.id})" jeton="personne_supprimer">
                 <twig:Bouton variante="danger" confirmer="Supprimer cette personne ?">Supprimer</twig:Bouton>

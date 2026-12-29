@@ -44,13 +44,28 @@ class Personne
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $accordWhatsappLe = null;
 
-    /** Par où la personne reçoit les messages du planning : CANAL_WHATSAPP ou CANAL_EMAIL. */
+    /** Par où la personne reçoit les messages du planning : CANAL_WHATSAPP, CANAL_EMAIL ou CANAL_TELEGRAM. */
     #[ORM\Column(length: 10, options: ['default' => self::CANAL_WHATSAPP])]
     private string $canal = self::CANAL_WHATSAPP;
 
     public const CANAL_WHATSAPP = 'whatsapp';
     public const CANAL_EMAIL = 'email';
-    public const CANAUX = [self::CANAL_WHATSAPP => 'WhatsApp', self::CANAL_EMAIL => 'E-mail'];
+    public const CANAL_TELEGRAM = 'telegram';
+    public const CANAUX = [self::CANAL_WHATSAPP => 'WhatsApp', self::CANAL_EMAIL => 'E-mail', self::CANAL_TELEGRAM => 'Telegram'];
+
+    /** Conversation avec le bot Telegram, connue quand la personne l'a ouvert par son lien. */
+    #[ORM\Column(length: 32, nullable: true)]
+    private ?string $telegramChat = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $telegramReliLe = null;
+
+    /** Empreinte SHA-256 du jeton du lien d'inscription au bot (le jeton n'est pas gardé). */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $telegramJeton = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $telegramJetonExpireLe = null;
 
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
@@ -235,6 +250,55 @@ class Personne
     public function recoitParEmail(): bool
     {
         return self::CANAL_EMAIL === $this->canal;
+    }
+
+    public function recoitParTelegram(): bool
+    {
+        return self::CANAL_TELEGRAM === $this->canal;
+    }
+
+    public function getTelegramChat(): ?string
+    {
+        return $this->telegramChat;
+    }
+
+    public function getTelegramReliLe(): ?\DateTimeImmutable
+    {
+        return $this->telegramReliLe;
+    }
+
+    /**
+     * Nouveau lien d'inscription au bot, valable 30 jours ; l'ancien ne marche plus.
+     *
+     * @return string le jeton, à mettre dans le lien
+     */
+    public function creerJetonTelegram(\DateTimeImmutable $maintenant): string
+    {
+        // Telegram n'accepte que lettres, chiffres, - et _ (64 au plus) après « start= ».
+        $jeton = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+        $this->telegramJeton = hash('sha256', $jeton);
+        $this->telegramJetonExpireLe = $maintenant->modify('+30 days');
+
+        return $jeton;
+    }
+
+    public function jetonTelegramValable(string $jeton, \DateTimeImmutable $maintenant): bool
+    {
+        return null !== $this->telegramJeton && hash_equals($this->telegramJeton, hash('sha256', $jeton))
+            && null !== $this->telegramJetonExpireLe && $maintenant < $this->telegramJetonExpireLe;
+    }
+
+    /** La personne a ouvert le bot par son lien : le lien ne resservira pas. */
+    public function relierTelegram(string $chat, \DateTimeImmutable $maintenant): void
+    {
+        $this->telegramChat = $chat;
+        $this->telegramReliLe = $maintenant;
+        $this->telegramJeton = $this->telegramJetonExpireLe = null;
+    }
+
+    public function delierTelegram(): void
+    {
+        $this->telegramChat = $this->telegramReliLe = null;
     }
 
     /** Ouvre une conversation avec la personne, dans WhatsApp ou WhatsApp Web. */

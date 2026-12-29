@@ -227,7 +227,8 @@ Un modèle déjà approuvé sans boutons continue de marcher.
 ### Messages par e-mail
 
 Chaque personne choisit dans sa fiche (**Personnes › Messages du planning**)
-de recevoir les messages par **WhatsApp** (par défaut) ou par **e-mail**. Par
+de recevoir les messages par **WhatsApp** (par défaut), par **e-mail** ou par
+**Telegram**. Par
 e-mail, elle reçoit les mêmes textes (rappels, lien des disponibilités,
 services du trimestre, demandes de remplacement), sans modèle à faire
 approuver ni coût par message. L'e-mail part par `MAILER_DSN` et `MAILER_FROM`,
@@ -239,6 +240,26 @@ car certaines messageries ouvrent les liens pour les vérifier : la page demande
 de confirmer d'un bouton. La suite est la même que par WhatsApp (désistement et
 demande de remplacement, première personne qui accepte, etc.). Une adresse
 e-mail ne donne pas accès à germ : seul un admin se connecte.
+
+### Messages par Telegram
+
+Troisième canal possible, gratuit et sans modèle à faire approuver :
+
+1. Dans Telegram, ouvrir **@BotFather**, envoyer `/newbot`, choisir un nom
+   (« Onésime, planning ») et un identifiant qui finit par `bot`.
+2. Coller le jeton donné dans **Paramètres › Telegram** et cliquer sur « Relier
+   le bot Telegram ». germ lit le nom du bot et demande à Telegram d'envoyer les
+   réponses à `/webhook/telegram`, avec un secret aléatoire vérifié à chaque
+   appel. Le jeton est chiffré dans les réglages, comme ceux de WhatsApp.
+3. Dans la fiche d'une personne, « Créer le lien Telegram » donne un lien
+   `https://t.me/<bot>?start=…`, valable 30 jours, à lui transmettre. En
+   l'ouvrant et en appuyant sur « Démarrer », la personne relie sa conversation
+   à sa fiche, et ses messages passent par Telegram. Écrire `/stop` au bot la
+   délie.
+
+Les boutons (« Je confirme », « Je le remplace »…) sont sous les messages ; un
+clic n'est accepté que depuis la conversation de la personne à qui le message
+a été envoyé. Le bot ne lit pas les messages écrits.
 
 ### Outils de développement
 
@@ -372,7 +393,7 @@ avril, juillet ou octobre) :
 | Échéance | Étape | État |
 |---|---|---|
 | J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) ; une alerte et un e-mail aux admins donnent son lien, à ranger dans le Drive et à partager | programmée |
-| J-30 | envoyer par WhatsApp ou par e-mail à chaque bénévole le lien de ses disponibilités | programmée |
+| J-30 | envoyer (WhatsApp, e-mail ou Telegram) à chaque bénévole le lien de ses disponibilités | programmée |
 | J-15 | remplir le planning avec les disponibilités (sans réponse : disponible) et l'écrire dans le Google Sheet ; les places restées vides sont signalées | programmée |
 | J-15 | envoyer à chaque personne placée ses services du trimestre, avec « Tout est bon » et un lien vers ses disponibilités | programmée |
 

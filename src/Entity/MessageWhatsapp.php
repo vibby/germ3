@@ -6,7 +6,7 @@ use App\Repository\MessageWhatsappRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Journal des messages envoyés, ou refusés, à une personne pour un samedi, par WhatsApp ou par e-mail. */
+/** Journal des messages envoyés, ou refusés, à une personne pour un samedi, par WhatsApp, e-mail ou Telegram. */
 #[ORM\Entity(repositoryClass: MessageWhatsappRepository::class)]
 class MessageWhatsapp
 {
@@ -51,11 +51,11 @@ class MessageWhatsapp
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $sujet = null;
 
-    /** Personne::CANAL_WHATSAPP ou Personne::CANAL_EMAIL. */
+    /** Personne::CANAL_WHATSAPP, CANAL_EMAIL ou CANAL_TELEGRAM. */
     #[ORM\Column(length: 10, options: ['default' => Personne::CANAL_WHATSAPP])]
     private string $canal = Personne::CANAL_WHATSAPP;
 
-    /** Empreinte SHA-256 du jeton des liens de réponse d'un e-mail (le jeton n'est pas gardé). */
+    /** Empreinte SHA-256 du jeton des réponses d'un e-mail ou d'un message Telegram (le jeton n'est pas gardé). */
     #[ORM\Column(length: 64, unique: true, nullable: true)]
     private ?string $jetonReponse = null;
 
@@ -119,7 +119,11 @@ class MessageWhatsapp
 
     public function getEtatLisible(): string
     {
-        return Personne::CANAL_EMAIL === $this->canal ? 'envoyé par e-mail' : self::ETATS[$this->etat ?? 'sent'];
+        return match ($this->canal) {
+            Personne::CANAL_EMAIL => 'envoyé par e-mail',
+            Personne::CANAL_TELEGRAM => 'envoyé par Telegram',
+            default => self::ETATS[$this->etat ?? 'sent'],
+        };
     }
 
     public function getCanal(): string
@@ -127,10 +131,10 @@ class MessageWhatsapp
         return $this->canal;
     }
 
-    /** Envoyé par e-mail, avec des liens de réponse protégés par ce jeton. */
-    public function parEmail(string $jeton): void
+    /** Envoyé par e-mail ou par Telegram, avec des réponses protégées par ce jeton. */
+    public function parCanal(string $canal, string $jeton): void
     {
-        $this->canal = Personne::CANAL_EMAIL;
+        $this->canal = $canal;
         $this->jetonReponse = hash('sha256', $jeton);
     }
 

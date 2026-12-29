@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Paramètres" intro="Les accès à Google et à WhatsApp, la tâche horaire et ce qui s’affiche publiquement. Les secrets enregistrés ici sont chiffrés." />
+    <twig:EnTete titre="Paramètres" intro="Les accès à Google, à WhatsApp et à Telegram, la tâche horaire et ce qui s’affiche publiquement. Les secrets enregistrés ici sont chiffrés." />
 
     <twig:Section id="google" titre="Compte Google">
         <twig:block name="actions">{% if google_configure %}<twig:Pastille :ton="google_connecte ? 'ok' : 'attention'">{{ google_connecte ? 'connecté' : 'pas connecté' }}</twig:Pastille>{% endif %}</twig:block>
@@ -142,6 +142,29 @@
                 <p><a href="{{ path('whatsapp_modele_fixe', {code: m.code}) }}">Voir et soumettre à Meta</a></p>
             </twig:Accordeon>
         {% endfor %}
+    </twig:Section>
+
+    <twig:Section id="telegram" titre="Telegram" intro="Pour envoyer les messages du planning par un bot Telegram, aux personnes qui le choisissent. Gratuit, sans modèle à faire approuver.">
+        <twig:block name="actions"><twig:Pastille :ton="telegram.estConfigure ? 'ok' : 'neutre'">{{ telegram.estConfigure ? '@' ~ telegram.nomDuBot : 'pas relié' }}</twig:Pastille></twig:block>
+        {% if telegram.estConfigure %}
+            <p>Les messages partent du bot <a href="https://t.me/{{ telegram.nomDuBot }}" rel="noreferrer">@{{ telegram.nomDuBot }}</a>. Pour qu’une personne les reçoive, créez son lien Telegram depuis sa fiche, dans <a href="{{ path('personnes') }}">Personnes</a>, et transmettez-le-lui.</p>
+        {% else %}
+            <ol>
+                <li>Dans Telegram, ouvrez <a href="https://t.me/BotFather" rel="noreferrer">@BotFather</a> et envoyez <code>/newbot</code>. Donnez un nom (« Onésime, planning ») puis un identifiant qui finit par <code>bot</code>.</li>
+                <li>Copiez le jeton qu’il donne et collez-le ci-dessous : germ relie le bot et active la réception des réponses.</li>
+            </ol>
+        {% endif %}
+        <twig:Accordeon titre="Jeton du bot" :ouvert="not telegram.estConfigure">
+            <form class="g-pile" method="post" action="{{ path('parametres_telegram') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('telegram') }}">
+                <twig:Champ libelle="Jeton donné par @BotFather" nom="jeton" type="password" :requis="not telegram.estConfigure" :placeholder="telegram.estConfigure ? 'Enregistré. Laissez vide pour le garder.' : '123456789:AA…'" autocomplete="new-password" spellcheck="false"
+                    aide="Renvoyer le formulaire réactive la réception, par exemple après un changement d’adresse du site." />
+                <twig:Actions>
+                    <twig:Bouton variante="secondaire">Relier le bot Telegram</twig:Bouton>
+                    {% if telegram.estConfigure %}<button class="g-lien" type="submit" name="oublier" value="1" formnovalidate>Déconnecter le bot</button>{% endif %}
+                </twig:Actions>
+            </form>
+        </twig:Accordeon>
     </twig:Section>
 
     <twig:Section id="confidentialite" titre="Politique de confidentialité" intro="Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.">

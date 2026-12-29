@@ -134,21 +134,21 @@ final class Remplacements
     public function repondre(MessageRecu $recu, MessageWhatsapp $envoye): void
     {
         if ($this->accepte($recu->getTexte())) {
-            $this->accepter($envoye, false);
+            $this->accepter($envoye, 'réponse WhatsApp', true);
         }
     }
 
     /**
      * La personne qui a reçu cette demande prend la place, si elle est encore libre.
      *
-     * @param bool $depuisUnLien lien d'un e-mail : la réponse s'affiche sur la page, sans message en plus
+     * @param string $par               « réponse par e-mail »… pour l'alerte
+     * @param bool   $ecrireLaReponse   envoyer aussi la réponse par message ; sinon, l'appelant l'affiche
      *
      * @return string ce qui lui est répondu
      */
-    public function accepter(MessageWhatsapp $envoye, bool $depuisUnLien = true): string
+    public function accepter(MessageWhatsapp $envoye, string $par, bool $ecrireLaReponse = false): string
     {
-        $par = $depuisUnLien ? 'réponse par e-mail' : 'réponse WhatsApp';
-        $repondre = fn (string $texte): string => $depuisUnLien ? $texte : $this->ecrire($envoye->getPersonne(), $texte);
+        $repondre = fn (string $texte): string => $ecrireLaReponse ? $this->ecrire($envoye->getPersonne(), $texte) : $texte;
         $demande = $envoye->getDemande();
         $personne = $envoye->getPersonne();
         if (null === $demande) {

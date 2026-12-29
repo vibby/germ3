@@ -13,6 +13,10 @@ services:
     App\Tests\Support\FauxWhatsapp:
         public: true
     App\Whatsapp\ClientWhatsapp: '@App\Tests\Support\FauxWhatsapp'
+    # Ni Telegram.
+    App\Tests\Support\FauxTelegram:
+        public: true
+    App\Telegram\ClientTelegram: '@App\Tests\Support\FauxTelegram'
     App\Whatsapp\ReglagesWhatsapp:
         autowire: true
         public: true
