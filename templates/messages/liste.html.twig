@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Messages reçus" :intro="messages is empty ? null : 'Les ' ~ max ~ ' derniers. germ reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel ; le reste est à lire. ' ~ (whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'germ ne répond pas.')" />
+    <twig:EnTete titre="Messages reçus" :intro="messages is empty ? null : 'Les ' ~ max ~ ' derniers. germ reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel WhatsApp ; le reste est à lire. Les textes écrits au bot Telegram arrivent aussi ici. ' ~ (whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'germ ne répond pas.')" />
     {% if not whatsapp.peutRecevoir %}
         <twig:Alerte type="attention" class="g-etroit">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</twig:Alerte>
     {% endif %}
@@ -46,6 +46,7 @@
                 <article class="g-message">
                     <header class="g-ligne g-ligne--serree">
                         <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
+                        {% if m.canal == 'telegram' %}<twig:Pastille>Telegram</twig:Pastille>{% endif %}
                         {% if not m.personne %}<twig:Pastille ton="attention">pas dans Personnes</twig:Pastille>{% endif %}
                         {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</twig:Pastille>{% endif %}
                         <span class="g-aide">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>

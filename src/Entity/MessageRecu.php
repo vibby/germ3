@@ -7,7 +7,7 @@ use App\Repository\MessageRecuRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Message WhatsApp reçu, d'une personne connue ou non. */
+/** Message reçu par WhatsApp, d'une personne connue ou non, ou par Telegram, d'une personne reliée au bot. */
 #[ORM\Entity(repositoryClass: MessageRecuRepository::class)]
 class MessageRecu
 {
@@ -42,6 +42,10 @@ class MessageRecu
     #[ORM\Column]
     private \DateTimeImmutable $envoyeLe;
 
+    /** Personne::CANAL_WHATSAPP ou Personne::CANAL_TELEGRAM. */
+    #[ORM\Column(length: 10, options: ['default' => Personne::CANAL_WHATSAPP])]
+    private string $canal = Personne::CANAL_WHATSAPP;
+
     /** Confirmation ou désistement ; null si le message n'a pas été compris. */
     #[ORM\Column(length: 20, nullable: true, enumType: Statut::class)]
     private ?Statut $reponse = null;
@@ -59,6 +63,19 @@ class MessageRecu
         $this->nomProfil = $nomProfil;
         $this->texte = $texte;
         $this->envoyeLe = $envoyeLe;
+    }
+
+    public static function parTelegram(string $identifiant, Personne $personne, string $nomProfil, string $texte, \DateTimeImmutable $envoyeLe): self
+    {
+        $message = new self($identifiant, $personne, null, null, $nomProfil, $texte, $envoyeLe);
+        $message->canal = Personne::CANAL_TELEGRAM;
+
+        return $message;
+    }
+
+    public function getCanal(): string
+    {
+        return $this->canal;
     }
 
     public function comprendre(Statut $reponse, \DateTimeImmutable $jour): void

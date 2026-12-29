@@ -270,7 +270,9 @@ Troisième canal possible, gratuit et sans modèle à faire approuver :
 
 Les boutons (« Je confirme », « Je le remplace »…) sont sous les messages ; un
 clic n'est accepté que depuis la conversation de la personne à qui le message
-a été envoyé. Le bot ne lit pas les messages écrits.
+a été envoyé. Un texte écrit au bot par une personne reliée arrive dans la page
+**Messages** (marqué « Telegram ») ; celui d'une conversation inconnue n'est pas
+gardé.
 
 ### Outils de développement
 

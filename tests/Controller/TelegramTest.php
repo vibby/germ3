@@ -147,8 +147,20 @@ final class TelegramTest extends WebTestCase
         // Le lien ne resert pas ; un autre texte n'est pas lu.
         $this->ecrire('700002', '/start '.str_repeat('x', 30));
         self::assertSame(['700002', 'Ce lien ne marche plus, ou il est incomplet. Demande un nouveau lien à ton responsable de planning.', []], end($this->telegram->messages));
-        $this->ecrire(self::CHAT_IRIS, 'Bonjour !');
-        self::assertSame(ReceptionTelegram::NE_LIT_PAS, end($this->telegram->messages)[1]);
+        // Un texte écrit au bot arrive dans Messages ; le même, renvoyé par Telegram, une seule fois.
+        $this->ecrire(self::CHAT_IRIS, 'Je serai en retard samedi');
+        $this->ecrire(self::CHAT_IRIS, 'Je serai en retard samedi');
+        self::assertSame(ReceptionTelegram::TRANSMIS, end($this->telegram->messages)[1]);
+        $crawler = $this->client->request('GET', '/messages');
+        self::assertCount(1, $crawler->filter('.g-message'));
+        self::assertSelectorTextContains('.g-message', 'Iris');
+        self::assertSelectorTextContains('.g-message', 'Telegram');
+        self::assertSelectorTextContains('.g-message__texte', 'Je serai en retard samedi');
+        self::assertSelectorNotExists('#a-traiter');
+        // D'une conversation inconnue, rien n'est gardé.
+        $this->ecrire('700002', 'Bonjour');
+        self::assertSame(ReceptionTelegram::INCONNU, end($this->telegram->messages)[1]);
+        self::assertCount(1, $this->client->request('GET', '/messages')->filter('.g-message'));
 
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertSelectorTextContains('[aria-labelledby="telegram"]', 'a ouvert le bot');
