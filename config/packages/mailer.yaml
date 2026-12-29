@@ -4,4 +4,5 @@ framework:
         envelope:
             sender: '%env(MAILER_FROM)%'
         headers:
-            From: 'germ <%env(MAILER_FROM)%>'
+            # Entre guillemets : la virgule ferait de « Onésime » une adresse à part.
+            From: '"Onésime, assistant eADN" <%env(MAILER_FROM)%>'

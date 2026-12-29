@@ -202,6 +202,7 @@ final class TelegramTest extends WebTestCase
         self::assertResponseRedirects('/personnes');
         $courriel = self::getMailerMessages()[0];
         self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $courriel->getSubject());
+        self::assertSame('Onésime, assistant eADN', $courriel->getFrom()[0]->getName());
         self::assertSame(1, preg_match('#https?://\S+/inscription/\S+#', $courriel->getTextBody(), $m), $courriel->getTextBody());
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Invitation envoyée à '.$email, implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
