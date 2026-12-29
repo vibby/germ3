@@ -24,6 +24,7 @@
                 <nav class="c-secondary-nav" aria-label="Compte">
                     <ul class="c-secondary-nav__list">
                         <li class="c-secondary-nav__list-item is-priority g-menu-bouton"><button type="button" class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" aria-expanded="false" aria-controls="menu-principal" data-menu-target="bouton" data-action="menu#basculer">Menu</button></li>
+                        <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('presentation') }}" id="lien-page-publique">Page publique</a></li>
                         {% if app.user %}
                             <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }}</span></li>
                             <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('deconnexion') }}">Se déconnecter</a></li>

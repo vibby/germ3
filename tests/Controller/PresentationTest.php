@@ -10,6 +10,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class PresentationTest extends WebTestCase
 {
     use BaseVide;
+    use \App\Tests\Support\Connexion;
 
     public function testPagePubliqueAvecConnexionEtConfidentialite(): void
     {
@@ -19,11 +20,12 @@ final class PresentationTest extends WebTestCase
 
         $crawler = $client->request('GET', '/');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('h1', 'planning des bénévoles');
+        self::assertSelectorTextContains('h1', 'planning des services de l’église');
         self::assertSelectorNotExists('nav');
         self::assertSelectorTextContains('footer', 'ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES');
         self::assertSame('fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q', $crawler->filter('head meta[name="google-site-verification"]')->attr('content'));
-        self::assertSame('/planning', $crawler->selectLink('Se connecter')->attr('href'));
+        self::assertSame('/planning', $crawler->selectLink('Panneau d’administration')->attr('href'));
+        self::assertCount(1, $crawler->filter('a[href="/planning"]'), 'Un seul lien vers l’administration.');
         self::assertCount(0, $crawler->selectLink('Politique de confidentialité'), 'Pas de lien vers une page encore vide.');
 
         static::getContainer()->get(Coordonnees::class)->enregistrer('Église de test', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
@@ -32,7 +34,28 @@ final class PresentationTest extends WebTestCase
         self::assertStringNotContainsString('à personne', $crawler->filter('main, body')->first()->text(), 'Les données Google vont aux prestataires cités dans la politique.');
         self::assertSame('/confidentialite#google', $crawler->selectLink('politique de confidentialité')->attr('href'));
 
+        // Le parcours de démonstration : six étapes, les vrais textes, des captures présentes.
+        self::assertCount(6, $crawler->filter('#parcours .g-etapes li'));
+        self::assertSame('/rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
+        $etapes = json_decode($crawler->filter('#parcours')->attr('data-demo-etapes-value'), true);
+        $textes = implode(' ', array_column(array_merge(...array_column($etapes, 'actions')), 'texte'));
+        self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $textes);
+        self::assertStringNotContainsString('..', $textes);
+        foreach (array_merge(...array_column($etapes, 'actions')) as $action) {
+            if (isset($action['image'])) {
+                self::assertFileExists(__DIR__.'/../../public/images/demo/'.$action['image'].'.webp');
+            }
+        }
+        self::assertStringNotContainsString('bénévole', $crawler->filter('body')->text());
+
         $client->request('GET', '/planning');
         self::assertResponseRedirects('/connexion', null, 'Se connecter demande le mot de passe.');
+    }
+
+    public function testLeMenuRameneALaPagePublique(): void
+    {
+        $client = self::connecter(static::createClient());
+        $crawler = $client->request('GET', '/personnes');
+        self::assertSame('/', $crawler->filter('#lien-page-publique')->attr('href'));
     }
 }

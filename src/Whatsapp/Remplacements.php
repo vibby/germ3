@@ -109,7 +109,8 @@ final class Remplacements
                 self::prenom($candidat),
                 null === $place->getPersonne() ? $place->getNomDansLeSheet() : self::prenom($place->getPersonne()),
                 self::poste($place),
-                Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')),
+                // Le modèle met un point après la date : « janv. » le donne déjà.
+                rtrim(Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')), '.'),
             ];
             $message = (new MessageWhatsapp($candidat, $place->getDate(), strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2], '{{4}}' => $parametres[3]])))
                 ->pourDemande($demande);

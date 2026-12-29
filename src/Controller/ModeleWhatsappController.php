@@ -125,7 +125,7 @@ final class ModeleWhatsappController extends AbstractController
             'disponibilites' => [
                 'nom' => EnvoiDesLiens::MODELE,
                 'titre' => 'Message du lien des disponibilités',
-                'explication' => 'Un mois avant chaque trimestre, ce message part vers chaque bénévole qui a accepté WhatsApp, avec un bouton vers sa page personnelle de disponibilités.',
+                'explication' => 'Un mois avant chaque trimestre, ce message part vers chaque personne au planning qui a accepté WhatsApp, avec un bouton vers sa page personnelle de disponibilités.',
                 'texte' => EnvoiDesLiens::TEXTE,
                 'exemple' => EnvoiDesLiens::EXEMPLE,
                 'boutons' => [],

@@ -7,7 +7,7 @@
     <twig:EnTete titre="Personnes" intro="Les rôles d’une personne disent quels postes elle peut prendre dans le planning, dans les événements de son lieu.">
         <twig:block name="actions"><twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton></twig:block>
     </twig:EnTete>
-    <p class="g-aide g-etroit">Un bénévole peut aussi demander lui-même à recevoir les messages, depuis la page publique <a href="{{ path('rejoindre') }}">{{ url('rejoindre') }}</a> : sa demande apparaît ici.</p>
+    <p class="g-aide g-etroit">Une personne qui assure des services peut aussi demander elle-même à recevoir les messages, depuis la page publique <a href="{{ path('rejoindre') }}">{{ url('rejoindre') }}</a> : sa demande apparaît ici.</p>
 
     {% if demandes is not empty %}
         <twig:Section id="demandes" titre="Demandes d’inscription" ton="attention" intro="Ces personnes ont demandé, depuis la page « Recevoir les messages du planning », à être prévenues de leurs services. Valider rattache l’e-mail à la fiche choisie (ou en crée une) et lui envoie l’e-mail pour choisir comment recevoir les messages.">

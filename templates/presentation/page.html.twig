@@ -4,32 +4,83 @@
 {% block meta %}<meta name="google-site-verification" content="fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q" />{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">Le planning des bénévoles de l’église</h1>
+    <h1 class="u-font--primary--xxl u-color--white">Le planning des services de l’église</h1>
     <p class="o-kicker u-theme--color--lighter">ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES</p>
-    <p class="u-font--primary--m">germ aide les responsables à organiser les services du culte (sonorisation, projection, vidéo…) et à prévenir les bénévoles de leurs dates.</p>
+    <p class="u-font--primary--m">Sonorisation, projection, vidéo, prédication, musique… germ organise qui assure chaque service de l’église et prévient chacun de ses dates, directement dans WhatsApp, par e-mail ou sur Telegram. Rien à installer.</p>
     <div class="g-ligne u-space--double--top">
         <a class="o-button o-button--white" href="{{ path('rejoindre') }}">Recevoir les messages du planning</a>
-        <a class="o-button o-button--outline--white" href="{{ path('accueil') }}">Se connecter</a>
-        {% if coordonnees.sontCompletes %}
-            <a class="o-button o-button--outline--white" href="{{ path('confidentialite') }}">Politique de confidentialité</a>
-        {% endif %}
+        <a class="o-button o-button--outline--white" href="#parcours">Voir comment ça marche</a>
     </div>
 {% endblock %}
 
 {% block contenu %}
-    <h2 class="u-font--primary--l u-theme--color--darker u-space--bottom">Ce que fait l’application</h2>
+    <section id="parcours" class="u-space--double--bottom" aria-labelledby="titre-parcours"
+        data-controller="demo" data-demo-etapes-value="{{ etapes|json_encode }}" data-demo-images-value="{{ asset('images/demo')|trim('/', 'right') }}">
+        <h2 id="titre-parcours" class="u-font--primary--l u-theme--color--darker u-space--bottom">Ton parcours, de l’invitation au samedi</h2>
+        <p class="g-etroit u-space--bottom">Voici, sur le téléphone de Camille (une personne inventée), ce que tu reçois et ce que tu fais. Les messages sont ceux que l’assistant envoie vraiment ; les pages sont celles de l’application.</p>
+        <div class="g-demo">
+            <div class="g-tel" aria-hidden="true">
+                <div class="g-tel__ecran" data-demo-target="ecran">
+                    <div class="g-tel__chat" data-demo-target="chat">
+                        <div class="g-tel__entete"><span class="g-tel__avatar">O</span><span><strong>Onésime</strong><br><small>assistant du planning</small></span></div>
+                        <div class="g-tel__fil" data-demo-target="fil"></div>
+                        <div class="g-tel__saisie"><span data-demo-target="saisie"></span><span class="g-tel__envoyer">➤</span></div>
+                    </div>
+                    <div class="g-tel__page" data-demo-target="page" hidden>
+                        <div class="g-tel__barre"><span class="g-tel__cadenas">🔒</span><span data-demo-target="adresse"></span><span class="g-tel__chargement" data-demo-target="chargement"></span></div>
+                        <div class="g-tel__vue" data-demo-target="vue"><img data-demo-target="image" alt="" width="360" loading="lazy" src="{{ asset('images/demo/reglages.webp') }}"></div>
+                    </div>
+                    <span class="g-tel__doigt" data-demo-target="doigt"></span>
+                </div>
+            </div>
+            <div class="g-demo__etapes">
+                <ol class="g-etapes">
+                    {% for etape in etapes %}
+                        <li data-demo-target="etape">
+                            <button type="button" class="g-etapes__bouton" data-action="demo#choisir" data-index="{{ loop.index0 }}">
+                                <span class="g-etapes__num" aria-hidden="true">{{ loop.index }}</span>
+                                <span class="g-etapes__quand">{{ etape.quand }}</span>
+                                <strong class="g-etapes__titre">{{ etape.titre }}</strong>
+                                <span class="g-etapes__texte">{{ etape.texte }}</span>
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ol>
+                <p><button type="button" class="o-button o-button--outline" data-demo-target="pause" data-action="demo#basculer" aria-pressed="false">Pause</button></p>
+            </div>
+        </div>
+    </section>
+
+    <section class="u-space--double--bottom" aria-labelledby="titre-messages">
+        <h2 id="titre-messages" class="u-font--primary--l u-theme--color--darker u-space--bottom">Les messages de l’assistant</h2>
+        <p class="g-etroit u-space--bottom">Ils sont signés Onésime, l’assistant du planning : ce n’est pas une personne. Chaque message propose ses réponses en boutons ; un responsable lit tout ce qu’il ne comprend pas.</p>
+        <div class="g-defile">
+            <table class="g-table g-cartes">
+                <thead><tr><th scope="col">Quand</th><th scope="col">Ce que tu reçois</th><th scope="col">Ce que tu peux faire</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">Un mois avant chaque trimestre</th><td data-label="Ce que tu reçois">Le lien vers tes samedis du trimestre</td><td data-label="Ce que tu peux faire">Dire, samedi par samedi : disponible, pas disponible, ou je ne sais pas encore</td></tr>
+                    <tr><th scope="row">Quinze jours avant le trimestre</th><td data-label="Ce que tu reçois">La liste de tes services</td><td data-label="Ce que tu peux faire">« Tout est bon » confirme tout ; sinon, changer tes disponibilités</td></tr>
+                    <tr><th scope="row">Deux semaines, puis trois jours avant un service</th><td data-label="Ce que tu reçois">Un rappel : la date et le poste</td><td data-label="Ce que tu peux faire">« Je confirme » ou « Je ne suis plus disponible » : ta place est alors proposée à d’autres</td></tr>
+                    <tr><th scope="row">Quand quelqu’un est empêché</th><td data-label="Ce que tu reçois">Une demande de remplacement, si tu es disponible et que tu as le rôle</td><td data-label="Ce que tu peux faire">« Je le remplace » ou « Pas cette fois » ; le premier qui accepte prend la place</td></tr>
+                    <tr><th scope="row">Quand tu écris à l’assistant</th><td data-label="Ce que tu reçois">Tes deux liens personnels</td><td data-label="Ce que tu peux faire">Voir tes prochains services et te dire indisponible ; changer tes réglages (WhatsApp, e-mail, Telegram, téléphone)</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <h2 class="u-font--primary--l u-theme--color--darker u-space--bottom">Pour les responsables</h2>
     <ul class="g-grille u-space--double--bottom">
         <li class="u-padding u-background-color--gray--light u-spacing--half">
             <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Le planning reste dans Google Sheets</h3>
-            <p>germ lit le tableau de chaque trimestre, propose qui mettre aux places libres et y écrit les remplacements validés par un responsable.</p>
+            <p>germ lit le tableau de chaque trimestre, propose qui mettre aux places libres selon les rôles et les disponibilités, et y écrit les remplacements.</p>
         </li>
         <li class="u-padding u-background-color--gray--light u-spacing--half">
-            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Des rappels par WhatsApp</h3>
-            <p>Les bénévoles qui l’ont accepté reçoivent un rappel du compte WhatsApp de l’église deux semaines, puis trois jours, avant leur service. Ils répondent « Je confirme » ou « Je ne suis plus disponible » ; dans ce cas, le responsable est prévenu et la place est proposée aux personnes disponibles.</p>
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Les réponses arrivent toutes seules</h3>
+            <p>Confirmations, désistements et remplacements mettent le planning à jour ; une alerte prévient le responsable quand il doit agir.</p>
         </li>
         <li class="u-padding u-background-color--gray--light u-spacing--half">
-            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Un assistant, pas une personne</h3>
-            <p>Les messages sont signés Onésime, l’assistant du planning. Un responsable lit les réponses qu’il ne comprend pas.</p>
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Chacun choisit son canal</h3>
+            <p>WhatsApp, e-mail ou Telegram : les mêmes messages, les mêmes boutons. Une personne peut s’inscrire elle-même ; un responsable valide.</p>
         </li>
     </ul>
 
@@ -40,6 +91,6 @@
 
     <section class="g-etroit u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">Qui l’utilise</h2>
-        <p>Seuls les responsables du planning ont un accès à l’application. Les bénévoles n’ont rien à installer : ils reçoivent les rappels dans WhatsApp.</p>
+        <p>Seuls les responsables du planning ont un accès à l’application. Les personnes qui assurent les services n’ont rien à installer : elles reçoivent les messages dans WhatsApp, par e-mail ou sur Telegram, et ouvrent leurs pages personnelles par les liens reçus.{% if coordonnees.sontCompletes %} <a href="{{ path('confidentialite') }}">Politique de confidentialité</a>.{% endif %}</p>
     </section>
 {% endblock %}

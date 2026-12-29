@@ -283,3 +283,64 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-inconnu__roles{display:flex;align-items:center;gap:.5rem;padding:.375rem .625rem;background:var(--g-fond);border-left:3px solid var(--g-orange)}
 .g-inconnu__roles input{width:18px;height:18px;margin:0}
 .g-inconnu__texte{padding-top:.5rem;border-top:1px dashed var(--g-filet-doux);width:100%}
+
+/* ---------- Page d'accueil : démonstration sur un faux téléphone ---------- */
+.g-demo{display:grid;gap:2rem;align-items:start}
+@media (min-width:56em){.g-demo{grid-template-columns:auto 1fr}.g-tel{position:sticky;top:1rem}}
+.g-tel{width:316px;max-width:100%;margin-inline:auto;padding:12px 8px;border-radius:44px;background:#1d1d1f;box-shadow:0 20px 50px rgba(54,19,0,.25),inset 0 0 0 2px #444}
+.g-tel__ecran *{font-family:inherit;font-size:inherit;line-height:inherit;letter-spacing:normal;text-transform:none}
+.g-tel__ecran{position:relative;height:620px;border-radius:34px;overflow:hidden;background:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:13px;line-height:1.35}
+.g-tel__ecran::before{content:"";position:absolute;z-index:3;top:8px;left:50%;width:84px;height:22px;margin-left:-42px;border-radius:12px;background:#1d1d1f}
+.g-tel__chat,.g-tel__page{position:absolute;inset:0;display:flex;flex-direction:column}
+.g-tel__chat[hidden],.g-tel__page[hidden]{display:none}
+.g-tel__entete{display:flex;gap:.6em;align-items:center;padding:40px 12px 10px;background:var(--g-encre);color:#fff;line-height:1.2}
+.g-tel__entete small{opacity:.8;font-size:11px}
+.g-tel__avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--g-orange);font-weight:700}
+.g-tel__fil{flex:1;overflow-y:auto;scrollbar-width:none;padding:10px;background:#f3ece6;display:flex;flex-direction:column;gap:8px}
+.g-tel__fil>:first-child{margin-top:auto}
+.g-tel__jour{align-self:center;margin:6px 0;padding:2px 10px;border-radius:8px;background:#fff;color:#555;font-size:11px}
+.g-tel__bulle{max-width:84%;padding:7px 9px;border-radius:10px;box-shadow:0 1px 1px rgba(0,0,0,.1);animation:g-tel-arrivee .25s ease-out}
+.g-tel__bulle p+p{margin-top:.4em}
+.g-tel__bulle--recue{align-self:flex-start;background:#fff;border-top-left-radius:2px}
+.g-tel__bulle--envoyee{align-self:flex-end;background:#ffe2cf;border-top-right-radius:2px}
+.g-tel__lien{color:#0b62a4;text-decoration:underline;word-break:break-all}
+.g-tel__boutons{display:flex;flex-direction:column;gap:1px;margin:8px -9px -7px;border-top:1px solid #eee}
+.g-tel__bouton{display:block;padding:7px;text-align:center;color:#0b62a4;font-weight:600;border-top:1px solid #f2f2f2}
+.g-tel__bouton:first-child{border-top:0}
+.g-tel__bouton[data-lien]::before{content:"↗ "}
+.g-tel__bouton--touche{background:#eef5fb}
+.g-tel__ecrit{display:flex;gap:4px;padding:10px 12px}
+.g-tel__ecrit span{width:6px;height:6px;border-radius:50%;background:#aaa;animation:g-tel-points 1s infinite}
+.g-tel__ecrit span:nth-child(2){animation-delay:.15s}.g-tel__ecrit span:nth-child(3){animation-delay:.3s}
+.g-tel__saisie{display:flex;gap:8px;align-items:center;padding:8px 10px 22px;background:#f3ece6}
+.g-tel__saisie>span:first-child{flex:1;min-height:34px;padding:8px 12px;border-radius:18px;background:#fff;color:#222}
+.g-tel__saisie>span:first-child:empty::before{content:"Message";color:#999}
+.g-tel__envoyer{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--g-orange);color:#fff}
+.g-tel__barre{position:relative;display:flex;gap:6px;align-items:center;padding:38px 12px 8px;background:#f1f1f1;border-bottom:1px solid #ddd;color:#333;font-size:12px;white-space:nowrap;overflow:hidden}
+.g-tel__cadenas{font-size:10px}
+.g-tel__chargement{position:absolute;left:0;bottom:-1px;height:3px;width:0;background:var(--g-orange)}
+.g-tel__chargement--actif{width:75%;transition:width .8s ease-out}
+.g-tel__chargement--fin{width:100%;opacity:0;transition:width .2s,opacity .3s .2s}
+.g-tel__vue{position:relative;flex:1;overflow:hidden}
+.g-tel__vue img{display:block;width:100%;height:auto;transition:opacity .3s}
+.g-tel__doigt{position:absolute;z-index:4;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:rgba(205,73,0,.35);border:2px solid rgba(255,255,255,.9);box-shadow:0 2px 8px rgba(0,0,0,.25);opacity:0;pointer-events:none}
+.g-tel__doigt--visible{opacity:1}
+.g-tel__doigt--tape{animation:g-tel-tape .45s ease-out}
+.g-tel__doigt--tape::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--g-orange);animation:g-tel-onde .45s ease-out forwards}
+@keyframes g-tel-tape{40%{transform:scale(.75)}100%{transform:scale(1)}}
+@keyframes g-tel-onde{from{transform:scale(1);opacity:1}to{transform:scale(2.2);opacity:0}}
+@keyframes g-tel-arrivee{from{transform:translateY(6px);opacity:0}}
+@keyframes g-tel-points{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.g-tel__bulle,.g-tel__doigt--tape,.g-tel__doigt--tape::after{animation:none}}
+.g-etapes{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.5rem}
+.g-etapes .g-etapes__bouton,.g-etapes .g-etapes__bouton:hover,.g-etapes .g-etapes__bouton:focus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.2rem 1fr;column-gap:.6rem;width:100%;padding:.8rem;border:1px solid var(--g-filet);border-radius:6px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.g-etapes .g-etapes__bouton::before,.g-etapes .g-etapes__bouton::after{display:none}
+.g-etapes__num{grid-row:span 3;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--g-peche);color:var(--g-encre);font-weight:700}
+.g-etapes .g-etapes__bouton:hover{border-color:var(--g-orange)}
+.g-etapes .g-etapes__bouton:focus-visible{outline:3px solid var(--g-orange);outline-offset:2px}
+.g-etapes [aria-current] .g-etapes__bouton{border-color:var(--g-orange);background:var(--g-peche)}
+.g-etapes [aria-current] .g-etapes__num{background:var(--g-orange);color:#fff}
+.g-etapes .g-etapes__quand{font-size:.8em;text-transform:uppercase;letter-spacing:.04em;color:var(--g-orange);font-weight:700}
+.g-etapes .g-etapes__titre{text-transform:none;font-size:1.05em;color:var(--g-encre)}
+.g-etapes .g-etapes__texte{color:var(--g-gris);text-transform:none;font-weight:400}
+@media (max-width:55.99em){.g-etapes__texte{display:none}.g-etapes [aria-current] .g-etapes__texte{display:block}}

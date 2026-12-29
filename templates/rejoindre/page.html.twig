@@ -4,7 +4,7 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">Recevoir les messages du planning</h1>
-    <p class="u-font--primary--m">Tu es bénévole (sonorisation, projection, vidéo…) ? Donne ton nom et ton e-mail. Après validation par un responsable, tu recevras un e-mail pour choisir comment recevoir les rappels et les messages du planning : WhatsApp, e-mail ou Telegram.</p>
+    <p class="u-font--primary--m">Tu assures des services à l’église (sonorisation, projection, vidéo, musique…) ? Donne ton nom et ton e-mail. Après validation par un responsable, tu recevras un e-mail pour choisir comment recevoir les rappels et les messages du planning : WhatsApp, e-mail ou Telegram.</p>
 {% endblock %}
 
 {% block contenu %}
@@ -16,7 +16,7 @@
             <form method="post" class="g-section g-pile">
                 <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
                 <twig:Champ libelle="Ton nom, comme dans le planning" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="name"
-                    aide="Le prénom suffit souvent ; ajoute l’initiale du nom si un autre bénévole porte le même prénom." />
+                    aide="Le prénom suffit souvent ; ajoute l’initiale du nom si quelqu’un d’autre porte le même prénom." />
                 <twig:Champ libelle="Ton e-mail" nom="email" type="email" :valeur="saisie.email" requis maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
                 {# Invisible : seuls les robots le remplissent. #}
                 <div class="g-sr" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>

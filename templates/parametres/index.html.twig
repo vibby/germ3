@@ -127,7 +127,7 @@
             {% endif %}
         </twig:Accordeon>
         {% for m in [
-            {code: 'disponibilites', titre: 'Message du lien des disponibilités', quand: 'Un mois avant chaque trimestre, à chaque bénévole.', classe: 'App\\Planning\\Cycle\\EnvoiDesLiens', lien: true, boutons: []},
+            {code: 'disponibilites', titre: 'Message du lien des disponibilités', quand: 'Un mois avant chaque trimestre, à chaque personne au planning.', classe: 'App\\Planning\\Cycle\\EnvoiDesLiens', lien: true, boutons: []},
             {code: 'services', titre: 'Message des services du trimestre', quand: 'Quinze jours avant chaque trimestre, à chaque personne placée.', classe: 'App\\Planning\\Cycle\\EnvoiDesSabbats', lien: true, boutons: [constant('App\\Planning\\Cycle\\EnvoiDesSabbats::BOUTON_OUI')]},
             {code: 'remplacement', titre: 'Message de demande de remplacement', quand: 'Après un désistement, aux personnes qui peuvent remplacer.', classe: 'App\\Whatsapp\\Remplacements', lien: false, boutons: [constant('App\\Whatsapp\\Remplacements::BOUTON_OUI'), constant('App\\Whatsapp\\Remplacements::BOUTON_NON')]},
         ] %}

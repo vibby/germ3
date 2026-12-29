@@ -262,7 +262,7 @@ final class RemplacementTest extends WebTestCase
         // Seuls Jules et Karl peuvent remplacer.
         $recues = $this->demandesRecues();
         self::assertSame(['+33639980002', '+33639980003'], array_keys($recues));
-        self::assertSame(['Jules', 'Iris', 'sonorisation', 'samedi 16 janv.'], $this->whatsapp->messages[0][3]);
+        self::assertSame(['Jules', 'Iris', 'sonorisation', 'samedi 16 janv'], $this->whatsapp->messages[0][3]);
         self::assertStringContainsString('proposée par WhatsApp à 2 personne(s)', $this->alertes()[0]);
         self::assertSame(Statut::Refuse, $this->place()->getStatut());
 
