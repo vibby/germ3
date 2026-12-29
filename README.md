@@ -291,7 +291,7 @@ Les réponses courtes (« oui », « tout est bon »…) et les réponses aux de
 
 Chaque personne peut abonner son agenda (Google Agenda, iPhone, Mac, Outlook)
 à ses services : section « Mes services dans mon agenda » de sa page « Mes
-prochains services », ou lien à copier sur sa fiche dans **Personnes**.
+prochains services » et de sa page « Modifier mes réglages », ou lien à copier sur sa fiche dans **Personnes**.
 
 - Flux iCal `/agenda/{id}/{jeton}.ics`, relu par l'agenda toutes les quelques
   heures : services des deux derniers mois et à venir, avec l'heure de

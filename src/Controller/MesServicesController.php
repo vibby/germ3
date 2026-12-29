@@ -66,7 +66,7 @@ final class MesServicesController extends AbstractController
         return self::proteger($this->render('mes_services/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
-            'agenda' => ['https' => $this->agenda->adresse($personne), 'webcal' => $this->agenda->adresseWebcal($personne), 'google' => $this->agenda->adresseGoogle($personne)],
+            'agenda' => $this->agenda->liens($personne),
             'services' => array_map(static fn (Affectation $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'))], $this->espace->prochainsServices($personne)),
             'jeton' => $jeton,
             'expire_le' => $lien->getExpireLe(),

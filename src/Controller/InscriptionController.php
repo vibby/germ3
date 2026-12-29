@@ -31,6 +31,7 @@ final class InscriptionController extends AbstractController
         private readonly Coordonnees $coordonnees,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
+        private readonly \App\Agenda\Agenda $agenda,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
     ) {
     }
@@ -127,6 +128,7 @@ final class InscriptionController extends AbstractController
             'bot' => $this->telegram->nomDuBot(),
             'expire_le' => $expireLe,
             'compte' => $compte,
+            'agenda' => $compte ? $this->agenda->liens($personne) : null,
             'jeton' => $jeton,
         ], new Response('', null === $erreur ? 200 : 422)));
     }

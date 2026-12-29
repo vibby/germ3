@@ -59,6 +59,12 @@ final class Agenda
         return 'https://calendar.google.com/calendar/render?cid='.rawurlencode($this->adresseWebcal($personne));
     }
 
+    /** @return array{https: string, webcal: string, google: string} */
+    public function liens(Personne $personne): array
+    {
+        return ['https' => $this->adresse($personne), 'webcal' => $this->adresseWebcal($personne), 'google' => $this->adresseGoogle($personne)];
+    }
+
     public function trouver(int $id, string $jeton): ?Personne
     {
         $personne = $this->em->find(Personne::class, $id);

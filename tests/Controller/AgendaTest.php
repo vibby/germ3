@@ -130,6 +130,22 @@ final class AgendaTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testLaPageDeReglagesDonneAussiLeLien(): void
+    {
+        $compte = static::getContainer()->get(EspacePersonnel::class)->reponse($this->iris)['liens'][1]['adresse'];
+        self::assertStringContainsString('/mon-compte/', $compte);
+        $crawler = $this->client->request('GET', $compte);
+        self::assertResponseIsSuccessful();
+        self::assertSame($this->agenda()->adresse($this->iris), $crawler->filter('#agenda input[readonly]')->attr('value'));
+
+        // Le nouveau lien se crée aussi depuis cette page.
+        $this->client->submit($crawler->selectButton('crée un nouveau lien')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#merci', 'l’ancien ne marche plus');
+        $this->client->request('GET', $crawler->filter('#agenda input[readonly]')->attr('value'));
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testLaFicheDonneLeLienAuResponsable(): void
     {
         self::connecter($this->client);

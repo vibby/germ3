@@ -47,6 +47,8 @@
             <twig:Actions><twig:Bouton>Enregistrer mes choix</twig:Bouton></twig:Actions>
         </form>
 
+        {% if compte %}{{ include('agenda/_abonnement.html.twig') }}{% endif %}
+
         {% if compte %}<p><a id="vers-services" href="{{ path('mes_services', {jeton: jeton}) }}">Voir mes prochains services</a></p>{% endif %}
         <p class="g-aide">Ce lien est personnel : ne le transmets pas. Ces informations servent seulement à t’envoyer les messages du planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
     </div>
