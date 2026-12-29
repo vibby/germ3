@@ -335,12 +335,14 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 @keyframes g-tel-points{50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.g-tel__bulle,.g-tel__doigt--tape,.g-tel__doigt--tape::after{animation:none}}
 .g-etapes{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.5rem}
-.g-etapes .g-etapes__bouton,.g-etapes .g-etapes__bouton:hover,.g-etapes .g-etapes__bouton:focus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.2rem 1fr;column-gap:.6rem;width:100%;padding:.8rem;border:1px solid var(--g-filet);border-radius:6px;background:#fff;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.g-etapes .g-etapes__bouton,.g-etapes .g-etapes__bouton:hover,.g-etapes .g-etapes__bouton:focus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.2rem 1fr;column-gap:.6rem;width:100%;padding:.8rem;border:0;border-radius:6px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
+/* Fond et cadre sur le li, pas sur le bouton : le mode sombre forcé de certains navigateurs ne fonce pas le fond des boutons. */
+.g-etapes>li{border:1px solid var(--g-filet);border-radius:6px;background:#fff}
+.g-etapes>li:hover{border-color:var(--g-orange)}
+.g-etapes>li[aria-current]{border-color:var(--g-orange);background:var(--g-peche)}
 .g-etapes .g-etapes__bouton::before,.g-etapes .g-etapes__bouton::after{display:none}
 .g-etapes__num{grid-row:span 3;display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--g-peche);color:var(--g-encre);font-weight:700}
-.g-etapes .g-etapes__bouton:hover{border-color:var(--g-orange)}
 .g-etapes .g-etapes__bouton:focus-visible{outline:3px solid var(--g-orange);outline-offset:2px}
-.g-etapes [aria-current] .g-etapes__bouton{border-color:var(--g-orange);background:var(--g-peche)}
 .g-etapes [aria-current] .g-etapes__num{background:var(--g-orange);color:#fff}
 .g-etapes .g-etapes__quand{font-size:.8em;text-transform:uppercase;letter-spacing:.04em;color:var(--g-orange);font-weight:700}
 .g-etapes .g-etapes__titre{text-transform:none;font-size:1.05em;color:var(--g-encre)}
