@@ -51,24 +51,34 @@
         </div>
     </section>
 
-    <section id="rejoindre" class="g-etroit u-spacing--half u-space--double--bottom" aria-labelledby="titre-rejoindre">
-        <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">Recevoir les messages du planning</h2>
-        <p>Tu assures des services à l’église (sonorisation, projection, vidéo, musique…) ? Donne ton nom et ton e-mail. Après validation par un responsable, tu recevras un e-mail pour choisir comment recevoir les rappels et les messages du planning : WhatsApp, e-mail ou Telegram.</p>
-        {% if envoye %}
-            <twig:Alerte id="merci" type="succes">Merci, ta demande est enregistrée ! Un responsable du planning va la valider : tu recevras alors un e-mail. Pense à regarder dans les indésirables.</twig:Alerte>
-        {% else %}
-            {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
-            <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-section g-pile">
-                <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
-                <twig:Champ libelle="Ton nom, comme dans le planning" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="name"
-                    aide="Le prénom suffit souvent ; ajoute l’initiale du nom si quelqu’un d’autre porte le même prénom." />
-                <twig:Champ libelle="Ton e-mail" nom="email" type="email" :valeur="saisie.email" requis maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
-                {# Invisible : seuls les robots le remplissent. #}
-                <div class="g-sr" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
-                <twig:Actions><twig:Bouton>Envoyer ma demande</twig:Bouton></twig:Actions>
-            </form>
-        {% endif %}
-        <p class="g-aide">Ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+    <section id="rejoindre" class="g-rejoindre u-space--double--bottom" aria-labelledby="titre-rejoindre">
+        <div class="g-rejoindre__texte u-spacing--half">
+            <p class="o-kicker u-theme--color--base">Sans compte, sans application</p>
+            <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">Recevoir les messages du planning</h2>
+            <p>Tu assures des services à l’église (sonorisation, projection, vidéo, musique…) ? Donne ton nom et ton e-mail.</p>
+            <ol class="g-rejoindre__etapes">
+                <li>Un responsable du planning valide ta demande.</li>
+                <li>Tu reçois un e-mail pour choisir WhatsApp, l’e-mail ou Telegram.</li>
+                <li>Les rappels de tes services arrivent là où tu l’as choisi.</li>
+            </ol>
+        </div>
+        <div class="g-rejoindre__carte">
+            {% if envoye %}
+                <twig:Alerte id="merci" type="succes">Merci, ta demande est enregistrée ! Un responsable du planning va la valider : tu recevras alors un e-mail. Pense à regarder dans les indésirables.</twig:Alerte>
+            {% else %}
+                {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
+                <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-pile">
+                    <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
+                    <twig:Champ libelle="Ton nom, comme dans le planning" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="name"
+                        aide="Le prénom suffit souvent ; ajoute l’initiale du nom si quelqu’un d’autre porte le même prénom." />
+                    <twig:Champ libelle="Ton e-mail" nom="email" type="email" :valeur="saisie.email" requis maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
+                    {# Invisible : seuls les robots le remplissent. #}
+                    <div class="g-sr" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+                    <twig:Actions><twig:Bouton>Envoyer ma demande</twig:Bouton></twig:Actions>
+                </form>
+            {% endif %}
+            <p class="g-aide">Ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+        </div>
     </section>
 
     <section class="u-space--double--bottom" aria-labelledby="titre-messages">

@@ -363,3 +363,11 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-liste-etats li:last-child{border-bottom:0;padding-bottom:0}
 .g-etat-canal{display:flex;gap:.5rem;align-items:baseline}
 .g-etat-canal .g-pastille{flex:none}
+/* Page publique : le formulaire d'inscription, mis en avant. */
+.g-rejoindre{display:grid;grid-template-columns:1fr minmax(0,26rem);gap:2rem;align-items:center;padding:2.5rem;background:var(--g-peche);border-left:6px solid var(--g-orange);scroll-margin-top:1rem}
+.g-rejoindre{margin-top:2.5rem}
+.g-rejoindre .g-rejoindre__etapes{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.6rem;counter-reset:etape}
+.g-rejoindre .g-rejoindre__etapes li{display:grid;grid-template-columns:1.75rem 1fr;gap:.6rem;align-items:start;margin:0;padding:0;counter-increment:etape}
+.g-rejoindre .g-rejoindre__etapes li::before{content:counter(etape);display:grid;place-items:center;width:1.75rem;height:1.75rem;border-radius:50%;background:var(--g-orange);color:#fff;font-weight:700;font-size:.875rem}
+.g-rejoindre__carte{display:flex;flex-direction:column;gap:1rem;padding:1.5rem;background:#fff;border-top:4px solid var(--g-orange);box-shadow:0 10px 30px rgba(54,19,0,.12)}
+@media (max-width:55.99em){.g-rejoindre{grid-template-columns:1fr;padding:1.5rem 1rem;gap:1.25rem}}
