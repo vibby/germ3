@@ -6,7 +6,9 @@
 {% block meta %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endblock %}
 
 {% macro chip(a) %}
-    {% if a is null %}
+    {% if a is not null and a.estUneNote %}
+        <span class="g-chip is-note"><span>{{ a.nomDansLeSheet }}</span><span class="g-sr"> : texte du Google Sheet, pas une personne</span></span>
+    {% elseif a is null %}
         <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>Non pourvu</span></span>
     {% elseif a.personne is null %}
         <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>{{ a.nomDansLeSheet|title }}</span><span class="g-sr"> : nom inconnu</span></span>
@@ -54,29 +56,29 @@
             <twig:Section id="a-traiter" titre="À vérifier" largeur="pleine" ton="attention">
                 <ul class="g-liste">
                     {% for inconnu in inconnus %}
-                        <li class="g-liste__item">
+                        {% set roles = inconnu.postes|length > 1 ? 'les rôles ' ~ inconnu.postes|join(', ') : 'le rôle ' ~ inconnu.postes|first %}
+                        <li class="g-liste__item g-inconnu" data-inconnu>
                             <p><strong>« {{ inconnu.nom }} »</strong> ne correspond à personne de connu <span class="u-color--gray">({{ inconnu.places|join(' ; ') }})</span></p>
-                            <div class="g-ligne">
-                                <twig:Formulaire :action="path('personne_identifier')" jeton="personne_identifier">
-                                    <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
-                                    <input type="hidden" name="nom" value="{{ inconnu.nom }}">
+                            <twig:Formulaire :action="path('personne_identifier')" jeton="personne_identifier" class="g-inconnu__choix">
+                                <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
+                                <input type="hidden" name="nom" value="{{ inconnu.nom }}">
+                                <label class="g-inconnu__roles"><input type="checkbox" name="avec_postes" value="1" checked> Lui donner {{ roles }}, qu’elle soit créée ou associée</label>
+                                <div class="g-ligne">
                                     <twig:Bouton variante="secondaire" petit name="action" value="creer">Créer {{ inconnu.nom|title }}</twig:Bouton>
-                                    <twig:Bouton variante="discret" name="action" value="ecarter" title="Ce n’est pas une personne : ne plus le signaler">Écarter</twig:Bouton>
-                                </twig:Formulaire>
-                                {% if personnes is not empty %}
-                                    <span class="u-color--gray">ou</span>
-                                    <twig:Formulaire :action="path('personne_identifier')" jeton="personne_identifier">
-                                        <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
-                                        <input type="hidden" name="nom" value="{{ inconnu.nom }}">
-                                        <select name="personne" required aria-label="Personne à associer à {{ inconnu.nom }}">
+                                    {% if personnes is not empty %}
+                                        <span class="u-color--gray">ou c’est</span>
+                                        <select name="personne" aria-label="Personne à associer à {{ inconnu.nom }}">
                                             <option value="">Choisir une personne</option>
                                             {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                         </select>
-                                        <label class="g-ligne"><input type="checkbox" name="avec_postes" value="1" checked> lui donner {{ inconnu.postes|length > 1 ? 'les rôles' : 'le rôle' }} {{ inconnu.postes|join(', ') }}</label>
                                         <twig:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Bouton>
-                                    </twig:Formulaire>
-                                {% endif %}
-                            </div>
+                                    {% endif %}
+                                </div>
+                                <div class="g-ligne g-inconnu__texte">
+                                    <span class="u-color--gray">Pas une personne (un programme, un groupe…) :</span>
+                                    <twig:Bouton variante="secondaire" petit name="action" value="texte" title="Afficher ce texte tel quel au planning, et le reconnaître aux prochains imports">Garder comme texte</twig:Bouton>
+                                </div>
+                            </twig:Formulaire>
                         </li>
                     {% endfor %}
                     {% for m in manquants %}
@@ -97,7 +99,7 @@
                         </li>
                     {% endfor %}
                 </ul>
-                {% if inconnus is not empty %}<p class="g-aide">Une personne créée reçoit les postes tenus sous ce nom. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
+                {% if inconnus is not empty %}<p class="g-aide">Une personne créée reçoit les postes tenus sous ce nom. « Garder comme texte » : ce n’est pas une personne (un programme, un groupe…) ; le texte s’affiche tel quel et n’est plus signalé. Pour une simple faute de frappe, vous pouvez aussi corriger le Google Sheet.</p>{% endif %}
             </twig:Section>
         {% endif %}
 
@@ -108,6 +110,7 @@
                     <span class="g-point is-ok"></span> confirmé
                     <span class="g-point is-wait"></span> sans réponse
                     <span class="g-point is-empty"></span> à pourvoir
+                    <span class="g-point is-note"></span> texte
                 </p>
                 <button type="button" class="o-button o-button--outline o-button--small g-tout" data-accordeons-target="bouton" data-action="accordeons#basculer" hidden>Tout déplier</button>
             </div>
@@ -118,7 +121,7 @@
                     <summary>
                         <span class="g-semaine__date">{{ ligne.semaine }}</span>
                         <span class="g-semaine__points" aria-hidden="true">
-                            {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait') }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
+                            {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is not null and a.estUneNote ? 'is-note' : (a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
                         </span>
                         <span class="g-semaine__compte">
                             {{ ligne.compte.confirme }} confirmé{{ ligne.compte.confirme > 1 ? 's' }} sur {{ ligne.compte.places }}{% if ligne.compte.attente %} · {{ ligne.compte.attente }} sans réponse{% endif %}{% if ligne.compte.vide %} · <strong class="u-color--error">{{ ligne.compte.vide }} à pourvoir</strong>{% endif %}

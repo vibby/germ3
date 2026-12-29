@@ -135,6 +135,47 @@ final class SynchroniseurTest extends KernelTestCase
         self::assertNull($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']));
     }
 
+    public function testUnProgrammeDansUneCaseEstUneNote(): void
+    {
+        $this->synchro->tirer($this->trimestre);
+        $this->sheets->taper(self::ID, 'D9', "Baptême\nJULES");
+
+        $rapport = $this->synchro->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
+
+        self::assertSame([], $rapport->alertes);
+        $places = $this->em->getRepository(Affectation::class)->findBy(['date' => new \DateTimeImmutable('2027-01-09'), 'position' => 0]);
+        $sono = array_values(array_filter($places, fn (Affectation $a) => 'sonorisation' === $a->getPoste()->getCle()))[0];
+        self::assertTrue($sono->estUneNote());
+        self::assertSame('Baptême', $sono->getNomDansLeSheet());
+        self::assertNull($sono->getPersonne());
+        self::assertSame(['?Baptême', 'JULES'], $this->planningEnBase()['2027-01-09 sonorisation']);
+    }
+
+    public function testUneCaseQuiDebordeAvecUneNoteDevientUneSeuleNote(): void
+    {
+        $this->synchro->tirer($this->trimestre);
+        // Une case fusionnée sur la ligne diaporama et vidéo, écrite sur plusieurs lignes.
+        $this->sheets->taper(self::ID, 'D8', "Assemblée\nrégionale\nOuest\nà\nRennes");
+
+        $rapport = $this->synchro->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
+
+        self::assertSame([], $rapport->alertes);
+        $planning = $this->planningEnBase();
+        self::assertSame(['?Assemblée régionale Ouest à Rennes'], $planning['2027-01-09 diaporama']);
+        self::assertSame(['?Assemblée régionale Ouest à Rennes'], $planning['2027-01-09 video']);
+    }
+
+    public function testUnNomSuiviDeSonEgliseEntreParentheses(): void
+    {
+        $this->synchro->tirer($this->trimestre);
+        $this->sheets->taper(self::ID, 'D9', "JULES\n(Plessé)\nIRIS");
+
+        $rapport = $this->synchro->tirer($this->em->find(Trimestre::class, $this->trimestre->getId()));
+
+        self::assertSame([], $rapport->alertes);
+        self::assertSame(['JULES', 'IRIS'], $this->planningEnBase()['2027-01-09 sonorisation']);
+    }
+
     public function testAuPremierImportUnNomInconnuNEstJamaisCree(): void
     {
         $this->sheets->taper(self::ID, 'D9', "JULES P.\nJULES G.");

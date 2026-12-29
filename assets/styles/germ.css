@@ -275,3 +275,11 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-cadre{max-width:28rem;margin:3rem auto 0;display:flex;flex-direction:column;gap:1.25rem}
 .g-cadre>*{margin:0}
 .g-cadre .g-brand{align-self:flex-start}
+/* Une place qui porte un texte du Sheet (« Baptême »…) et non une personne. */
+.g-chip.is-note{border-color:var(--g-filet);background:var(--g-fond);color:var(--g-gris);font-style:italic;white-space:normal}
+.g-point.is-note{background:var(--g-filet)}
+/* Un nom inconnu : la coche des rôles vaut pour les deux choix qui suivent. */
+.g-inconnu__choix{flex-direction:column;align-items:flex-start;gap:.5rem}
+.g-inconnu__roles{display:flex;align-items:center;gap:.5rem;padding:.375rem .625rem;background:var(--g-fond);border-left:3px solid var(--g-orange)}
+.g-inconnu__roles input{width:18px;height:18px;margin:0}
+.g-inconnu__texte{padding-top:.5rem;border-top:1px dashed var(--g-filet-doux);width:100%}

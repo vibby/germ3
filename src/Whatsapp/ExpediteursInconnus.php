@@ -57,7 +57,7 @@ final class ExpediteursInconnus
         $personne->donnerAccordWhatsapp($accord);
         $this->em->persist($personne);
         // Ce nom attendait peut-être déjà dans le planning.
-        foreach ($this->affectations->findBy(['personne' => null]) as $affectation) {
+        foreach ($this->affectations->findBy(['personne' => null, 'note' => false]) as $affectation) {
             if ($personne->repondA($affectation->getNomDansLeSheet())) {
                 $affectation->reconnaitre($personne);
                 $personne->ajouterPoste($affectation->getPoste());

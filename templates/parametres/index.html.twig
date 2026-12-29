@@ -176,6 +176,19 @@
         </twig:Accordeon>
     </twig:Section>
 
+    <twig:Section id="textes" titre="Textes qui ne sont pas des personnes" intro="Une case du Google Sheet peut contenir un programme ou un groupe plutôt qu’un nom : « Baptême », « Sainte Cène », « Explorateurs »… germ l’affiche tel quel au planning, sans le proposer comme personne.">
+        <p class="g-aide">Sont reconnus d’office : une question, un horaire, des mots de programme (baptême, cène, semaine, assemblée, explorateurs, aînés…) et les petits mots comme « de » ou « à ». Les textes gardés avec « Garder comme texte » sont ici.</p>
+        {% set liste_notes = notes|join("\n") %}
+        <twig:Accordeon titre="Textes gardés" :etat="notes|length ~ ''">
+            <form class="g-pile" method="post" action="{{ path('parametres_textes') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('textes') }}">
+                <twig:Champ libelle="Un texte par ligne" nom="textes" type="textarea" :valeur="liste_notes" rows="6" spellcheck="false"
+                    aide="Les accents, les majuscules et un complément entre parenthèses ne comptent pas." />
+                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les textes</twig:Bouton></twig:Actions>
+            </form>
+        </twig:Accordeon>
+    </twig:Section>
+
     {% if outils_dev %}
         <twig:Section id="dev" titre="Outils de développement" ton="danger" intro="Supprime de la base les trimestres, le planning, les personnes et les alertes. Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.">
             <twig:Formulaire :action="path('dev_vider')" jeton="dev_vider">

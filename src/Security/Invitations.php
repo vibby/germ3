@@ -131,7 +131,7 @@ final class Invitations
         if (null === $personne) {
             $personne = new Personne($nom);
             $this->em->persist($personne);
-            foreach ($this->affectations->findBy(['personne' => null]) as $affectation) {
+            foreach ($this->affectations->findBy(['personne' => null, 'note' => false]) as $affectation) {
                 if ($personne->repondA($affectation->getNomDansLeSheet())) {
                     $affectation->reconnaitre($personne);
                 }

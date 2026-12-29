@@ -48,4 +48,22 @@ final class TexteTest extends TestCase
         self::assertFalse(Texte::estUnePersonne('14H30 + 15H30'));
         self::assertFalse(Texte::estUnePersonne('MARDI 2'));
     }
+
+    public function testUneNoteNestPasUnNom(): void
+    {
+        foreach (['Baptême', 'SAINTE CÈNE', 'Explorateurs', 'Aînés', 'Semaine', 'de prière J.A.', "DE L'UNION", 'à', '? GYD ?', '(Plessé)', '15H', 'Réunion : salle 2'] as $note) {
+            self::assertTrue(Texte::ressembleAUneNote($note), $note);
+        }
+        foreach (['Iris', 'Pascal P.', 'Pascal A', 'Léa D.', 'Jean-Marc', 'Noah (Plessé)'] as $nom) {
+            self::assertFalse(Texte::ressembleAUneNote($nom), $nom);
+        }
+    }
+
+    public function testUnComplementEntreParenthesesResteAvecLeNom(): void
+    {
+        self::assertSame(['Noah (Plessé)'], Texte::parPlace("Noah\n(Plessé)", 1));
+        self::assertSame(['IRIS', 'Noah (Plessé)'], Texte::parPlace("IRIS\nNoah\n(Plessé)", 2));
+        self::assertSame(Texte::cle('Noah'), Texte::cle('NOAH (Plessé)'));
+        self::assertSame('Assemblée régionale à Rennes', Texte::note("Assemblée\n régionale\nà   Rennes "));
+    }
 }

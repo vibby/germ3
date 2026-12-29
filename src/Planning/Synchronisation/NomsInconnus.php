@@ -17,6 +17,7 @@ final class NomsInconnus
         private readonly AffectationRepository $affectations,
         private readonly PersonneRepository $personnes,
         private readonly EntityManagerInterface $em,
+        private readonly NotesConnues $notes,
     ) {
     }
 
@@ -24,7 +25,7 @@ final class NomsInconnus
     public function du(Trimestre $trimestre): array
     {
         $inconnus = [];
-        foreach ($this->affectations->findBy(['trimestre' => $trimestre, 'personne' => null], ['date' => 'ASC']) as $a) {
+        foreach ($this->affectations->findBy(['trimestre' => $trimestre, 'personne' => null, 'note' => false], ['date' => 'ASC']) as $a) {
             $cle = Texte::cle($a->getNomDansLeSheet());
             $inconnus[$cle] ??= ['nom' => $a->getNomDansLeSheet(), 'places' => [], 'postes' => [], 'proche' => $this->personnes->laPlusProche($cle)];
             if (!\in_array($a->getPoste()->getLibelle(), $inconnus[$cle]['postes'], true)) {
@@ -36,8 +37,11 @@ final class NomsInconnus
         return array_values($inconnus);
     }
 
-    /** Crée la personne, avec les postes qu'elle tient déjà dans le planning. */
-    public function creer(string $nom): Personne
+    /**
+     * Crée la personne. Elle reçoit les postes qu'elle tient déjà dans le
+     * planning, ou garde ces places sans les postes.
+     */
+    public function creer(string $nom, bool $avecPostes = true): Personne
     {
         $places = $this->places($nom);
         foreach ($this->personnes->findAll() as $personne) {
@@ -47,7 +51,7 @@ final class NomsInconnus
         }
         $personne = new Personne($nom);
         $this->em->persist($personne);
-        $this->placer($personne, $places);
+        $this->placer($personne, $places, $avecPostes);
 
         return $personne;
     }
@@ -71,17 +75,18 @@ final class NomsInconnus
     }
 
     /**
-     * Ce texte du Sheet n'est pas une personne (horaire, note…) : ses places
-     * sortent du planning de germ. Elles reviennent si la case change dans le Sheet.
+     * Ce texte du Sheet n'est pas une personne (« Baptême », une assemblée…) :
+     * ses places l'affichent tel quel, et il restera un texte aux prochains imports.
      *
-     * @return int le nombre de places écartées
+     * @return int le nombre de places concernées
      */
-    public function ecarter(string $nom): int
+    public function garderCommeTexte(string $nom): int
     {
         $places = $this->places($nom);
         foreach ($places as $affectation) {
-            $this->em->remove($affectation);
+            $affectation->noter($affectation->getNomDansLeSheet(), $affectation->getModifieePar());
         }
+        $this->notes->ajouter($nom);
         $this->em->flush();
 
         return \count($places);
@@ -92,7 +97,7 @@ final class NomsInconnus
     {
         $cle = Texte::cle($nom);
         $places = array_values(array_filter(
-            $this->affectations->findBy(['personne' => null]),
+            $this->affectations->findBy(['personne' => null, 'note' => false]),
             fn (Affectation $a) => Texte::cle($a->getNomDansLeSheet()) === $cle,
         ));
 

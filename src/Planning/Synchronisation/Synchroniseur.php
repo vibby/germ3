@@ -42,6 +42,7 @@ final class Synchroniseur
         private readonly PersonneRepository $personnes,
         private readonly PosteRepository $postes,
         private readonly \App\Repository\TrimestreRepository $trimestres,
+        private readonly NotesConnues $notes,
     ) {
     }
 
@@ -83,7 +84,7 @@ final class Synchroniseur
                     continue;
                 }
                 // La colonne est celle du samedi ; l'affectation a la date de l'événement.
-                $this->appliquer($trimestre, $poste, $poste->dateDuSamedi($date), self::nomsDuPoste($texte, $poste, $postes), $rapport, $premierImport);
+                $this->appliquer($trimestre, $poste, $poste->dateDuSamedi($date), $this->casesDuPoste($texte, $poste, $postes), $rapport, $premierImport);
                 ($copie ?? $this->nouvelleCopie($trimestre, $poste, $date))->setValeur($texte);
             }
         }
@@ -313,6 +314,28 @@ final class Synchroniseur
     }
 
     /**
+     * Les cases d'un poste à l'import : [texte, est une note]. Une case qui déborde
+     * (plus de morceaux que de places) et contient une note, comme une assemblée
+     * écrite sur plusieurs lignes, devient une seule note pour chaque poste de
+     * la ligne. Sinon, chaque morceau est une personne ou une note.
+     *
+     * @param list<Poste> $postes
+     *
+     * @return array<int, array{string, bool}|null>
+     */
+    private function casesDuPoste(string $texte, Poste $poste, array $postes): array
+    {
+        $groupe = self::groupe($poste, $postes);
+        $total = array_sum(array_map(fn (Poste $r) => $r->getPlaces(), $groupe));
+        $morceaux = array_values(array_filter(Texte::parPlace($texte, $total), static fn (?string $m) => null !== $m));
+        if (\count($morceaux) > $total && [] !== array_filter($morceaux, fn (string $m) => null === $this->trouverPersonne($m) && $this->notes->estUneNote($m))) {
+            return [0 => [Texte::note($texte), true]];
+        }
+
+        return array_map(fn (?string $m) => null === $m ? null : [$m, null === $this->trouverPersonne($m) && $this->notes->estUneNote($m)], self::nomsDuPoste($texte, $poste, $postes));
+    }
+
+    /**
      * @param list<Poste> $postes
      *
      * @return list<Poste> les postes qui se partagent la même ligne
@@ -322,13 +345,13 @@ final class Synchroniseur
         return array_values(array_filter($postes, fn (Poste $r) => $r->partageSaLigneAvec($poste)));
     }
 
-    /** @param array<int, ?string> $cases */
+    /** @param array<int, array{string, bool}|null> $cases */
     private function appliquer(Trimestre $trimestre, Poste $poste, string $date, array $cases, Rapport $rapport, bool $premierImport): void
     {
-        $noms = array_values(array_filter(
-            array_map([Texte::class, 'nom'], array_filter($cases, static fn (?string $n) => null !== $n)),
-            [Texte::class, 'estUnePersonne'],
-        ));
+        // Une erreur de formule (« #REF! ») n'est ni une personne ni une note.
+        $cases = array_values(array_filter($cases, static fn (?array $c) => null !== $c && !str_starts_with(trim($c[0]), '#')));
+        $noms = array_map(static fn (array $c) => $c[1] ? Texte::note($c[0]) : Texte::nom($c[0]), $cases);
+        $estNote = array_map(static fn (array $c) => $c[1], $cases);
         $existantes = $this->affectations->findBy(
             ['trimestre' => $trimestre, 'poste' => $poste, 'date' => new \DateTimeImmutable($date)],
             ['position' => 'ASC'],
@@ -346,7 +369,8 @@ final class Synchroniseur
             if (null === $affectation && null === $nom) {
                 continue;
             }
-            if (null !== $affectation && null !== $nom && Texte::nom($avant) === $nom) {
+            $note = $estNote[$p] ?? false;
+            if (null !== $affectation && null !== $nom && Texte::nom($avant) === Texte::nom($nom) && $affectation->estUneNote() === $note) {
                 continue;
             }
             if (!$premierImport) {
@@ -360,7 +384,11 @@ final class Synchroniseur
                 $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $poste, $p);
                 $this->em->persist($affectation);
             }
-            $affectation->placer($this->personne($nom, $poste, $trimestre, $date, $rapport, $premierImport), $nom, Affectation::PAR_SHEET);
+            if ($note) {
+                $affectation->noter($nom);
+            } else {
+                $affectation->placer($this->personne($nom, $poste, $trimestre, $date, $rapport, $premierImport), $nom, Affectation::PAR_SHEET);
+            }
         }
     }
 

@@ -5,6 +5,7 @@ namespace App\Controller;
 use App\Command\TacheHoraire;
 use App\Confidentialite\Coordonnees;
 use App\Google\AutorisationGoogle;
+use App\Planning\Synchronisation\NotesConnues;
 use App\Planning\Trimestre\Departements;
 use App\Planning\Trimestre\ModeleVierge;
 use App\Whatsapp\ReglagesWhatsapp;
@@ -18,7 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ParametresController extends AbstractController
 {
     #[Route('/parametres', name: 'parametres', methods: ['GET'])]
-    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, TacheHoraire $tache, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, TacheHoraire $tache, NotesConnues $notes, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
@@ -39,6 +40,7 @@ final class ParametresController extends AbstractController
             'lignes' => ModeleVierge::lignes(),
             'departements' => $departements->parLigne(),
             'departement_max' => Departements::LONGUEUR_MAX,
+            'notes' => $notes->liste(),
         ]);
     }
 
@@ -52,5 +54,17 @@ final class ParametresController extends AbstractController
         $this->addFlash('succes', 'Départements enregistrés. Ils seront écrits dans les prochains Google Sheets vierges.');
 
         return $this->redirectToRoute('parametres');
+    }
+
+    #[Route('/parametres/textes', name: 'parametres_textes', methods: ['POST'])]
+    public function textes(Request $request, NotesConnues $notes): Response
+    {
+        if (!$this->isCsrfTokenValid('textes', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $notes->remplacer(explode("\n", (string) $request->request->get('textes')));
+        $this->addFlash('succes', 'Textes enregistrés. Ils comptent à partir de la prochaine modification de leur case dans le Google Sheet.');
+
+        return $this->redirectToRoute('parametres', ['_fragment' => 'textes']);
     }
 }

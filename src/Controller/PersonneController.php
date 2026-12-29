@@ -64,11 +64,11 @@ final class PersonneController extends AbstractController
         }
         $nom = (string) $request->request->get('nom');
         try {
-            if ('ecarter' === $request->request->get('action')) {
-                $inconnus->ecarter($nom);
-                $this->addFlash('succes', sprintf('« %s » est écarté : ce n’est pas une personne.', $nom));
+            if (\in_array($request->request->get('action'), ['texte', 'ecarter'], true)) {
+                $inconnus->garderCommeTexte($nom);
+                $this->addFlash('succes', sprintf('« %s » est gardé comme texte au planning : ce n’est pas une personne.', $nom));
             } elseif ('creer' === $request->request->get('action')) {
-                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes.', $inconnus->creer($nom)->getNom()));
+                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes.', $inconnus->creer($nom, $request->request->getBoolean('avec_postes'))->getNom()));
             } else {
                 $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
                 $inconnus->associer($nom, $personne, $request->request->getBoolean('avec_postes'));
@@ -229,7 +229,7 @@ final class PersonneController extends AbstractController
             $personne->definirMotDePasse($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));
         }
         // Les noms du planning restés inconnus jusqu'ici.
-        foreach ($this->affectations->findBy(['personne' => null]) as $affectation) {
+        foreach ($this->affectations->findBy(['personne' => null, 'note' => false]) as $affectation) {
             if ($personne->repondA($affectation->getNomDansLeSheet())) {
                 $affectation->reconnaitre($personne);
             }

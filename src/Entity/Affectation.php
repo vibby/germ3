@@ -40,9 +40,16 @@ class Affectation
     #[ORM\JoinColumn(onDelete: 'SET NULL')]
     private ?Personne $personne = null;
 
-    /** Le nom tel qu'il est écrit dans le Sheet. */
-    #[ORM\Column(length: 100)]
+    /** Le nom tel qu'il est écrit dans le Sheet (ou le texte d'une note). */
+    #[ORM\Column(length: 255)]
     private string $nomDansLeSheet;
+
+    /**
+     * La place porte un texte et non une personne (« Baptême », « Explorateurs »,
+     * une assemblée régionale…) : elle n'est ni à pourvoir ni à rappeler.
+     */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $note = false;
 
     #[ORM\Column(length: 20, enumType: Statut::class)]
     private Statut $statut = Statut::Planifie;
@@ -73,7 +80,20 @@ class Affectation
         $this->modifieePar = $par;
         $this->statut = $statut;
         $this->sansPosteAccepte = false;
+        $this->note = false;
         $this->modifieeLe = new \DateTimeImmutable();
+    }
+
+    /** La place garde ce texte tel quel, sans personne. */
+    public function noter(string $texte, string $par = self::PAR_SHEET): void
+    {
+        $this->placer(null, $texte, $par);
+        $this->note = true;
+    }
+
+    public function estUneNote(): bool
+    {
+        return $this->note;
     }
 
     public function accepterSansPoste(): void

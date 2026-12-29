@@ -59,6 +59,10 @@ final class PlanningController extends AbstractController
                     for ($p = 0; $p < $poste->getPlaces(); ++$p) {
                         $a = $places[$jour][$poste->getCle()][$p] ?? null;
                         $cases[] = $a;
+                        // Une note (« Baptême »…) n'est pas une place à tenir.
+                        if (true === $a?->estUneNote()) {
+                            continue;
+                        }
                         ++$compte['places'];
                         match (true) {
                             null === $a?->getPersonne() || Statut::Refuse === $a->getStatut() => ++$compte['vide'],

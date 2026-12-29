@@ -98,6 +98,27 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
     }
 
+    public function testCreerSansLeRoleGardeLaPlaceSansLeSignaler(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $crawler = $client->followRedirect();
+        static::getContainer()->get(FauxSheets::class)->taper('sheet-de-test-0000000000', 'D8', "HUGO\nZOÉ");
+        $client->submit($crawler->selectButton('Synchroniser')->form());
+        $crawler = $client->followRedirect();
+        self::assertStringContainsString('Lui donner le rôle Vidéo, qu’elle soit créée ou associée', $crawler->filter('[data-inconnu]')->text());
+
+        $formulaire = $crawler->selectButton('Créer Zoé')->form();
+        $formulaire['avec_postes']->untick();
+        $client->submit($formulaire);
+        $crawler = $client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
+        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        $zoe = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']);
+        self::assertCount(0, $zoe->getRoles());
+    }
+
     public function testAssocierUnNomInconnuAUnePersonneExistante(): void
     {
         $client = $this->connecte();
@@ -147,7 +168,7 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Trimestre::class)->count([]));
     }
 
-    public function testEcarterUnTexteQuiNEstPasUnePersonne(): void
+    public function testGarderCommeTexteCeQuiNEstPasUnePersonne(): void
     {
         $client = $this->connecte();
         $crawler = $client->request('GET', '/trimestres');
@@ -159,15 +180,26 @@ final class PlanningControllerTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains("section[aria-labelledby=a-traiter]", "« REUNION »");
 
-        $client->submit($crawler->selectButton('Écarter')->form());
+        $client->submit($crawler->selectButton('Garder comme texte')->form());
         $crawler = $client->followRedirect();
-        self::assertSelectorTextContains('.g-flash', '« REUNION » est écarté');
+        self::assertSelectorTextContains('.g-flash', '« REUNION » est gardé comme texte');
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
         self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'REUNION']));
+        self::assertSame(['REUNION'], $crawler->filter('.g-chip.is-note > span:first-child')->each(fn ($c) => $c->text()));
 
-        // Tant que la case ne change pas, il ne revient pas.
+        // Il reste un texte aux imports suivants, même quand sa case change.
+        $sheets->taper('sheet-de-test-0000000000', 'D8', "HUGO\nRéunion");
         $client->submit($crawler->selectButton('Synchroniser')->form());
-        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+        $crawler = $client->followRedirect();
+        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(['Réunion'], $crawler->filter('.g-chip.is-note > span:first-child')->each(fn ($c) => $c->text()));
+
+        // Il figure dans les paramètres, où on peut le retirer.
+        $crawler = $client->request('GET', '/parametres');
+        self::assertSelectorTextContains('[aria-labelledby=textes] textarea', 'REUNION');
+        $client->submit($crawler->selectButton('Enregistrer les textes')->form(['textes' => "Baptême\n\n"]));
+        $client->followRedirect();
+        self::assertSelectorTextContains('textarea[name=textes]', 'Baptême');
     }
 
     public function testUnePersonneSansLePoste(): void
