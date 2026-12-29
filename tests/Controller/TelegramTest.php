@@ -198,6 +198,16 @@ final class TelegramTest extends WebTestCase
         $demandes = array_filter($this->whatsapp->messages, fn ($m) => Remplacements::MODELE === $m[1]);
         self::assertSame(['+33639980002', '+33639980003'], array_values(array_column($demandes, 0)));
 
+        // La fiche d'Iris montre son message et sa réponse par le bouton.
+        $this->ecrire(self::CHAT_IRIS, 'Désolée, je serai absente');
+        $crawler = $this->client->request('GET', '/personnes/'.$this->personne('IRIS')->getId());
+        $historique = $crawler->filter('[data-historique]')->each(fn ($n) => $n->text());
+        self::assertCount(2, $historique);
+        self::assertStringContainsString('Désolée, je serai absente', $historique[0]);
+        self::assertStringContainsString('bouton Telegram', $historique[1]);
+        self::assertStringContainsString('Je ne suis plus disponible', $historique[1]);
+        self::assertStringContainsString('pour le 16/01/2027', $historique[1]);
+
         // La page des rappels dit par où le message est parti.
         $this->client->request('GET', '/rappels/'.$this->trimestre->getId().'/'.self::SAMEDI);
         self::assertSelectorTextContains('.g-rappel', 'par Telegram');

@@ -35,6 +35,7 @@ final class PersonneController extends AbstractController
         private readonly PasswordHasherFactoryInterface $hachage,
         private readonly \App\Telegram\ReglagesTelegram $telegram,
         private readonly \App\Messagerie\Inscriptions $inscriptions,
+        private readonly \App\Messagerie\Historique $historique,
     ) {
     }
 
@@ -177,6 +178,7 @@ final class PersonneController extends AbstractController
             'lieux' => $this->lieux->enOrdre(),
             'canaux' => Personne::CANAUX,
             'telegram_configure' => $this->telegram->estConfigure(),
+            'historique' => null === $personne ? [] : $this->historique->derniers($personne),
         ], new Response(status: null === $erreur ? 200 : 422));
     }
 

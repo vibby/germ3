@@ -15,6 +15,7 @@ use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\FauxWhatsapp;
 use App\Whatsapp\Remplacements;
@@ -28,6 +29,7 @@ final class RemplacementTest extends WebTestCase
 {
     use BaseVide;
     use ClockSensitiveTrait;
+    use Connexion;
 
     private const SECRET = '0123456789abcdef0123456789abcdef';
     private const SAMEDI = '2027-01-16';
@@ -40,7 +42,7 @@ final class RemplacementTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
+        $this->client = self::connecter(static::createClient());
         $this->client->disableReboot();
         self::mockTime('2027-01-10 12:00');
         $c = static::getContainer();
@@ -137,6 +139,8 @@ final class RemplacementTest extends WebTestCase
         self::assertSelectorTextContains('#merci', 'ta place est libérée');
         self::assertSame(Statut::Refuse, $this->place()->getStatut());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->demandesRecues()));
+        $crawler = $this->client->request('GET', '/personnes/'.$this->personne('IRIS')->getId());
+        self::assertStringContainsString('lien d’un e-mail', $crawler->filter('[data-historique]')->text());
 
         // Un lien inventé, ou une réponse que ce message ne propose pas.
         $this->client->request('GET', '/reponse/inconnu/confirme');
@@ -197,6 +201,8 @@ final class RemplacementTest extends WebTestCase
         $jeton = static::getContainer()->get(Disponibilites::class)->creerLien($this->personne('IRIS'), new PeriodeTrimestre(2027, 1));
         $this->client->request('POST', '/disponibilites/'.$jeton, ['reponse' => [self::SAMEDI => \App\Entity\ReponseDisponibilites::INDISPONIBLE]]);
         self::assertResponseRedirects();
+        $crawler = $this->client->request('GET', '/personnes/'.$this->personne('IRIS')->getId());
+        self::assertSame('page des disponibilités Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv.', trim(preg_replace('/\s+\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/', '', $crawler->filter('[data-historique]')->text())));
 
         $this->em->clear();
         $place = $this->em->getRepository(Affectation::class)->findOneBy(['personne' => $this->personne('IRIS')]);

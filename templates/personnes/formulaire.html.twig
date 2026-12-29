@@ -68,6 +68,25 @@
     </form>
 
     {% if personne %}
+        <twig:Section id="derniers-messages" titre="Derniers messages" intro="Ce que la personne a transmis : messages WhatsApp et Telegram, réponses par les boutons et sur la page des disponibilités.">
+            {% if historique is empty %}
+                <p class="g-aide">Rien pour le moment.</p>
+            {% else %}
+                <div class="g-messages">
+                    {% for h in historique %}
+                        <article class="g-message" data-historique>
+                            <header class="g-ligne g-ligne--serree">
+                                <twig:Pastille>{{ h.par }}</twig:Pastille>
+                                {% if h.reponse %}<twig:Pastille :ton="h.reponse.value == 'confirme' ? 'ok' : (h.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ h.reponse.libelle }} pour le {{ h.jour|date('d/m/Y', false) }}</twig:Pastille>{% endif %}
+                                <span class="g-aide">{{ h.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
+                            </header>
+                            <p class="g-message__texte">{{ h.texte }}</p>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </twig:Section>
+
         <twig:Section id="telegram" titre="Telegram">
             {% if not telegram_configure %}
                 <p class="g-aide">Pour utiliser Telegram, reliez d’abord un bot dans les <a href="{{ path('parametres') }}#telegram">paramètres</a>.</p>

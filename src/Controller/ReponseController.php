@@ -55,7 +55,7 @@ final class ReponseController extends AbstractController
         $passe = $this->repondeur->estPasse($message, $reponse);
         $resultat = null;
         if ($request->isMethod('POST') && !$passe) {
-            $resultat = $this->repondeur->appliquer($message, $reponse, 'réponse par e-mail');
+            $resultat = $this->repondeur->appliquer($message, $reponse, \App\Entity\Personne::CANAL_EMAIL);
             $this->em->flush();
         }
 

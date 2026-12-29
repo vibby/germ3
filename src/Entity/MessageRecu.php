@@ -42,7 +42,7 @@ class MessageRecu
     #[ORM\Column]
     private \DateTimeImmutable $envoyeLe;
 
-    /** Personne::CANAL_WHATSAPP ou Personne::CANAL_TELEGRAM. */
+    /** Personne::CANAL_WHATSAPP, CANAL_TELEGRAM, ou CANAL_EMAIL pour une réponse donnée par le lien d'un e-mail. */
     #[ORM\Column(length: 10, options: ['default' => Personne::CANAL_WHATSAPP])]
     private string $canal = Personne::CANAL_WHATSAPP;
 
@@ -69,6 +69,15 @@ class MessageRecu
     {
         $message = new self($identifiant, $personne, null, null, $nomProfil, $texte, $envoyeLe);
         $message->canal = Personne::CANAL_TELEGRAM;
+
+        return $message;
+    }
+
+    /** Un bouton d'e-mail ou de Telegram : la réponse est enregistrée comme un message de la personne. */
+    public static function reponseParBouton(string $canal, Personne $personne, string $texte, \DateTimeImmutable $envoyeLe): self
+    {
+        $message = new self(sprintf('%s:reponse:%s', $canal, bin2hex(random_bytes(12))), $personne, null, null, '', $texte, $envoyeLe);
+        $message->canal = $canal;
 
         return $message;
     }

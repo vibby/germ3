@@ -2,7 +2,9 @@
 
 namespace App\Messagerie;
 
+use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
+use Doctrine\ORM\EntityManagerInterface;
 use App\Planning\Statut;
 use App\Repository\AffectationRepository;
 use App\Whatsapp\Remplacements;
@@ -20,6 +22,7 @@ final class Repondeur
         private readonly Reponses $reponses,
         private readonly Remplacements $remplacements,
         private readonly ClockInterface $horloge,
+        private readonly EntityManagerInterface $em,
     ) {
     }
 
@@ -45,12 +48,20 @@ final class Repondeur
     /**
      * Le flush est à faire par l'appelant.
      *
-     * @param string $par « réponse par e-mail », « réponse Telegram »
+     * @param string $canal Personne::CANAL_EMAIL (lien d'un e-mail) ou CANAL_TELEGRAM (bouton)
      *
      * @return string le mot de remerciement, à montrer à la personne
      */
-    public function appliquer(MessageWhatsapp $message, string $reponse, string $par): string
+    public function appliquer(MessageWhatsapp $message, string $reponse, string $canal): string
     {
+        // Gardée comme un message de la personne : elle se lit dans Messages et dans sa fiche.
+        $recu = MessageRecu::reponseParBouton($canal, $message->getPersonne(), Reponse::libelle($reponse), $this->horloge->now());
+        if (Reponse::REMPLACE !== $reponse) {
+            $recu->comprendre(Reponse::PLUS_DISPONIBLE === $reponse ? Statut::Refuse : Statut::Confirme, $message->getDate());
+        }
+        $this->em->persist($recu);
+        $par = \App\Entity\Personne::CANAL_TELEGRAM === $canal ? 'réponse Telegram' : 'réponse par e-mail';
+
         if (Reponse::REMPLACE === $reponse) {
             return $this->remplacements->accepter($message, $par);
         }

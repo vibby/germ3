@@ -46,7 +46,7 @@
                 <article class="g-message">
                     <header class="g-ligne g-ligne--serree">
                         <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
-                        {% if m.canal == 'telegram' %}<twig:Pastille>Telegram</twig:Pastille>{% endif %}
+                        {% if m.canal == 'telegram' %}<twig:Pastille>Telegram</twig:Pastille>{% elseif m.canal == 'email' %}<twig:Pastille>lien d’un e-mail</twig:Pastille>{% endif %}
                         {% if not m.personne %}<twig:Pastille ton="attention">pas dans Personnes</twig:Pastille>{% endif %}
                         {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</twig:Pastille>{% endif %}
                         <span class="g-aide">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i', 'Europe/Paris') }}</span>

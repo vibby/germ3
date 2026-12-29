@@ -133,7 +133,7 @@ final class ReceptionTelegram
             return;
         }
 
-        $merci = $this->repondeur->appliquer($message, $bouton[1], 'réponse Telegram');
+        $merci = $this->repondeur->appliquer($message, $bouton[1], Personne::CANAL_TELEGRAM);
         $this->em->flush();
         $this->client->accuserLeClic($id, Reponse::libelle($bouton[1]));
         $this->ecrire($chat, $merci);
