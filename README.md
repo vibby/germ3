@@ -257,7 +257,7 @@ de recevoir les messages par **WhatsApp** (par défaut), par **e-mail** ou par
 **Telegram**. Par
 e-mail, elle reçoit les mêmes textes (rappels, lien des disponibilités,
 services du trimestre, demandes de remplacement), sans modèle à faire
-approuver ni coût par message. L'e-mail part par `MAILER_DSN` et `MAILER_FROM`,
+approuver ni coût par message. L'e-mail part par `MAILER_DSN` et `MAILER_FROM` (chez OVH, le code de retour -1 de sendmail, illisible pour PHP alors que l'e-mail est parti, compte comme un envoi : voir `TransportSendmailOvh`),
 comme les invitations.
 
 Les boutons deviennent des liens personnels vers `/reponse/…` : un jeton
