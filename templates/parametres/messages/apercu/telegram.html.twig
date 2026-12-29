@@ -1,0 +1,9 @@
+<div class="g-chat g-apercu g-apercu--telegram">
+    <div class="g-bubble is-in">
+        {#- pre-line : pas d'espace autour du texte -#}
+        <span data-apercu-target="apercu">{{ rempli }}</span>
+    </div>
+    {% if modele.boutons or modele.lien or modele.suite %}
+        <div class="g-apercu__clavier">{% for b in modele.boutons %}<span>{{ b }}</span>{% endfor %}{% if modele.lien %}<span>↗ Mes disponibilités</span>{% endif %}{% if modele.suite %}<span>↗ Mes prochains services</span><span>↗ Modifier mes réglages</span>{% endif %}</div>
+    {% endif %}
+</div>

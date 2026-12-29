@@ -34,7 +34,6 @@ final class ParametresController extends AbstractController
             'whatsapp_a_un_jeton' => '' !== $whatsapp->jeton(),
             'whatsapp_a_un_secret' => '' !== $whatsapp->secretApplication(),
             'whatsapp_webhook' => $this->generateUrl('webhook_whatsapp', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'whatsapp_texte' => $whatsapp->texte(),
             'coordonnees' => $coordonnees,
             'coordonnees_max' => Coordonnees::LONGUEUR_MAX,
             'lignes' => ModeleVierge::lignes(),

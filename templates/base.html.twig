@@ -26,7 +26,11 @@
                         <li class="c-secondary-nav__list-item is-priority g-menu-bouton"><button type="button" class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" aria-expanded="false" aria-controls="menu-principal" data-menu-target="bouton" data-action="menu#basculer">Menu</button></li>
                         <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('presentation') }}" id="lien-page-publique">Page publique</a></li>
                         {% if app.user %}
-                            <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray">{{ app.user.nom is defined ? app.user.nom : app.user.userIdentifier }}</span></li>
+                            {% if app.user.id is defined %}
+                                <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('personne_modifier', {id: app.user.id}) }}" id="lien-mon-compte" title="Modifier mon compte"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom }}</a></li>
+                            {% else %}
+                                <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.userIdentifier }}</span></li>
+                            {% endif %}
                             <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('deconnexion') }}">Se déconnecter</a></li>
                         {% endif %}
                     </ul>
@@ -44,7 +48,7 @@
                             {texte: 'Personnes', route: 'personnes', actif: route starts with 'personne'},
                             {texte: 'Postes', route: 'postes', actif: route starts with 'poste'},
                             {texte: 'Messages', route: 'messages', actif: route == 'messages'},
-                            {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres' or route starts with 'whatsapp_modele'},
+                            {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres'},
                         ] %}
                             <li class="c-primary-nav__list-item{{ item.actif ? ' this-is-active' }}">
                                 <a class="c-primary-nav__link u-font--primary-nav u-theme--link-hover--base u-theme--border-color--base u-color--gray--dark{{ item.actif ? ' this-is-active' }}" href="{{ path(item.route) }}"{{ item.actif ? ' aria-current="page"' }}>{{ item.texte }}</a>

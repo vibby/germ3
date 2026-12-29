@@ -58,4 +58,31 @@ final class PresentationTest extends WebTestCase
         $crawler = $client->request('GET', '/personnes');
         self::assertSame('/', $crawler->filter('#lien-page-publique')->attr('href'));
     }
+
+    public function testLeNomDuResponsableMeneASaFiche(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $this->viderLaBase($em);
+        $personne = new \App\Entity\Personne('Camille');
+        $personne->setAdmin(true);
+        $personne->setEmail('camille@example.test');
+        $personne->definirMotDePasse(password_hash('mot de passe de camille', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $em->persist($personne);
+        $em->flush();
+        $client->loginUser(\App\Security\Responsable::de($personne), 'main');
+
+        $lien = $client->request('GET', '/personnes')->filter('#lien-mon-compte');
+        self::assertSame('/personnes/'.$personne->getId(), $lien->attr('href'));
+        self::assertSame('Camille', trim($lien->text()));
+        self::assertCount(1, $lien->filter('svg'));
+    }
+
+    public function testLeCompteDeSecoursNAPasDeLien(): void
+    {
+        $client = self::connecter(static::createClient());
+        $client->request('GET', '/personnes');
+        self::assertSelectorNotExists('#lien-mon-compte');
+        self::assertSelectorTextContains('.c-secondary-nav', 'admin');
+    }
 }

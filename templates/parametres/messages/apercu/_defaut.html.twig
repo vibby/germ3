@@ -1,0 +1,5 @@
+{# Aperçu d'un canal qui n'a pas le sien : le texte et les boutons. #}
+<div class="g-apercu">
+    <p class="g-apercu__corps" data-apercu-target="apercu">{{ rempli }}</p>
+    {% if modele.boutons %}<p class="g-ligne g-ligne--serree">{% for b in modele.boutons %}<span class="g-badge">{{ b }}</span>{% endfor %}</p>{% endif %}
+</div>

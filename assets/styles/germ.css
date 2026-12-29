@@ -56,11 +56,12 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
 .c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
 /* Téléphone (sous 501 px, où ALPS masque la navigation principale) : bouton « Menu » qui déplie la liste ; sans JavaScript, elle reste affichée. */
-.c-header .g-menu-bouton{display:none}
+.c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:none}
+.g-icone-personne{flex:none;margin-right:.35em;vertical-align:-.1em}
 .c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:var(--g-encre);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem}
 @media (max-width:500px){
-  .c-header .g-menu-bouton{display:flex}
-  .c-header:not(.g-js) .g-menu-bouton{display:none}
+  .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:flex}
+  .c-header:not(.g-js) .c-header__nav-secondary .g-menu-bouton.is-priority{display:none}
   .c-header:not(.g-js) .c-header__nav-primary .c-primary-nav,.c-header.is-menu-ouvert .c-header__nav-primary .c-primary-nav{display:block;width:100%}
   .c-header.is-menu-ouvert .c-primary-nav__list{display:block}
   .c-header.is-menu-ouvert .c-primary-nav__list-item{display:block;border-top:1px solid var(--g-filet)}
@@ -344,3 +345,20 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-etapes .g-etapes__titre{text-transform:none;font-size:1.05em;color:var(--g-encre)}
 .g-etapes .g-etapes__texte{color:var(--g-gris);text-transform:none;font-weight:400}
 @media (max-width:55.99em){.g-etapes__texte{display:none}.g-etapes [aria-current] .g-etapes__texte{display:block}}
+/* Messages de l'assistant : aperçu par canal et état sur chaque canal. */
+.g-apercus{align-items:start}
+.g-pile--serree{gap:.5rem}
+.g-apercu{border:1px solid var(--g-filet);background:#fff;padding:1rem;min-height:100%}
+.g-apercu.g-chat{background:#efeae2}
+.g-apercu--telegram.g-chat{background:#dfe8ef}
+.g-apercu .g-bubble{max-width:100%}
+.g-apercu__corps{margin:0;white-space:pre-line}
+.g-apercu__objet{margin:0 0 .75rem;padding-bottom:.5rem;border-bottom:1px solid var(--g-filet)}
+.g-apercu__bouton{pointer-events:none}
+.g-apercu__clavier{display:flex;flex-wrap:wrap;gap:4px}
+.g-apercu__clavier span{flex:1 1 auto;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.75);text-align:center;font-size:.875rem;font-weight:600;color:#2a6496}
+.g-liste-etats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.75rem}
+.g-liste-etats li{display:flex;flex-direction:column;gap:.5rem;padding-bottom:.75rem;border-bottom:1px solid var(--g-filet)}
+.g-liste-etats li:last-child{border-bottom:0;padding-bottom:0}
+.g-etat-canal{display:flex;gap:.5rem;align-items:baseline}
+.g-etat-canal .g-pastille{flex:none}

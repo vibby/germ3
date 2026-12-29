@@ -139,18 +139,19 @@ final class EnvoiDesLiensTest extends WebTestCase
 
     public function testSoumettreLeModeleAvecSonBoutonLien(): void
     {
-        $crawler = $this->client->request('GET', '/parametres/whatsapp/modeles/disponibilites');
+        $crawler = $this->client->request('GET', '/parametres/messages/disponibilites');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('main', 'Pas encore soumis');
-        self::assertSelectorTextContains('main', 'Mes disponibilités');
+        self::assertSelectorTextContains('#apercu-whatsapp', 'Mes disponibilités');
+        $crawler = $this->client->request('GET', $crawler->filter('#etat-whatsapp [data-url]')->attr('data-url'));
+        self::assertSelectorTextContains('body', 'n’existe pas encore');
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
-        self::assertResponseRedirects('/parametres/whatsapp/modeles/disponibilites');
+        self::assertResponseRedirects('/parametres/messages/disponibilites');
 
         self::assertSame(EnvoiDesLiens::MODELE, $this->whatsapp->soumis[0][1]);
         self::assertSame([], $this->whatsapp->soumis[0][5]);
         self::assertSame(['texte' => 'Mes disponibilités', 'adresse' => 'http://localhost/disponibilites/{{1}}', 'exemple' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->liensSoumis[0]);
 
-        $this->client->request('GET', '/parametres/whatsapp/modeles/inconnu');
+        $this->client->request('GET', '/parametres/messages/inconnu');
         self::assertResponseStatusCodeSame(404);
     }
 }

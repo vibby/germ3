@@ -5,15 +5,15 @@ namespace App\Planning\Cycle;
 use App\Entity\Alerte;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
+use App\Messagerie\Messagerie;
+use App\Messagerie\Modeles\Modeles;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Repository\MessageWhatsappRepository;
 use App\Repository\PersonneRepository;
-use App\Messagerie\Messagerie;
 use App\Whatsapp\EnvoiRefuse;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * J-30 : envoie par WhatsApp à chaque bénévole (une personne qui a au moins
@@ -33,23 +33,15 @@ final class EnvoiDesLiens implements EtapeDuCycle
         private readonly MessageWhatsappRepository $envoyes,
         private readonly Disponibilites $disponibilites,
         private readonly Messagerie $messagerie,
-        private readonly UrlGeneratorInterface $urls,
         private readonly EntityManagerInterface $em,
         private readonly GenerateurTrimestre $generateur,
+        private readonly Modeles $modeles,
     ) {
     }
 
     public function code(): string
     {
         return 'disponibilites';
-    }
-
-    /** @return array{texte: string, adresse: string, exemple: string} le bouton lien du modèle */
-    public function bouton(): array
-    {
-        $adresse = $this->urls->generate('disponibilites', ['jeton' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
-
-        return ['texte' => self::BOUTON, 'adresse' => str_replace('JETON', '{{1}}', $adresse), 'exemple' => str_replace('JETON', 'exemple', $adresse)];
     }
 
     public function executer(PeriodeTrimestre $periode): string
@@ -71,7 +63,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
                 continue;
             }
             $parametres = [self::prenom($personne), mb_strtolower($periode->libelle())];
-            $message = (new MessageWhatsapp($personne, $debut, strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1]])))
+            $message = (new MessageWhatsapp($personne, $debut, $this->modeles->remplir('disponibilites', $parametres)))
                 ->pourSujet(MessageWhatsapp::SUJET_DISPONIBILITES);
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {

@@ -1,0 +1,7 @@
+<div class="g-chat g-apercu g-apercu--whatsapp">
+    <div class="g-bubble is-in">
+        {#- pre-line : pas d'espace autour du texte -#}
+        <span data-apercu-target="apercu">{{ rempli }}</span>{% for ligne in modele.suite %}{{ "\n" ~ ligne }}{% endfor -%}
+        {% if modele.boutons or modele.lien %}<div class="g-replies">{% for b in modele.boutons %}<span class="g-badge">{{ b }}</span>{% endfor %}{% if modele.lien %}<span class="g-badge">↗ {{ constant('App\\Planning\\Cycle\\EnvoiDesLiens::BOUTON') }}</span>{% endif %}</div>{% endif -%}
+    </div>
+</div>

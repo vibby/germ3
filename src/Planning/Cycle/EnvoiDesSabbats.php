@@ -5,6 +5,9 @@ namespace App\Planning\Cycle;
 use App\Entity\Alerte;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
+use App\Messagerie\Messagerie;
+use App\Messagerie\Modeles\Modeles;
+use App\Messagerie\Reponse;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
@@ -12,8 +15,6 @@ use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Repository\AffectationRepository;
 use App\Repository\MessageWhatsappRepository;
-use App\Messagerie\Messagerie;
-use App\Messagerie\Reponse;
 use App\Whatsapp\EnvoiRefuse;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -40,6 +41,7 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         private readonly Messagerie $messagerie,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
+        private readonly Modeles $modeles,
     ) {
     }
 
@@ -66,7 +68,7 @@ final class EnvoiDesSabbats implements EtapeDuCycle
                 continue;
             }
             $parametres = [self::prenom($personne), mb_strtolower($periode->libelle()), implode(', ', $services)];
-            $message = (new MessageWhatsapp($personne, $debut, strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2]]), $this->horloge->now()))
+            $message = (new MessageWhatsapp($personne, $debut, $this->modeles->remplir('services', $parametres), $this->horloge->now()))
                 ->pourSujet(MessageWhatsapp::SUJET_SERVICES);
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {

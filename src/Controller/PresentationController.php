@@ -3,10 +3,9 @@
 namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
-use App\Messagerie\EspacePersonnel;
+use App\Messagerie\Modeles\Modeles;
 use App\Planning\Cycle\EnvoiDesLiens;
 use App\Planning\Cycle\EnvoiDesSabbats;
-use App\Whatsapp\Rappels;
 use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -17,25 +16,24 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PresentationController extends AbstractController
 {
     #[Route('/', name: 'presentation', methods: ['GET'])]
-    public function page(Coordonnees $coordonnees): Response
+    public function page(Coordonnees $coordonnees, Modeles $modeles): Response
     {
         return $this->render('presentation/page.html.twig', [
             'coordonnees' => $coordonnees,
-            'etapes' => self::parcours(),
+            'etapes' => self::parcours($modeles),
         ]);
     }
 
     /**
      * Le parcours de démonstration, vu du téléphone d'une personne au planning.
-     * Les textes sont ceux que l'application envoie vraiment. Les images sont
+     * Les textes sont ceux que l'application envoie vraiment, modifiés ou non. Les images sont
      * des captures des pages, avec des données inventées (public/images/demo) ;
      * x et y : le centre de l'élément touché, en pixels CSS d'un écran de 360 px.
      *
      * @return list<array{titre: string, quand: string, texte: string, actions: list<array<string, mixed>>}>
      */
-    public static function parcours(): array
+    public static function parcours(Modeles $modeles): array
     {
-        $remplir = static fn (string $texte, array $valeurs) => strtr($texte, array_combine(array_map(static fn (int $i) => '{{'.$i.'}}', range(1, \count($valeurs))), $valeurs));
         $site = 'germ.beauvivre.fr';
 
         return [
@@ -62,7 +60,7 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => 'mercredi 2 décembre'],
-                    ['type' => 'recu', 'texte' => $remplir(EnvoiDesLiens::TEXTE, ['Camille', 'janvier – mars 2027']), 'boutons' => [['texte' => EnvoiDesLiens::BOUTON, 'lien' => true]]],
+                    ['type' => 'recu', 'texte' => $modeles->remplir('disponibilites', ['Camille', 'janvier – mars 2027']), 'boutons' => [['texte' => EnvoiDesLiens::BOUTON, 'lien' => true]]],
                     ['type' => 'toucher', 'bouton' => EnvoiDesLiens::BOUTON],
                     ['type' => 'page', 'image' => 'dispos', 'hauteur' => 2741, 'adresse' => $site.'/disponibilites/…'],
                     ['type' => 'toucherPage', 'x' => 176, 'y' => 1207],
@@ -82,7 +80,7 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => 'jeudi 17 décembre'],
-                    ['type' => 'recu', 'texte' => $remplir(EnvoiDesSabbats::TEXTE, ['Camille', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation), samedi 6 févr. (diaporama), samedi 13 mars (sonorisation)']), 'boutons' => [['texte' => EnvoiDesSabbats::BOUTON_OUI]]],
+                    ['type' => 'recu', 'texte' => $modeles->remplir('services', ['Camille', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation), samedi 6 févr. (diaporama), samedi 13 mars (sonorisation)']), 'boutons' => [['texte' => EnvoiDesSabbats::BOUTON_OUI]]],
                     ['type' => 'toucher', 'bouton' => EnvoiDesSabbats::BOUTON_OUI],
                 ],
             ],
@@ -93,7 +91,7 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => 'samedi 2 janvier'],
-                    ['type' => 'recu', 'texte' => $remplir(Rappels::TEXTE, ['Camille', 'samedi 16 janv.', 'sonorisation']), 'boutons' => [['texte' => Reponses::BOUTON_OUI], ['texte' => Reponses::BOUTON_NON]]],
+                    ['type' => 'recu', 'texte' => $modeles->remplir('rappel', ['Camille', 'samedi 16 janv.', 'sonorisation']), 'boutons' => [['texte' => Reponses::BOUTON_OUI], ['texte' => Reponses::BOUTON_NON]]],
                     ['type' => 'toucher', 'bouton' => Reponses::BOUTON_OUI],
                 ],
             ],
@@ -104,7 +102,7 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => 'mercredi 20 janvier'],
-                    ['type' => 'recu', 'texte' => $remplir(Remplacements::TEXTE, ['Camille', 'Noah', 'sonorisation', 'samedi 23 janv']), 'boutons' => [['texte' => Remplacements::BOUTON_OUI], ['texte' => Remplacements::BOUTON_NON]]],
+                    ['type' => 'recu', 'texte' => $modeles->remplir('remplacement', ['Camille', 'Noah', 'sonorisation', 'samedi 23 janv']), 'boutons' => [['texte' => Remplacements::BOUTON_OUI], ['texte' => Remplacements::BOUTON_NON]]],
                     ['type' => 'toucher', 'bouton' => Remplacements::BOUTON_OUI],
                     ['type' => 'recu', 'texte' => 'Merci Camille ! C’est noté : le samedi 23 janv., tu es au poste sonorisation.'],
                 ],
@@ -117,7 +115,7 @@ final class PresentationController extends AbstractController
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => 'lundi 1er février'],
                     ['type' => 'ecrit', 'texte' => 'Je serai en déplacement le 6 février, désolée !'],
-                    ['type' => 'recu', 'texte' => EspacePersonnel::TEXTE, 'liens' => ['Mes prochains services : https://'.$site.'/mes-services/…', 'Modifier mes réglages : https://'.$site.'/mon-compte/…']],
+                    ['type' => 'recu', 'texte' => $modeles->texte('reponse_libre'), 'liens' => ['Mes prochains services : https://'.$site.'/mes-services/…', 'Modifier mes réglages : https://'.$site.'/mon-compte/…']],
                     ['type' => 'toucherLien', 'lien' => 0],
                     ['type' => 'page', 'image' => 'services', 'hauteur' => 1303, 'adresse' => $site.'/mes-services/…'],
                     ['type' => 'toucherPage', 'x' => 75, 'y' => 827],

@@ -3,10 +3,11 @@
 namespace App\Whatsapp;
 
 use App\Entity\MessageWhatsapp;
-use App\Messagerie\Messagerie;
-use App\Messagerie\Reponse;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
+use App\Messagerie\Messagerie;
+use App\Messagerie\Modeles\Modeles;
+use App\Messagerie\Reponse;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\AffectationRepository;
@@ -23,7 +24,6 @@ final class Rappels
      * il s'agit : l'appartenance religieuse est une donnée sensible.
      */
     public const TEXTE = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. Petit rappel : tu es au planning du {{2}} pour {{3}}. En cas d’empêchement, préviens vite ton responsable.';
-    public const TEXTE_MAX = 1024;
 
     /** Valeurs d'exemple, demandées par Meta pour vérifier le modèle. */
     public const EXEMPLE = ['Camille', 'samedi 2 janv.', 'sonorisation'];
@@ -42,6 +42,7 @@ final class Rappels
         private readonly ReglagesWhatsapp $reglages,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
+        private readonly Modeles $modeles,
     ) {
     }
 
@@ -187,27 +188,9 @@ final class Rappels
         return ['envoyes' => $envoyes, 'erreurs' => $erreurs];
     }
 
-    /** Ce qui empêcherait Meta d'accepter ce texte, ou l'application de l'envoyer. */
-    public static function erreurDeTexte(string $texte): ?string
-    {
-        preg_match_all('/\{\{([123])\}\}/', $texte, $trouves);
-        $variables = $trouves[1];
-        sort($variables);
-
-        return match (true) {
-            '' === trim($texte) => 'Écrivez le texte du rappel.',
-            mb_strlen($texte) > self::TEXTE_MAX => sprintf('Le texte dépasse %d caractères.', self::TEXTE_MAX),
-            ['1', '2', '3'] !== $variables => 'Le texte doit contenir une fois chacun {{1}}, {{2}} et {{3}}.',
-            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{[123]\}\}/', '', $texte)) => 'Les accolades servent seulement à écrire {{1}}, {{2}} et {{3}}.',
-            1 === preg_match('/^\s*\{\{|\}\}[\s\p{P}]*$/u', $texte) => 'Le texte ne peut ni commencer ni finir par {{1}}, {{2}} ou {{3}}.',
-            1 === preg_match('/\}\}\s*\{\{/', $texte) => 'Séparez {{1}}, {{2}} et {{3}} par des mots.',
-            default => null,
-        };
-    }
-
     /** @param list<string> $parametres */
     private function texte(array $parametres): string
     {
-        return strtr($this->reglages->texte(), ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2]]);
+        return $this->modeles->remplir('rappel', $parametres);
     }
 }

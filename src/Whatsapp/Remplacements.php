@@ -9,6 +9,7 @@ use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Messagerie\Messagerie;
+use App\Messagerie\Modeles\Modeles;
 use App\Messagerie\Reponse;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Grille\Texte;
@@ -32,7 +33,7 @@ final class Remplacements
     /** Modèle à faire approuver par Meta (Paramètres › WhatsApp). */
     public const MODELE = 'demande_remplacement';
     public const TEXTE = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. {{2}} ne peut plus être au poste {{3}} le {{4}}. Peux-tu le remplacer ?';
-    public const EXEMPLE = ['Camille', 'Noah', 'sonorisation', 'samedi 2 janv.'];
+    public const EXEMPLE = ['Camille', 'Noah', 'sonorisation', 'samedi 2 janv'];
     public const BOUTON_OUI = 'Je le remplace';
     public const BOUTON_NON = 'Pas cette fois';
 
@@ -54,6 +55,7 @@ final class Remplacements
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly LoggerInterface $logger,
+        private readonly Modeles $modeles,
     ) {
     }
 
@@ -112,7 +114,7 @@ final class Remplacements
                 // Le modèle met un point après la date : « janv. » le donne déjà.
                 rtrim(Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')), '.'),
             ];
-            $message = (new MessageWhatsapp($candidat, $place->getDate(), strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2], '{{4}}' => $parametres[3]])))
+            $message = (new MessageWhatsapp($candidat, $place->getDate(), $this->modeles->remplir('remplacement', $parametres)))
                 ->pourDemande($demande);
             try {
                 $this->messagerie->envoyer($message, self::MODELE, $parametres, null, [Reponse::REMPLACE]);

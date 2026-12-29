@@ -48,19 +48,6 @@ final class ReglagesWhatsapp
         return '' !== $this->idCompte() && '' !== $this->jeton() && self::MODELE_DE_META !== $this->modele();
     }
 
-    /** Dernier texte du rappel lu ou soumis chez Meta : sert à l'aperçu et à l'historique. */
-    public function texte(): string
-    {
-        return $this->reglages->lire('whatsapp_texte') ?: Rappels::TEXTE;
-    }
-
-    public function enregistrerTexte(string $texte): void
-    {
-        if ($texte !== $this->texte()) {
-            $this->reglages->ecrire('whatsapp_texte', $texte);
-        }
-    }
-
     /** Pour les essais : répondre « Oui » à chaque message reçu. */
     public function reponseAutomatique(): bool
     {
@@ -121,10 +108,6 @@ final class ReglagesWhatsapp
     /** Un jeton vide garde l'ancien. */
     public function enregistrer(string $idNumero, string $jeton, string $modele, string $idCompte = ''): void
     {
-        if ($modele !== $this->modele() || $idCompte !== $this->idCompte()) {
-            // Le texte connu était celui d'un autre modèle.
-            $this->reglages->ecrire('whatsapp_texte', '');
-        }
         $this->reglages->ecrire('whatsapp_id_compte', $idCompte);
         $this->reglages->ecrire('whatsapp_id_numero', $idNumero);
         $this->reglages->ecrire('whatsapp_modele', $modele);

@@ -1,0 +1,56 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ modele.titre }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:EnTete :titre="modele.titre" :intro="modele.quand ~ ' ' ~ modele.explication" :retour="{texte: 'Messages de l’assistant', href: path('parametres_messages')}" />
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
+
+    <form method="post" class="g-pile" data-controller="apercu" data-apercu-exemple-value="{{ modele.exemple|json_encode }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
+        <twig:Section titre="Texte" class="g-etroit">
+            <twig:Champ libelle="Texte, le même sur tous les canaux" nom="texte" id="texte">
+                <textarea id="texte" name="texte" rows="6" required aria-describedby="texte-aide" data-apercu-target="texte" data-action="input->apercu#maj">{{ texte }}</textarea>
+                <p id="texte-aide" class="g-champ__aide">
+                    {% if modele.variables %}Gardez une fois chacun : {{ modele.aideDesVariables }}.{% else %}Ce message n’a pas de variable.{% endif %}
+                    {% if modele.boutons %}Les boutons (« {{ modele.boutons|join(' », « ') }} ») sont toujours ajoutés, car germ comprend ces réponses.{% endif %}
+                    Évitez de nommer l’église : l’appartenance religieuse est une donnée sensible.
+                </p>
+            </twig:Champ>
+            {% if modele.nomWhatsapp %}
+                <p class="g-aide">Sur WhatsApp, Meta vérifie chaque nouveau texte : jusqu’à son approbation, WhatsApp envoie l’ancien. Un modèle approuvé se modifie au plus une fois par 24 heures. L’e-mail et Telegram prennent le nouveau texte tout de suite.</p>
+            {% endif %}
+            <twig:Actions>
+                <twig:Bouton>Enregistrer pour tous les canaux</twig:Bouton>
+                {% if modifie %}<button class="g-lien" type="submit" name="retablir" value="1" formnovalidate>Rétablir le texte de départ</button>{% endif %}
+            </twig:Actions>
+        </twig:Section>
+
+        <twig:Section titre="Aperçu" largeur="pleine" intro="Avec des valeurs d’exemple. L’aperçu suit la saisie.">
+            <div class="g-grille g-apercus">
+                {% for canal in canaux %}
+                    <div class="g-pile g-pile--serree" id="apercu-{{ canal.code }}">
+                        <h3 class="g-sous-titre">{{ canal.libelle }}</h3>
+                        {{ include(['parametres/messages/apercu/' ~ canal.code ~ '.html.twig', 'parametres/messages/apercu/_defaut.html.twig'], {rempli: modele.remplir(texte, modele.exemple)}) }}
+                    </div>
+                {% endfor %}
+            </div>
+        </twig:Section>
+    </form>
+
+    <twig:Section id="canaux" titre="Sur chaque canal" class="g-etroit">
+        <ul class="g-liste-etats">
+            {% for canal in canaux %}
+                <li id="etat-{{ canal.code }}">
+                    {% if canal.etatEstLent(modele) %}
+                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">Lecture de l’état chez Meta…</p></div>
+                    {% else %}
+                        {{ include('parametres/messages/_etat.html.twig', {canal: canal, etat: canal.etat(modele, texte)}) }}
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    </twig:Section>
+</div>
+{% endblock %}

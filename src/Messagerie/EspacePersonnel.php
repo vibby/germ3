@@ -6,6 +6,7 @@ use App\Entity\Affectation;
 use App\Entity\LienPersonnel;
 use App\Entity\MessageRecu;
 use App\Entity\Personne;
+use App\Messagerie\Modeles\Modeles;
 use App\Planning\Statut;
 use App\Whatsapp\Reponses;
 use Doctrine\DBAL\Types\Types;
@@ -32,6 +33,7 @@ final class EspacePersonnel
         private readonly UrlGeneratorInterface $urls,
         private readonly Reponses $reponses,
         private readonly RateLimiterFactory $reponseAuxMessagesLimiter,
+        private readonly Modeles $modeles,
     ) {
     }
 
@@ -51,7 +53,7 @@ final class EspacePersonnel
         $this->em->persist(new LienPersonnel($personne, hash('sha256', $jeton), $maintenant, $maintenant->modify(self::DUREE)));
         $this->em->flush();
 
-        return ['texte' => self::TEXTE, 'liens' => [
+        return ['texte' => $this->modeles->texte('reponse_libre'), 'liens' => [
             ['texte' => 'Mes prochains services', 'adresse' => $this->urls->generate('mes_services', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
             ['texte' => 'Modifier mes réglages', 'adresse' => $this->urls->generate('mon_compte', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
         ]];

@@ -174,13 +174,12 @@ sur https://developers.facebook.com :
 4. Dans l'application, page **Paramètres › WhatsApp** : saisir l'identifiant du
    numéro (Phone number ID), celui du compte (« ID du compte de messagerie »)
    et le jeton, chiffré en base comme le secret Google.
-5. Ouvrir **Modifier le texte**, puis **Soumettre à
-   Meta** : le modèle `rappel_planning` est créé avec ses deux boutons. Une fois
-   approuvé (l'état s'affiche dans Paramètres), envoyer un essai.
+5. Ouvrir **Paramètres › Messages de l'assistant**, puis chaque message et,
+   sous « Sur chaque canal », **Soumettre à Meta** : le modèle (`rappel_planning`
+   pour le rappel) est créé avec ses boutons. Une fois approuvé (l'état
+   s'affiche sur la même page), envoyer un essai depuis Paramètres › WhatsApp.
 
-Le texte du rappel se modifie dans cette même page. Meta le vérifie à chaque
-fois, refuse les changements pendant une vérification, et limite un modèle
-approuvé à une modification par 24 heures et 10 par 30 jours.
+Voir « Messages de l'assistant » plus bas pour modifier les textes.
 
 **Pour un premier essai, sans attendre :** Meta fournit un numéro de test
 gratuit et un jeton temporaire (24 heures) dans **WhatsApp › Configuration de
@@ -223,6 +222,33 @@ réponse courte comme « oui » ou « je ne peux pas », changent le statut de l
 est aussi signalé dans « À vérifier ». Les autres messages sont à lire par le
 responsable. L'application ne répond pas et ne modifie pas le Google Sheet.
 Un modèle déjà approuvé sans boutons continue de marcher.
+
+### Messages de l'assistant
+
+**Paramètres › Messages de l'assistant** liste les messages envoyés : rappel,
+lien des disponibilités, services du trimestre, demande de remplacement et
+réponse aux messages écrits. Chacun a **un seul texte, le même sur tous les
+canaux**. L'enregistrer le publie partout :
+
+- e-mail et Telegram : le nouveau texte part tout de suite ;
+- WhatsApp : il est soumis à Meta comme modèle. Jusqu'à l'approbation,
+  WhatsApp envoie l'ancien texte. La page montre l'état chez Meta et, s'il a
+  fallu attendre (modèle en cours de vérification), le bouton pour soumettre
+  plus tard. Meta limite un modèle approuvé à une modification par 24 heures
+  et 10 par 30 jours.
+
+Les variables `{{1}}`, `{{2}}`… (prénom, date, postes…) sont vérifiées pour
+tous les canaux à la fois, ainsi que les règles de Meta : pas de variable au
+début ni à la fin, pas deux variables collées, 1 024 caractères au plus.
+L'aperçu montre le message sur chaque canal pendant la saisie. Les boutons ne
+se modifient pas : germ comprend ces réponses. « Rétablir le texte de départ »
+revient au texte livré avec l'application. Les textes ne nomment pas
+l'église : l'appartenance religieuse est une donnée sensible.
+
+Un nouveau canal s'ajoute avec une classe qui implémente
+`App\Messagerie\Canaux\CanalDeMessages` (reconnue toute seule), un aperçu
+dans `templates/parametres/messages/apercu/<code>.html.twig`, et son envoi
+dans `Messagerie`.
 
 ### Messages par e-mail
 
@@ -439,8 +465,8 @@ avril, juillet ou octobre) :
 
 ### Services du trimestre (J-15)
 
-Modèle `services_du_trimestre`, à soumettre depuis **Paramètres › WhatsApp ›
-Message des services du trimestre** : la liste des services de la personne,
+Modèle `services_du_trimestre`, à soumettre depuis **Paramètres › Messages de
+l'assistant › Services du trimestre** : la liste des services de la personne,
 un bouton lien « Mes disponibilités » et un bouton « Tout est bon ».
 
 - « Tout est bon » (ou « oui », « ok ») confirme toutes ses places à venir
@@ -478,8 +504,8 @@ il est compté disponible tous les samedis.
 - Liens et réponses sont effacés un an après la fin du trimestre.
 - **À J-30**, chaque bénévole (une personne qui a au moins un rôle) reçoit
   son lien par WhatsApp : modèle `lien_disponibilites`, avec un bouton
-  « Mes disponibilités », à soumettre à Meta depuis **Paramètres › WhatsApp ›
-  Message du lien des disponibilités**. La colonne « Lien par WhatsApp » du
+  « Mes disponibilités », à soumettre à Meta depuis **Paramètres › Messages de l'assistant ›
+  Lien des disponibilités**. La colonne « Lien par WhatsApp » du
   suivi montre où en est chaque envoi.
 - Sans numéro ou sans accord, ou si WhatsApp refuse : une alerte les liste,
   pour leur créer un lien à la main. Si aucun envoi ne passe (modèle pas
@@ -495,7 +521,7 @@ samedi (sans réponse : oui), n'y sont pas déjà de service et ont donné leur
 numéro et leur accord.
 
 - Message : modèle `demande_remplacement`, à soumettre à Meta depuis
-  **Paramètres › WhatsApp › Message de demande de remplacement**, avec les
+  **Paramètres › Messages de l'assistant › Demande de remplacement**, avec les
   boutons « Je le remplace » et « Pas cette fois ».
 - Le premier qui accepte prend la place, dans germ et dans le Google Sheet ;
   il reçoit une confirmation, les autres un remerciement. Un volontaire en
