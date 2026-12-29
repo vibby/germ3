@@ -289,7 +289,7 @@ Les réponses courtes (« oui », « tout est bon »…) et les réponses aux de
 
 ### Inscription libre
 
-Un bénévole peut demander lui-même à recevoir les messages, sans compte, sur la page publique `/rejoindre` (lien « Recevoir les messages du planning » sur la page d’accueil). Il donne son nom et son e-mail ; la demande apparaît en tête de la page Personnes. L’admin choisit la fiche correspondante (proposée d’office si le nom est connu) ou en crée une, puis valide : l’adresse est enregistrée et l’invitation à choisir ses messages part. Refuser efface la demande sans écrire.
+Un bénévole peut demander lui-même à recevoir les messages, sans compte, dans le formulaire de la page d’accueil publique (section « Recevoir les messages du planning », `/#rejoindre` ; l’ancienne adresse `/rejoindre` y mène). Il donne son nom et son e-mail ; la demande apparaît en tête de la page Personnes. L’admin choisit la fiche correspondante (proposée d’office si le nom est connu) ou en crée une, puis valide : l’adresse est enregistrée et l’invitation à choisir ses messages part. Refuser efface la demande sans écrire.
 
 La page répond la même chose que l’adresse soit connue ou non, accepte 5 demandes par heure et par adresse IP, et écarte les robots par un champ invisible. Une demande non traitée est effacée au bout de 90 jours.
 

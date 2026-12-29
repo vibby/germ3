@@ -33,7 +33,7 @@ final class RejoindreTest extends WebTestCase
 
     private function demander(string $nom, string $email, string $siteWeb = ''): void
     {
-        $crawler = $this->client->request('GET', '/rejoindre');
+        $crawler = $this->client->request('GET', '/');
         self::assertResponseIsSuccessful();
         $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['nom' => $nom, 'email' => $email, 'site_web' => $siteWeb]));
     }
@@ -48,8 +48,11 @@ final class RejoindreTest extends WebTestCase
 
     public function testUnBenevoleDemandePuisUnAdminValide(): void
     {
+        $this->client->request('GET', '/rejoindre');
+        self::assertResponseRedirects('/#rejoindre', 301);
         $this->client->request('GET', '/');
-        self::assertSelectorExists('a[href="/rejoindre"]');
+        self::assertSelectorExists('a[href="#rejoindre"]');
+        self::assertSelectorExists('#rejoindre form');
 
         $this->demander('Zoé', 'pas-une-adresse');
         self::assertResponseStatusCodeSame(422);

@@ -3,25 +3,68 @@
 namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
+use App\Messagerie\DemandesInscription;
 use App\Messagerie\Modeles\Modeles;
 use App\Planning\Cycle\EnvoiDesLiens;
 use App\Planning\Cycle\EnvoiDesSabbats;
 use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 
 /** Page d'accueil publique : ce qu'est l'application, pour les personnes au planning, Google et Meta. */
 final class PresentationController extends AbstractController
 {
-    #[Route('/', name: 'presentation', methods: ['GET'])]
-    public function page(Coordonnees $coordonnees, Modeles $modeles): Response
+    /**
+     * Page publique, avec le formulaire d'inscription : une personne demande à
+     * recevoir les messages du planning. La réponse est la même que l'adresse
+     * soit connue ou non.
+     */
+    #[Route('/', name: 'presentation', methods: ['GET', 'POST'])]
+    public function page(Request $request, Coordonnees $coordonnees, Modeles $modeles, DemandesInscription $demandes, RateLimiterFactory $rejoindreLimiter): Response
     {
+        $saisie = ['nom' => '', 'email' => ''];
+        $erreur = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('rejoindre', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $saisie = [
+                'nom' => trim((string) $request->request->get('nom')),
+                'email' => mb_strtolower(trim((string) $request->request->get('email'))),
+            ];
+            $erreur = $demandes->refus($saisie['nom'], $saisie['email']);
+            // Champ invisible : seuls les robots le remplissent. Ils croient avoir réussi.
+            $robot = '' !== (string) $request->request->get('site_web');
+            if (null === $erreur && !$robot) {
+                if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
+                    $erreur = 'Trop de demandes depuis cette connexion. Réessaie dans une heure.';
+                } else {
+                    $demandes->demander($saisie['nom'], $saisie['email']);
+                }
+            }
+            if (null === $erreur) {
+                return $this->redirectToRoute('presentation', ['inscription' => 'envoyee', '_fragment' => 'rejoindre'], Response::HTTP_SEE_OTHER);
+            }
+        }
+
         return $this->render('presentation/page.html.twig', [
             'coordonnees' => $coordonnees,
             'etapes' => self::parcours($modeles),
-        ]);
+            'saisie' => $saisie,
+            'erreur' => $erreur,
+            'envoye' => 'envoyee' === $request->query->get('inscription'),
+        ], new Response('', null === $erreur ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+    }
+
+    /** L'ancienne page d'inscription, dont le lien a pu être partagé. */
+    #[Route('/rejoindre', name: 'rejoindre', methods: ['GET'])]
+    public function rejoindre(): Response
+    {
+        return $this->redirectToRoute('presentation', ['_fragment' => 'rejoindre'], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     /**

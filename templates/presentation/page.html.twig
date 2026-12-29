@@ -8,7 +8,7 @@
     <p class="o-kicker u-theme--color--lighter">ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES</p>
     <p class="u-font--primary--m">Sonorisation, projection, vidéo, prédication, musique… germ organise qui assure chaque service de l’église et prévient chacun de ses dates, directement dans WhatsApp, par e-mail ou sur Telegram. Rien à installer.</p>
     <div class="g-ligne u-space--double--top">
-        <a class="o-button o-button--white" href="{{ path('rejoindre') }}">Recevoir les messages du planning</a>
+        <a class="o-button o-button--white" href="#rejoindre">Recevoir les messages du planning</a>
         <a class="o-button o-button--outline--white" href="#parcours">Voir comment ça marche</a>
     </div>
 {% endblock %}
@@ -49,6 +49,26 @@
                 <p><button type="button" class="o-button o-button--outline" data-demo-target="pause" data-action="demo#basculer" aria-pressed="false">Pause</button></p>
             </div>
         </div>
+    </section>
+
+    <section id="rejoindre" class="g-etroit u-spacing--half u-space--double--bottom" aria-labelledby="titre-rejoindre">
+        <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">Recevoir les messages du planning</h2>
+        <p>Tu assures des services à l’église (sonorisation, projection, vidéo, musique…) ? Donne ton nom et ton e-mail. Après validation par un responsable, tu recevras un e-mail pour choisir comment recevoir les rappels et les messages du planning : WhatsApp, e-mail ou Telegram.</p>
+        {% if envoye %}
+            <twig:Alerte id="merci" type="succes">Merci, ta demande est enregistrée ! Un responsable du planning va la valider : tu recevras alors un e-mail. Pense à regarder dans les indésirables.</twig:Alerte>
+        {% else %}
+            {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
+            <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-section g-pile">
+                <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
+                <twig:Champ libelle="Ton nom, comme dans le planning" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="name"
+                    aide="Le prénom suffit souvent ; ajoute l’initiale du nom si quelqu’un d’autre porte le même prénom." />
+                <twig:Champ libelle="Ton e-mail" nom="email" type="email" :valeur="saisie.email" requis maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
+                {# Invisible : seuls les robots le remplissent. #}
+                <div class="g-sr" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+                <twig:Actions><twig:Bouton>Envoyer ma demande</twig:Bouton></twig:Actions>
+            </form>
+        {% endif %}
+        <p class="g-aide">Ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
     </section>
 
     <section class="u-space--double--bottom" aria-labelledby="titre-messages">

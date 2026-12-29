@@ -32,11 +32,11 @@ final class PresentationTest extends WebTestCase
         $crawler = $client->request('GET', '/');
         self::assertSame('/confidentialite', $crawler->selectLink('Politique de confidentialité')->attr('href'));
         self::assertStringNotContainsString('à personne', $crawler->filter('main, body')->first()->text(), 'Les données Google vont aux prestataires cités dans la politique.');
-        self::assertSame('/confidentialite#google', $crawler->selectLink('politique de confidentialité')->attr('href'));
+        self::assertCount(1, $crawler->filter('a[href="/confidentialite#google"]'));
 
         // Le parcours de démonstration : six étapes, les vrais textes, des captures présentes.
         self::assertCount(6, $crawler->filter('#parcours .g-etapes li'));
-        self::assertSame('/rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
+        self::assertSame('#rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
         $etapes = json_decode($crawler->filter('#parcours')->attr('data-demo-etapes-value'), true);
         $textes = implode(' ', array_column(array_merge(...array_column($etapes, 'actions')), 'texte'));
         self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $textes);

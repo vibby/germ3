@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Pas de thème sombre : le navigateur ne doit pas inverser les couleurs lui-même. #}
+    <meta name="color-scheme" content="only light">
     {% block meta %}{% endblock %}
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}germ{% endblock %}</title>

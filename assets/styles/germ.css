@@ -4,6 +4,7 @@
  * les utilitaires u-* ; germ ajoute ce qu'il n'a pas, sous forme de composants
  * (templates/components) qui portent les classes g-*.
  */
+:root{color-scheme:only light}
 
 /* ---------- Jetons : les couleurs du thème campfire d'ALPS ---------- */
 :root{

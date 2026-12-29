@@ -4,6 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    {# Pas de thème sombre : le navigateur ne doit pas inverser les couleurs lui-même. #}
+    <meta name="color-scheme" content="only light">
     <meta name="robots" content="noindex, nofollow">
     {% block meta %}{% endblock %}
     <title>{% block title %}germ · planning des services de l’église{% endblock %}</title>
