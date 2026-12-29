@@ -130,8 +130,10 @@ final class WhatsappTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', $this->adresse);
 
-        self::assertSelectorTextContains('.g-flash', 'configurez WhatsApp');
-        self::assertNotNull($crawler->selectButton('Envoyer aux personnes cochées')->attr('disabled'));
+        // Les rappels par e-mail peuvent partir ; ceux par WhatsApp, non.
+        self::assertSelectorTextContains('.g-flash', 'pour WhatsApp, configurez-le');
+        self::assertStringContainsString('WhatsApp n’est pas configuré', implode(' ', $crawler->filter('.g-rappel')->each(fn ($n) => $n->text())));
+        self::assertSame($crawler->filter('input[name="personnes[]"]')->count(), $crawler->filter('input[name="personnes[]"][disabled]')->count());
         $this->client->submit($crawler->selectButton('Envoyer aux personnes cochées')->form());
         self::assertSame([], $this->whatsapp->messages);
     }

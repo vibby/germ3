@@ -131,6 +131,7 @@ final class PersonneController extends AbstractController
             'lieu' => ($personne?->getLieu() ?? $this->lieux->parDefaut())?->getId() ?? 0,
             'admin' => $personne?->estAdmin() ?? false,
             'email' => $personne?->getEmail() ?? '',
+            'canal' => $personne?->getCanal() ?? Personne::CANAL_WHATSAPP,
         ];
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -146,6 +147,7 @@ final class PersonneController extends AbstractController
                 'lieu' => (int) $request->request->get('lieu'),
                 'admin' => $request->request->getBoolean('admin'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
+                'canal' => (string) $request->request->get('canal', Personne::CANAL_WHATSAPP),
             ];
             $motDePasse = (string) $request->request->get('mot_de_passe');
             $alias = array_values(array_filter(array_map([Texte::class, 'nom'], preg_split('/[,\n]/', $saisie['alias']) ?: [])));
@@ -154,9 +156,10 @@ final class PersonneController extends AbstractController
             if (null === $erreur && '' !== $saisie['telephone'] && null === $telephone) {
                 $erreur = 'Ce numéro de téléphone n’est pas valable. Exemples : 06 39 98 00 01, ou +44 7700 900123 pour l’étranger.';
             }
+            $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Indiquez une adresse e-mail pour que cette personne reçoive les messages par e-mail.' : null;
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email'], $motDePasse);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse, $saisie['canal']);
             }
         }
 
@@ -167,6 +170,7 @@ final class PersonneController extends AbstractController
             'roles' => $this->roles->enOrdre(),
             'postes' => $this->postes->enOrdre(),
             'lieux' => $this->lieux->enOrdre(),
+            'canaux' => Personne::CANAUX,
         ], new Response(status: null === $erreur ? 200 : 422));
     }
 
@@ -210,7 +214,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse, string $canal = Personne::CANAL_WHATSAPP): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -224,6 +228,7 @@ final class PersonneController extends AbstractController
         $lieu = $this->lieux->find($idLieu);
         $personne->setLieu(null === $lieu || $lieu->estParDefaut() ? null : $lieu);
         $personne->setEmail($email);
+        $personne->choisirCanal($canal);
         $personne->setAdmin($admin);
         if ($admin && '' !== $motDePasse) {
             $personne->definirMotDePasse($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));

@@ -97,6 +97,19 @@ final class Reponses
         if (!\in_array($texte, self::TOUT_EST_BON, true)) {
             return;
         }
+        $places = $this->confirmerLeTrimestre($envoi);
+        if ([] !== $places) {
+            $message->comprendre(Statut::Confirme, $places[0]->getDate());
+        }
+    }
+
+    /**
+     * Confirme les places à venir, encore planifiées, du trimestre de ce message des services.
+     *
+     * @return list<Affectation> les places confirmées, par date
+     */
+    public function confirmerLeTrimestre(MessageWhatsapp $envoi): array
+    {
         $aujourdhui = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
         $periode = PeriodeTrimestre::contenant($envoi->getDate()->format('Y-m-d'));
         $places = $this->affectations->createQueryBuilder('a')
@@ -110,9 +123,8 @@ final class Reponses
         foreach ($places as $place) {
             $place->setStatut(Statut::Confirme);
         }
-        if ([] !== $places) {
-            $message->comprendre(Statut::Confirme, $places[0]->getDate());
-        }
+
+        return $places;
     }
 
     /**

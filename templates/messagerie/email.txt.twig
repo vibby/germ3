@@ -1,0 +1,9 @@
+{{ texte }}
+{% for l in liens %}
+
+{{ l.texte }} : {{ l.adresse }}
+{%- endfor %}
+{% if liens is not empty %}
+
+Ces liens sont personnels : ne transfère pas cet e-mail.
+{% endif %}

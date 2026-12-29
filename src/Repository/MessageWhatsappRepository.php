@@ -16,6 +16,12 @@ class MessageWhatsappRepository extends ServiceEntityRepository
         parent::__construct($registry, MessageWhatsapp::class);
     }
 
+    /** Le message envoyé par e-mail avec ce jeton de réponse. */
+    public function parJetonDeReponse(string $jeton): ?MessageWhatsapp
+    {
+        return '' === $jeton ? null : $this->findOneBy(['jetonReponse' => hash('sha256', $jeton)]);
+    }
+
     /** @return list<\DateTimeImmutable> les samedis à venir déjà rappelés à cette personne */
     public function joursRappeles(Personne $personne, \DateTimeImmutable $depuis): array
     {

@@ -44,6 +44,14 @@ class Personne
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $accordWhatsappLe = null;
 
+    /** Par où la personne reçoit les messages du planning : CANAL_WHATSAPP ou CANAL_EMAIL. */
+    #[ORM\Column(length: 10, options: ['default' => self::CANAL_WHATSAPP])]
+    private string $canal = self::CANAL_WHATSAPP;
+
+    public const CANAL_WHATSAPP = 'whatsapp';
+    public const CANAL_EMAIL = 'email';
+    public const CANAUX = [self::CANAL_WHATSAPP => 'WhatsApp', self::CANAL_EMAIL => 'E-mail'];
+
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
 
@@ -212,6 +220,21 @@ class Personne
     public function donnerAccordWhatsapp(bool $accord): void
     {
         $this->accordWhatsappLe = $accord ? $this->accordWhatsappLe ?? new \DateTimeImmutable() : null;
+    }
+
+    public function getCanal(): string
+    {
+        return $this->canal;
+    }
+
+    public function choisirCanal(string $canal): void
+    {
+        $this->canal = isset(self::CANAUX[$canal]) ? $canal : self::CANAL_WHATSAPP;
+    }
+
+    public function recoitParEmail(): bool
+    {
+        return self::CANAL_EMAIL === $this->canal;
     }
 
     /** Ouvre une conversation avec la personne, dans WhatsApp ou WhatsApp Web. */

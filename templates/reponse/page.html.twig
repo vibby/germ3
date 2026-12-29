@@ -1,0 +1,32 @@
+{% extends 'public.html.twig' %}
+
+{% block title %}{{ introuvable ? 'Lien expiré' : 'Ta réponse' }} · germ{% endblock %}
+
+{% block bandeau %}
+    {% if introuvable %}
+        <h1 class="u-font--primary--xxl u-color--white">Ce lien ne fonctionne plus</h1>
+        <p class="u-font--primary--m">L’adresse est incomplète, ou ce message ne demande pas cette réponse. Réponds directement à ton responsable de planning.</p>
+    {% else %}
+        <h1 class="u-font--primary--xxl u-color--white">{{ reponse }}</h1>
+        <p class="u-font--primary--m">Bonjour {{ prenom }}.</p>
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {% if not introuvable %}
+        <div class="g-etroit g-pile">
+            <blockquote class="g-citation" style="white-space:pre-line">{{ question }}</blockquote>
+            {% if resultat is not null %}
+                <twig:Alerte id="merci" type="succes">{{ resultat }}</twig:Alerte>
+            {% elseif passe %}
+                <twig:Alerte id="merci">Le {{ date }} est passé : il n’y a plus rien à répondre.</twig:Alerte>
+            {% else %}
+                <form method="post" class="g-pile">
+                    <p>Ta réponse : <strong>{{ reponse }}</strong>.</p>
+                    <twig:Actions><twig:Bouton>Envoyer ma réponse</twig:Bouton></twig:Actions>
+                </form>
+            {% endif %}
+            <p class="g-aide">Ce lien est personnel : ne le transmets pas.</p>
+        </div>
+    {% endif %}
+{% endblock %}

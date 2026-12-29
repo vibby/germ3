@@ -3,6 +3,8 @@
 namespace App\Whatsapp;
 
 use App\Entity\MessageWhatsapp;
+use App\Messagerie\Messagerie;
+use App\Messagerie\Reponse;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
 use App\Planning\Statut;
@@ -13,7 +15,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
-/** Rappelle à chacun, par WhatsApp, ce qu'il fait un samedi donné. */
+/** Rappelle à chacun, par WhatsApp ou par e-mail, ce qu'il fait un samedi donné. */
 final class Rappels
 {
     /**
@@ -36,7 +38,7 @@ final class Rappels
     public function __construct(
         private readonly AffectationRepository $affectations,
         private readonly MessageWhatsappRepository $messages,
-        private readonly ClientWhatsapp $client,
+        private readonly Messagerie $messagerie,
         private readonly ReglagesWhatsapp $reglages,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
@@ -55,7 +57,7 @@ final class Rappels
         $resultat = ['envoyes' => 0, 'erreurs' => []];
         $maintenant = $this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         $heure = (int) $maintenant->format('G');
-        if (!$this->reglages->estConfigure() || $heure < self::HEURE_DEBUT || $heure >= self::HEURE_FIN) {
+        if ($heure < self::HEURE_DEBUT || $heure >= self::HEURE_FIN) {
             return $resultat;
         }
         $aujourdhui = new \DateTimeImmutable($maintenant->format('Y-m-d'));
@@ -145,11 +147,7 @@ final class Rappels
                 'personne' => $personne,
                 'parametres' => $parametres,
                 'texte' => $this->texte($parametres),
-                'empechement' => match (true) {
-                    null === $personne->getTelephone() => 'pas de numéro',
-                    null === $personne->getAccordWhatsappLe() => 'n’a pas donné son accord',
-                    default => null,
-                },
+                'empechement' => $this->messagerie->empechement($personne),
                 'statut' => 1 === \count($statuts[$id]) ? reset($statuts[$id]) : Statut::Planifie,
                 'dernier' => $this->messages->findOneBy(['personne' => $personne, 'date' => $jour, 'erreur' => null], ['id' => 'DESC']),
                 'echec' => $plusRecent?->getErreur(),
@@ -175,7 +173,7 @@ final class Rappels
             }
             $message = new MessageWhatsapp($rappel['personne'], new \DateTimeImmutable($date), $rappel['texte'], $this->horloge->now());
             try {
-                $message->envoye($this->client->envoyerModele($rappel['personne']->getTelephone(), $this->reglages->modele(), ReglagesWhatsapp::LANGUE, $rappel['parametres']));
+                $this->messagerie->envoyer($message, $this->reglages->modele(), $rappel['parametres'], null, [Reponse::CONFIRME, Reponse::PLUS_DISPONIBLE]);
                 ++$envoyes;
             } catch (EnvoiRefuse $e) {
                 $message->echoue($e->getMessage());

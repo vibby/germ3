@@ -71,7 +71,7 @@ final class EnvoiDesLiensTest extends WebTestCase
     {
         $resume = $this->etape()->executer($this->periode);
 
-        self::assertSame('1 lien(s) envoyé(s) par WhatsApp. À prévenir autrement (sans numéro ou sans accord pour WhatsApp : Karl ; envoi refusé : Jules).', $resume);
+        self::assertSame('1 lien(s) envoyé(s) par WhatsApp. À prévenir autrement (impossible à joindre : Karl (pas de numéro) ; envoi refusé : Jules).', $resume);
         self::assertSame([['+33639980001', EnvoiDesLiens::MODELE, 'fr', ['Iris', 'janvier – mars 2027']]], $this->whatsapp->messages);
 
         // Le bouton ouvre la page personnelle d'Iris.

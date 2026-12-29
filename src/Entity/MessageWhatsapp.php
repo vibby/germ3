@@ -6,7 +6,7 @@ use App\Repository\MessageWhatsappRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Journal des messages envoyés, ou refusés, à une personne pour un samedi. */
+/** Journal des messages envoyés, ou refusés, à une personne pour un samedi, par WhatsApp ou par e-mail. */
 #[ORM\Entity(repositoryClass: MessageWhatsappRepository::class)]
 class MessageWhatsapp
 {
@@ -50,6 +50,14 @@ class MessageWhatsapp
     /** Autre chose qu'un rappel de service, par exemple SUJET_DISPONIBILITES. */
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $sujet = null;
+
+    /** Personne::CANAL_WHATSAPP ou Personne::CANAL_EMAIL. */
+    #[ORM\Column(length: 10, options: ['default' => Personne::CANAL_WHATSAPP])]
+    private string $canal = Personne::CANAL_WHATSAPP;
+
+    /** Empreinte SHA-256 du jeton des liens de réponse d'un e-mail (le jeton n'est pas gardé). */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $jetonReponse = null;
 
     public const SUJET_DISPONIBILITES = 'disponibilites';
     /** Les services du trimestre, envoyés à J-15. */
@@ -111,7 +119,25 @@ class MessageWhatsapp
 
     public function getEtatLisible(): string
     {
-        return self::ETATS[$this->etat ?? 'sent'];
+        return Personne::CANAL_EMAIL === $this->canal ? 'envoyé par e-mail' : self::ETATS[$this->etat ?? 'sent'];
+    }
+
+    public function getCanal(): string
+    {
+        return $this->canal;
+    }
+
+    /** Envoyé par e-mail, avec des liens de réponse protégés par ce jeton. */
+    public function parEmail(string $jeton): void
+    {
+        $this->canal = Personne::CANAL_EMAIL;
+        $this->jetonReponse = hash('sha256', $jeton);
+    }
+
+    /** Un rappel de service (ni disponibilités, ni services, ni demande de remplacement). */
+    public function estUnRappel(): bool
+    {
+        return null === $this->sujet && null === $this->demande;
     }
 
     public function getId(): ?int

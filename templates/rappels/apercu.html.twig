@@ -4,12 +4,12 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="'Rappels WhatsApp du ' ~ date" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}"
-        intro="Les rappels partent aussi seuls, deux semaines puis trois jours avant, si l’automatisme est activé. Meta facture chaque message." />
+    <twig:EnTete :titre="'Rappels du ' ~ date" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}"
+        intro="Chacun reçoit son rappel par WhatsApp ou par e-mail, selon sa fiche. Les rappels partent aussi seuls, deux semaines puis trois jours avant, si l’automatisme est activé. Meta facture chaque message WhatsApp." />
     {% if passe %}
         <twig:Alerte type="attention" class="g-etroit">Ce samedi est passé : les rappels ne peuvent plus être envoyés.</twig:Alerte>
     {% elseif not configure %}
-        <twig:Alerte type="attention" class="g-etroit">Pour envoyer des rappels, configurez WhatsApp dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</twig:Alerte>
+        <twig:Alerte type="attention" class="g-etroit">Seuls les rappels par e-mail peuvent partir : pour WhatsApp, configurez-le dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</twig:Alerte>
     {% endif %}
 
     {% if rappels is empty %}
@@ -24,6 +24,7 @@
                         <span class="g-rappel__texte">
                             <span class="g-ligne g-ligne--serree">
                                 <strong>{{ r.personne.nom|title }}</strong>
+                                <span class="g-aide">{{ r.personne.recoitParEmail ? 'par e-mail' : 'par WhatsApp' }}</span>
                                 {% if r.statut.value != 'planifie' %}<twig:Pastille :ton="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.libelle }}</twig:Pastille>{% endif %}
                                 {% if r.empechement %}<twig:Pastille ton="attention">{{ r.empechement }}</twig:Pastille>{% elseif r.dernier %}<span class="g-aide">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}
                             </span>
@@ -33,9 +34,9 @@
                     </label>
                     <input type="hidden" name="derniers[{{ id }}]" value="{{ r.dernier ? r.dernier.id : 0 }}">
                 {% endfor %}
-                <p class="g-aide">Le numéro et l’accord se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
+                <p class="g-aide">Le canal, le numéro, l’accord et l’e-mail se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
             </twig:Section>
-            <twig:Actions><twig:Bouton :disabled="passe or not configure">Envoyer aux personnes cochées</twig:Bouton></twig:Actions>
+            <twig:Actions><twig:Bouton :disabled="passe">Envoyer aux personnes cochées</twig:Bouton></twig:Actions>
         </form>
     {% endif %}
 </div>

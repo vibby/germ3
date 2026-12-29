@@ -93,6 +93,86 @@ final class RemplacementTest extends WebTestCase
         return $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
     }
 
+    /** Le lien d'un bouton dans le dernier e-mail envoyé à cette adresse. */
+    private function lienDeLEmail(string $adresse, string $bouton): string
+    {
+        $courriels = array_values(array_filter(self::getMailerMessages(), fn ($m) => $m->getTo()[0]->getAddress() === $adresse));
+        self::assertNotEmpty($courriels, 'un e-mail pour '.$adresse);
+        $texte = end($courriels)->getTextBody();
+        self::assertSame(1, preg_match('#'.preg_quote($bouton, '#').' : (https?://\S+)#u', $texte, $m), $texte);
+
+        return parse_url($m[1], \PHP_URL_PATH);
+    }
+
+    private function parEmail(string $nom, string $adresse): void
+    {
+        $personne = $this->personne($nom);
+        $personne->setEmail($adresse);
+        $personne->choisirCanal(Personne::CANAL_EMAIL);
+        $this->em->flush();
+    }
+
+    public function testRappelParEmailEtDesistementParLien(): void
+    {
+        $this->parEmail('IRIS', 'iris@example.org');
+        $rappels = static::getContainer()->get(\App\Whatsapp\Rappels::class);
+        $prepares = $rappels->preparer($this->trimestre, self::SAMEDI);
+        $iris = $this->personne('IRIS');
+        self::assertNull($prepares[$iris->getId()]['empechement']);
+        $envoi = $rappels->envoyer($this->trimestre, self::SAMEDI, [$iris->getId() => $prepares[$iris->getId()]['dernier']->getId()]);
+        self::assertSame(1, $envoi['envoyes']);
+        self::assertSame([], $this->whatsapp->messages, 'rien par WhatsApp');
+        $courriel = self::getMailerMessages()[0];
+        self::assertSame('Planning : rappel pour le samedi 16 janv.', $courriel->getSubject());
+        self::assertStringContainsString('tu es au planning du samedi 16 janv. pour sonorisation', $courriel->getTextBody());
+
+        $lien = $this->lienDeLEmail('iris@example.org', 'Je ne suis plus disponible');
+        // Ouvrir le lien ne change rien : une messagerie peut l'avoir vérifié.
+        $crawler = $this->client->request('GET', $lien);
+        self::assertResponseIsSuccessful();
+        self::assertSame(Statut::Planifie, $this->place()->getStatut());
+        self::assertSame('no-referrer', $this->client->getResponse()->headers->get('Referrer-Policy'));
+
+        $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
+        self::assertSelectorTextContains('#merci', 'ta place est libérée');
+        self::assertSame(Statut::Refuse, $this->place()->getStatut());
+        self::assertSame(['+33639980002', '+33639980003'], array_keys($this->demandesRecues()));
+
+        // Un lien inventé, ou une réponse que ce message ne propose pas.
+        $this->client->request('GET', '/reponse/inconnu/confirme');
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', str_replace('/indisponible', '/remplace', $lien));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testRemplacementAccepteParEmail(): void
+    {
+        $this->parEmail('JULES', 'jules@example.org');
+        $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
+        self::assertSame(['+33639980003'], array_keys($this->demandesRecues()), 'Karl par WhatsApp, Jules par e-mail');
+        self::assertStringContainsString('à 2 personne(s)', $this->alertes()[0]);
+
+        $crawler = $this->client->request('GET', $this->lienDeLEmail('jules@example.org', 'Je le remplace'));
+        $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
+        self::assertSelectorTextContains('#merci', 'Merci Jules ! C’est noté : le samedi 16 janv., tu es au poste sonorisation.');
+        self::assertSame('JULES', $this->place()->getPersonne()->getNom());
+        self::assertStringContainsString('Jules remplace Iris (réponse par e-mail)', $this->alertes()[1]);
+        self::assertSame([['+33639980003', 'C’est réglé pour le samedi 16 janv., quelqu’un a pris la place. Merci Karl !']], $this->whatsapp->textes);
+    }
+
+    public function testServicesDuTrimestreParEmail(): void
+    {
+        $this->parEmail('IRIS', 'iris@example.org');
+        $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
+        self::assertStringStartsWith('0 personne(s) ont reçu leurs services par WhatsApp. 1 par e-mail.', $resume);
+        self::assertStringStartsWith('/disponibilites/', $this->lienDeLEmail('iris@example.org', 'Mes disponibilités'));
+
+        $crawler = $this->client->request('GET', $this->lienDeLEmail('iris@example.org', 'Tout est bon'));
+        $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
+        self::assertSelectorTextContains('#merci', '1 service(s) confirmé(s)');
+        self::assertSame(Statut::Confirme, $this->place()->getStatut());
+    }
+
     public function testServicesDuTrimestreEtToutEstBon(): void
     {
         $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));

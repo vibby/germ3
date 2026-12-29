@@ -8,6 +8,8 @@ use App\Entity\DemandeRemplacement;
 use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
+use App\Messagerie\Messagerie;
+use App\Messagerie\Reponse;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Grille\Texte;
 use App\Planning\Statut;
@@ -21,7 +23,7 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Après un désistement, propose la place par WhatsApp à toutes les personnes
+ * Après un désistement, propose la place (WhatsApp ou e-mail) à toutes les personnes
  * qui ont le poste, sont disponibles ce samedi et n'y sont pas déjà de service.
  * La première qui accepte prend la place, dans la base et dans le Google Sheet.
  */
@@ -48,8 +50,7 @@ final class Remplacements
         private readonly MessageWhatsappRepository $envoyes,
         private readonly Disponibilites $disponibilites,
         private readonly Synchroniseur $synchroniseur,
-        private readonly ClientWhatsapp $client,
-        private readonly ReglagesWhatsapp $reglages,
+        private readonly Messagerie $messagerie,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly LoggerInterface $logger,
@@ -58,7 +59,7 @@ final class Remplacements
 
     /**
      * Qui peut remplacer : le poste et son lieu, disponible cette semaine (sans réponse : oui),
-     * pas déjà de service ce jour-là, un numéro et l'accord pour WhatsApp.
+     * pas déjà de service ce jour-là, et joignable par son canal.
      *
      * @return list<Personne>
      */
@@ -76,8 +77,7 @@ final class Remplacements
             $this->personnes->findBy([], ['nom' => 'ASC']),
             fn (Personne $p) => $p->peutTenir($place->getPoste())
                 && !isset($occupes[$p->getId()])
-                && null !== $p->getTelephone()
-                && null !== $p->getAccordWhatsappLe()
+                && null === $this->messagerie->empechement($p)
                 && $this->disponibilites->estDisponible($p, $place->getPoste()->samediDe($date)),
         ));
     }
@@ -85,13 +85,12 @@ final class Remplacements
     /**
      * Envoie la demande aux candidats.
      *
-     * @return int nombre de personnes jointes ; 0 : pas de demande (pas de candidat, WhatsApp pas prêt, samedi passé)
+     * @return int nombre de personnes jointes ; 0 : pas de demande (pas de candidat, samedi passé)
      */
     public function demander(Affectation $place): int
     {
         $maintenant = $this->horloge->now();
         if ($place->getDate()->format('Y-m-d') < $maintenant->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')
-            || !$this->reglages->estConfigure()
             || null !== $this->demandes->enCoursPour($place)) {
             return 0;
         }
@@ -115,7 +114,7 @@ final class Remplacements
             $message = (new MessageWhatsapp($candidat, $place->getDate(), strtr(self::TEXTE, ['{{1}}' => $parametres[0], '{{2}}' => $parametres[1], '{{3}}' => $parametres[2], '{{4}}' => $parametres[3]])))
                 ->pourDemande($demande);
             try {
-                $message->envoye($this->client->envoyerModele((string) $candidat->getTelephone(), self::MODELE, ReglagesWhatsapp::LANGUE, $parametres));
+                $this->messagerie->envoyer($message, self::MODELE, $parametres, null, [Reponse::REMPLACE]);
                 ++$joints;
             } catch (EnvoiRefuse $e) {
                 $message->echoue($e->getMessage());
@@ -134,32 +133,42 @@ final class Remplacements
     /** Réponse à une demande : bouton « Je le remplace » ou « Pas cette fois ». */
     public function repondre(MessageRecu $recu, MessageWhatsapp $envoye): void
     {
+        if ($this->accepte($recu->getTexte())) {
+            $this->accepter($envoye, false);
+        }
+    }
+
+    /**
+     * La personne qui a reçu cette demande prend la place, si elle est encore libre.
+     *
+     * @param bool $depuisUnLien lien d'un e-mail : la réponse s'affiche sur la page, sans message en plus
+     *
+     * @return string ce qui lui est répondu
+     */
+    public function accepter(MessageWhatsapp $envoye, bool $depuisUnLien = true): string
+    {
+        $par = $depuisUnLien ? 'réponse par e-mail' : 'réponse WhatsApp';
+        $repondre = fn (string $texte): string => $depuisUnLien ? $texte : $this->ecrire($envoye->getPersonne(), $texte);
         $demande = $envoye->getDemande();
         $personne = $envoye->getPersonne();
-        if (null === $demande || !$this->accepte($recu->getTexte())) {
-            return;
+        if (null === $demande) {
+            return '';
         }
         $place = $demande->getPlace();
         $date = Synchroniseur::dateLisible($place->getDate()->format('Y-m-d'));
         $maintenant = $this->horloge->now();
 
         if (!$demande->estEnCours()) {
-            $this->ecrire($personne, sprintf('Merci %s ! La place du %s est déjà prise.', self::prenom($personne), $date));
-
-            return;
+            return $repondre(sprintf('Merci %s ! La place du %s est déjà prise.', self::prenom($personne), $date));
         }
         // Le responsable a pu corriger le Sheet entre-temps.
         if ($place->getPersonne() !== $demande->getAbsent()) {
             $demande->terminer(DemandeRemplacement::ANNULEE, $maintenant);
             $this->em->flush();
-            $this->ecrire($personne, sprintf('Merci %s ! Un responsable a déjà trouvé quelqu’un pour le %s.', self::prenom($personne), $date));
-
-            return;
+            return $repondre(sprintf('Merci %s ! Un responsable a déjà trouvé quelqu’un pour le %s.', self::prenom($personne), $date));
         }
         if ([] !== $this->affectations->findBy(['date' => $place->getDate(), 'personne' => $personne])) {
-            $this->ecrire($personne, sprintf('Merci %s ! Tu es déjà au planning le %s, un responsable va voir.', self::prenom($personne), $date));
-
-            return;
+            return $repondre(sprintf('Merci %s ! Tu es déjà au planning le %s, un responsable va voir.', self::prenom($personne), $date));
         }
 
         try {
@@ -173,22 +182,22 @@ final class Remplacements
         if (!$ecrit) {
             $demande->terminer(DemandeRemplacement::ANNULEE, $maintenant);
             $this->em->flush();
-            $this->ecrire($personne, sprintf('Merci %s ! Un responsable va revenir vers toi pour le %s.', self::prenom($personne), $date));
-
-            return;
+            return $repondre(sprintf('Merci %s ! Un responsable va revenir vers toi pour le %s.', self::prenom($personne), $date));
         }
 
         $demande->pourvoir($personne, $maintenant);
-        $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : %s remplace %s (réponse WhatsApp).',
-            $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande))));
+        $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : %s remplace %s (%s).',
+            $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $par)));
         $this->em->flush();
 
-        $this->ecrire($personne, sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::prenom($personne), $date, self::poste($place)));
+        $merci = $repondre(sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::prenom($personne), $date, self::poste($place)));
         foreach ($this->envoyes->findBy(['demande' => $demande]) as $autre) {
             if ($autre->getPersonne() !== $personne && null !== $autre->getIdentifiant()) {
                 $this->ecrire($autre->getPersonne(), sprintf('C’est réglé pour le %s, quelqu’un a pris la place. Merci %s !', $date, self::prenom($autre->getPersonne())));
             }
         }
+
+        return $merci;
     }
 
     /**
@@ -230,17 +239,12 @@ final class Remplacements
         return $echeance > $maintenant ? $echeance : $maintenant->modify('+3 hours');
     }
 
-    /** Texte libre : possible seulement dans les 24 h qui suivent un message de la personne. Un refus est ignoré. */
-    private function ecrire(Personne $personne, string $texte): void
+    /** Par WhatsApp, possible seulement dans les 24 h qui suivent un message de la personne. Un refus est ignoré. */
+    private function ecrire(Personne $personne, string $texte): string
     {
-        if (null === $personne->getTelephone()) {
-            return;
-        }
-        try {
-            $this->client->envoyerTexte($personne->getTelephone(), $texte);
-        } catch (\Throwable $e) {
-            $this->logger->info('Message à {nom} non envoyé : {erreur}', ['nom' => $personne->getNom(), 'erreur' => $e->getMessage()]);
-        }
+        $this->messagerie->ecrire($personne, $texte);
+
+        return $texte;
     }
 
     private function nomAbsent(DemandeRemplacement $demande): string

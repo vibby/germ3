@@ -224,6 +224,22 @@ est aussi signalé dans « À vérifier ». Les autres messages sont à lire par
 responsable. L'application ne répond pas et ne modifie pas le Google Sheet.
 Un modèle déjà approuvé sans boutons continue de marcher.
 
+### Messages par e-mail
+
+Chaque personne choisit dans sa fiche (**Personnes › Messages du planning**)
+de recevoir les messages par **WhatsApp** (par défaut) ou par **e-mail**. Par
+e-mail, elle reçoit les mêmes textes (rappels, lien des disponibilités,
+services du trimestre, demandes de remplacement), sans modèle à faire
+approuver ni coût par message. L'e-mail part par `MAILER_DSN` et `MAILER_FROM`,
+comme les invitations.
+
+Les boutons deviennent des liens personnels vers `/reponse/…` : un jeton
+aléatoire, dont seule l'empreinte est gardée. Ouvrir le lien ne change rien,
+car certaines messageries ouvrent les liens pour les vérifier : la page demande
+de confirmer d'un bouton. La suite est la même que par WhatsApp (désistement et
+demande de remplacement, première personne qui accepte, etc.). Une adresse
+e-mail ne donne pas accès à germ : seul un admin se connecte.
+
 ### Outils de développement
 
 Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Paramètres
@@ -356,7 +372,7 @@ avril, juillet ou octobre) :
 | Échéance | Étape | État |
 |---|---|---|
 | J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) ; une alerte et un e-mail aux admins donnent son lien, à ranger dans le Drive et à partager | programmée |
-| J-30 | envoyer par WhatsApp à chaque bénévole le lien de ses disponibilités | programmée |
+| J-30 | envoyer par WhatsApp ou par e-mail à chaque bénévole le lien de ses disponibilités | programmée |
 | J-15 | remplir le planning avec les disponibilités (sans réponse : disponible) et l'écrire dans le Google Sheet ; les places restées vides sont signalées | programmée |
 | J-15 | envoyer à chaque personne placée ses services du trimestre, avec « Tout est bon » et un lien vers ses disponibilités | programmée |
 

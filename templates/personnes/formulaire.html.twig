@@ -21,10 +21,21 @@
             </twig:Champ>
         </twig:Section>
 
-        <twig:Section id="contact" titre="WhatsApp">
+        <twig:Section id="contact" titre="Messages du planning" intro="Rappels, disponibilités, services du trimestre et demandes de remplacement.">
+            <fieldset class="g-champ" id="canal">
+                <legend>Recevoir les messages par</legend>
+                <span class="g-ligne">
+                    {% for valeur, libelle in canaux %}
+                        <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }}> {{ libelle }}</label>
+                    {% endfor %}
+                </span>
+                <p class="g-aide">Par e-mail, les boutons de réponse deviennent des liens personnels vers germ.</p>
+            </fieldset>
             <twig:Champ libelle="Téléphone" nom="telephone" type="tel" :valeur="saisie.telephone" maxlength="30" placeholder="06 39 98 00 01" autocomplete="off"
-                aide="Facultatif. Reste dans germ, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays." />
+                aide="Pour WhatsApp. Reste dans germ, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays." />
             <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} <span class="u-color--gray">(accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }})</span>{% endif %}</twig:Coche>
+            <twig:Champ libelle="E-mail" nom="email" type="email" :valeur="saisie.email" maxlength="180" autocomplete="off" spellcheck="false"
+                aide="Pour les messages par e-mail, et pour se connecter si la personne est admin." />
         </twig:Section>
 
         <twig:Section id="roles" titre="Rôles" intro="Ce que cette personne peut faire.">
@@ -39,10 +50,8 @@
             </fieldset>
         </twig:Section>
 
-        <twig:Section id="acces" titre="Groupe admin" intro="Un admin peut se connecter à germ.">
+        <twig:Section id="acces" titre="Groupe admin" intro="Un admin se connecte à germ avec son e-mail (ci-dessus) et un mot de passe.">
             <twig:Coche nom="admin" :coche="saisie.admin">Admin</twig:Coche>
-            <twig:Champ libelle="E-mail" nom="email" type="email" :valeur="saisie.email" maxlength="180" autocomplete="off" spellcheck="false"
-                aide="Sert d’identifiant de connexion. Obligatoire pour un admin." />
             {% set min = constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') %}
             <twig:Champ :libelle="personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe'" nom="mot_de_passe" type="password" :minlength="min" autocomplete="new-password"
                 :aide="(personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ min ~ ' caractères.') ~ ' Retirer la personne du groupe admin efface son mot de passe.'" />

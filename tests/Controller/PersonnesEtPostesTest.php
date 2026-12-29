@@ -106,6 +106,21 @@ final class PersonnesEtPostesTest extends WebTestCase
         self::assertNull($this->personne('ZOÉ')->getTelephone());
     }
 
+    public function testRecevoirLesMessagesParEmail(): void
+    {
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'canal' => 'email']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.is-erreur', 'adresse e-mail pour que cette personne reçoive les messages');
+
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'canal' => 'email', 'email' => 'zoe@example.org']);
+        self::assertResponseRedirects('/personnes');
+        $zoe = $this->personne('ZOÉ');
+        self::assertTrue($zoe->recoitParEmail());
+        self::assertFalse($zoe->estAdmin(), 'une adresse e-mail ne donne pas accès à germ');
+        $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
+        self::assertSame('email', $crawler->filter('input[name=canal][checked]')->attr('value'));
+    }
+
     public function testDeuxPersonnesNePeuventPasAvoirLeMemeNom(): void
     {
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Félix', 'alias' => 'Féfé']);

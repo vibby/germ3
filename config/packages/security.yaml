@@ -55,6 +55,8 @@ security:
         - { path: ^/invitation/, roles: PUBLIC_ACCESS }
         # Lien personnel : le jeton de l'adresse sert de mot de passe.
         - { path: ^/disponibilites/, roles: PUBLIC_ACCESS }
+        # Boutons d'un e-mail du planning : le jeton de l'adresse sert de mot de passe.
+        - { path: ^/reponse/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_ADMIN }
 
 when@test:

@@ -39,8 +39,8 @@ final class WhatsappController extends AbstractController
             if (!$this->isCsrfTokenValid('rappels', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            if ($passe || !$this->reglages->estConfigure()) {
-                $this->addFlash('erreur', $passe ? 'Ce samedi est passé.' : 'WhatsApp n’est pas configuré.');
+            if ($passe) {
+                $this->addFlash('erreur', 'Ce samedi est passé.');
 
                 return $this->redirectToRoute('rappels', ['id' => $trimestre->getId(), 'date' => $date]);
             }

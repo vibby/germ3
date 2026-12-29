@@ -12,9 +12,9 @@ use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Repository\AffectationRepository;
 use App\Repository\MessageWhatsappRepository;
-use App\Whatsapp\ClientWhatsapp;
+use App\Messagerie\Messagerie;
+use App\Messagerie\Reponse;
 use App\Whatsapp\EnvoiRefuse;
-use App\Whatsapp\ReglagesWhatsapp;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -37,8 +37,7 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         private readonly AffectationRepository $affectations,
         private readonly MessageWhatsappRepository $envoyes,
         private readonly Disponibilites $disponibilites,
-        private readonly ClientWhatsapp $client,
-        private readonly ReglagesWhatsapp $reglages,
+        private readonly Messagerie $messagerie,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
     ) {
@@ -51,17 +50,14 @@ final class EnvoiDesSabbats implements EtapeDuCycle
 
     public function executer(PeriodeTrimestre $periode): string
     {
-        if (!$this->reglages->estConfigure()) {
-            throw new \RuntimeException('WhatsApp n’est pas configuré.');
-        }
         $trimestre = $this->generateur->trimestreDe($periode)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
         $debut = $periode->debut();
-        $joints = $deja = 0;
+        $joints = $parEmail = $deja = 0;
         $injoignables = $echecs = [];
         foreach ($this->services($trimestre) as $id => ['personne' => $personne, 'services' => $services]) {
-            if (null === $personne->getTelephone() || null === $personne->getAccordWhatsappLe()) {
-                $injoignables[] = self::prenom($personne);
+            if (null !== $empechement = $this->messagerie->empechement($personne)) {
+                $injoignables[] = sprintf('%s (%s)', self::prenom($personne), $empechement);
                 continue;
             }
             if ($this->dejaEnvoye($personne, $debut)) {
@@ -73,8 +69,8 @@ final class EnvoiDesSabbats implements EtapeDuCycle
                 ->pourSujet(MessageWhatsapp::SUJET_SERVICES);
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {
-                $message->envoye($this->client->envoyerModele($personne->getTelephone(), self::MODELE, ReglagesWhatsapp::LANGUE, $parametres, $jeton));
-                ++$joints;
+                $this->messagerie->envoyer($message, self::MODELE, $parametres, $jeton, [Reponse::TOUT_EST_BON]);
+                $personne->recoitParEmail() ? ++$parEmail : ++$joints;
             } catch (EnvoiRefuse $e) {
                 $message->echoue($e->getMessage());
                 $this->disponibilites->revoquer($personne, $periode);
@@ -84,18 +80,25 @@ final class EnvoiDesSabbats implements EtapeDuCycle
             $this->em->flush();
         }
 
+        // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
+        if (0 === $joints + $parEmail + $deja && [] !== $injoignables && !$this->messagerie->whatsappEstPret()) {
+            throw new \RuntimeException('WhatsApp n’est pas configuré.');
+        }
         // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
-        if (0 === $joints && [] !== $echecs) {
+        if (0 === $joints + $parEmail && [] !== $echecs) {
             throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($echecs)));
         }
 
         $resume = sprintf('%d personne(s) ont reçu leurs services par WhatsApp.', $joints);
+        if ($parEmail > 0) {
+            $resume .= sprintf(' %d par e-mail.', $parEmail);
+        }
         if ($deja > 0) {
             $resume .= sprintf(' %d déjà prévenue(s) avant.', $deja);
         }
         $aPrevenir = [];
         if ([] !== $injoignables) {
-            $aPrevenir[] = 'sans numéro ou sans accord pour WhatsApp : '.implode(', ', $injoignables);
+            $aPrevenir[] = 'impossible à joindre : '.implode(', ', $injoignables);
         }
         if ([] !== $echecs) {
             $aPrevenir[] = 'envoi refusé : '.implode(', ', array_keys($echecs));
