@@ -91,13 +91,17 @@ jobs:
           DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
           # Facultatif : sans lui, les e-mails partent par la fonction mail() d'OVH.
           MAILER_DSN: ${{ secrets.MAILER_DSN }}
+          APP_URL: ${{ vars.APP_URL || 'https://germ.beauvivre.fr' }}
         run: |
           git rev-parse --short=12 HEAD > REVISION
+          # Seul l'hôte du site est accepté (en-tête Host), points échappés pour l'expression régulière.
+          hote=$(printf '%s' "${APP_URL}" | sed -E 's#^https?://##; s#[:/].*$##; s#\.#\\.#g')
           {
             echo "APP_ENV=prod"
             echo "APP_DEBUG=0"
             echo "APP_SECRET=${APP_SECRET}"
-            echo "DEFAULT_URI=https://germ.beauvivre.fr"
+            echo "DEFAULT_URI=${APP_URL}"
+            echo "SYMFONY_TRUSTED_HOSTS='^${hote}\$'"
             echo "GERM_ADMIN_PASSWORD_HASH='${GERM_ADMIN_PASSWORD_HASH}'"
             echo "DATABASE_URL='${DATABASE_URL}'"
             echo "GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}'"
