@@ -71,7 +71,7 @@ final class EnvoiDesLiensTest extends WebTestCase
     {
         $resume = $this->etape()->executer($this->periode);
 
-        self::assertSame('1 lien(s) envoyé(s) par WhatsApp. À prévenir autrement (impossible à joindre : Karl (pas de numéro) ; envoi refusé : Jules).', $resume);
+        self::assertSame('1 lien(s) envoyé(s) : 1 par WhatsApp. À prévenir autrement (impossible à joindre : Karl (WhatsApp sans numéro) ; envoi refusé : Jules).', $resume);
         self::assertSame([['+33639980001', EnvoiDesLiens::MODELE, 'fr', ['Iris', 'janvier – mars 2027']]], $this->whatsapp->messages);
 
         // Le bouton ouvre la page personnelle d'Iris.
@@ -105,7 +105,7 @@ final class EnvoiDesLiensTest extends WebTestCase
         $this->whatsapp->refuse = null;
         $resume = $this->etape()->executer($this->periode);
 
-        self::assertStringStartsWith('1 lien(s) envoyé(s) par WhatsApp. 1 déjà envoyé(s) avant.', $resume);
+        self::assertStringStartsWith('1 lien(s) envoyé(s) : 1 par WhatsApp. 1 déjà envoyé(s) avant.', $resume);
         self::assertSame(['+33639980001', '+33639980002'], array_column($this->whatsapp->messages, 0), 'Jules, refusé la première fois, reçoit le sien.');
     }
 

@@ -164,7 +164,7 @@ final class RemplacementTest extends WebTestCase
     {
         $this->parEmail('IRIS', 'iris@example.org');
         $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
-        self::assertStringStartsWith('0 personne(s) ont reçu leurs services par WhatsApp. 1 par e-mail.', $resume);
+        self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par e-mail.', $resume);
         self::assertStringStartsWith('/disponibilites/', $this->lienDeLEmail('iris@example.org', 'Mes disponibilités'));
 
         $crawler = $this->client->request('GET', $this->lienDeLEmail('iris@example.org', 'Tout est bon'));
@@ -177,7 +177,7 @@ final class RemplacementTest extends WebTestCase
     {
         $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
 
-        self::assertStringStartsWith('1 personne(s) ont reçu leurs services par WhatsApp.', $resume);
+        self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par WhatsApp.', $resume);
         self::assertSame([['+33639980001', \App\Planning\Cycle\EnvoiDesSabbats::MODELE, 'fr', ['Iris', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation)']]], $this->whatsapp->messages);
         self::assertNotEmpty($this->whatsapp->liens[0], 'le bouton ouvre ses disponibilités');
 

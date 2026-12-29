@@ -53,7 +53,8 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         $trimestre = $this->generateur->trimestreDe($periode)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
         $debut = $periode->debut();
-        $joints = $parEmail = $deja = 0;
+        $deja = 0;
+        $parCanal = [];
         $injoignables = $echecs = [];
         foreach ($this->services($trimestre) as $id => ['personne' => $personne, 'services' => $services]) {
             if (null !== $empechement = $this->messagerie->empechement($personne)) {
@@ -70,7 +71,7 @@ final class EnvoiDesSabbats implements EtapeDuCycle
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {
                 $this->messagerie->envoyer($message, self::MODELE, $parametres, $jeton, [Reponse::TOUT_EST_BON]);
-                $personne->recoitParEmail() ? ++$parEmail : ++$joints;
+                $parCanal[$personne->getCanal()] = ($parCanal[$personne->getCanal()] ?? 0) + 1;
             } catch (EnvoiRefuse $e) {
                 $message->echoue($e->getMessage());
                 $this->disponibilites->revoquer($personne, $periode);
@@ -81,18 +82,16 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         }
 
         // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
-        if (0 === $joints + $parEmail + $deja && [] !== $injoignables && !$this->messagerie->whatsappEstPret()) {
+        $joints = array_sum($parCanal);
+        if (0 === $joints + $deja && [] !== $injoignables && !$this->messagerie->whatsappEstPret()) {
             throw new \RuntimeException('WhatsApp n’est pas configuré.');
         }
         // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
-        if (0 === $joints + $parEmail && [] !== $echecs) {
+        if (0 === $joints && [] !== $echecs) {
             throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($echecs)));
         }
 
-        $resume = sprintf('%d personne(s) ont reçu leurs services par WhatsApp.', $joints);
-        if ($parEmail > 0) {
-            $resume .= sprintf(' %d par e-mail.', $parEmail);
-        }
+        $resume = 0 === $joints ? 'Personne n’a reçu ses services.' : sprintf('%d personne(s) ont reçu leurs services'.' : %s.', $joints, Messagerie::repartition($parCanal));
         if ($deja > 0) {
             $resume .= sprintf(' %d déjà prévenue(s) avant.', $deja);
         }
@@ -105,7 +104,7 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         }
         if ([] !== $aPrevenir) {
             $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
-            $this->em->persist(new Alerte($trimestre, sprintf('Services de %s : %s.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
+            $this->em->persist(new Alerte($trimestre, sprintf('Services de %s : %s. Depuis leur fiche, invitez-les à choisir comment recevoir les messages.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
             $this->em->flush();
         }
 

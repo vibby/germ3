@@ -1,0 +1,52 @@
+{% extends 'public.html.twig' %}
+
+{% block title %}Tes messages du planning · germ{% endblock %}
+
+{% block bandeau %}
+    <h1 class="u-font--primary--xxl u-color--white">Tes messages du planning</h1>
+    <p class="u-font--primary--m">Bonjour {{ prenom }}. Choisis comment recevoir les rappels avant tes services, la demande de tes disponibilités chaque trimestre et les demandes de remplacement.</p>
+{% endblock %}
+
+{% block contenu %}
+    <div class="g-etroit g-pile">
+        {% if erreur %}
+            <twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>
+        {% elseif enregistre %}
+            <twig:Alerte id="merci" type="succes">C’est enregistré, merci ! Tu recevras les messages par {{ canaux[personne.canal]|lower }}. Tu peux revenir sur cette page pour changer tes choix jusqu’au {{ personne.inscriptionExpireLe|date('d/m/Y', 'Europe/Paris') }}.</twig:Alerte>
+        {% endif %}
+
+        {% if lien_telegram %}
+            <twig:Section id="etape-telegram" titre="Dernière étape : ouvrir le bot Telegram">
+                <p>Ouvre le bot <strong>@{{ bot }}</strong> avec ce bouton, puis appuie sur « Démarrer ». Sans ça, il ne peut pas t’écrire.</p>
+                <twig:Actions><a class="o-button" id="ouvrir-telegram" href="{{ lien_telegram }}" rel="noreferrer">Ouvrir Telegram</a></twig:Actions>
+                <p class="g-aide">Pas Telegram sur cet appareil ? Ouvre cette page sur ton téléphone.</p>
+            </twig:Section>
+        {% elseif personne.recoitParTelegram and personne.telegramChat %}
+            <twig:Alerte type="succes">Le bot Telegram est bien relié.</twig:Alerte>
+        {% endif %}
+
+        <form method="post" class="g-pile">
+            <twig:Section id="canal" titre="Recevoir les messages par">
+                <fieldset class="g-champ">
+                    <legend class="g-sr">Recevoir les messages par</legend>
+                    {% for valeur, libelle in canaux %}
+                        <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }} required>
+                            {{ libelle }}
+                            <span class="g-aide">{{ {whatsapp: 'il faut ton numéro', email: 'à ' ~ personne.email, telegram: 'il faudra ouvrir le bot une fois'}[valeur] }}</span>
+                        </label>
+                    {% endfor %}
+                </fieldset>
+            </twig:Section>
+            <twig:Section id="telephone" titre="Téléphone">
+                <twig:Champ libelle="Numéro de téléphone" nom="telephone" type="tel" :valeur="saisie.telephone" maxlength="30" placeholder="06 39 98 00 01" autocomplete="tel"
+                    aide="Obligatoire pour WhatsApp. Il reste dans l’outil du planning, et n’est montré qu’aux responsables." />
+                {% if canaux.whatsapp is defined %}
+                    <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">J’accepte de recevoir les messages du planning par WhatsApp</twig:Coche>
+                {% endif %}
+            </twig:Section>
+            <twig:Actions><twig:Bouton>Enregistrer mes choix</twig:Bouton></twig:Actions>
+        </form>
+
+        <p class="g-aide">Ce lien est personnel : ne le transmets pas. Ces informations servent seulement à t’envoyer les messages du planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+    </div>
+{% endblock %}

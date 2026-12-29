@@ -241,6 +241,17 @@ de confirmer d'un bouton. La suite est la même que par WhatsApp (désistement e
 demande de remplacement, première personne qui accepte, etc.). Une adresse
 e-mail ne donne pas accès à germ : seul un admin se connecte.
 
+### Invitation à choisir ses messages
+
+Dans la fiche d'une personne, renseigner son e-mail et cocher « Envoyer à cette
+adresse une invitation… ». Elle reçoit un lien pour elle seule (`/inscription/…`,
+valable 30 jours, seule l'empreinte du jeton est gardée), où elle choisit son
+canal parmi ceux que germ peut utiliser (WhatsApp et Telegram seulement s'ils
+sont configurés). Pour WhatsApp, son numéro et son accord sont obligatoires ;
+pour Telegram, la page lui donne ensuite le bouton qui ouvre le bot. Elle peut
+revenir changer ses choix tant que le lien est valable. Ce n'est pas un compte :
+elle ne se connecte pas à germ.
+
 ### Messages par Telegram
 
 Troisième canal possible, gratuit et sans modèle à faire approuver :

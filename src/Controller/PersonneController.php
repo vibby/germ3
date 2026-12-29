@@ -34,6 +34,7 @@ final class PersonneController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly PasswordHasherFactoryInterface $hachage,
         private readonly \App\Telegram\ReglagesTelegram $telegram,
+        private readonly \App\Messagerie\Inscriptions $inscriptions,
     ) {
     }
 
@@ -133,6 +134,7 @@ final class PersonneController extends AbstractController
             'admin' => $personne?->estAdmin() ?? false,
             'email' => $personne?->getEmail() ?? '',
             'canal' => $personne?->getCanal() ?? Personne::CANAL_WHATSAPP,
+            'inviter' => false,
         ];
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -149,6 +151,7 @@ final class PersonneController extends AbstractController
                 'admin' => $request->request->getBoolean('admin'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
                 'canal' => (string) $request->request->get('canal', Personne::CANAL_WHATSAPP),
+                'inviter' => $request->request->getBoolean('inviter'),
             ];
             $motDePasse = (string) $request->request->get('mot_de_passe');
             $alias = array_values(array_filter(array_map([Texte::class, 'nom'], preg_split('/[,\n]/', $saisie['alias']) ?: [])));
@@ -157,10 +160,11 @@ final class PersonneController extends AbstractController
             if (null === $erreur && '' !== $saisie['telephone'] && null === $telephone) {
                 $erreur = 'Ce numéro de téléphone n’est pas valable. Exemples : 06 39 98 00 01, ou +44 7700 900123 pour l’étranger.';
             }
+            $erreur ??= $saisie['inviter'] && '' === $saisie['email'] ? 'Indiquez son adresse e-mail pour lui envoyer l’invitation.' : null;
             $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Indiquez une adresse e-mail pour que cette personne reçoive les messages par e-mail.' : null;
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email'], $motDePasse);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse, $saisie['canal']);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse, $saisie['canal'], $saisie['inviter']);
             }
         }
 
@@ -216,7 +220,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse, string $canal = Personne::CANAL_WHATSAPP): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -243,6 +247,15 @@ final class PersonneController extends AbstractController
         }
         $this->em->flush();
         $this->addFlash('succes', sprintf('%s est enregistré.', $personne->getNom()));
+        if ($inviter) {
+            $utilisateur = $this->getUser();
+            try {
+                $this->inscriptions->inviter($personne, $utilisateur instanceof \App\Security\Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
+                $this->addFlash('succes', sprintf('Invitation envoyée à %s : la personne choisit elle-même comment recevoir les messages.', $personne->getEmail()));
+            } catch (\App\Whatsapp\EnvoiRefuse $e) {
+                $this->addFlash('erreur', $e->getMessage());
+            }
+        }
 
         return $this->redirectToRoute('personnes');
     }

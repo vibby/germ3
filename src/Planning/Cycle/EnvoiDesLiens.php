@@ -55,7 +55,8 @@ final class EnvoiDesLiens implements EtapeDuCycle
     public function executer(PeriodeTrimestre $periode): string
     {
         $debut = $periode->debut();
-        $joints = $parEmail = $deja = 0;
+        $deja = 0;
+        $parCanal = [];
         $injoignables = $echecs = [];
         foreach ($this->personnes->findBy([], ['nom' => 'ASC']) as $personne) {
             if ([] === $personne->getRoles()) {
@@ -75,7 +76,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {
                 $this->messagerie->envoyer($message, self::MODELE, $parametres, $jeton, []);
-                $personne->recoitParEmail() ? ++$parEmail : ++$joints;
+                $parCanal[$personne->getCanal()] = ($parCanal[$personne->getCanal()] ?? 0) + 1;
             } catch (EnvoiRefuse $e) {
                 $message->echoue($e->getMessage());
                 // Le lien n'est parti nulle part : il ne doit pas traîner.
@@ -87,18 +88,16 @@ final class EnvoiDesLiens implements EtapeDuCycle
         }
 
         // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
-        if (0 === $joints + $parEmail + $deja && [] !== $injoignables && !$this->messagerie->whatsappEstPret()) {
+        $joints = array_sum($parCanal);
+        if (0 === $joints + $deja && [] !== $injoignables && !$this->messagerie->whatsappEstPret()) {
             throw new \RuntimeException('WhatsApp n’est pas configuré.');
         }
         // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
-        if (0 === $joints + $parEmail && [] !== $echecs) {
+        if (0 === $joints && [] !== $echecs) {
             throw new \RuntimeException(sprintf('aucun lien envoyé (%s).', reset($echecs)));
         }
 
-        $resume = sprintf('%d lien(s) envoyé(s) par WhatsApp.', $joints);
-        if ($parEmail > 0) {
-            $resume .= sprintf(' %d par e-mail.', $parEmail);
-        }
+        $resume = 0 === $joints ? 'Aucun lien envoyé.' : sprintf('%d lien(s) envoyé(s)'.' : %s.', $joints, Messagerie::repartition($parCanal));
         if ($deja > 0) {
             $resume .= sprintf(' %d déjà envoyé(s) avant.', $deja);
         }
@@ -111,7 +110,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
         }
         if ([] !== $aPrevenir) {
             $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
-            $this->em->persist(new Alerte($this->generateur->trimestreDe($periode), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
+            $this->em->persist(new Alerte($this->generateur->trimestreDe($periode), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités, ou invitez-les depuis leur fiche à choisir comment recevoir les messages.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
             $this->em->flush();
         }
 

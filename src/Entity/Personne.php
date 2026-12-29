@@ -53,6 +53,21 @@ class Personne
     public const CANAL_TELEGRAM = 'telegram';
     public const CANAUX = [self::CANAL_WHATSAPP => 'WhatsApp', self::CANAL_EMAIL => 'E-mail', self::CANAL_TELEGRAM => 'Telegram'];
 
+    /** Empreinte SHA-256 du jeton du lien où la personne choisit comment recevoir les messages. */
+    #[ORM\Column(length: 64, unique: true, nullable: true)]
+    private ?string $inscriptionJeton = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $inscriptionExpireLe = null;
+
+    /** Dernière invitation envoyée à choisir ses messages. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $inviteeLe = null;
+
+    /** Dernière fois que la personne a fait ses choix elle-même. */
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $inscriteLe = null;
+
     /** Conversation avec le bot Telegram, connue quand la personne l'a ouvert par son lien. */
     #[ORM\Column(length: 32, nullable: true)]
     private ?string $telegramChat = null;
@@ -255,6 +270,48 @@ class Personne
     public function recoitParTelegram(): bool
     {
         return self::CANAL_TELEGRAM === $this->canal;
+    }
+
+    /**
+     * Nouveau lien pour choisir ses messages, valable DUREE_INSCRIPTION ; l'ancien ne marche plus.
+     *
+     * @return string le jeton, à mettre dans le lien
+     */
+    public function inviterAChoisir(\DateTimeImmutable $maintenant): string
+    {
+        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->inscriptionJeton = hash('sha256', $jeton);
+        $this->inscriptionExpireLe = $maintenant->modify(self::DUREE_INSCRIPTION);
+        $this->inviteeLe = $maintenant;
+
+        return $jeton;
+    }
+
+    public const DUREE_INSCRIPTION = '+30 days';
+
+    public function inscriptionValable(\DateTimeImmutable $maintenant): bool
+    {
+        return null !== $this->inscriptionExpireLe && $maintenant < $this->inscriptionExpireLe;
+    }
+
+    public function getInscriptionExpireLe(): ?\DateTimeImmutable
+    {
+        return $this->inscriptionExpireLe;
+    }
+
+    public function getInviteeLe(): ?\DateTimeImmutable
+    {
+        return $this->inviteeLe;
+    }
+
+    public function getInscriteLe(): ?\DateTimeImmutable
+    {
+        return $this->inscriteLe;
+    }
+
+    public function noterInscription(\DateTimeImmutable $maintenant): void
+    {
+        $this->inscriteLe = $maintenant;
     }
 
     public function getTelegramChat(): ?string

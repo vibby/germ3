@@ -144,8 +144,8 @@ final class WhatsappTest extends WebTestCase
         $this->whatsapp->refuse = '+33639980002';
         $crawler = $this->client->request('GET', $this->adresse);
         self::assertSame(2, $crawler->filter('input[type=checkbox][disabled]')->count());
-        self::assertSelectorTextContains('form', 'n’a pas donné son accord');
-        self::assertSelectorTextContains('form', 'pas de numéro');
+        self::assertSelectorTextContains('form', 'WhatsApp sans son accord');
+        self::assertSelectorTextContains('form', 'WhatsApp sans numéro');
         $formulaire = $crawler->selectButton('Envoyer aux personnes cochées')->form();
 
         $this->client->submit($formulaire);

@@ -39,6 +39,23 @@ final class Messagerie
     ) {
     }
 
+    /**
+     * « 1 par WhatsApp, 2 par e-mail ».
+     *
+     * @param array<string, int> $parCanal
+     */
+    public static function repartition(array $parCanal): string
+    {
+        $morceaux = [];
+        foreach (Personne::CANAUX as $canal => $libelle) {
+            if (($parCanal[$canal] ?? 0) > 0) {
+                $morceaux[] = sprintf('%d par %s', $parCanal[$canal], Personne::CANAL_EMAIL === $canal ? 'e-mail' : $libelle);
+            }
+        }
+
+        return implode(', ', $morceaux);
+    }
+
     public function whatsappEstPret(): bool
     {
         return $this->reglages->estConfigure();
@@ -59,8 +76,8 @@ final class Messagerie
         }
 
         return match (true) {
-            null === $personne->getTelephone() => 'pas de numéro',
-            null === $personne->getAccordWhatsappLe() => 'n’a pas donné son accord',
+            null === $personne->getTelephone() => 'WhatsApp sans numéro',
+            null === $personne->getAccordWhatsappLe() => 'WhatsApp sans son accord',
             !$this->reglages->estConfigure() => 'WhatsApp n’est pas configuré',
             default => null,
         };

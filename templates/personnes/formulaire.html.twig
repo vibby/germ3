@@ -36,6 +36,13 @@
             <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} <span class="u-color--gray">(accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }})</span>{% endif %}</twig:Coche>
             <twig:Champ libelle="E-mail" nom="email" type="email" :valeur="saisie.email" maxlength="180" autocomplete="off" spellcheck="false"
                 aide="Pour les messages par e-mail, et pour se connecter si la personne est admin." />
+            <twig:Coche nom="inviter" :coche="saisie.inviter">{{ personne and personne.inviteeLe ? 'Renvoyer' : 'Envoyer' }} à cette adresse une invitation à choisir elle-même comment recevoir les messages (canal, téléphone, Telegram)</twig:Coche>
+            {% if personne and (personne.inviteeLe or personne.inscriteLe) %}
+                <p class="g-aide" id="etat-inscription">
+                    {%- if personne.inscriteLe %}A fait ses choix le {{ personne.inscriteLe|date('d/m/Y', 'Europe/Paris') }}.{% endif %}
+                    {% if personne.inviteeLe %} Invitation envoyée le {{ personne.inviteeLe|date('d/m/Y', 'Europe/Paris') }}{{ personne.inscriptionExpireLe and personne.inscriptionExpireLe > date() ? ', lien valable jusqu’au ' ~ personne.inscriptionExpireLe|date('d/m/Y', 'Europe/Paris') : ', lien expiré' }}.{% endif %}
+                </p>
+            {% endif %}
         </twig:Section>
 
         <twig:Section id="roles" titre="Rôles" intro="Ce que cette personne peut faire.">

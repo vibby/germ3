@@ -192,6 +192,90 @@ final class TelegramTest extends WebTestCase
         self::assertSelectorTextContains('.g-rappel', 'envoyé par Telegram');
     }
 
+    /** L'admin renseigne l'e-mail et coche l'invitation ; la personne reçoit son lien. */
+    private function inviter(string $nom, string $email): string
+    {
+        $crawler = $this->client->request('GET', '/personnes/'.$this->personne($nom)->getId());
+        $formulaire = $crawler->selectButton('Enregistrer')->form(['email' => $email]);
+        $formulaire['inviter']->tick();
+        $this->client->submit($formulaire);
+        self::assertResponseRedirects('/personnes');
+        $courriel = self::getMailerMessages()[0];
+        self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $courriel->getSubject());
+        self::assertSame(1, preg_match('#https?://\S+/inscription/\S+#', $courriel->getTextBody(), $m), $courriel->getTextBody());
+        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('Invitation envoyée à '.$email, implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
+
+        return parse_url($m[0], \PHP_URL_PATH);
+    }
+
+    public function testLaPersonneChoisitWhatsappElleMeme(): void
+    {
+        $karl = $this->personne('KARL');
+        $karl->setTelephone(null);
+        $karl->donnerAccordWhatsapp(false);
+        $this->em->flush();
+        $lien = $this->inviter('KARL', 'karl@example.org');
+
+        $crawler = $this->client->request('GET', $lien);
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex, nofollow', $this->client->getResponse()->headers->get('X-Robots-Tag'));
+        // Sans bot relié, Telegram n'est pas proposé.
+        self::assertSame(['whatsapp', 'email'], $crawler->filter('input[name=canal]')->each(fn ($n) => $n->attr('value')));
+
+        $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'whatsapp']));
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.g-flash', 'indique ton numéro');
+        $crawler = $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'whatsapp', 'telephone' => '06 39 98 00 07']));
+        self::assertSelectorTextContains('.g-flash', 'coche la case');
+
+        $formulaire = $crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'whatsapp', 'telephone' => '06 39 98 00 07']);
+        $formulaire['accord_whatsapp']->tick();
+        $this->client->submit($formulaire);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#merci', 'Tu recevras les messages par whatsapp');
+        $karl = $this->personne('KARL');
+        self::assertSame('+33639980007', $karl->getTelephone());
+        self::assertNotNull($karl->getAccordWhatsappLe());
+        self::assertNotNull($karl->getInscriteLe());
+
+        $this->client->request('GET', '/personnes/'.$karl->getId());
+        self::assertSelectorTextContains('#etat-inscription', 'A fait ses choix le');
+
+        // Un lien inventé ne mène nulle part.
+        $this->client->request('GET', '/inscription/inconnu');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testLaPersonneChoisitTelegram(): void
+    {
+        $this->relierLeBot();
+        $lien = $this->inviter('JULES', 'jules@example.org');
+        $crawler = $this->client->request('GET', $lien);
+        $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'telegram', 'telephone' => '']));
+        $crawler = $this->client->followRedirect();
+        self::assertTrue($this->personne('JULES')->recoitParTelegram());
+        self::assertSelectorTextContains('[aria-labelledby="etape-telegram"]', 'Ouvrir Telegram');
+
+        $adresse = $crawler->filter('#ouvrir-telegram')->attr('href');
+        self::assertSame(1, preg_match('#start=(\S+)$#', $adresse, $m));
+        $this->ecrire('700003', '/start '.$m[1]);
+        self::assertSame('700003', $this->personne('JULES')->getTelegramChat());
+        $this->client->request('GET', $lien);
+        self::assertSelectorTextContains('.g-flash', 'Le bot Telegram est bien relié.');
+    }
+
+    public function testInviterDemandeUneAdresse(): void
+    {
+        $crawler = $this->client->request('GET', '/personnes/'.$this->personne('KARL')->getId());
+        $formulaire = $crawler->selectButton('Enregistrer')->form();
+        $formulaire['inviter']->tick();
+        $this->client->submit($formulaire);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.is-erreur', 'adresse e-mail pour lui envoyer l’invitation');
+        self::assertSame([], self::getMailerMessages());
+    }
+
     public function testSansConversationPasDeMessage(): void
     {
         $this->relierLeBot();
