@@ -2,6 +2,7 @@
 
 namespace App\Controller;
 
+use App\Agenda\Agenda;
 use App\Confidentialite\Coordonnees;
 use App\Entity\Affectation;
 use App\Messagerie\EspacePersonnel;
@@ -27,6 +28,7 @@ final class MesServicesController extends AbstractController
         private readonly EspacePersonnel $espace,
         private readonly Coordonnees $coordonnees,
         private readonly EntityManagerInterface $em,
+        private readonly Agenda $agenda,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
     ) {
     }
@@ -46,6 +48,13 @@ final class MesServicesController extends AbstractController
         }
         $personne = $lien->getPersonne();
 
+        if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
+            $personne->renouvelerAgenda();
+            $this->em->flush();
+            $this->addFlash('succes', 'Nouveau lien d’agenda créé : l’ancien ne marche plus. Abonne ton agenda à ce nouveau lien.');
+
+            return self::proteger($this->redirectToRoute('mes_services', ['jeton' => $jeton, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
+        }
         if ($request->isMethod('POST')) {
             $place = $this->em->find(Affectation::class, $request->request->getInt('service'));
             $resultat = null === $place ? 'Ce service n’existe plus.' : $this->espace->seDireIndisponible($personne, $place);
@@ -57,6 +66,7 @@ final class MesServicesController extends AbstractController
         return self::proteger($this->render('mes_services/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            'agenda' => ['https' => $this->agenda->adresse($personne), 'webcal' => $this->agenda->adresseWebcal($personne), 'google' => $this->agenda->adresseGoogle($personne)],
             'services' => array_map(static fn (Affectation $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'))], $this->espace->prochainsServices($personne)),
             'jeton' => $jeton,
             'expire_le' => $lien->getExpireLe(),

@@ -287,6 +287,22 @@ Le bot ne sait pas répondre aux messages écrits (WhatsApp ou Telegram). Ils re
 
 Les réponses courtes (« oui », « tout est bon »…) et les réponses aux demandes de remplacement n’appellent pas ces liens. Quand la réponse d’essai de Paramètres est activée, elle remplace cette réponse.
 
+### Agenda personnel
+
+Chaque personne peut abonner son agenda (Google Agenda, iPhone, Mac, Outlook)
+à ses services : section « Mes services dans mon agenda » de sa page « Mes
+prochains services », ou lien à copier sur sa fiche dans **Personnes**.
+
+- Flux iCal `/agenda/{id}/{jeton}.ics`, relu par l'agenda toutes les quelques
+  heures : services des deux derniers mois et à venir, avec l'heure de
+  l'événement (deux heures) ou sur la journée sans heure. « Pas encore
+  confirmé » s'affiche comme provisoire ; un service dont la personne s'est
+  désistée disparaît.
+- Le lien ne périme pas. Son jeton n'est pas stocké : c'est une signature de
+  l'identifiant et d'une version (`APP_SECRET`). « Crée un nouveau lien »
+  change la version : l'ancien lien ne marche plus. Changer `APP_SECRET`
+  casse tous les liens d'agenda.
+
 ### Inscription libre
 
 Un bénévole peut demander lui-même à recevoir les messages, sans compte, dans le formulaire de la page d’accueil publique (section « Recevoir les messages du planning », `/#rejoindre` ; l’ancienne adresse `/rejoindre` y mène). Il donne son nom et son e-mail ; la demande apparaît en tête de la page Personnes. L’admin choisit la fiche correspondante (proposée d’office si le nom est connu) ou en crée une, puis valide : l’adresse est enregistrée et l’invitation à choisir ses messages part. Refuser efface la demande sans écrire.

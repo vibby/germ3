@@ -82,6 +82,10 @@ class Personne
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $telegramJetonExpireLe = null;
 
+    /** Version du lien d'agenda : le changer rend l'ancien lien inutilisable (voir App\Agenda\Agenda). */
+    #[ORM\Column(options: ['default' => 1])]
+    private int $agendaVersion = 1;
+
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
 
@@ -322,6 +326,17 @@ class Personne
     public function getTelegramReliLe(): ?\DateTimeImmutable
     {
         return $this->telegramReliLe;
+    }
+
+    public function getAgendaVersion(): int
+    {
+        return $this->agendaVersion;
+    }
+
+    /** L'ancien lien d'agenda, peut-être transmis, ne marche plus. */
+    public function renouvelerAgenda(): void
+    {
+        ++$this->agendaVersion;
     }
 
     /**
