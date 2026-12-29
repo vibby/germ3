@@ -72,6 +72,9 @@ body.u-theme--dark{background:var(--g-page);color:var(--g-texte)}
 .u-theme--dark .u-theme--background-color--darker{background-color:#2a0f00!important}
 .u-theme--dark .g-table tbody tr:hover{background:var(--g-survol)}
 .u-theme--dark .g-tel{box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 2px #555}
+/* Le faux téléphone garde son écran clair : ses couleurs ne suivent pas le thème. */
+.u-theme--dark .g-tel{--g-encre:#361300;--g-orange:#cd4900;--g-peche:#fff1e9}
+.u-theme--dark .g-tel__ecran{color:#222}
 /* ALPS colore tout <button> en mode sombre : les boutons de germ qui n'en ont pas l'air gardent leur style. */
 .u-theme--campfire .u-theme--dark .g-etapes .g-etapes__bouton,.u-theme--campfire .u-theme--dark .g-etapes .g-etapes__bouton:hover{background:transparent;border-color:transparent;color:inherit}
 .u-theme--campfire .u-theme--dark button.g-lien,.u-theme--campfire .u-theme--dark button.g-lien:hover{background:none;border:0;color:var(--g-brun)}
@@ -354,7 +357,7 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-tel__ecran::before{content:"";position:absolute;z-index:3;top:8px;left:50%;width:84px;height:22px;margin-left:-42px;border-radius:12px;background:#1d1d1f}
 .g-tel__chat,.g-tel__page{position:absolute;inset:0;display:flex;flex-direction:column}
 .g-tel__chat[hidden],.g-tel__page[hidden]{display:none}
-.g-tel__entete{display:flex;gap:.6em;align-items:center;padding:40px 12px 10px;background:var(--g-encre);color:#fff;line-height:1.2}
+.g-tel__entete{display:flex;gap:.6em;align-items:center;padding:40px 12px 10px;background:var(--g-encre);color:#fff!important;line-height:1.2}
 .g-tel__entete small{opacity:.8;font-size:11px}
 .g-tel__avatar{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--g-orange);font-weight:700}
 .g-tel__fil{flex:1;overflow-y:auto;scrollbar-width:none;padding:10px;background:#f3ece6;display:flex;flex-direction:column;gap:8px}
