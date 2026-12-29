@@ -23,7 +23,6 @@ use Psr\Log\LoggerInterface;
  */
 final class ReceptionTelegram
 {
-    public const TRANSMIS = 'Merci, ton message est transmis aux responsables du planning. Pour répondre à un rappel, utilise plutôt les boutons sous mes messages.';
     public const INCONNU = 'Je ne sais pas encore qui tu es : ouvre le lien Telegram reçu de ton responsable de planning.';
 
     public function __construct(
@@ -35,6 +34,7 @@ final class ReceptionTelegram
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly LoggerInterface $logger,
+        private readonly \App\Messagerie\EspacePersonnel $espace,
     ) {
     }
 
@@ -89,7 +89,11 @@ final class ReceptionTelegram
         $envoyeLe = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->horloge->now();
         $this->em->persist(MessageRecu::parTelegram($identifiant, $personne, mb_substr($nom, 0, 255), $texte, $envoyeLe));
         $this->em->flush();
-        $this->ecrire($chat, self::TRANSMIS);
+        // Le bot ne sait pas répondre : il donne les liens vers les réglages et les prochains services.
+        $reponse = $this->espace->reponse($personne);
+        if (null !== $reponse) {
+            $this->ecrire($chat, $reponse['texte'], $reponse['liens']);
+        }
     }
 
     private function demarrer(string $chat, string $jeton): void
@@ -139,13 +143,14 @@ final class ReceptionTelegram
         $this->ecrire($chat, $merci);
     }
 
-    private function ecrire(string $chat, string $texte): void
+    /** @param list<array{texte: string, adresse: string}> $liens boutons qui ouvrent une page */
+    private function ecrire(string $chat, string $texte, array $liens = []): void
     {
         if ('' === $texte) {
             return;
         }
         try {
-            $this->client->envoyer($chat, $texte);
+            $this->client->envoyer($chat, $texte, $liens);
         } catch (\Throwable $e) {
             $this->logger->info('Réponse Telegram non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
         }

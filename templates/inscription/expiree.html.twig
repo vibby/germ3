@@ -4,5 +4,5 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">Ce lien ne fonctionne plus</h1>
-    <p class="u-font--primary--m">Il a expiré, a été remplacé, ou l’adresse est incomplète. Demande un nouveau lien à ton responsable de planning.</p>
+    <p class="u-font--primary--m">Il a expiré, a été remplacé, ou l’adresse est incomplète. {% if compte|default(false) %}Écris un message à l’assistant du planning (WhatsApp ou Telegram) : il te renverra un nouveau lien.{% else %}Demande un nouveau lien à ton responsable de planning.{% endif %}</p>
 {% endblock %}

@@ -12,7 +12,7 @@
         {% if erreur %}
             <twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>
         {% elseif enregistre %}
-            <twig:Alerte id="merci" type="succes">C’est enregistré, merci ! Tu recevras les messages par {{ canaux[personne.canal]|lower }}. Tu peux revenir sur cette page pour changer tes choix jusqu’au {{ personne.inscriptionExpireLe|date('d/m/Y', 'Europe/Paris') }}.</twig:Alerte>
+            <twig:Alerte id="merci" type="succes">C’est enregistré, merci ! Tu recevras les messages par {{ canaux[personne.canal]|lower }}. {% if expire_le %}Tu peux revenir sur cette page pour changer tes choix jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }}.{% endif %}</twig:Alerte>
         {% endif %}
 
         {% if lien_telegram %}
@@ -47,6 +47,7 @@
             <twig:Actions><twig:Bouton>Enregistrer mes choix</twig:Bouton></twig:Actions>
         </form>
 
+        {% if compte %}<p><a id="vers-services" href="{{ path('mes_services', {jeton: jeton}) }}">Voir mes prochains services</a></p>{% endif %}
         <p class="g-aide">Ce lien est personnel : ne le transmets pas. Ces informations servent seulement à t’envoyer les messages du planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
     </div>
 {% endblock %}

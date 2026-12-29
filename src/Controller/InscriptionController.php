@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
 use App\Entity\Personne;
+use App\Messagerie\EspacePersonnel;
 use App\Messagerie\Inscriptions;
 use App\Planning\Telephone;
 use App\Telegram\ReglagesTelegram;
@@ -48,6 +49,29 @@ final class InscriptionController extends AbstractController
             return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
+        return $this->reglages($personne, $request, 'inscription', $jeton, $personne->getInscriptionExpireLe(), false);
+    }
+
+    /** Les mêmes réglages, ouverts par le lien que le bot envoie à qui lui écrit. */
+    #[Route('/mon-compte/{jeton}', name: 'mon_compte', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
+    public function monCompte(string $jeton, Request $request, EspacePersonnel $espace): Response
+    {
+        $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
+        if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
+            return self::proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
+        }
+        $lien = $espace->trouver($jeton);
+        if (null === $lien) {
+            $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
+
+            return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
+        }
+
+        return $this->reglages($lien->getPersonne(), $request, 'mon_compte', $jeton, $lien->getExpireLe(), true);
+    }
+
+    private function reglages(Personne $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
+    {
         $canaux = $this->inscriptions->canaux();
         $saisie = [
             'canal' => isset($canaux[$personne->getCanal()]) ? $personne->getCanal() : array_key_first($canaux),
@@ -80,7 +104,7 @@ final class InscriptionController extends AbstractController
                 $personne->noterInscription($this->horloge->now());
                 $this->em->flush();
 
-                return self::proteger($this->redirectToRoute('inscription', ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
+                return self::proteger($this->redirectToRoute($route, ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
             }
         }
 
@@ -101,6 +125,9 @@ final class InscriptionController extends AbstractController
             'enregistre' => $request->query->has('enregistre') && null === $erreur,
             'lien_telegram' => $lienTelegram,
             'bot' => $this->telegram->nomDuBot(),
+            'expire_le' => $expireLe,
+            'compte' => $compte,
+            'jeton' => $jeton,
         ], new Response('', null === $erreur ? 200 : 422)));
     }
 

@@ -252,6 +252,15 @@ pour Telegram, la page lui donne ensuite le bouton qui ouvre le bot. Elle peut
 revenir changer ses choix tant que le lien est valable. Ce n'est pas un compte :
 elle ne se connecte pas à germ.
 
+### Messages écrits au bot : liens personnels
+
+Le bot ne sait pas répondre aux messages écrits (WhatsApp ou Telegram). Ils restent dans Messages pour les responsables, et la personne reçoit, au plus une fois par heure, une réponse avec deux liens personnels valables 30 jours :
+
+- « Mes prochains services » (`/mes-services/…`) : ses services à venir, chacun avec « Je ne peux pas ». Comme le bouton du rappel, cela libère la place, prévient le responsable (alerte) et propose la place aux personnes disponibles ;
+- « Modifier mes réglages » (`/mon-compte/…`) : la même page que l’invitation par e-mail (canal, téléphone, Telegram).
+
+Les réponses courtes (« oui », « tout est bon »…) et les réponses aux demandes de remplacement n’appellent pas ces liens. Quand la réponse d’essai de Paramètres est activée, elle remplace cette réponse.
+
 ### Inscription libre
 
 Un bénévole peut demander lui-même à recevoir les messages, sans compte, sur la page publique `/rejoindre` (lien « Recevoir les messages du planning » sur la page d’accueil). Il donne son nom et son e-mail ; la demande apparaît en tête de la page Personnes. L’admin choisit la fiche correspondante (proposée d’office si le nom est connu) ou en crée une, puis valide : l’adresse est enregistrée et l’invitation à choisir ses messages part. Refuser efface la demande sans écrire.

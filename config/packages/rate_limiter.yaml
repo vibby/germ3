@@ -10,3 +10,8 @@ framework:
             policy: fixed_window
             limit: 5
             interval: '1 hour'
+        # Réponse automatique (avec les liens personnels) à qui écrit au bot : une par personne et par heure.
+        reponse_aux_messages:
+            policy: fixed_window
+            limit: 1
+            interval: '1 hour'

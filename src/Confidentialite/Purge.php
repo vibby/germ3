@@ -22,6 +22,7 @@ final class Purge
         private readonly \App\Security\MotDePasseOublie $motsDePasse,
         private readonly \App\Security\Invitations $invitations,
         private readonly \App\Messagerie\DemandesInscription $demandes,
+        private readonly \App\Messagerie\EspacePersonnel $espace,
     ) {
     }
 
@@ -38,6 +39,6 @@ final class Purge
                 ->getQuery()->execute();
         }
 
-        return $effaces + $this->disponibilites->effacerLesAnciennes() + $this->motsDePasse->effacerLesAnciens() + $this->invitations->effacerLesAnciennes() + $this->demandes->effacerLesAnciennes();
+        return $effaces + $this->disponibilites->effacerLesAnciennes() + $this->motsDePasse->effacerLesAnciens() + $this->invitations->effacerLesAnciennes() + $this->demandes->effacerLesAnciennes() + $this->espace->effacerLesAnciens();
     }
 }

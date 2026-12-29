@@ -1,0 +1,45 @@
+{% extends 'public.html.twig' %}
+
+{% block title %}Mes prochains services · germ{% endblock %}
+
+{% block bandeau %}
+    <h1 class="u-font--primary--xxl u-color--white">Tes prochains services</h1>
+    <p class="u-font--primary--m">Bonjour {{ prenom }}. Si tu ne peux pas assurer un service, dis-le ici : ta place est libérée, ton responsable est prévenu et un remplaçant est cherché.</p>
+{% endblock %}
+
+{% block contenu %}
+    <div class="g-etroit g-pile" id="services">
+        {% for message in app.flashes('succes') %}<twig:Alerte id="merci" type="succes">{{ message }}</twig:Alerte>{% endfor %}
+
+        {% if services is empty %}
+            <twig:Vide>Tu n’as aucun service prévu pour l’instant.</twig:Vide>
+        {% else %}
+            <ul class="g-liste">
+                {% for ligne in services %}
+                    {% set s = ligne.place %}
+                    {% set evenement = s.poste.evenement %}
+                    <li class="g-liste__item" data-service>
+                        <p class="g-coupe">
+                            <strong>{{ ligne.date|capitalize }}</strong>{% if evenement.heure %} à {{ evenement.heure }}{% endif %}<br>
+                            {{ s.poste.libelle }} · {{ evenement.libelle }}, {{ evenement.lieu.nom }}
+                        </p>
+                        <div class="g-ligne">
+                            {% if s.statut.value == 'refuse' %}
+                                <span><twig:Pastille ton="attention">Tu t’es dit indisponible</twig:Pastille></span>
+                            {% else %}
+                                <form method="post">
+                                    <input type="hidden" name="service" value="{{ s.id }}">
+                                    <twig:Bouton variante="secondaire" petit>Je ne peux pas</twig:Bouton>
+                                </form>
+                                {% if s.statut.value == 'confirme' %}<span><twig:Pastille ton="ok">Confirmé</twig:Pastille></span>{% endif %}
+                            {% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <p><a href="{{ path('mon_compte', {jeton: jeton}) }}">Modifier mes réglages (WhatsApp, e-mail, Telegram, téléphone)</a></p>
+        <p class="g-aide">Ce lien est personnel : ne le transmets pas. Il marche jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }} ; ensuite, écris à l’assistant du planning pour en recevoir un nouveau.</p>
+    </div>
+{% endblock %}

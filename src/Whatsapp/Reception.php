@@ -3,6 +3,7 @@
 namespace App\Whatsapp;
 
 use App\Entity\MessageRecu;
+use App\Messagerie\EspacePersonnel;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Repository\MessageRecuRepository;
@@ -32,6 +33,7 @@ final class Reception
         private readonly ClientWhatsapp $client,
         private readonly LoggerInterface $logger,
         private readonly Remplacements $remplacements,
+        private readonly EspacePersonnel $espace,
     ) {
     }
 
@@ -64,7 +66,11 @@ final class Reception
                         }
                     }
                     if ('reaction' !== ($message['type'] ?? null)) {
-                        $this->repondreAutomatiquement($recu);
+                        if ($this->reglages->reponseAutomatique()) {
+                            $this->repondreAutomatiquement($recu);
+                        } elseif (null === $this->demandeCitee && 'text' === ($message['type'] ?? null)) {
+                            $this->envoyerLesLiens($recu);
+                        }
                     }
                 }
                 foreach (self::liste($valeur, 'statuses') as $statut) {
@@ -120,9 +126,6 @@ final class Reception
     /** Réponse d'essai, si elle est activée dans Paramètres. Un refus ne bloque pas la réception. */
     private function repondreAutomatiquement(MessageRecu $recu): void
     {
-        if (!$this->reglages->reponseAutomatique()) {
-            return;
-        }
         $erreur = null;
         if (null === $recu->getNumero()) {
             $erreur = 'Meta n’a pas donné le numéro de l’expéditeur.';
@@ -136,6 +139,27 @@ final class Reception
             }
         }
         $this->reglages->noterReponseAutomatique(new \DateTimeImmutable(), $erreur);
+    }
+
+    /**
+     * Un message écrit, qui n'est pas une réponse comprise : le bot ne sait pas
+     * répondre, il envoie les liens vers les réglages et les prochains services.
+     */
+    private function envoyerLesLiens(MessageRecu $recu): void
+    {
+        $personne = $recu->getPersonne();
+        if (null === $personne || null === $recu->getNumero() || null !== $recu->getReponse() || Reponses::estUneReponseCourte($recu->getTexte())) {
+            return;
+        }
+        try {
+            $reponse = $this->espace->reponse($personne);
+            if (null !== $reponse) {
+                // Réponse dans les 24 heures qui suivent son message : un texte libre est permis.
+                $this->client->envoyerTexte($recu->getNumero(), EspacePersonnel::enTexte($reponse));
+            }
+        } catch (\Throwable $e) {
+            $this->logger->warning('Liens personnels non envoyés par WhatsApp : {erreur}', ['erreur' => $e->getMessage()]);
+        }
     }
 
     /** Par son numéro ou, s'il manque, d'après ses messages précédents. */

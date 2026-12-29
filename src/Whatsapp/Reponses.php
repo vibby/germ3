@@ -154,6 +154,14 @@ final class Reponses
         return \count($parJour);
     }
 
+    /** Une réponse courte (oui, non, tout est bon…), même si elle n'a rien changé : ce n'est pas un message à qui répondre. */
+    public static function estUneReponseCourte(string $texte): bool
+    {
+        $cle = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Texte::cle($texte)));
+
+        return null !== self::comprendre($texte) || \in_array($cle, self::TOUT_EST_BON, true);
+    }
+
     private static function comprendre(string $texte): ?Statut
     {
         $texte = trim((string) preg_replace('/[^\p{L}\p{N}\[\]]+/u', ' ', Texte::cle($texte)));

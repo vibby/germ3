@@ -42,6 +42,9 @@ final class WebhookWhatsappTest extends WebTestCase
         $iris->setTelephone('+33639980001');
         $this->em->persist($iris);
         $this->em->flush();
+        static::getContainer()->get('cache.rate_limiter')->clear();
+        static::getContainer()->get('cache.app')->clear();
+        static::getContainer()->get(FauxWhatsapp::class)->textes = [];
     }
 
     private function configurer(): string
@@ -130,7 +133,9 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->configurer();
         $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
         $this->notifier(self::texte('wamid.1', 'Bonjour'));
-        self::assertSame([], $whatsapp->textes, 'Désactivée par défaut.');
+        self::assertCount(1, $whatsapp->textes, 'Désactivée par défaut : la réponse habituelle part, avec les liens.');
+        self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $whatsapp->textes[0][1]);
+        $whatsapp->textes = [];
 
         self::connecter($this->client);
         $crawler = $this->client->request('GET', '/parametres');
@@ -326,6 +331,74 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->repondre('4', 'Oui');
         self::assertSame(Statut::Planifie, $this->statut('2027-01-23'), 'Numéro partagé.');
         self::assertSame([], $this->alertes());
+    }
+
+    public function testUnMessageEcritRecoitLesLiensPersonnels(): void
+    {
+        $this->rappeler('2027-01-16', '2027-01-23');
+        static::getContainer()->get(ReglagesWhatsapp::class)->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
+        $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
+        // Une réponse courte n'appelle pas les liens, même si elle ne change rien.
+        $this->repondre('wamid.court', 'Tout est bon');
+        self::assertSame([], $whatsapp->textes);
+
+        $this->repondre('wamid.libre', 'Je serai en retard samedi');
+        self::assertCount(1, $whatsapp->textes);
+        [$numero, $texte] = $whatsapp->textes[0];
+        self::assertSame('+33639980001', $numero);
+        self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $texte);
+        self::assertSame(1, preg_match('#Mes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $texte, $services));
+        self::assertSame(1, preg_match('#Modifier mes réglages : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $texte, $compte));
+        // Un deuxième message dans l'heure : pas de deuxième réponse.
+        $this->repondre('wamid.libre2', 'Et je ramène le câble');
+        self::assertCount(1, $whatsapp->textes);
+
+        $crawler = $this->client->request('GET', $services[1]);
+        self::assertResponseIsSuccessful();
+        self::assertSame('noindex, nofollow', $this->client->getResponse()->headers->get('X-Robots-Tag'));
+        self::assertCount(2, $crawler->filter('[data-service]'));
+        self::assertSelectorTextContains('[data-service]', 'Samedi 16 janv.');
+        $this->client->submit($crawler->filter('[data-service]')->eq(0)->selectButton('Je ne peux pas')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('#merci', 'ta place est libérée');
+        self::assertSelectorTextContains('[data-service]', 'Tu t’es dit indisponible');
+        self::assertSame(Statut::Refuse, $this->statut('2027-01-16'));
+        self::assertSame(Statut::Planifie, $this->statut('2027-01-23'));
+        self::assertNotEmpty($this->alertes());
+        $reponse = array_values(array_filter($this->recus(), fn (MessageRecu $m) => 'web' === $m->getCanal()));
+        self::assertCount(1, $reponse);
+        self::assertSame(Statut::Refuse, $reponse[0]->getReponse());
+
+        // Un service d'une autre personne ne peut pas être libéré par ce lien.
+        $autre = new Personne('JULES');
+        $this->em->persist($autre);
+        $place = $this->em->getRepository(Affectation::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
+        $place->placer($autre, 'JULES', Affectation::PAR_SHEET);
+        $this->em->flush();
+        $this->client->request('POST', $services[1], ['service' => $place->getId()]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#merci', 'n’est plus le tien');
+        self::assertSame(Statut::Planifie, $this->statut('2027-01-23'));
+
+        // Les réglages, par le second lien.
+        $crawler = $this->client->request('GET', $compte[1]);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('#vers-services');
+        $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'whatsapp', 'telephone' => '06 39 98 00 05', 'accord_whatsapp' => true]));
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#merci', 'C’est enregistré');
+        $this->em->clear();
+        self::assertSame('+33639980005', $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS'])->getTelephone());
+
+        // Un lien inventé, ou trop vieux, ne marche pas.
+        $this->client->request('GET', '/mes-services/'.str_repeat('a', 43));
+        self::assertResponseStatusCodeSame(404);
+        self::mockTime('2027-02-20 12:00');
+        $this->client->request('GET', $services[1]);
+        self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', $compte[1]);
+        self::assertResponseStatusCodeSame(404);
+        self::assertSelectorTextContains('h1', 'Ce lien ne fonctionne plus');
     }
 
     public function testReglagesDeReception(): void
