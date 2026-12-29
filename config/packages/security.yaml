@@ -49,6 +49,8 @@ security:
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/confidentialite$, roles: PUBLIC_ACCESS }
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
+        # Demande d'inscription libre, validée ensuite par un admin.
+        - { path: ^/rejoindre$, roles: PUBLIC_ACCESS }
         # Le jeton de l'adresse, reçu par e-mail, sert de mot de passe.
         - { path: ^/mot-de-passe, roles: PUBLIC_ACCESS }
         # Lien d'invitation reçu par e-mail : le jeton de l'adresse sert de mot de passe.

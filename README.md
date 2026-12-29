@@ -252,6 +252,12 @@ pour Telegram, la page lui donne ensuite le bouton qui ouvre le bot. Elle peut
 revenir changer ses choix tant que le lien est valable. Ce n'est pas un compte :
 elle ne se connecte pas à germ.
 
+### Inscription libre
+
+Un bénévole peut demander lui-même à recevoir les messages, sans compte, sur la page publique `/rejoindre` (lien « Recevoir les messages du planning » sur la page d’accueil). Il donne son nom et son e-mail ; la demande apparaît en tête de la page Personnes. L’admin choisit la fiche correspondante (proposée d’office si le nom est connu) ou en crée une, puis valide : l’adresse est enregistrée et l’invitation à choisir ses messages part. Refuser efface la demande sans écrire.
+
+La page répond la même chose que l’adresse soit connue ou non, accepte 5 demandes par heure et par adresse IP, et écarte les robots par un champ invisible. Une demande non traitée est effacée au bout de 90 jours.
+
 ### Messages par Telegram
 
 Troisième canal possible, gratuit et sans modèle à faire approuver :

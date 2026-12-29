@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\DemandeInscription;
+use App\Entity\Personne;
+use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class RejoindreTest extends WebTestCase
+{
+    use BaseVide;
+    use Connexion;
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        $this->client = static::createClient();
+        $this->client->disableReboot();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+        foreach ($this->em->getRepository(DemandeInscription::class)->findAll() as $d) {
+            $this->em->remove($d);
+        }
+        $this->em->flush();
+        static::getContainer()->get('cache.rate_limiter')->clear();
+    }
+
+    private function demander(string $nom, string $email, string $siteWeb = ''): void
+    {
+        $crawler = $this->client->request('GET', '/rejoindre');
+        self::assertResponseIsSuccessful();
+        $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['nom' => $nom, 'email' => $email, 'site_web' => $siteWeb]));
+    }
+
+    /** @return list<DemandeInscription> */
+    private function demandes(): array
+    {
+        $this->em->clear();
+
+        return $this->em->getRepository(DemandeInscription::class)->findAll();
+    }
+
+    public function testUnBenevoleDemandePuisUnAdminValide(): void
+    {
+        $this->client->request('GET', '/');
+        self::assertSelectorExists('a[href="/rejoindre"]');
+
+        $this->demander('Zoé', 'pas-une-adresse');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.g-flash', 'adresse e-mail n’est pas valable');
+
+        $this->demander('Zoé', 'Zoe@Example.org');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('#merci', 'ta demande est enregistrée');
+        self::assertSame([], self::getMailerMessages(), 'rien avant la validation');
+        // La même adresse ne crée pas une deuxième demande.
+        $this->demander('Zoé B', 'zoe@example.org');
+        self::assertCount(1, $this->demandes());
+
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/personnes');
+        self::assertSelectorTextContains('[data-demande]', 'zoe@example.org');
+        $this->client->submit($crawler->selectButton('Valider')->form());
+        $courriel = self::getMailerMessages()[0];
+        self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $courriel->getSubject());
+        self::assertSame('zoe@example.org', $courriel->getTo()[0]->getAddress());
+        $crawler = $this->client->followRedirect();
+        self::assertStringContainsString('Demande validée : Zoé a reçu l’e-mail', implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
+        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']);
+        self::assertSame('zoe@example.org', $zoe->getEmail());
+        self::assertNotNull($zoe->getInviteeLe());
+        self::assertSame([], $this->demandes());
+    }
+
+    public function testRattacherAUneFicheExistanteOuRefuser(): void
+    {
+        $karl = new Personne('KARL');
+        $this->em->persist($karl);
+        $this->em->flush();
+        $this->demander('Karl', 'karl@example.org');
+        $this->demander('Robot', 'robot@example.org', 'http://spam.example');
+        $this->demander('Inconnu', 'inconnu@example.org');
+        self::assertSame(['karl@example.org', 'inconnu@example.org'], array_map(fn ($d) => $d->getEmail(), $this->demandes()), 'le robot ne laisse rien');
+
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/personnes');
+        // La fiche de Karl est proposée d'office.
+        $formulaire = $crawler->filter('[data-demande]')->eq(0)->selectButton('Valider')->form();
+        self::assertSame((string) $karl->getId(), $formulaire['personne']->getValue());
+        $this->client->submit($formulaire);
+        self::assertSame('karl@example.org', self::getMailerMessages()[0]->getTo()[0]->getAddress());
+        $this->em->clear();
+        self::assertSame('karl@example.org', $this->em->getRepository(Personne::class)->find($karl->getId())->getEmail());
+        self::assertCount(1, $this->em->getRepository(Personne::class)->findAll());
+
+        $crawler = $this->client->request('GET', '/personnes');
+        $this->client->submit($crawler->filter('[data-demande]')->selectButton('Refuser')->form());
+        self::assertSame([], $this->demandes());
+        self::assertCount(0, self::getMailerMessages(), 'un refus n’écrit pas');
+    }
+
+    public function testCinqDemandesParHeureAuPlus(): void
+    {
+        for ($i = 1; $i <= 6; ++$i) {
+            $this->demander('Personne '.$i, 'p'.$i.'@example.org');
+        }
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.g-flash', 'Trop de demandes');
+        self::assertCount(5, $this->demandes());
+    }
+}

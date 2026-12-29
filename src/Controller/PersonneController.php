@@ -36,6 +36,7 @@ final class PersonneController extends AbstractController
         private readonly \App\Telegram\ReglagesTelegram $telegram,
         private readonly \App\Messagerie\Inscriptions $inscriptions,
         private readonly \App\Messagerie\Historique $historique,
+        private readonly \App\Messagerie\DemandesInscription $demandesInscription,
     ) {
     }
 
@@ -48,6 +49,7 @@ final class PersonneController extends AbstractController
         return $this->render('personnes/liste.html.twig', [
             'personnes' => $this->personnes->findBy([], ['nom' => 'ASC']),
             'invitations' => $invitations->enAttente(),
+            'demandes' => array_map(fn ($d) => ['demande' => $d, 'fiche' => $this->demandesInscription->ficheProbable($d)], $this->demandesInscription->enAttente()),
             'lieu_par_defaut' => $this->lieux->parDefaut()?->getNom() ?? '',
         ]);
     }

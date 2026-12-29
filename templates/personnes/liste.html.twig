@@ -7,6 +7,30 @@
     <twig:EnTete titre="Personnes" intro="Les rôles d’une personne disent quels postes elle peut prendre dans le planning, dans les événements de son lieu.">
         <twig:block name="actions"><twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton></twig:block>
     </twig:EnTete>
+    <p class="g-aide g-etroit">Un bénévole peut aussi demander lui-même à recevoir les messages, depuis la page publique <a href="{{ path('rejoindre') }}">{{ url('rejoindre') }}</a> : sa demande apparaît ici.</p>
+
+    {% if demandes is not empty %}
+        <twig:Section id="demandes" titre="Demandes d’inscription" ton="attention" intro="Ces personnes ont demandé, depuis la page « Recevoir les messages du planning », à être prévenues de leurs services. Valider rattache l’e-mail à la fiche choisie (ou en crée une) et lui envoie l’e-mail pour choisir comment recevoir les messages.">
+            <ul class="g-liste">
+                {% for d in demandes %}
+                    {% set demande = d.demande %}
+                    <li class="g-liste__item" data-demande>
+                        <p class="g-coupe"><strong>{{ demande.nom }}</strong> <span class="u-color--gray">({{ demande.email }}, le {{ demande.creeLe|date('d/m/Y', 'Europe/Paris') }})</span></p>
+                        <twig:Formulaire :action="path('demande_valider', {id: demande.id})" jeton="demande_inscription">
+                            <select name="personne" aria-label="Fiche de {{ demande.nom }}">
+                                <option value="0">Nouvelle fiche : {{ demande.nom|upper }}</option>
+                                {% for p in personnes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>C’est {{ p.nom|title }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
+                            </select>
+                            <twig:Bouton variante="secondaire" petit>Valider</twig:Bouton>
+                        </twig:Formulaire>
+                        <twig:Formulaire :action="path('demande_refuser', {id: demande.id})" jeton="demande_inscription">
+                            <button class="g-lien" type="submit">Refuser</button>
+                        </twig:Formulaire>
+                    </li>
+                {% endfor %}
+            </ul>
+        </twig:Section>
+    {% endif %}
 
     {% if personnes is empty %}
         <twig:Vide>

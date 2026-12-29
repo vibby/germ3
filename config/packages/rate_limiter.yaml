@@ -5,3 +5,8 @@ framework:
             policy: fixed_window
             limit: 3
             interval: '1 hour'
+        # Demandes d'inscription libre : 5 par heure depuis une même adresse IP.
+        rejoindre:
+            policy: fixed_window
+            limit: 5
+            interval: '1 hour'
