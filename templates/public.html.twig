@@ -1,11 +1,11 @@
 {# Mise en page des pages publiques : design system ALPS de l'Église adventiste (thème campfire). #}
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="u-theme--campfire">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {# Pas de thème sombre : le navigateur ne doit pas inverser les couleurs lui-même. #}
-    <meta name="color-scheme" content="only light">
+    {# Thème clair ou sombre selon le système : le navigateur n'a rien à inverser. #}
+    <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
     {% block meta %}{% endblock %}
     <title>{% block title %}germ · planning des services de l’église{% endblock %}</title>
@@ -17,7 +17,8 @@
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
-<body class="u-theme--campfire">
+<body>
+    {{ include('_theme_sombre.html.twig') }}
     <header class="u-border--bottom">
         <div class="l-container g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom">
             <a class="g-brand" href="{{ path('presentation') }}">

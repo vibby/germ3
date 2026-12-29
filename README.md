@@ -539,6 +539,15 @@ L’interface s’appuie sur [ALPS](https://alps.adventist.io), le design system
 - **JavaScript** : contrôleurs Stimulus dans `assets/controllers/` (menu du téléphone, « Tout déplier », confirmation, copie d’un lien, aperçu d’un message, état d’un modèle chez Meta, sélecteur Google Drive). Les pages restent utilisables sans JavaScript.
 - **AssetMapper** sert ces fichiers sans étape de build en développement. Stimulus est copié dans `assets/vendor/` : rien n’est téléchargé au déploiement. Le déploiement lance `php bin/console asset-map:compile`, qui écrit `public/assets/` (ignoré par git).
 
+## Thème sombre
+
+L'application suit le réglage du système (`prefers-color-scheme`) : en mode
+sombre, `templates/_theme_sombre.html.twig` pose sur `<body>` la classe
+`u-theme--dark` d'ALPS, qui fonce ses composants, et `assets/styles/germ.css`
+donne aux couleurs de germ (variables `--g-*`) leurs valeurs sombres. Une
+nouvelle couleur s'écrit donc avec une variable. Le faux téléphone de la page
+d'accueil garde son écran clair.
+
 ## Tests
 
 ```bash

@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="u-theme--campfire">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {# Pas de thème sombre : le navigateur ne doit pas inverser les couleurs lui-même. #}
-    <meta name="color-scheme" content="only light">
+    {# Thème clair ou sombre selon le système : le navigateur n'a rien à inverser. #}
+    <meta name="color-scheme" content="light dark">
     {% block meta %}{% endblock %}
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}germ{% endblock %}</title>
@@ -16,7 +16,8 @@
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
-<body class="u-theme--campfire">
+<body>
+    {{ include('_theme_sombre.html.twig') }}
     {% block entete %}
     {% set route = app.request.attributes.get('_route') %}
     {# En-tête du design system ALPS (organisms/global/header) : navigation secondaire, logo, navigation principale. #}
