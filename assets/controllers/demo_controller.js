@@ -9,6 +9,8 @@ import { Controller } from '@hotwired/stimulus';
  * demandé moins d'animations ; « Pause » l'arrête, chaque étape se rejoue.
  */
 const LARGEUR_CAPTURE = 360;
+/* Temps de lecture d'un message reçu : de quoi le lire posément (environ 15 caractères par seconde). */
+const lecture = (texte) => Math.min(14000, 3000 + texte.length * 65);
 
 export default class extends Controller {
     static targets = ['ecran', 'chat', 'fil', 'saisie', 'page', 'adresse', 'chargement', 'vue', 'image', 'doigt', 'etape', 'pause'];
@@ -86,10 +88,10 @@ export default class extends Controller {
                 for (const action of this.etapesValue[i].actions) {
                     await this.jouer(action, generation);
                 }
-                await this.attendre(2200, generation);
+                await this.attendre(3500, generation);
             }
             this.fini = true;
-            await this.attendre(2500, generation);
+            await this.attendre(4000, generation);
             this.allerA(0, true);
         } catch (arret) {
             if (arret !== 'arret') {
@@ -166,7 +168,7 @@ export default class extends Controller {
                 ecrit.remove();
                 this.ajouterRecu(action);
                 this.defiler(true);
-                await this.attendre(Math.min(4500, 1500 + action.texte.length * 18), g);
+                await this.attendre(lecture(action.texte), g);
                 break;
             }
             case 'toucher': {
@@ -177,7 +179,7 @@ export default class extends Controller {
                     await this.attendre(300, g);
                     this.ajouterEnvoye(action.bouton);
                     this.defiler(true);
-                    await this.attendre(1200, g);
+                    await this.attendre(2200, g);
                 }
                 break;
             }
@@ -189,14 +191,14 @@ export default class extends Controller {
             case 'ecrit':
                 for (const lettre of action.texte) {
                     this.saisieTarget.textContent += lettre;
-                    await this.attendre(45, g);
+                    await this.attendre(70, g);
                 }
                 await this.attendre(400, g);
                 await this.toucherElement(this.saisieTarget.nextElementSibling, g);
                 this.saisieTarget.textContent = '';
                 this.ajouterEnvoye(action.texte);
                 this.defiler(true);
-                await this.attendre(800, g);
+                await this.attendre(2000, g);
                 break;
             case 'page':
                 this.pageTarget.hidden = false;
@@ -204,12 +206,12 @@ export default class extends Controller {
                 this.adresseTarget.textContent = action.adresse;
                 this.hauteurPage = action.hauteur;
                 await this.charger(action.image, g);
-                await this.attendre(1400, g);
+                await this.attendre(2500, g);
                 break;
             case 'toucherPage':
                 await this.defilerPage(action.y, g);
                 await this.toucherPoint(action.x * this.echelle(), action.y * this.echelle() - this.decalage + this.barre(), g);
-                await this.attendre(500, g);
+                await this.attendre(700, g);
                 break;
             case 'image':
                 this.imageTarget.src = this.url(action.image);
@@ -218,7 +220,7 @@ export default class extends Controller {
             case 'charger':
                 this.hauteurPage = action.hauteur;
                 await this.charger(action.image, g);
-                await this.attendre(2200, g);
+                await this.attendre(4000, g);
                 break;
             default: break;
         }
