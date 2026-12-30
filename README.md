@@ -25,8 +25,18 @@ exclut ; les tests n'utilisent que des prénoms inventés.
 docker compose up --build
 ```
 
-L'application répond sur http://localhost:8000, avec le compte de secours
-`admin` et le mot de passe `germ` (développement seulement). Le code est monté dans le
+L'application répond sur http://localhost:8000. Au premier démarrage, la base
+vide reçoit des **données de démonstration** (prénoms inventés, adresses à
+Nantes, deux départements, le trimestre d'ici un mois rempli, sans Google
+Sheet) avec deux comptes, mot de passe `password` :
+
+- `admin@example.com`, super admin ;
+- `claire@example.org`, responsable du département « Son et vidéo ».
+
+Le compte de secours `admin` / `germ` marche aussi (développement seulement).
+Pour recharger la démo dans une base vidée : `docker compose exec app php
+bin/console germ:demo`. La commande n'existe qu'en dev (`src/Command/DemoCommand.php`) :
+elle n'est pas déclarée en production. Le code est monté dans le
 conteneur : une modification se voit au rechargement de la page. Au
 démarrage, le conteneur installe les dépendances (la première fois, et après
 chaque changement de `composer.lock`) et met la base à jour. La base MySQL 8.4
