@@ -3,7 +3,14 @@
 
 {{ l.texte }} : {{ l.adresse }}
 {%- endfor %}
-{% if liens is not empty %}
+{% if pied is not empty %}
+
+--
+{% for l in pied %}
+{{ l.texte }} : {{ l.adresse }}
+{% endfor %}
+{% endif %}
+{% if liens is not empty or pied is not empty %}
 
 Ces liens sont personnels : ne transfère pas cet e-mail.
 {% endif %}

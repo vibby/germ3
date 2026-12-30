@@ -34,6 +34,7 @@ final class EspacePersonnel
         private readonly Reponses $reponses,
         private readonly RateLimiterFactory $reponseAuxMessagesLimiter,
         private readonly Modeles $modeles,
+        private readonly LiensPersonnels $liens,
     ) {
     }
 
@@ -48,15 +49,7 @@ final class EspacePersonnel
         if (null === $personne->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$personne->getId())->consume()->isAccepted()) {
             return null;
         }
-        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $maintenant = $this->horloge->now();
-        $this->em->persist(new LienPersonnel($personne, hash('sha256', $jeton), $maintenant, $maintenant->modify(self::DUREE)));
-        $this->em->flush();
-
-        return ['texte' => $this->modeles->texte('reponse_libre'), 'liens' => [
-            ['texte' => 'Mes prochains services', 'adresse' => $this->urls->generate('mes_services', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['texte' => 'Modifier mes réglages', 'adresse' => $this->urls->generate('mon_compte', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
-        ]];
+        return ['texte' => $this->modeles->texte('reponse_libre'), 'liens' => $this->liens->creer($personne)];
     }
 
     /** Pour WhatsApp, où les liens sont dans le texte. */

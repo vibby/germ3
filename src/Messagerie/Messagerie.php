@@ -36,6 +36,7 @@ final class Messagerie
         private readonly Environment $twig,
         private readonly UrlGeneratorInterface $urls,
         private readonly LoggerInterface $logger,
+        private readonly LiensPersonnels $liensPersonnels,
     ) {
     }
 
@@ -153,7 +154,8 @@ final class Messagerie
      */
     private function courriel(Personne $personne, string $objet, string $texte, array $liens): void
     {
-        $variables = ['texte' => $texte, 'liens' => $liens];
+        // Au pied de chaque e-mail : sans réponse possible au bot, c'est le seul chemin vers ses services et ses réglages.
+        $variables = ['texte' => $texte, 'liens' => $liens, 'pied' => null === $personne->getId() ? [] : $this->liensPersonnels->creer($personne)];
         try {
             $this->mailer->send((new Email())
                 ->to((string) $personne->getEmail())

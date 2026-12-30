@@ -287,6 +287,10 @@ Le bot ne sait pas répondre aux messages écrits (WhatsApp ou Telegram). Ils re
 
 Les réponses courtes (« oui », « tout est bon »…) et les réponses aux demandes de remplacement n’appellent pas ces liens.
 
+Par e-mail, on ne peut pas écrire au bot : **chaque e-mail** envoyé à un
+bénévole (rappel, disponibilités, remplacement, simple mot) porte ces deux
+liens en pied de message.
+
 ### Agenda personnel
 
 Chaque personne peut abonner son agenda (Google Agenda, iPhone, Mac, Outlook)

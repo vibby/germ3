@@ -149,6 +149,36 @@ final class RemplacementTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    public function testChaqueEmailPorteLesLiensDesServicesEtDesReglages(): void
+    {
+        $this->parEmail('IRIS', 'iris@example.org');
+        $rappels = static::getContainer()->get(\App\Whatsapp\Rappels::class);
+        $iris = $this->personne('IRIS');
+        $prepares = $rappels->preparer($this->trimestre, self::SAMEDI);
+        $rappels->envoyer($this->trimestre, self::SAMEDI, [$iris->getId() => $prepares[$iris->getId()]['dernier']->getId()]);
+        $courriel = self::getMailerMessages()[0];
+        self::assertStringContainsString('Mes prochains services', (string) $courriel->getHtmlBody());
+        self::assertStringContainsString('Modifier mes réglages', (string) $courriel->getHtmlBody());
+
+        // Les services, puis les réglages : Iris passe à WhatsApp.
+        $this->client->request('GET', $this->lienDeLEmail('iris@example.org', 'Mes prochains services'));
+        self::assertResponseIsSuccessful();
+        $crawler = $this->client->request('GET', $this->lienDeLEmail('iris@example.org', 'Modifier mes réglages'));
+        self::assertResponseIsSuccessful();
+        $formulaire = $crawler->selectButton('Enregistrer mes choix')->form();
+        $formulaire['canal']->select('whatsapp');
+        $formulaire['accord_whatsapp']->tick();
+        $this->client->submit($formulaire, ['telephone' => '06 39 98 00 01']);
+        self::assertResponseRedirects();
+        $this->em->clear();
+        self::assertSame(Personne::CANAL_WHATSAPP, $this->personne('IRIS')->getCanal());
+
+        // Un simple mot (« Merci, c'est noté ») les porte aussi.
+        $this->parEmail('IRIS', 'iris@example.org');
+        static::getContainer()->get(\App\Messagerie\Messagerie::class)->ecrire($this->personne('IRIS'), 'Merci, c’est noté.');
+        self::assertStringContainsString('Modifier mes réglages : http', end(self::getMailerMessages())->getTextBody());
+    }
+
     public function testRemplacementAccepteParEmail(): void
     {
         $this->parEmail('JULES', 'jules@example.org');
