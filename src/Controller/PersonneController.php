@@ -23,6 +23,9 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/personnes')]
 final class PersonneController extends AbstractController
 {
+    /** Personnes par page de la liste. */
+    public const PAR_PAGE = 25;
+
     public function __construct(
         private readonly PersonneRepository $personnes,
         private readonly PosteRepository $postes,
@@ -45,13 +48,29 @@ final class PersonneController extends AbstractController
     public const MOT_DE_PASSE_MIN = 10;
 
     #[Route('', name: 'personnes', methods: ['GET'])]
-    public function liste(\App\Security\Invitations $invitations): Response
+    public function liste(\App\Security\Invitations $invitations, Request $request): Response
     {
+        $nom = mb_substr(trim((string) $request->query->get('nom')), 0, 100);
+        $idRole = $request->query->getInt('role') ?: null;
+        $role = null === $idRole ? null : $this->roles->find($idRole);
+        $page = max(1, $request->query->getInt('page', 1));
+        $resultat = $this->personnes->rechercher($nom, $role?->getId(), $page, self::PAR_PAGE);
+        $pages = max(1, (int) ceil($resultat['total'] / self::PAR_PAGE));
+        if ($page > $pages) {
+            return $this->redirectToRoute('personnes', array_filter(['nom' => $nom, 'role' => $role?->getId(), 'page' => $pages]));
+        }
+        $demandes = $this->demandesInscription->enAttente();
+
         return $this->render('personnes/liste.html.twig', [
-            'personnes' => $this->personnes->findBy([], ['nom' => 'ASC']),
+            'personnes' => $resultat['personnes'],
+            'filtre' => ['nom' => $nom, 'role' => $role],
+            'roles' => $this->roles->enOrdre(),
+            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $resultat['total'], 'par_page' => self::PAR_PAGE],
+            // Pour rattacher une demande d'inscription : toutes les fiches.
+            'toutes' => [] === $demandes ? [] : $this->personnes->findBy([], ['nom' => 'ASC']),
             'invitations' => $invitations->enAttente(),
             'departements' => $this->departements->enOrdre(),
-            'demandes' => array_map(fn ($d) => ['demande' => $d, 'fiche' => $this->demandesInscription->ficheProbable($d)], $this->demandesInscription->enAttente()),
+            'demandes' => array_map(fn ($d) => ['demande' => $d, 'fiche' => $this->demandesInscription->ficheProbable($d)], $demandes),
             'lieu_par_defaut' => $this->lieux->parDefaut()?->getNom() ?? '',
         ]);
     }

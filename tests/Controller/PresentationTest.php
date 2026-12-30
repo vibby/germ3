@@ -57,6 +57,9 @@ final class PresentationTest extends WebTestCase
         $client = self::connecter(static::createClient());
         $crawler = $client->request('GET', '/personnes');
         self::assertSame('/', $crawler->filter('#lien-page-publique')->attr('href'));
+        // Le logo « germ » en haut à gauche ; plus dans le menu.
+        self::assertCount(1, $crawler->filter('.c-header__logo a#lien-page-publique'));
+        self::assertCount(0, $crawler->filter('#menu-principal a[href="/"]'));
     }
 
     public function testLeNomDuResponsableMeneASaFiche(): void

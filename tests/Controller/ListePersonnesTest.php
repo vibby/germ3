@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Controller\PersonneController;
+use App\Entity\Personne;
+use App\Entity\Role;
+use App\Tests\Support\BaseVide;
+use App\Tests\Support\Connexion;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+/** La liste des personnes : filtre par nom, par rôle, et pages. */
+final class ListePersonnesTest extends WebTestCase
+{
+    use BaseVide;
+    use Connexion;
+
+    private KernelBrowser $client;
+    private EntityManagerInterface $em;
+
+    protected function setUp(): void
+    {
+        $this->client = self::connecter(static::createClient());
+        $this->client->disableReboot();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->viderLaBase($this->em);
+    }
+
+    /** @return list<string> les noms de la page affichée */
+    private function noms(string $adresse): array
+    {
+        return $this->client->request('GET', $adresse)->filter('tbody th a')->each(fn ($a) => $a->text());
+    }
+
+    private function role(string $libelle): Role
+    {
+        return $this->em->getRepository(Role::class)->findOneBy(['libelle' => $libelle]);
+    }
+
+    public function testFiltrerParNomEtParRole(): void
+    {
+        $sono = $this->role('Sonorisation');
+        $zoe = new Personne('ZOÉ');
+        $zoe->setAlias(['ZOZO']);
+        $zoe->setRoles([$sono]);
+        $this->em->persist($zoe);
+        $this->em->persist(new Personne('NOAH'));
+        $lea = new Personne('LÉA');
+        $lea->setRoles([$sono]);
+        $this->em->persist($lea);
+        $this->em->flush();
+
+        self::assertSame(['Léa', 'Noah', 'Zoé'], $this->noms('/personnes'));
+        self::assertSelectorTextContains('#compte-personnes', '3 personnes');
+        // Sans tenir compte des majuscules ni des accents ; aussi par une autre orthographe.
+        self::assertSame(['Zoé'], $this->noms('/personnes?nom=zoe'));
+        self::assertSame(['Zoé'], $this->noms('/personnes?nom=zozo'));
+        self::assertSame(['Léa', 'Zoé'], $this->noms('/personnes?role='.$sono->getId()));
+        self::assertSame(['Léa'], $this->noms('/personnes?nom=lea&role='.$sono->getId()));
+        self::assertSelectorTextContains('#compte-personnes', '1 personne correspond');
+        self::assertSelectorExists('#filtres a[href="/personnes"]');
+        self::assertSame([], $this->noms('/personnes?nom=%25'));
+        self::assertSelectorTextContains('#compte-personnes', 'Aucune personne ne correspond');
+        // Un rôle inconnu ne filtre rien.
+        self::assertCount(3, $this->noms('/personnes?role=999999'));
+    }
+
+    public function testLaListeEstEnPages(): void
+    {
+        $nombre = PersonneController::PAR_PAGE + 3;
+        for ($i = 1; $i <= $nombre; ++$i) {
+            $this->em->persist(new Personne(sprintf('ANNE%02d', $i)));
+        }
+        $this->em->flush();
+
+        self::assertCount(PersonneController::PAR_PAGE, $this->noms('/personnes'));
+        self::assertSelectorTextContains('#compte-personnes', 'page 1 sur 2');
+        self::assertSelectorExists('.g-pagination a[rel="next"][href="/personnes?page=2"]');
+        self::assertCount(3, $this->noms('/personnes?page=2'));
+        self::assertSelectorExists('.g-pagination [aria-current="page"]');
+        // Le filtre suit d'une page à l'autre.
+        $this->noms('/personnes?nom=anne');
+        self::assertSelectorExists('.g-pagination a[href="/personnes?nom=anne&page=2"]');
+        // Une page au-delà de la dernière ramène à la dernière.
+        $this->client->request('GET', '/personnes?page=9');
+        self::assertResponseRedirects('/personnes?page=2');
+    }
+}

@@ -40,7 +40,7 @@
                 </nav>
             </div>
             <div class="c-header__logo c-logo">
-                <a class="c-logo__link g-brand" href="{{ path('accueil') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
+                <a class="c-logo__link g-brand" href="{{ path('presentation') }}" id="lien-page-publique" title="Page publique">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-sr"> : page publique</span></a>
             </div>
             <div class="c-header__nav-primary">
                 <nav class="c-primary-nav" aria-label="Navigation" id="menu-principal">
@@ -54,10 +54,9 @@
                             {texte: 'Postes', route: 'postes', actif: route starts with 'poste'},
                             {texte: 'Messages', route: 'messages', actif: route == 'messages'},
                             {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres'},
-                            {texte: 'Page publique', route: 'presentation', actif: false, id: 'lien-page-publique'},
-                        ]|filter(item => super or item.route in ['accueil', 'presentation']) %}
+                        ]|filter(item => super or item.route == 'accueil') %}
                             <li class="c-primary-nav__list-item{{ item.actif ? ' this-is-active' }}">
-                                <a class="c-primary-nav__link u-font--primary-nav u-theme--link-hover--base u-theme--border-color--base u-color--gray--dark{{ item.actif ? ' this-is-active' }}" href="{{ path(item.route) }}"{% if item.id is defined %} id="{{ item.id }}"{% endif %}{{ item.actif ? ' aria-current="page"' }}>{{ item.texte }}</a>
+                                <a class="c-primary-nav__link u-font--primary-nav u-theme--link-hover--base u-theme--border-color--base u-color--gray--dark{{ item.actif ? ' this-is-active' }}" href="{{ path(item.route) }}"{{ item.actif ? ' aria-current="page"' }}>{{ item.texte }}</a>
                             </li>
                         {% endfor %}
                     </ul>

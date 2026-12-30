@@ -141,7 +141,7 @@ final class DepartementTest extends WebTestCase
         $crawler = $this->client->request('GET', '/planning');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Département Son');
-        self::assertSame(['Planning', 'Page publique'], $crawler->filter('#menu-principal a')->each(fn ($a) => trim($a->text())));
+        self::assertSame(['Planning'], $crawler->filter('#menu-principal a')->each(fn ($a) => trim($a->text())));
         self::assertSelectorNotExists('#lien-mon-compte');
         self::assertSelectorTextContains('header', 'Pauline');
         $semaines = $crawler->filter('.g-semaines')->text();

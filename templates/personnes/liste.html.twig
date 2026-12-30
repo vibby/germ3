@@ -22,7 +22,7 @@
                         <twig:Formulaire :action="path('demande_valider', {id: demande.id})" jeton="demande_inscription">
                             <select name="personne" aria-label="Fiche de {{ demande.nom }}">
                                 <option value="0">Nouvelle fiche : {{ demande.nom|upper }}</option>
-                                {% for p in personnes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>C’est {{ p.nom|title }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
+                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>C’est {{ p.nom|title }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
                             <twig:Bouton variante="secondaire" petit>Valider</twig:Bouton>
                         </twig:Formulaire>
@@ -35,7 +35,27 @@
         </twig:Section>
     {% endif %}
 
-    {% if personnes is empty %}
+    <form method="get" action="{{ path('personnes') }}" class="g-ligne g-filtres" role="search" id="filtres">
+        <twig:Champ libelle="Nom" nom="nom" type="search" :valeur="filtre.nom" maxlength="100" autocomplete="off" placeholder="Rechercher un nom" />
+        <twig:Champ libelle="Rôle">
+            <select name="role" id="champ-role">
+                <option value="">Tous les rôles</option>
+                {% for r in roles %}<option value="{{ r.id }}" {{ filtre.role is same as(r) ? 'selected' }}>{{ r.libelle }}</option>{% endfor %}
+            </select>
+        </twig:Champ>
+        <twig:Bouton variante="secondaire" petit>Filtrer</twig:Bouton>
+        {% if filtre.nom != '' or filtre.role %}<a href="{{ path('personnes') }}">Tout afficher</a>{% endif %}
+    </form>
+    <p class="g-aide" id="compte-personnes" aria-live="polite">
+        {%- if pagination.total == 0 -%}
+            {{ filtre.nom != '' or filtre.role ? 'Aucune personne ne correspond.' : '' }}
+        {%- else -%}
+            {{ pagination.total }} personne{{ pagination.total > 1 ? 's' }}{{ filtre.nom != '' or filtre.role ? (pagination.total > 1 ? ' correspondent' : ' correspond') }}{% if pagination.pages > 1 %} · page {{ pagination.page }} sur {{ pagination.pages }}{% endif %}.
+        {%- endif -%}
+    </p>
+
+    {% if personnes is empty and (filtre.nom != '' or filtre.role) %}
+    {% elseif personnes is empty %}
         <twig:Vide>
             Personne pour l’instant. Les noms d’un Google Sheet relié qui ne sont pas encore ici apparaissent dans « À vérifier », sur la page Planning, pour les créer.
             <twig:block name="action"><twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton></twig:block>
@@ -57,6 +77,18 @@
                 </tbody>
             </table>
         </div>
+        {% if pagination.pages > 1 %}
+            {% set base = {nom: filtre.nom ?: null, role: filtre.role ? filtre.role.id : null}|filter(v => v is not null) %}
+            <nav class="g-ligne g-pagination" aria-label="Pages de la liste">
+                {% if pagination.page > 1 %}<a href="{{ path('personnes', base|merge({page: pagination.page - 1})) }}" rel="prev">‹ Précédente</a>{% endif %}
+                {% for n in 1..pagination.pages %}
+                    {% if n == pagination.page %}<span aria-current="page"><strong>{{ n }}</strong></span>
+                    {% elseif n == 1 or n == pagination.pages or (n - pagination.page)|abs <= 2 %}<a href="{{ path('personnes', base|merge({page: n})) }}">{{ n }}</a>
+                    {% elseif (n - pagination.page)|abs == 3 %}<span aria-hidden="true">…</span>{% endif %}
+                {% endfor %}
+                {% if pagination.page < pagination.pages %}<a href="{{ path('personnes', base|merge({page: pagination.page + 1})) }}" rel="next">Suivante ›</a>{% endif %}
+            </nav>
+        {% endif %}
     {% endif %}
 
 </div>

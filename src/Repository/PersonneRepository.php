@@ -15,6 +15,31 @@ class PersonneRepository extends ServiceEntityRepository
         parent::__construct($registry, Personne::class);
     }
 
+    /**
+     * Une page de la liste des personnes, par ordre alphabétique : le nom (ou
+     * une autre orthographe) contient le texte cherché, sans tenir compte des
+     * majuscules ni des accents ; la personne a le rôle choisi.
+     *
+     * @return array{personnes: list<Personne>, total: int}
+     */
+    public function rechercher(string $nom, ?int $idRole, int $page, int $parPage): array
+    {
+        $requete = $this->createQueryBuilder('p')->orderBy('p.nom', 'ASC');
+        $nom = trim($nom);
+        if ('' !== $nom) {
+            $motif = '%'.addcslashes($nom, '%_\\').'%';
+            // Les autres orthographes sont du JSON, comparé tel quel : en majuscules, comme le Sheet.
+            $requete->andWhere('p.nom LIKE :nom OR p.alias LIKE :alias')->setParameter('nom', $motif)->setParameter('alias', mb_strtoupper($motif));
+        }
+        if (null !== $idRole) {
+            $requete->andWhere(':role MEMBER OF p.roles')->setParameter('role', $idRole);
+        }
+        $requete->setFirstResult(($page - 1) * $parPage)->setMaxResults($parPage);
+        $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($requete, fetchJoinCollection: false);
+
+        return ['personnes' => iterator_to_array($pages, false), 'total' => \count($pages)];
+    }
+
     /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */
     public function refusDuNom(string $nom, ?Personne $personne = null): ?string
     {

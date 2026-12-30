@@ -364,7 +364,8 @@ redéployant ; à retirer avant d'y mettre de vraies données.
   « DIAPORAMAS PROD. VIDÉO », le premier nom est au diaporama, le deuxième à la
   vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau poste
   importe sa ligne ; les noms qu'il ne connaît pas vont dans « À vérifier ».
-- Page **Personnes** : ajouter, modifier ou supprimer une personne, ses autres
+- Page **Personnes** : la liste, 25 par page, se filtre par nom (ou autre
+  orthographe, sans tenir compte des accents) et par rôle. On y ajoute, modifie ou supprime une personne, ses autres
   orthographes, son téléphone, son lieu et ses rôles, c'est-à-dire ce qu'elle sait faire. Une
   personne placée dans le Sheet sans avoir le rôle est signalée dans « À
   vérifier » : on lui ajoute le rôle, ou on la garde à cette place sans le lui
