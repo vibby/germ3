@@ -37,16 +37,12 @@ final class ConnexionTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $identifiant, 'mot_de_passe' => $motDePasse]));
     }
 
-    /** Un admin ouvre la fiche d'Iris et l'enregistre ; « admin » n'existe que pour un membre du groupe. */
+    /** Un admin ouvre la fiche d'Iris et l'enregistre. */
     private function fiche(array $champs): void
     {
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         $formulaire = $crawler->selectButton('Enregistrer')->form();
-        if (\array_key_exists('admin', $champs)) {
-            $champs['admin'] ? $formulaire['admin']->tick() : $formulaire['admin']->untick();
-            unset($champs['admin']);
-        }
         $this->client->submit($formulaire, $champs);
     }
 
@@ -79,10 +75,16 @@ final class ConnexionTest extends WebTestCase
         self::assertSelectorTextContains('tbody', 'admin');
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
         self::assertNotSame(self::MOT_DE_PASSE, $iris->getMotDePasse(), 'Seule l’empreinte est gardée.');
-        // Sa fiche n'offre plus l'invitation, mais permet de la retirer du groupe.
+        // Sa fiche n'offre plus l'invitation, mais permet de la déclasser.
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        self::assertCount(1, $crawler->filter('input[name="admin"]'));
+        self::assertCount(0, $crawler->filter('input[name="admin"]'));
+        self::assertSelectorExists('section[aria-labelledby="acces"] button[form="declasser"]');
         self::assertSelectorTextNotContains('main', 'Inviter comme responsable');
+        // Enregistrer la fiche ne la fait pas sortir du groupe.
+        $this->fiche([]);
+        self::assertResponseRedirects('/personnes');
+        $this->em->clear();
+        self::assertTrue($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS'])->estAdmin());
 
         $this->client->request('GET', '/deconnexion');
         $this->client->request('GET', '/planning');
@@ -109,8 +111,12 @@ final class ConnexionTest extends WebTestCase
         $this->client->request('GET', '/personnes');
         self::assertResponseIsSuccessful();
 
-        // Iris se retire elle-même du groupe : sa session ne vaut plus rien.
-        $this->fiche(['admin' => false]);
+        // Iris se déclasse elle-même : sa session ne vaut plus rien.
+        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $this->client->submit($crawler->filter('form#declasser')->form());
+        self::assertResponseRedirects('/personnes/'.$iris->getId().'#acces');
+        $this->em->clear();
         $this->client->request('GET', '/personnes');
         self::assertResponseRedirects('/connexion');
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);

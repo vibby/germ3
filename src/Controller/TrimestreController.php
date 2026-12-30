@@ -30,11 +30,15 @@ final class TrimestreController extends AbstractController
     public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev, GenerateurTrimestre $generateur, CycleTrimestre $cycle): Response
     {
         $periodeDuCycle = PeriodeTrimestre::prochainApres($cycle->aujourdhui());
+        $prochain = $generateur->prochainePeriode();
+        // Le trimestre juste avant, s'il est relié : le nouveau Sheet peut reprendre sa mise en page et ses responsables.
+        $precedent = $generateur->trimestreDe($prochain->precedent());
 
         return $this->render('trimestres/liste.html.twig', [
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
-            'prochain' => $generateur->prochainePeriode(),
+            'prochain' => $prochain,
+            'modele' => null !== $precedent && $precedent->estRelie() ? $precedent : null,
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
             'selecteur_pret' => $google->selecteurPret(),

@@ -1,0 +1,65 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Responsables · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <p><a href="{{ path('personnes') }}">‹ Personnes</a></p>
+    <twig:EnTete titre="Responsables" intro="Les membres du groupe admin se connectent à germ. Un responsable de département remplit au planning les postes de son département ; sans département, un super admin gère tout." />
+
+    <twig:Section id="groupe-admin" titre="Groupe admin">
+        {% if responsables is empty %}
+            <p class="g-aide">Aucun responsable pour l’instant : seul le compte de secours se connecte. Invitez-en un ci-dessous.</p>
+        {% else %}
+            <ul class="g-liste">
+                {% for p in responsables %}
+                    <li class="g-liste__item g-liste__item--ligne" data-responsable>
+                        <span>
+                            <a href="{{ path('personne_modifier', {id: p.id}) }}#acces">{{ p.nom|title }}</a>
+                            · {{ p.departement ? 'département ' ~ p.departement.nom : 'super admin' }}
+                            {% if not p.peutSeConnecter %} <twig:Pastille ton="attente">sans mot de passe</twig:Pastille>{% endif %}
+                            {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
+                        </span>
+                        <twig:Formulaire :action="path('personne_declasser', {id: p.id})" :jeton="'declasser_' ~ p.id">
+                            <twig:Bouton variante="secondaire" petit :confirmer="'Déclasser ' ~ p.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Bouton>
+                        </twig:Formulaire>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </twig:Section>
+
+    <twig:Section id="inviter" titre="Inviter un responsable" intro="La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint le groupe admin et peut se connecter à germ.">
+        <form method="post" action="{{ path('invitation_envoyer') }}" class="g-pile">
+            <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+            <twig:Champ libelle="Adresse e-mail" nom="email" type="email" requis maxlength="180" autocomplete="off" />
+            {% if sans_compte is not empty %}
+                <twig:Champ libelle="Pour la fiche" nom="personne">
+                    <select name="personne" id="champ-personne">
+                        <option value="">Nouvelle personne (elle indiquera son nom)</option>
+                        {% for p in sans_compte %}<option value="{{ p.id }}">{{ p.nom|title }}</option>{% endfor %}
+                    </select>
+                </twig:Champ>
+            {% endif %}
+            <twig:Champ libelle="Département" nom="departement" aide="Responsable d’un département : il ne remplit au planning que les postes de son département. Sans département : super admin, qui gère tout.">
+                <select name="departement" id="champ-departement">
+                    <option value="0">Aucun : super admin</option>
+                    {% for d in departements %}<option value="{{ d.id }}">{{ d.nom }}</option>{% endfor %}
+                </select>
+            </twig:Champ>
+            <twig:Actions><twig:Bouton>Envoyer l’invitation</twig:Bouton></twig:Actions>
+        </form>
+        {% if invitations is not empty %}
+            <h3 class="g-sous-titre">En attente</h3>
+            <ul class="g-liste">
+                {% for i in invitations %}
+                    <li class="g-liste__item g-liste__item--ligne" data-invitation>
+                        <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} · {{ i.departement ? 'département ' ~ i.departement.nom : 'super admin' }} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
+                        <twig:Formulaire :action="path('invitation_annuler', {id: i.id})" :jeton="'invitation_annuler_' ~ i.id"><twig:Bouton variante="secondaire" petit>Annuler</twig:Bouton></twig:Formulaire>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </twig:Section>
+</div>
+{% endblock %}

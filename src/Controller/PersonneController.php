@@ -160,7 +160,8 @@ final class PersonneController extends AbstractController
                 'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
                 'roles' => array_map('intval', $request->request->all('roles')),
                 'lieu' => (int) $request->request->get('lieu'),
-                'admin' => $request->request->getBoolean('admin'),
+                // On entre au groupe admin par une invitation, on en sort par « Déclasser » : la fiche n'y touche pas.
+                'admin' => $personne?->estAdmin() ?? false,
                 'departement' => (int) $request->request->get('departement'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
                 'canal' => (string) $request->request->get('canal', Personne::CANAL_WHATSAPP),
@@ -174,8 +175,6 @@ final class PersonneController extends AbstractController
             }
             $erreur ??= $saisie['inviter'] && '' === $saisie['email'] ? 'Indiquez son adresse e-mail pour lui envoyer l’invitation.' : null;
             $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Indiquez une adresse e-mail pour que cette personne reçoive les messages par e-mail.' : null;
-            // On entre au groupe admin par une invitation ; la fiche ne sert qu'à en sortir.
-            $saisie['admin'] = $saisie['admin'] && ($personne?->estAdmin() ?? false);
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email']);
             $erreur ??= $this->erreurDeDepartement($saisie['departement']);
             [$gps, $erreurGps] = self::coordonnees($saisie['latitude'], $saisie['longitude']);

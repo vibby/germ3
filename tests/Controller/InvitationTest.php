@@ -44,7 +44,7 @@ final class InvitationTest extends WebTestCase
     private function inviter(string $email, ?string $fiche = null, ?\App\Entity\Departement $departement = null): ?string
     {
         self::connecter($this->client);
-        $crawler = $this->client->request('GET', '/personnes');
+        $crawler = $this->client->request('GET', '/personnes/responsables');
         $form = $crawler->selectButton('Envoyer l’invitation')->form(['email' => $email]);
         if (null !== $departement) {
             $form['departement']->select((string) $departement->getId());
@@ -53,7 +53,7 @@ final class InvitationTest extends WebTestCase
             $form['personne']->select((string) $this->em->getRepository(Personne::class)->findOneBy(['nom' => $fiche])->getId());
         }
         $this->client->submit($form);
-        self::assertResponseRedirects('/personnes#inviter');
+        self::assertResponseRedirects('/personnes/responsables#inviter');
         $this->email = self::getMailerMessage();
         $lien = null === $this->email ? null : $this->lienRecu();
         $this->client->followRedirect();

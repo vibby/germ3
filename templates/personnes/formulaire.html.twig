@@ -69,14 +69,23 @@
 
         {% if personne and personne.estAdmin %}
             <twig:Section id="acces" titre="Groupe admin" :intro="personne.peutSeConnecter ? 'Se connecte à germ avec son e-mail (ci-dessus) et son mot de passe. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.' : 'Membre du groupe admin, sans mot de passe : envoyez-lui une invitation (ci-dessous) pour qu’il crée son compte.'">
-                <twig:Coche nom="admin" :coche="saisie.admin">Membre du groupe admin</twig:Coche>
-                <p class="g-aide">Décocher retire la personne du groupe admin : son mot de passe est effacé et ses sessions sont fermées. Pour l’y remettre, il faudra lui envoyer une nouvelle invitation.</p>
                 {{ include('personnes/_choix_departement.html.twig', {choisi: saisie.departement}) }}
+                <p class="g-ligne">
+                    <twig:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Bouton>
+                    <span class="g-aide">Quitte le groupe admin : mot de passe effacé, sessions fermées. Pour l’y remettre, il faudra une nouvelle invitation.</span>
+                </p>
             </twig:Section>
         {% endif %}
 
         <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
     </form>
+    {% if personne and personne.estAdmin %}
+        {# Hors du formulaire de la fiche (pas de formulaire imbriqué) : le bouton « Déclasser » s'y rattache par form="declasser". #}
+        <form method="post" id="declasser" action="{{ path('personne_declasser', {id: personne.id}) }}" hidden>
+            <input type="hidden" name="_token" value="{{ csrf_token('declasser_' ~ personne.id) }}">
+            <input type="hidden" name="depuis_la_fiche" value="1">
+        </form>
+    {% endif %}
 
     {% if personne and not personne.peutSeConnecter %}
         <twig:Section :id="personne.estAdmin ? 'invitation-admin' : 'acces'" titre="Inviter comme responsable" intro="La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint alors le groupe admin et peut se connecter à germ.">

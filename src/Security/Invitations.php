@@ -106,6 +106,12 @@ final class Invitations
         ));
     }
 
+    /** Les invitations encore valables d'une personne. @return list<Invitation> */
+    public function enAttentePour(Personne $personne): array
+    {
+        return array_values(array_filter($this->enAttente(), fn (Invitation $i) => $i->getPersonne()?->getId() === $personne->getId()));
+    }
+
     public function annuler(Invitation $invitation): void
     {
         $invitation->utiliser($this->horloge->now());

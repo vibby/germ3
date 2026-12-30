@@ -67,13 +67,22 @@
         <twig:ChoixSheet :action="path('trimestre_ajouter')" :jeton="csrf_token('trimestre')" :pret="selecteur_pret" avecLibelle />
     </twig:Section>
 
-    <twig:Section id="vierge" titre="Créer un Google Sheet vierge">
+    <twig:Section id="vierge" titre="Créer le Google Sheet de {{ prochain.libelle|lower }}">
         <p>Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier.</p>
-        <p class="g-aide">Pour reprendre plutôt la mise en page et les responsables d’un trimestre existant, utilisez « Préparer » sur sa page Planning.</p>
-        <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">
-            <input type="hidden" name="periode" value="{{ prochain.code }}">
-            <twig:Bouton variante="secondaire" :disabled="not google_connecte">Créer {{ prochain.libelle|lower }}</twig:Bouton>
-        </twig:Formulaire>
+        {% if modele %}
+            <p>Ou reprenez <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.libelle }}</a>, le trimestre d’avant : sa mise en page et ses responsables, avec les nouvelles dates et une grille vide.</p>
+        {% endif %}
+        <twig:Actions>
+            {% if modele %}
+                <twig:Formulaire :action="path('trimestre_suivant', {id: modele.id})" jeton="suivant">
+                    <twig:Bouton :disabled="not google_connecte">Reprendre {{ modele.libelle|lower }}</twig:Bouton>
+                </twig:Formulaire>
+            {% endif %}
+            <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">
+                <input type="hidden" name="periode" value="{{ prochain.code }}">
+                <twig:Bouton variante="secondaire" :disabled="not google_connecte">Créer un Google Sheet vierge</twig:Bouton>
+            </twig:Formulaire>
+        </twig:Actions>
     </twig:Section>
 
     <twig:Section id="compte-google" titre="Compte Google">

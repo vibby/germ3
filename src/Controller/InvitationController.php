@@ -50,12 +50,50 @@ final class InvitationController extends AbstractController
         return $this->retour($request, $personne);
     }
 
-    /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Personnes. */
+    /** La page des responsables : ceux du groupe admin, l'invitation d'un nouveau, les invitations en attente. */
+    #[Route('/personnes/responsables', name: 'responsables', methods: ['GET'])]
+    public function responsables(PersonneRepository $personnes, \App\Repository\DepartementRepository $departements): Response
+    {
+        $toutes = $personnes->findBy([], ['nom' => 'ASC']);
+
+        return $this->render('personnes/responsables.html.twig', [
+            'responsables' => array_values(array_filter($toutes, fn ($p) => $p->estAdmin())),
+            'sans_compte' => array_values(array_filter($toutes, fn ($p) => !$p->peutSeConnecter())),
+            'departements' => $departements->enOrdre(),
+            'invitations' => $this->invitations->enAttente(),
+        ]);
+    }
+
+    /**
+     * Déclasse un responsable en simple membre : il quitte le groupe admin et
+     * son département, son mot de passe est effacé (ses sessions ne valent plus
+     * rien), ses invitations en attente sont annulées. Sa fiche reste.
+     */
+    #[Route('/personnes/{id}/declasser', name: 'personne_declasser', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function declasser(\App\Entity\Personne $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
+    {
+        if (!$this->isCsrfTokenValid('declasser_'.$personne->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        foreach ($this->invitations->enAttentePour($personne) as $invitation) {
+            $this->invitations->annuler($invitation);
+        }
+        if ($personne->estAdmin()) {
+            $personne->setAdmin(false);
+            $personne->setDepartement(null);
+            $em->flush();
+            $this->addFlash('succes', sprintf('%s n’est plus responsable : simple membre, sans accès à germ.', mb_convert_case($personne->getNom(), \MB_CASE_TITLE)));
+        }
+
+        return $this->retour($request, $personne);
+    }
+
+    /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Responsables. */
     private function retour(Request $request, ?\App\Entity\Personne $personne): Response
     {
         return $request->request->getBoolean('depuis_la_fiche') && null !== $personne
             ? $this->redirectToRoute('personne_modifier', ['id' => $personne->getId(), '_fragment' => 'acces'])
-            : $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+            : $this->redirectToRoute('responsables', ['_fragment' => 'inviter']);
     }
 
     #[Route('/personnes/invitations/{id}/annuler', name: 'invitation_annuler', requirements: ['id' => '\d+'], methods: ['POST'])]

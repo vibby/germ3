@@ -395,12 +395,14 @@ la carte » centre la carte sur elle.
 
 Seules les personnes du **groupe admin** se connectent, sur `/connexion`, avec
 leur e-mail et leur mot de passe. On y entre seulement par une **invitation**
-(ci-dessous), depuis la page Personnes ou depuis la fiche de la personne
-(« Inviter comme responsable », son adresse proposée) : chacun choisit son
-mot de passe, que personne d'autre ne connaît. Sur la fiche d'un admin, on
-change son département, ou on décoche « Membre du groupe admin » pour l'en
-retirer : son mot de passe est effacé et ses sessions sont fermées, comme
-après un changement de mot de passe. Cinq essais manqués bloquent
+(ci-dessous), depuis la page **Responsables** (bouton à côté de « Ajouter
+une personne ») ou depuis la fiche de la personne (« Inviter comme
+responsable », son adresse proposée) : chacun choisit son mot de passe, que
+personne d'autre ne connaît. La page Responsables liste le groupe admin et les
+invitations en attente. Sur la fiche d'un admin, on change son département ;
+« Déclasser en simple membre » (sur sa fiche ou sur la page Responsables) le
+retire du groupe : son mot de passe est effacé, ses sessions sont fermées et
+ses invitations annulées ; sa fiche reste. Cinq essais manqués bloquent
 l'identifiant un quart d'heure.
 
 ### Responsables de département et super admins
@@ -467,7 +469,9 @@ trimestre délié se crée en Google Sheet vierge, depuis la page Trimestres.
 
 Sur la page Planning d'un trimestre, **Préparer …** crée le Google Sheet du
 trimestre suivant (par exemple `PLANNING-2027-T2-AVRIL-MAI-JUIN`). Le bouton
-apparaît deux mois avant le début de ce trimestre :
+apparaît deux mois avant le début de ce trimestre ; à tout moment, la page
+Trimestres propose aussi **Reprendre …** le trimestre d'avant (s'il est relié),
+à côté de « Créer un Google Sheet vierge » :
 
 - même mise en page, mêmes responsables (colonne A) et mêmes libellés
   (colonne B) ;

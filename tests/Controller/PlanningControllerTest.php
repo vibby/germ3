@@ -274,12 +274,35 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Trimestre suivant : Avril – juin 2027');
     }
 
+    public function testReprendreLeTrimestreDAvantDepuisLaPageTrimestres(): void
+    {
+        $client = $this->connecte();
+        $crawler = $client->request('GET', '/trimestres');
+        self::assertSelectorNotExists('button:contains("Reprendre")');
+        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+
+        $generateur = static::getContainer()->get(GenerateurTrimestre::class);
+        $prochain = $generateur->prochainePeriode();
+        $crawler = $client->request('GET', '/trimestres');
+        self::assertSelectorTextNotContains('main', '« Préparer »');
+        if (null === $generateur->trimestreDe($prochain->precedent())) {
+            self::assertSelectorNotExists('button:contains("Reprendre")');
+
+            return;
+        }
+        // Le trimestre relié précède le prochain : le nouveau Sheet peut reprendre le sien.
+        $client->submit($crawler->selectButton('Reprendre t1')->form());
+        $client->followRedirect();
+        self::assertSelectorTextContains('h1', $prochain->libelle());
+        self::assertSelectorTextContains('.g-flash', 'est prêt');
+    }
+
     public function testCreerUnSheetViergePuisLeRemplir(): void
     {
         $client = $this->connecte();
         $prochain = static::getContainer()->get(GenerateurTrimestre::class)->prochainePeriode();
         $crawler = $client->request('GET', '/trimestres');
-        $formulaire = $crawler->selectButton('Créer '.mb_strtolower($prochain->libelle()))->form();
+        $formulaire = $crawler->selectButton('Créer un Google Sheet vierge')->form();
         $client->submit($formulaire);
         $crawler = $client->followRedirect();
 
@@ -319,7 +342,7 @@ final class PlanningControllerTest extends WebTestCase
 
         $crawler = $client->request('GET', '/trimestres');
         $prochain = static::getContainer()->get(GenerateurTrimestre::class)->prochainePeriode();
-        $client->submit($crawler->selectButton('Créer '.mb_strtolower($prochain->libelle()))->form());
+        $client->submit($crawler->selectButton('Créer un Google Sheet vierge')->form());
 
         $sheets = static::getContainer()->get(FauxSheets::class);
         $valeurs = $sheets->lire((string) array_key_first($sheets->noms));
