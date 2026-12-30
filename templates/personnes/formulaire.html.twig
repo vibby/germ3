@@ -50,7 +50,7 @@
                     <label>Latitude <input type="text" inputmode="decimal" name="latitude" value="{{ saisie.latitude }}" size="11" maxlength="20" placeholder="47.218371" autocomplete="off"></label>
                     <label>Longitude <input type="text" inputmode="decimal" name="longitude" value="{{ saisie.longitude }}" size="11" maxlength="20" placeholder="-1.553621" autocomplete="off"></label>
                 </span>
-                <p class="g-aide">Trouvées depuis l’adresse à l’enregistrement. Saisissez-les vous-même pour corriger la position{% if personne and personne.aDesCoordonnees %}, ou <a href="{{ path('carte', {personne: personne.id}) }}">voyez la personne sur la carte</a>{% endif %}.</p>
+                <p class="g-aide">Trouvées depuis l’adresse à l’enregistrement. Saisissez-les vous-même pour corriger la position{% if personne and personne.aDesCoordonnees %}, ou <a href="{{ path('personnes', {vue: 'carte', personne: personne.id}) }}">voyez la personne sur la carte</a>{% endif %}.</p>
             </fieldset>
         </twig:Section>
 

@@ -128,8 +128,8 @@ final class CarteTest extends WebTestCase
         self::assertSame('2 place Royale, 44000 Nantes', $this->relire($zoe)->getAdresse());
 
         // La carte signale l'adresse sans position.
-        $this->client->request('GET', '/carte');
-        self::assertSelectorTextContains('section[aria-labelledby="sans-position"]', 'ZOÉ');
+        $this->client->request('GET', '/personnes?vue=carte');
+        self::assertSelectorTextContains('section[aria-labelledby="sans-position"]', 'Zoé');
     }
 
     public function testLaCarteMontreLesPersonnesPlacees(): void
@@ -140,17 +140,63 @@ final class CarteTest extends WebTestCase
         $this->fiche('NOAH');
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/carte');
+        $crawler = $this->client->request('GET', '/personnes?vue=carte');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#menu-principal', 'Carte');
+        // Une présentation de la page Personnes, plus une entrée du menu.
+        self::assertSelectorTextContains('#vues [aria-current="page"]', 'Carte');
+        self::assertSelectorTextNotContains('#menu-principal', 'Carte');
+        self::assertSelectorExists('#filtres input[name="vue"][value="carte"]');
         $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
         self::assertSame([['id' => $zoe->getId(), 'nom' => 'ZOÉ', 'adresse' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'fiche' => '/personnes/'.$zoe->getId()]], $points);
         self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
-        self::assertSelectorTextContains('main', '1 personne n’a pas d’adresse postale');
+        self::assertSelectorTextContains('#carte-sans-adresse', '1 personne n’a pas d’adresse postale');
         // Depuis la fiche, un lien montre la personne sur la carte.
         $this->client->request('GET', '/personnes/'.$zoe->getId());
-        self::assertSelectorExists('#gps a[href="/carte?personne='.$zoe->getId().'"]');
+        self::assertSelectorExists('#gps a[href="/personnes?vue=carte&personne='.$zoe->getId().'"]');
+        // L'ancienne adresse mène à la même carte.
+        $this->client->request('GET', '/carte?personne='.$zoe->getId());
+        self::assertResponseRedirects('/personnes?vue=carte&personne='.$zoe->getId(), 301);
+    }
+
+    public function testLaCarteSuitLesFiltresDeLaPage(): void
+    {
+        $sono = $this->em->getRepository(\App\Entity\Role::class)->findOneBy(['libelle' => 'Sonorisation']);
+        $zoe = $this->fiche();
+        $zoe->placer(47.214, -1.559);
+        $zoe->setRoles([$sono]);
+        $noah = $this->fiche('NOAH');
+        $noah->placer(47.22, -1.55);
+        $this->em->flush();
+
+        $crawler = $this->client->request('GET', '/personnes?vue=carte&role='.$sono->getId());
+        $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
+        self::assertSame(['ZOÉ'], array_column($points, 'nom'));
+        // Passer à la liste garde le filtre.
+        self::assertSelectorExists('#vues a[href="/personnes?role='.$sono->getId().'"]');
+        $crawler = $this->client->request('GET', '/personnes?vue=carte&nom=noah');
+        self::assertSame(['NOAH'], array_column(json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true), 'nom'));
+    }
+
+    public function testLEgliseEstSurLaCarte(): void
+    {
+        $zoe = $this->fiche();
+        $zoe->placer(47.22, -1.55);
+        $this->em->flush();
+        $this->client->request('GET', '/personnes?vue=carte');
+        self::assertSelectorExists('#carte-sans-eglise a[href="/parametres#confidentialite"]');
+
+        // L'adresse des Paramètres commence par le nom de l'association : seules les lignes chiffrées trouvent l'église.
+        static::getContainer()->get(\App\Confidentialite\Coordonnees::class)->enregistrer('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
+        $crawler = $this->client->request('GET', '/personnes?vue=carte');
+        $eglise = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-eglise-value'), true);
+        self::assertSame([47.214, -1.559], [$eglise['lat'], $eglise['lon']]);
+        self::assertSelectorTextContains('#carte-eglise', '2 place Royale');
+        // Trouvée une fois : gardée tant que l'adresse ne change pas.
+        $demandes = \count($this->geocodeur->demandes);
+        $this->client->request('GET', '/personnes?vue=carte');
+        self::assertCount($demandes, $this->geocodeur->demandes);
+        self::assertSelectorExists('#carte-eglise');
     }
 
     public function testLAdresseSurLaPageDesReglagesEtALaCreationDuCompte(): void
@@ -199,7 +245,7 @@ final class CarteTest extends WebTestCase
     public function testLaCarteEstVideSansCoordonnees(): void
     {
         $this->fiche();
-        $this->client->request('GET', '/carte');
+        $this->client->request('GET', '/personnes?vue=carte');
         self::assertSelectorExists('#carte-vide');
     }
 
@@ -216,7 +262,7 @@ final class CarteTest extends WebTestCase
         $this->em->flush();
         $this->client->loginUser(Responsable::de($pauline), 'main');
 
-        $this->client->request('GET', '/carte');
+        $this->client->request('GET', '/personnes?vue=carte');
         self::assertResponseStatusCodeSame(403);
     }
 }

@@ -2,6 +2,8 @@
 
 {% block title %}Personnes · germ{% endblock %}
 
+{% block stylesheets %}{% if vue == 'carte' %}<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">{% endif %}{% endblock %}
+
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Personnes" intro="Les rôles d’une personne disent quels postes elle peut prendre dans le planning, dans les événements de son lieu.">
@@ -35,7 +37,15 @@
         </twig:Section>
     {% endif %}
 
+    {% set criteres = {nom: filtre.nom ?: null, role: filtre.role ? filtre.role.id : null}|filter(v => v is not null) %}
+    {# Deux présentations des mêmes résultats, avec les mêmes filtres. #}
+    <nav class="g-vues" aria-label="Présentation des résultats" id="vues">
+        <a href="{{ path('personnes', criteres) }}"{% if vue == 'liste' %} aria-current="page"{% endif %}>Liste</a>
+        <a href="{{ path('personnes', criteres|merge({vue: 'carte'})) }}"{% if vue == 'carte' %} aria-current="page"{% endif %}>Carte</a>
+    </nav>
+
     <form method="get" action="{{ path('personnes') }}" class="g-ligne g-filtres" role="search" id="filtres">
+        {% if vue == 'carte' %}<input type="hidden" name="vue" value="carte">{% endif %}
         <twig:Champ libelle="Nom" nom="nom" type="search" :valeur="filtre.nom" maxlength="100" autocomplete="off" placeholder="Rechercher un nom" />
         <twig:Champ libelle="Rôle">
             <select name="role" id="champ-role">
@@ -44,7 +54,7 @@
             </select>
         </twig:Champ>
         <twig:Alps:Bouton variante="secondaire" petit>Filtrer</twig:Alps:Bouton>
-        {% if filtre.nom != '' or filtre.role %}<a href="{{ path('personnes') }}">Tout afficher</a>{% endif %}
+        {% if filtre.nom != '' or filtre.role %}<a href="{{ path('personnes', vue == 'carte' ? {vue: 'carte'} : {}) }}">Tout afficher</a>{% endif %}
     </form>
     <p class="g-aide" id="compte-personnes" aria-live="polite">
         {%- if pagination.total == 0 -%}
@@ -54,7 +64,9 @@
         {%- endif -%}
     </p>
 
-    {% if personnes is empty and (filtre.nom != '' or filtre.role) %}
+    {% if vue == 'carte' %}
+        {{ include('personnes/_carte.html.twig') }}
+    {% elseif personnes is empty and (filtre.nom != '' or filtre.role) %}
     {% elseif personnes is empty %}
         <twig:Vide>
             Personne pour l’instant. Les noms d’un Google Sheet relié qui ne sont pas encore ici apparaissent dans « À vérifier », sur la page Planning, pour les créer.
@@ -78,7 +90,7 @@
             </table>
         </div>
         <twig:Alps:Pagination class="g-pages" :page="pagination.page" :pages="pagination.pages" route="personnes"
-            :parametres="{nom: filtre.nom ?: null, role: filtre.role ? filtre.role.id : null}|filter(v => v is not null)" />
+            :parametres="criteres" />
     {% endif %}
 
 </div>

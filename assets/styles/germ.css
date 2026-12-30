@@ -467,8 +467,15 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-plan__liste{margin:1rem 0}
 .g-plan__liste summary{cursor:pointer}
 .u-theme--dark .g-plan__fond .leaflet-tile-pane{filter:brightness(.8) contrast(1.1)}
-.g-plan__filtre{justify-content:flex-start;margin:0 0 .5rem}
-.g-plan__filtre select{width:auto;max-width:100%}
+/* L'église : une croix foncée détourée de blanc, lisible sur tous les fonds. */
+.g-plan__eglise{background:none;border:0}
+.g-plan__eglise svg{fill:#3b1d0f;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff)}
+.g-plan__croix{fill:currentColor;vertical-align:-2px}
+.g-plan__pastille{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;background:var(--g-brun);border:2px solid #fff;box-shadow:0 0 0 1px var(--g-filet);vertical-align:-1px}
+/* Liste / Carte : deux onglets au-dessus des filtres. */
+.g-vues{display:flex;gap:1.25rem;border-bottom:1px solid var(--g-filet);margin:0 0 1rem}
+.g-vues a{padding:.35rem 0;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;font-weight:600}
+.g-vues a[aria-current="page"]{border-bottom-color:var(--g-brun);color:inherit}
 /* La bulle reste blanche (Leaflet) : ses liens gardent la couleur du thème clair. */
 .g-plan__fond .leaflet-popup-content a,.g-plan__fond .leaflet-control a{color:#6f2727}
 /* Adresse : le code postal, court, à côté de la commune. */

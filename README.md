@@ -414,12 +414,17 @@ l'emportent ; sans adresse, les coordonnées s'effacent. Une adresse non
 trouvée, ou un service qui ne répond pas, n'empêche pas d'enregistrer : un
 message le signale.
 
-La page **Carte** (super admins seulement) place chaque personne sur le plan
-d'OpenStreetMap (Leaflet, copié dans `assets/vendor/leaflet`), avec son nom,
-son adresse, ses rôles et un lien vers sa fiche ; on filtre par rôle. Le
-navigateur ne demande à OpenStreetMap que les tuiles affichées. La page liste
+La page **Personnes** a deux présentations, **Liste** et **Carte**, qui
+gardent les mêmes filtres (nom, rôle). La carte (super admins seulement) place
+toutes les personnes du filtre sur le plan d'OpenStreetMap (Leaflet, copié dans
+`assets/vendor/leaflet`), avec leur nom, leur adresse, leurs rôles et un lien
+vers leur fiche. **L'église** y est marquée d'une croix : sa position vient de
+l'adresse postale des Paramètres (Politique de confidentialité), géocodée par
+l'IGN une fois, puis gardée tant que l'adresse ne change pas (si l'adresse
+commence par le nom de l'association, ses seules lignes chiffrées servent). Le
+navigateur ne demande à OpenStreetMap que les tuiles affichées. La carte liste
 aussi les adresses sans coordonnées. Depuis une fiche, « voyez la personne sur
-la carte » centre la carte sur elle.
+la carte » centre la carte sur elle. L'ancienne adresse `/carte` y mène.
 
 ### Connexion
 

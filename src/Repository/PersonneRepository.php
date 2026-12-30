@@ -24,6 +24,21 @@ class PersonneRepository extends ServiceEntityRepository
      */
     public function rechercher(string $nom, ?int $idRole, int $page, int $parPage): array
     {
+        $requete = $this->filtre($nom, $idRole);
+        $requete->setFirstResult(($page - 1) * $parPage)->setMaxResults($parPage);
+        $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($requete, fetchJoinCollection: false);
+
+        return ['personnes' => iterator_to_array($pages, false), 'total' => \count($pages)];
+    }
+
+    /** Toutes les personnes de ce filtre, sans pages (pour la carte). @return list<Personne> */
+    public function filtrer(string $nom, ?int $idRole): array
+    {
+        return $this->filtre($nom, $idRole)->getQuery()->getResult();
+    }
+
+    private function filtre(string $nom, ?int $idRole): \Doctrine\ORM\QueryBuilder
+    {
         $requete = $this->createQueryBuilder('p')->orderBy('p.nom', 'ASC');
         $nom = trim($nom);
         if ('' !== $nom) {
@@ -34,10 +49,8 @@ class PersonneRepository extends ServiceEntityRepository
         if (null !== $idRole) {
             $requete->andWhere(':role MEMBER OF p.roles')->setParameter('role', $idRole);
         }
-        $requete->setFirstResult(($page - 1) * $parPage)->setMaxResults($parPage);
-        $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($requete, fetchJoinCollection: false);
 
-        return ['personnes' => iterator_to_array($pages, false), 'total' => \count($pages)];
+        return $requete;
     }
 
     /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */

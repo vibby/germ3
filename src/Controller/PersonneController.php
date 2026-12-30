@@ -48,21 +48,31 @@ final class PersonneController extends AbstractController
     public const MOT_DE_PASSE_MIN = 10;
 
     #[Route('', name: 'personnes', methods: ['GET'])]
-    public function liste(\App\Security\Invitations $invitations, Request $request): Response
+    public function liste(\App\Security\Invitations $invitations, Request $request, \App\Carte\Plan $plan): Response
     {
+        // Deux présentations des mêmes résultats : la liste, par pages, et la carte, entière.
+        $carte = 'carte' === $request->query->get('vue');
         $nom = mb_substr(trim((string) $request->query->get('nom')), 0, 100);
         // « Tous les rôles » envoie role= (vide) : getInt() refuserait ce texte par une erreur 400.
         $idRole = ctype_digit($r = (string) $request->query->get('role')) ? ((int) $r ?: null) : null;
         $role = null === $idRole ? null : $this->roles->find($idRole);
         $page = max(1, ctype_digit($n = (string) $request->query->get('page')) ? (int) $n : 1);
-        $resultat = $this->personnes->rechercher($nom, $role?->getId(), $page, self::PAR_PAGE);
-        $pages = max(1, (int) ceil($resultat['total'] / self::PAR_PAGE));
+        if ($carte) {
+            $toutes = $this->personnes->filtrer($nom, $role?->getId());
+            $resultat = ['personnes' => $toutes, 'total' => \count($toutes)];
+            $page = 1;
+        } else {
+            $resultat = $this->personnes->rechercher($nom, $role?->getId(), $page, self::PAR_PAGE);
+        }
+        $pages = $carte ? 1 : max(1, (int) ceil($resultat['total'] / self::PAR_PAGE));
         if ($page > $pages) {
             return $this->redirectToRoute('personnes', array_filter(['nom' => $nom, 'role' => $role?->getId(), 'page' => $pages]));
         }
         $demandes = $this->demandesInscription->enAttente();
 
-        return $this->render('personnes/liste.html.twig', [
+        $reponse = $this->render('personnes/liste.html.twig', [
+            'vue' => $carte ? 'carte' : 'liste',
+            'carte' => $carte ? $plan->de($resultat['personnes']) : null,
             'personnes' => $resultat['personnes'],
             'filtre' => ['nom' => $nom, 'role' => $role],
             'roles' => $this->roles->enOrdre(),
@@ -74,6 +84,8 @@ final class PersonneController extends AbstractController
             'demandes' => array_map(fn ($d) => ['demande' => $d, 'fiche' => $this->demandesInscription->ficheProbable($d)], $demandes),
             'lieu_par_defaut' => $this->lieux->parDefaut()?->getNom() ?? '',
         ]);
+
+        return $carte ? \App\Carte\Plan::proteger($reponse) : $reponse;
     }
 
     #[Route('/nouvelle', name: 'personne_nouvelle', methods: ['GET', 'POST'])]

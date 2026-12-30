@@ -2,16 +2,19 @@ import { Controller } from '@hotwired/stimulus';
 import * as L from 'leaflet';
 
 /*
- * La carte des personnes. Chaque personne est un cercle (pas d'image de
- * marqueur à servir) ; une bulle donne son nom, son adresse, ses rôles et le
- * lien vers sa fiche. Le sélecteur de rôle filtre les cercles et la liste.
+ * La carte de la page Personnes (présentation « Carte »). Chaque personne est
+ * un cercle (pas d'image de marqueur à servir) ; une bulle donne son nom, son
+ * adresse, ses rôles et le lien vers sa fiche. L'église est une croix. Les
+ * filtres de la page (nom, rôle) ont déjà choisi les personnes.
  */
+const CROIX = '<svg viewBox="0 0 12 16" width="18" height="24" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg>';
+
 export default class extends Controller {
-    static targets = ['fond', 'role', 'compte', 'item'];
-    static values = { points: Array, tuiles: String, choisi: String };
+    static targets = ['fond'];
+    static values = { points: Array, eglise: Object, tuiles: String, choisi: String };
 
     connect() {
-        if (!this.hasFondTarget || this.pointsValue.length === 0) return;
+        if (!this.hasFondTarget) return;
         this.carte = L.map(this.fondTarget, { scrollWheelZoom: false });
         L.tileLayer(this.tuilesValue, {
             maxZoom: 19,
@@ -24,13 +27,35 @@ export default class extends Controller {
             cercle.bindPopup(this.bulle(p));
             cercle.bindTooltip(p.nom);
             cercle.addTo(this.carte);
-            this.cercles.set(String(p.id), { cercle, point: p });
+            this.cercles.set(String(p.id), cercle);
         }
-        this.cadrer();
+        const positions = [...this.cercles.values()].map((c) => c.getLatLng());
+        if (this.egliseValue.lat !== undefined) {
+            const eglise = L.marker([this.egliseValue.lat, this.egliseValue.lon], {
+                icon: L.divIcon({ className: 'g-plan__eglise', html: CROIX, iconSize: [18, 24], iconAnchor: [9, 12] }),
+                title: 'L’église',
+                zIndexOffset: 1000,
+            });
+            const bulle = document.createElement('div');
+            const titre = document.createElement('strong');
+            titre.textContent = 'L’église';
+            const adresse = document.createElement('div');
+            adresse.textContent = this.egliseValue.adresse;
+            adresse.style.whiteSpace = 'pre-line';
+            bulle.append(titre, adresse);
+            eglise.bindPopup(bulle);
+            eglise.addTo(this.carte);
+            positions.push(eglise.getLatLng());
+        }
+        if (positions.length === 1) {
+            this.carte.setView(positions[0], 15);
+        } else if (positions.length > 1) {
+            this.carte.fitBounds(L.latLngBounds(positions), { padding: [30, 30], maxZoom: 15 });
+        }
         const choisi = this.cercles.get(this.choisiValue);
         if (choisi) {
-            this.carte.setView(choisi.cercle.getLatLng(), 16);
-            choisi.cercle.openPopup();
+            this.carte.setView(choisi.getLatLng(), 16);
+            choisi.openPopup();
         }
     }
 
@@ -47,7 +72,6 @@ export default class extends Controller {
         if (p.adresse) {
             const adresse = document.createElement('div');
             adresse.textContent = p.adresse;
-            adresse.style.whiteSpace = 'pre-line';
             div.append(adresse);
         }
         if (p.roles.length) {
@@ -63,40 +87,11 @@ export default class extends Controller {
         return div;
     }
 
-    visibles() {
-        const role = this.hasRoleTarget ? this.roleTarget.value : '';
-        return [...this.cercles.values()].filter(({ point }) => role === '' || point.roles.includes(role));
-    }
-
-    cadrer() {
-        const visibles = this.visibles();
-        if (visibles.length === 0) return;
-        if (visibles.length === 1) {
-            this.carte.setView(visibles[0].cercle.getLatLng(), 15);
-            return;
-        }
-        this.carte.fitBounds(L.latLngBounds(visibles.map(({ cercle }) => cercle.getLatLng())), { padding: [30, 30], maxZoom: 15 });
-    }
-
-    filtrer() {
-        const visibles = new Set(this.visibles().map(({ point }) => String(point.id)));
-        for (const [id, { cercle }] of this.cercles) {
-            if (visibles.has(id)) cercle.addTo(this.carte); else cercle.remove();
-        }
-        const role = this.roleTarget.value;
-        for (const item of this.itemTargets) {
-            item.hidden = role !== '' && !JSON.parse(item.dataset.roles).includes(role);
-        }
-        if (this.hasCompteTarget) this.compteTarget.textContent = `${visibles.size} personne${visibles.size > 1 ? 's' : ''}`;
-        this.cadrer();
-    }
-
     montrer(event) {
         const choisi = this.cercles.get(event.currentTarget.dataset.id);
         if (!choisi) return;
-        if (!this.carte.hasLayer(choisi.cercle)) choisi.cercle.addTo(this.carte);
-        this.carte.setView(choisi.cercle.getLatLng(), 16);
-        choisi.cercle.openPopup();
+        this.carte.setView(choisi.getLatLng(), 16);
+        choisi.openPopup();
         this.fondTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 }
