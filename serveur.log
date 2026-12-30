@@ -1,0 +1,967 @@
+[Wed Dec 30 10:18:15 2026] PHP 8.3.6 Development Server (http://127.0.0.1:8012) started
+[Wed Dec 30 10:18:19 2026] 127.0.0.1:41908 Accepted
+[Wed Dec 30 10:18:19 2026] [info] Matched route "connexion".
+[Wed Dec 30 10:18:19 2026] [debug] Checking for authenticator support.
+[Wed Dec 30 10:18:19 2026] [debug] Checking support on authenticator.
+[Wed Dec 30 10:18:19 2026] [debug] Authenticator does not support the request.
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest".
+[Wed Dec 30 10:18:19 2026] [info] User Deprecated: Doctrine\DBAL\Types\Type::hasType is deprecated. Ask the type provider of the connection instead. (Type.php:161 called by ConnectionFactory.php:213, https://github.com/doctrine/dbal/pull/7342, package doctrine/dbal)
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\IsSignatureValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsCsrfTokenValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsGrantedAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:19 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::onControllerArguments".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "App\Security\EnTetesDeSecurite::__invoke".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41908 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41910 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41914 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41918 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41930 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41938 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41910 [200]: GET /alps/css/main-campfire.css
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41946 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41914 Closing
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41918 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41930 [200]: GET /alps/js/head-script.min.js
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41938 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41948 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41946 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41964 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41948 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41968 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41910 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41930 Closing
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41964 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41974 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41968 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41986 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41974 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41996 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41986 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42004 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:41996 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42006 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42004 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42018 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42006 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42032 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42018 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42038 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42032 Closing
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42038 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42040 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42040 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42044 Accepted
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42060 Accepted
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42044 Closing
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42060 Closing
+[Wed Dec 30 10:18:20 2026] 127.0.0.1:42076 Accepted
+[Wed Dec 30 10:18:20 2026] [info] Matched route "connexion".
+[Wed Dec 30 10:18:20 2026] [debug] Checking for authenticator support.
+[Wed Dec 30 10:18:20 2026] [debug] Checking support on authenticator.
+[Wed Dec 30 10:18:20 2026] [debug] CSRF validation accepted using origin info.
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\CheckPassportEvent" to listener "Symfony\Component\Security\Http\EventListener\LoginThrottlingListener::checkPassport".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\CheckPassportEvent" to listener "Symfony\Component\Security\Http\EventListener\UserProviderListener::checkPassport".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\CheckPassportEvent" to listener "Symfony\Component\Security\Http\EventListener\UserProviderListener::checkPassport".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\CheckPassportEvent" to listener "Symfony\Component\Security\Http\EventListener\CsrfProtectionListener::checkPassport".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\CheckPassportEvent" to listener "Symfony\Component\Security\Http\EventListener\UserCheckerListener::preCheckCredentials".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\CheckPassportEvent" to listener "Symfony\Component\Security\Http\EventListener\CheckCredentialsListener::checkPassport".
+[Wed Dec 30 10:18:20 2026] [debug] Notified event "security.authentication.success" to listener "Symfony\Component\Security\Http\EventListener\UserCheckerListener::postCheckCredentials".
+[Wed Dec 30 10:18:20 2026] [info] Authenticator successful!
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\LoginSuccessEvent" to listener "Symfony\Component\Security\Http\EventListener\SessionStrategyListener::onSuccessfulLogin".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\LoginSuccessEvent" to listener "Symfony\Component\Security\Http\EventListener\LoginThrottlingListener::onSuccessfulLogin".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\Component\Security\Http\Event\LoginSuccessEvent" to listener "Symfony\Component\Security\Http\EventListener\PasswordMigratingListener::onLoginSuccess".
+[Wed Dec 30 10:18:21 2026] [debug] The "Symfony\Component\Security\Http\Authenticator\FormLoginAuthenticator" authenticator set the response. Any later authenticator will not be called
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Stored the security token in the session.
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "App\Security\EnTetesDeSecurite::__invoke".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42076 Closing
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42092 Accepted
+[Wed Dec 30 10:18:21 2026] [info] Matched route "accueil".
+[Wed Dec 30 10:18:21 2026] [debug] Checking for authenticator support.
+[Wed Dec 30 10:18:21 2026] [debug] Checking support on authenticator.
+[Wed Dec 30 10:18:21 2026] [debug] Authenticator does not support the request.
+[Wed Dec 30 10:18:21 2026] [debug] Read existing security token from the session.
+[Wed Dec 30 10:18:21 2026] [debug] User was reloaded from a user provider.
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [info] User Deprecated: Doctrine\DBAL\Types\Type::hasType is deprecated. Ask the type provider of the connection instead. (Type.php:161 called by ConnectionFactory.php:213, https://github.com/doctrine/dbal/pull/7342, package doctrine/dbal)
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\IsSignatureValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsCsrfTokenValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsGrantedAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::onControllerArguments".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:21 2026] [info] User Deprecated: App\Entity\Personne::roles : Using "ASC" as an order by direction is deprecated in favor of passing a SortDirection instance (ClassMetadata.php:2791 called by ClassMetadata.php:2068, https://github.com/doctrine/orm/issues/11313, package doctrine/orm)
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:21 2026] [debug] Stored the security token in the session.
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "App\Security\EnTetesDeSecurite::__invoke".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42092 Closing
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42106 Accepted
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42112 Accepted
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42106 [200]: GET /alps/css/main-campfire.css
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42112 [200]: GET /alps/js/head-script.min.js
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42106 Closing
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42112 Closing
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42114 Accepted
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest" stopped propagation of the event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator" was not called for event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest" was not called for event "kernel.request".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse" stopped propagation of the event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "App\Security\EnTetesDeSecurite::__invoke" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse" was not called for event "kernel.response".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:21 2026] 127.0.0.1:42114 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42116 Accepted
+[Wed Dec 30 10:18:22 2026] [info] Matched route "personne_modifier".
+[Wed Dec 30 10:18:22 2026] [debug] Checking for authenticator support.
+[Wed Dec 30 10:18:22 2026] [debug] Checking support on authenticator.
+[Wed Dec 30 10:18:22 2026] [debug] Authenticator does not support the request.
+[Wed Dec 30 10:18:22 2026] [debug] Read existing security token from the session.
+[Wed Dec 30 10:18:22 2026] [debug] User was reloaded from a user provider.
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [info] User Deprecated: Doctrine\DBAL\Types\Type::hasType is deprecated. Ask the type provider of the connection instead. (Type.php:161 called by ConnectionFactory.php:213, https://github.com/doctrine/dbal/pull/7342, package doctrine/dbal)
+[Wed Dec 30 10:18:22 2026] [info] User Deprecated: App\Entity\Personne::roles : Using "ASC" as an order by direction is deprecated in favor of passing a SortDirection instance (ClassMetadata.php:2791 called by ClassMetadata.php:2068, https://github.com/doctrine/orm/issues/11313, package doctrine/orm)
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\IsSignatureValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsCsrfTokenValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsGrantedAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::onControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Stored the security token in the session.
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "App\Security\EnTetesDeSecurite::__invoke".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42116 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42124 Accepted
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42134 Accepted
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42124 [200]: GET /alps/css/main-campfire.css
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42134 [200]: GET /alps/js/head-script.min.js
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42124 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42134 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42138 Accepted
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42138 [200]: GET /alps/images/icons/o-arrow--down.svg
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42138 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42148 Accepted
+[Wed Dec 30 10:18:22 2026] [info] Matched route "personne_modifier".
+[Wed Dec 30 10:18:22 2026] [debug] Checking for authenticator support.
+[Wed Dec 30 10:18:22 2026] [debug] Checking support on authenticator.
+[Wed Dec 30 10:18:22 2026] [debug] Authenticator does not support the request.
+[Wed Dec 30 10:18:22 2026] [debug] Read existing security token from the session.
+[Wed Dec 30 10:18:22 2026] [debug] User was reloaded from a user provider.
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\DebugHandlersListener::configure".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\ValidateRequestListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bridge\Doctrine\Middleware\IdleConnection\Listener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::setDefaultLocale".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::configureLogoutUrlGenerator".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelRequest".
+[Wed Dec 30 10:18:22 2026] [info] User Deprecated: Doctrine\DBAL\Types\Type::hasType is deprecated. Ask the type provider of the connection instead. (Type.php:161 called by ConnectionFactory.php:213, https://github.com/doctrine/dbal/pull/7342, package doctrine/dbal)
+[Wed Dec 30 10:18:22 2026] [info] User Deprecated: App\Entity\Personne::roles : Using "ASC" as an order by direction is deprecated in favor of passing a SortDirection instance (ClassMetadata.php:2791 called by ClassMetadata.php:2068, https://github.com/doctrine/orm/issues/11313, package doctrine/orm)
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\IsSignatureValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsCsrfTokenValidAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\Security\Http\EventListener\IsGrantedAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.controller_arguments" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::onControllerArguments".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "debug.security.authorization.vote" to listener "Symfony\Bundle\SecurityBundle\EventListener\VoteListener::onVoterVote".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PreRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPreRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "Symfony\UX\TwigComponent\Event\PostRenderEvent" to listener "Symfony\UX\TwigComponent\EventListener\TwigComponentLoggerListener::onPostRender".
+[Wed Dec 30 10:18:22 2026] [debug] Stored the security token in the session.
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\AssetMapper\AssetMapperDevServerSubscriber::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "App\Security\EnTetesDeSecurite::__invoke".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Csrf\SameOriginCsrfTokenManager::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\Security\Http\Firewall\ContextListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ResponseListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\CacheAttributeListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\ErrorListener::removeCspHeader".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\DisallowRobotsIndexingListener::onResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.response" to listener "Symfony\Component\HttpKernel\EventListener\SessionListener::onKernelResponse".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\RouterListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Bundle\SecurityBundle\Debug\TraceableFirewallListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] [debug] Notified event "kernel.finish_request" to listener "Symfony\Component\HttpKernel\EventListener\LocaleAwareListener::onKernelFinishRequest".
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42148 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42162 Accepted
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42174 Accepted
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42162 [200]: GET /alps/css/main-campfire.css
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42174 [200]: GET /alps/js/head-script.min.js
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42162 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42174 Closing
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42180 Accepted
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42180 [200]: GET /alps/images/icons/o-arrow--down.svg
+[Wed Dec 30 10:18:22 2026] 127.0.0.1:42180 Closing

@@ -34,7 +34,7 @@ final class InvitationController extends AbstractController
         if ($idDepartement > 0 && null === $departement) {
             $this->addFlash('erreur', 'Ce département n’existe plus. Choisissez-en un autre.');
 
-            return $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+            return $this->retour($request, $personne);
         }
         $utilisateur = $this->getUser();
         try {
@@ -47,7 +47,15 @@ final class InvitationController extends AbstractController
             $this->addFlash('erreur', 'L’e-mail n’a pas pu partir. Réessayez plus tard.');
         }
 
-        return $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+        return $this->retour($request, $personne);
+    }
+
+    /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Personnes. */
+    private function retour(Request $request, ?\App\Entity\Personne $personne): Response
+    {
+        return $request->request->getBoolean('depuis_la_fiche') && null !== $personne
+            ? $this->redirectToRoute('personne_modifier', ['id' => $personne->getId(), '_fragment' => 'acces'])
+            : $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
     }
 
     #[Route('/personnes/invitations/{id}/annuler', name: 'invitation_annuler', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -59,7 +67,7 @@ final class InvitationController extends AbstractController
         $this->invitations->annuler($invitation);
         $this->addFlash('succes', sprintf('Le lien envoyé à %s ne sert plus.', $invitation->getEmail()));
 
-        return $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+        return $this->retour($request, $invitation->getPersonne());
     }
 
     #[Route('/invitation/{jeton}', name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]

@@ -99,10 +99,14 @@ final class DepartementTest extends WebTestCase
         self::assertSame($son->getId(), $this->em->find(Poste::class, $sono->getId())->getDepartement()?->getId());
         self::assertSelectorTextContains('[data-departement="'.$son->getId().'"]', 'Sonorisation');
 
-        // Iris en devient responsable, depuis sa fiche.
+        // Iris, déjà admin, en devient responsable, depuis sa fiche.
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris->setAdmin(true);
+        $iris->setEmail('iris@example.org');
+        $iris->definirMotDePasse('empreinte-de-test');
+        $this->em->flush();
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['admin' => true, 'email' => 'iris@example.org', 'mot_de_passe' => 'un mot de passe solide', 'departement' => (string) $son->getId()]));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['departement' => (string) $son->getId()]));
         $this->client->followRedirect();
         $this->em->clear();
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);

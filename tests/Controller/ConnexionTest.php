@@ -37,37 +37,52 @@ final class ConnexionTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $identifiant, 'mot_de_passe' => $motDePasse]));
     }
 
-    /** Un admin ouvre la fiche d'Iris et règle sa connexion. */
+    /** Un admin ouvre la fiche d'Iris et l'enregistre ; « admin » n'existe que pour un membre du groupe. */
     private function fiche(array $champs): void
     {
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         $formulaire = $crawler->selectButton('Enregistrer')->form();
-        if ($champs['admin'] ?? false) {
-            $formulaire['admin']->tick();
-        } else {
-            $formulaire['admin']->untick();
+        if (\array_key_exists('admin', $champs)) {
+            $champs['admin'] ? $formulaire['admin']->tick() : $formulaire['admin']->untick();
+            unset($champs['admin']);
         }
-        unset($champs['admin']);
         $this->client->submit($formulaire, $champs);
+    }
+
+    /** Iris a un compte, comme après avoir suivi son invitation. */
+    private function irisAdmin(): void
+    {
+        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris->setAdmin(true);
+        $iris->setEmail('iris@example.org');
+        $iris->definirMotDePasse(static::getContainer()->get('security.password_hasher_factory')->getPasswordHasher(\App\Security\Responsable::class)->hash(self::MOT_DE_PASSE));
+        $this->em->flush();
     }
 
     public function testUnePersonneDuGroupeAdminSeConnecte(): void
     {
         self::connecter($this->client);
-        $this->fiche(['admin' => true, 'email' => 'Iris@Example.org']);
-        self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('[role=alert]', 'Choisissez un mot de passe');
-        $this->fiche(['admin' => true, 'email' => 'iris@example.org', 'mot_de_passe' => 'court']);
-        self::assertSelectorTextContains('[role=alert]', 'au moins 10 caractères');
-        $this->fiche(['admin' => true, 'email' => ' Iris@Example.org ', 'mot_de_passe' => self::MOT_DE_PASSE]);
-        self::assertResponseRedirects('/personnes');
-        $this->client->followRedirect();
-        self::assertSelectorTextContains('tbody', 'admin');
-
+        // La fiche ne fait pas entrer au groupe admin, et ne donne pas de mot de passe : c'est l'invitation.
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        self::assertSame('iris@example.org', $iris->getEmail());
+        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        self::assertCount(0, $crawler->filter('input[name="mot_de_passe"], input[name="admin"]'));
+        self::assertSelectorTextContains('section[aria-labelledby="acces"]', 'Inviter comme responsable');
+        $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'nom' => 'IRIS', 'admin' => '1', 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
+        $this->em->clear();
+        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        self::assertFalse($iris->estAdmin(), 'Une saisie forgée ne fait pas entrer au groupe.');
+        self::assertNull($iris->getMotDePasse());
+
+        $this->irisAdmin();
+        $this->client->request('GET', '/personnes');
+        self::assertSelectorTextContains('tbody', 'admin');
+        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
         self::assertNotSame(self::MOT_DE_PASSE, $iris->getMotDePasse(), 'Seule l’empreinte est gardée.');
+        // Sa fiche n'offre plus l'invitation, mais permet de la retirer du groupe.
+        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        self::assertCount(1, $crawler->filter('input[name="admin"]'));
+        self::assertSelectorTextNotContains('main', 'Inviter comme responsable');
 
         $this->client->request('GET', '/deconnexion');
         $this->client->request('GET', '/planning');
@@ -89,9 +104,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testQuitterLeGroupeAdminDeconnecte(): void
     {
-        self::connecter($this->client);
-        $this->fiche(['admin' => true, 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
-        $this->client->restart();
+        $this->irisAdmin();
         $this->seConnecter('iris@example.org', self::MOT_DE_PASSE);
         $this->client->request('GET', '/personnes');
         self::assertResponseIsSuccessful();
@@ -107,9 +120,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testChangerLeMotDePasseDeconnecteLesAutresSessions(): void
     {
-        self::connecter($this->client);
-        $this->fiche(['admin' => true, 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
-        $this->client->restart();
+        $this->irisAdmin();
         $this->seConnecter('iris@example.org', self::MOT_DE_PASSE);
 
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
@@ -137,7 +148,7 @@ final class ConnexionTest extends WebTestCase
         $marc->setEmail('marc@example.org');
         $this->em->flush();
         self::connecter($this->client);
-        $this->fiche(['admin' => true, 'email' => 'MARC@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
+        $this->fiche(['email' => 'MARC@example.org']);
         self::assertSelectorTextContains('[role=alert]', 'déjà celle de Marc');
     }
 

@@ -57,22 +57,36 @@
             </fieldset>
         </twig:Section>
 
-        <twig:Section id="acces" titre="Groupe admin" intro="Un admin se connecte à germ avec son e-mail (ci-dessus) et un mot de passe.">
-            <twig:Coche nom="admin" :coche="saisie.admin">Admin</twig:Coche>
-            <twig:Champ libelle="Département" nom="departement" aide="Responsable d’un département : il ne voit au planning que les postes de son département, et ne fait que les remplir. Sans département : super admin, qui gère tout (personnes, postes, trimestres, paramètres).">
-                <select name="departement" id="champ-departement">
-                    <option value="0">Aucun : super admin</option>
-                    {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
-                </select>
-            </twig:Champ>
-            {% if departements is empty %}<p class="g-aide">Pour limiter un responsable à un département, créez d’abord les départements sur la page <a href="{{ path('postes') }}#departements">Postes</a>.</p>{% endif %}
-            {% set min = constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') %}
-            <twig:Champ :libelle="personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe'" nom="mot_de_passe" type="password" :minlength="min" autocomplete="new-password"
-                :aide="(personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ min ~ ' caractères.') ~ ' Retirer la personne du groupe admin efface son mot de passe.'" />
-        </twig:Section>
+        {% if personne and personne.estAdmin %}
+            <twig:Section id="acces" titre="Groupe admin" :intro="personne.peutSeConnecter ? 'Se connecte à germ avec son e-mail (ci-dessus) et son mot de passe. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.' : 'Membre du groupe admin, sans mot de passe : envoyez-lui une invitation (ci-dessous) pour qu’il crée son compte.'">
+                <twig:Coche nom="admin" :coche="saisie.admin">Membre du groupe admin</twig:Coche>
+                <p class="g-aide">Décocher retire la personne du groupe admin : son mot de passe est effacé et ses sessions sont fermées. Pour l’y remettre, il faudra lui envoyer une nouvelle invitation.</p>
+                {{ include('personnes/_choix_departement.html.twig', {choisi: saisie.departement}) }}
+            </twig:Section>
+        {% endif %}
 
         <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
     </form>
+
+    {% if personne and not personne.peutSeConnecter %}
+        <twig:Section :id="personne.estAdmin ? 'invitation-admin' : 'acces'" titre="Inviter comme responsable" intro="La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint alors le groupe admin et peut se connecter à germ.">
+            {% if invitation %}
+                <p data-invitation><twig:Pastille ton="attente">invitation envoyée</twig:Pastille> À {{ invitation.email }}, par {{ invitation.invitePar }} ({{ invitation.departement ? 'département ' ~ invitation.departement.nom : 'super admin' }}), valable jusqu’au {{ invitation.expireLe|date('d/m à H:i', 'Europe/Paris') }}.</p>
+                <twig:Formulaire :action="path('invitation_annuler', {id: invitation.id})" :jeton="'invitation_annuler_' ~ invitation.id">
+                    <input type="hidden" name="depuis_la_fiche" value="1">
+                    <twig:Bouton variante="secondaire" petit>Annuler l’invitation</twig:Bouton>
+                </twig:Formulaire>
+            {% endif %}
+            <form method="post" action="{{ path('invitation_envoyer') }}" class="g-pile">
+                <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                <input type="hidden" name="personne" value="{{ personne.id }}">
+                <input type="hidden" name="depuis_la_fiche" value="1">
+                <twig:Champ libelle="Adresse e-mail" nom="email" type="email" requis maxlength="180" autocomplete="off" :valeur="personne.email ?? ''" id="champ-email-invitation" />
+                {{ include('personnes/_choix_departement.html.twig', {choisi: personne.departement.id ?? 0, id_champ: 'champ-departement-invitation'}) }}
+                <twig:Actions><twig:Bouton variante="secondaire">{{ invitation ? 'Renvoyer l’invitation' : 'Envoyer l’invitation' }}</twig:Bouton></twig:Actions>
+            </form>
+        </twig:Section>
+    {% endif %}
 
     {% if personne %}
         <twig:Section id="derniers-messages" titre="Derniers messages" intro="Ce que la personne a transmis : messages WhatsApp et Telegram, réponses par les boutons et sur la page des disponibilités.">

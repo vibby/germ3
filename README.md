@@ -376,11 +376,14 @@ WhatsApp depuis la liste.
 ### Connexion
 
 Seules les personnes du **groupe admin** se connectent, sur `/connexion`, avec
-leur e-mail et leur mot de passe. Sur la fiche d'une personne, cochez
-**Admin**, saisissez son e-mail et un mot de passe d'au moins 10 caractères ;
-un super admin pourra le changer depuis sa propre fiche. Retirer quelqu'un du groupe
-efface son mot de passe et ferme ses sessions, comme un changement de mot de
-passe. Cinq essais manqués bloquent l'identifiant un quart d'heure.
+leur e-mail et leur mot de passe. On y entre seulement par une **invitation**
+(ci-dessous), depuis la page Personnes ou depuis la fiche de la personne
+(« Inviter comme responsable », son adresse proposée) : chacun choisit son
+mot de passe, que personne d'autre ne connaît. Sur la fiche d'un admin, on
+change son département, ou on décoche « Membre du groupe admin » pour l'en
+retirer : son mot de passe est effacé et ses sessions sont fermées, comme
+après un changement de mot de passe. Cinq essais manqués bloquent
+l'identifiant un quart d'heure.
 
 ### Responsables de département et super admins
 
@@ -398,8 +401,8 @@ département** ne fait que remplir le planning de ses postes :
 
 Les départements se créent, se renomment et se suppriment sur la page
 **Postes** (section Départements). Le département d'un poste se choisit sur le
-poste ; celui d'un responsable, sur sa fiche (Groupe admin) ou dans son
-invitation. Un département qui a encore des responsables ne se supprime pas :
+poste ; celui d'un responsable, dans son invitation ou ensuite sur sa fiche
+(Groupe admin). Un département qui a encore des responsables ne se supprime pas :
 sans département, ils deviendraient super admins. Supprimer un département
 annule les invitations en attente vers lui, et ses postes n'ont plus de
 département (seuls les super admins les remplissent). Changer le département
@@ -407,7 +410,7 @@ d'un responsable ferme ses sessions. Le compte de secours `admin` est super
 admin. Les départements créés sont aussi proposés pour la colonne A des
 Google Sheets vierges (Paramètres).
 
-**Inviter un responsable** (en bas de la page Personnes) : saisissez son
+**Inviter un responsable** (en bas de la page Personnes, ou sur sa fiche) : saisissez son
 e-mail, et éventuellement sa fiche s'il en a déjà une. Il reçoit un lien pour
 lui seul, à usage unique et valable 24 heures, pour créer son compte : il
 choisit son mot de passe (et son nom, si la fiche est nouvelle) et rejoint le

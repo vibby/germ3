@@ -87,6 +87,47 @@ final class InvitationTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $email, 'mot_de_passe' => self::MOT_DE_PASSE]));
     }
 
+    public function testInviterDepuisLaFiche(): void
+    {
+        self::connecter($this->client);
+        $son = new \App\Entity\Departement('Son');
+        $this->em->persist($son);
+        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
+        $marc->setEmail('marc@example.org');
+        $this->em->flush();
+        $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
+        $formulaire = $crawler->selectButton('Envoyer l’invitation')->form();
+        self::assertSame('marc@example.org', $formulaire['email']->getValue(), 'Son adresse est proposée.');
+        $formulaire['departement']->select((string) $son->getId());
+        $this->client->submit($formulaire);
+        self::assertResponseRedirects('/personnes/'.$marc->getId().'#acces');
+        $lien = $this->lienRecu();
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', 'Invitation envoyée à marc@example.org');
+        self::assertSelectorTextContains('[data-invitation]', 'département Son');
+        self::assertCount(1, $crawler->selectButton('Renvoyer l’invitation'));
+
+        // Annulée depuis la fiche, puis renvoyée : seul le dernier lien marche.
+        $this->client->submit($crawler->selectButton('Annuler l’invitation')->form());
+        self::assertResponseRedirects('/personnes/'.$marc->getId().'#acces');
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorNotExists('[data-invitation]');
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $lien);
+        self::assertResponseStatusCodeSame(404);
+
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
+        $this->client->submit($crawler->selectButton('Envoyer l’invitation')->form());
+        $lien = $this->lienRecu();
+        $this->creer($lien, []);
+        self::assertResponseRedirects('/connexion?identifiant=marc@example.org');
+        $this->em->clear();
+        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
+        self::assertTrue($marc->peutSeConnecter());
+        self::assertTrue($marc->estSuperAdmin(), 'Aucun département choisi cette fois.');
+    }
+
     public function testUnResponsableInviteDansUnDepartement(): void
     {
         $son = new \App\Entity\Departement('Son');
