@@ -14,6 +14,7 @@
     <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
+    {% block stylesheets %}{% endblock %}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body>
@@ -49,6 +50,7 @@
                             {texte: 'Planning', route: 'accueil', actif: route == 'accueil'},
                             {texte: 'Trimestres', route: 'trimestres', actif: route starts with 'trimestre' or route starts with 'suivi_disponibilites' or route starts with 'cycle'},
                             {texte: 'Personnes', route: 'personnes', actif: route starts with 'personne'},
+                            {texte: 'Carte', route: 'carte', actif: route == 'carte'},
                             {texte: 'Postes', route: 'postes', actif: route starts with 'poste'},
                             {texte: 'Messages', route: 'messages', actif: route == 'messages'},
                             {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres'},

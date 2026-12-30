@@ -20,3 +20,7 @@ services:
     App\Whatsapp\ReglagesWhatsapp:
         autowire: true
         public: true
+    # Ni aucune adresse au géocodeur.
+    App\Tests\Support\FauxGeocodeur:
+        public: true
+    App\Carte\Geocodeur: '@App\Tests\Support\FauxGeocodeur'

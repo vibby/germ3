@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Carte des personnes · germ{% endblock %}
+
+{% block stylesheets %}<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:EnTete titre="Carte des personnes" intro="D’après les coordonnées GPS des fiches, trouvées depuis leur adresse postale.">
+        <twig:block name="actions"><twig:Bouton :href="path('personnes')" variante="secondaire">Liste des personnes</twig:Bouton></twig:block>
+    </twig:EnTete>
+
+    {% set roles = [] %}
+    {% for p in points %}{% set roles = roles|merge(p.roles) %}{% endfor %}
+    {% set roles = roles|reduce((u, r) => r in u ? u : u|merge([r]), [])|sort %}
+
+    <div class="g-plan" data-controller="carte"
+         data-carte-points-value="{{ points|json_encode }}"
+         data-carte-tuiles-value="{{ tuiles }}/{z}/{x}/{y}.png"
+         data-carte-choisi-value="{{ app.request.query.get('personne')|default('') }}">
+        {% if points is empty %}
+            <p class="g-aide" id="carte-vide">Aucune personne n’a encore de coordonnées GPS. Indiquez une adresse postale sur une fiche : ses coordonnées sont trouvées à l’enregistrement.</p>
+        {% else %}
+            {% if roles is not empty %}
+                <p class="g-ligne g-plan__filtre">
+                    <label for="carte-role">Afficher</label>
+                    <select id="carte-role" data-carte-target="role" data-action="carte#filtrer">
+                        <option value="">Toutes les personnes</option>
+                        {% for r in roles %}<option value="{{ r }}">{{ r }}</option>{% endfor %}
+                    </select>
+                    <span class="u-color--gray" data-carte-target="compte" aria-live="polite">{{ points|length }} personne{{ points|length > 1 ? 's' }}</span>
+                </p>
+            {% endif %}
+            <div class="g-plan__fond" data-carte-target="fond" role="region" aria-label="Carte des personnes"></div>
+            <details class="g-plan__liste">
+                <summary>Liste des personnes sur la carte</summary>
+                <ul class="g-liste" id="carte-personnes">
+                    {% for p in points %}
+                        <li class="g-liste__item" data-carte-target="item" data-roles="{{ p.roles|json_encode }}">
+                            <button type="button" class="g-lien" data-action="carte#montrer" data-id="{{ p.id }}">{{ p.nom }}</button>
+                            {% if p.adresse %}<span class="u-color--gray"> · {{ p.adresse|replace({"\n": ', '}) }}</span>{% endif %}
+                        </li>
+                    {% endfor %}
+                </ul>
+            </details>
+        {% endif %}
+    </div>
+
+    {% if sans_position is not empty %}
+        <twig:Section id="sans-position" titre="Adresses non trouvées" ton="attention" intro="Ces fiches ont une adresse, mais pas de coordonnées GPS : corrigez l’adresse ou saisissez les coordonnées.">
+            <ul class="g-liste">
+                {% for p in sans_position %}
+                    <li class="g-liste__item"><a href="{{ path('personne_modifier', {id: p.id}) }}#gps">{{ p.nom }}</a> <span class="u-color--gray">· {{ p.adresse|replace({"\n": ', '}) }}</span></li>
+                {% endfor %}
+            </ul>
+        </twig:Section>
+    {% endif %}
+    {% if sans_adresse > 0 %}
+        <p class="g-aide">{{ sans_adresse }} personne{{ sans_adresse > 1 ? 's n’ont' : ' n’a' }} pas d’adresse postale.</p>
+    {% endif %}
+</div>
+{% endblock %}

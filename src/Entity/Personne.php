@@ -36,6 +36,17 @@ class Personne
     #[ORM\OrderBy(['libelle' => 'ASC'])]
     private Collection $roles;
 
+    /** Adresse postale, sur une ou plusieurs lignes. */
+    #[ORM\Column(length: 255, nullable: true)]
+    private ?string $adresse = null;
+
+    /** Coordonnées GPS (WGS 84), trouvées depuis l'adresse ou saisies ; les deux, ou aucune. */
+    #[ORM\Column(nullable: true)]
+    private ?float $latitude = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?float $longitude = null;
+
     /** Au format international (« +33… »), pour WhatsApp. */
     #[ORM\Column(length: 16, nullable: true)]
     private ?string $telephone = null;
@@ -236,6 +247,48 @@ class Personne
             }
         }
         array_map($this->ajouterRole(...), $roles);
+    }
+
+    public function getAdresse(): ?string
+    {
+        return $this->adresse;
+    }
+
+    public function setAdresse(?string $adresse): void
+    {
+        $adresse = null === $adresse ? '' : trim((string) preg_replace("/[ \t]+/", ' ', str_replace("\r", '', $adresse)));
+        $this->adresse = '' === $adresse ? null : mb_substr($adresse, 0, 255);
+    }
+
+    public function getLatitude(): ?float
+    {
+        return $this->latitude;
+    }
+
+    public function getLongitude(): ?float
+    {
+        return $this->longitude;
+    }
+
+    public function aDesCoordonnees(): bool
+    {
+        return null !== $this->latitude && null !== $this->longitude;
+    }
+
+    /** Les deux coordonnées, ou aucune (null). */
+    public function placer(?float $latitude, ?float $longitude): void
+    {
+        if (null === $latitude || null === $longitude) {
+            $this->latitude = $this->longitude = null;
+
+            return;
+        }
+        if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
+            throw new \InvalidArgumentException('Coordonnées hors limites.');
+        }
+        // Six décimales : une dizaine de centimètres, bien assez.
+        $this->latitude = round($latitude, 6);
+        $this->longitude = round($longitude, 6);
     }
 
     public function getTelephone(): ?string

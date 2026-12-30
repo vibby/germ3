@@ -19,6 +19,10 @@ return [
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],
+    // Carte des personnes : copié dans assets/vendor/leaflet, rien n'est téléchargé au déploiement.
+    'leaflet' => [
+        'path' => './assets/vendor/leaflet/leaflet-src.esm.js',
+    ],
     '@symfony/stimulus-bundle' => [
         'path' => './vendor/symfony/stimulus-bundle/assets/dist/loader.js',
     ],

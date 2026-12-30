@@ -373,6 +373,24 @@ redéployant ; à retirer avant d'y mettre de vraies données.
 Le téléphone est gardé au format international et ouvre une conversation
 WhatsApp depuis la liste.
 
+### Adresses et carte des personnes
+
+Une fiche peut porter une **adresse postale** et des **coordonnées GPS**. À
+l'enregistrement, une nouvelle adresse (ou une adresse dont les champs GPS
+sont laissés vides) est envoyée au service de géocodage de l'IGN
+(`data.geopf.fr`, Base Adresse Nationale, gratuit et sans clé) : seule
+l'adresse part, jamais le nom. Des coordonnées saisies ou corrigées à la main
+l'emportent ; sans adresse, les coordonnées s'effacent. Une adresse non
+trouvée, ou un service qui ne répond pas, n'empêche pas d'enregistrer : un
+message le signale.
+
+La page **Carte** (super admins seulement) place chaque personne sur le plan
+d'OpenStreetMap (Leaflet, copié dans `assets/vendor/leaflet`), avec son nom,
+son adresse, ses rôles et un lien vers sa fiche ; on filtre par rôle. Le
+navigateur ne demande à OpenStreetMap que les tuiles affichées. La page liste
+aussi les adresses sans coordonnées. Depuis une fiche, « voyez la personne sur
+la carte » centre la carte sur elle.
+
 ### Connexion
 
 Seules les personnes du **groupe admin** se connectent, sur `/connexion`, avec

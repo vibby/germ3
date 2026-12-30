@@ -460,3 +460,14 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 /* Un champ court et son bouton, sur une ligne (départements de la page Postes). */
 .g-saisie-courte{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .g-saisie-courte input[type=text]{flex:1 1 12rem;max-width:22rem;width:auto}
+
+/* Carte des personnes (Leaflet). */
+.g-plan__fond{height:min(70vh,36rem);border:1px solid var(--g-filet);border-radius:.25rem;margin:.5rem 0;z-index:0}
+.g-plan__fond .leaflet-popup-content{font-family:"Noto Sans","Helvetica","Arial",sans-serif;font-size:.9rem;line-height:1.35}
+.g-plan__liste{margin:1rem 0}
+.g-plan__liste summary{cursor:pointer}
+.u-theme--dark .g-plan__fond .leaflet-tile-pane{filter:brightness(.8) contrast(1.1)}
+.g-plan__filtre{justify-content:flex-start;margin:0 0 .5rem}
+.g-plan__filtre select{width:auto;max-width:100%}
+/* La bulle reste blanche (Leaflet) : ses liens gardent la couleur du thème clair. */
+.g-plan__fond .leaflet-popup-content a,.g-plan__fond .leaflet-control a{color:#6f2727}

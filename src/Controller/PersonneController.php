@@ -37,6 +37,7 @@ final class PersonneController extends AbstractController
         private readonly \App\Agenda\Agenda $agenda,
         private readonly \App\Repository\DepartementRepository $departements,
         private readonly \App\Security\Invitations $invitationsEnAttente,
+        private readonly \App\Carte\Geocodeur $geocodeur,
     ) {
     }
 
@@ -132,6 +133,9 @@ final class PersonneController extends AbstractController
             'nom' => $personne?->getNom() ?? '',
             'alias' => implode(', ', $personne?->getAlias() ?? []),
             'telephone' => $personne?->getTelephoneLisible() ?? '',
+            'adresse' => $personne?->getAdresse() ?? '',
+            'latitude' => null === $personne?->getLatitude() ? '' : (string) $personne->getLatitude(),
+            'longitude' => null === $personne?->getLongitude() ? '' : (string) $personne->getLongitude(),
             'accord_whatsapp' => null !== $personne?->getAccordWhatsappLe(),
             'roles' => array_map(fn (Role $r) => $r->getId(), $personne?->getRoles() ?? []),
             'lieu' => ($personne?->getLieu() ?? $this->lieux->parDefaut())?->getId() ?? 0,
@@ -150,6 +154,9 @@ final class PersonneController extends AbstractController
                 'nom' => Texte::nom((string) $request->request->get('nom')),
                 'alias' => trim((string) $request->request->get('alias')),
                 'telephone' => trim((string) $request->request->get('telephone')),
+                'adresse' => trim((string) $request->request->get('adresse')),
+                'latitude' => trim((string) $request->request->get('latitude')),
+                'longitude' => trim((string) $request->request->get('longitude')),
                 'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
                 'roles' => array_map('intval', $request->request->all('roles')),
                 'lieu' => (int) $request->request->get('lieu'),
@@ -171,8 +178,11 @@ final class PersonneController extends AbstractController
             $saisie['admin'] = $saisie['admin'] && ($personne?->estAdmin() ?? false);
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email']);
             $erreur ??= $this->erreurDeDepartement($saisie['departement']);
+            [$gps, $erreurGps] = self::coordonnees($saisie['latitude'], $saisie['longitude']);
+            $erreur ??= $erreurGps;
+            $erreur ??= mb_strlen($saisie['adresse']) > 255 ? 'L’adresse ne dépasse pas 255 caractères.' : null;
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement']);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], $saisie['adresse'], $gps);
             }
         }
 
@@ -209,6 +219,72 @@ final class PersonneController extends AbstractController
      * @param list<string> $alias
      * @param list<int>    $idRoles
      */
+    /**
+     * Les coordonnées saisies : les deux, ou aucune. La virgule décimale est acceptée.
+     *
+     * @return array{0: ?array{float, float}, 1: ?string}
+     */
+    private static function coordonnees(string $latitude, string $longitude): array
+    {
+        if ('' === $latitude && '' === $longitude) {
+            return [null, null];
+        }
+        $lat = str_replace(',', '.', $latitude);
+        $lon = str_replace(',', '.', $longitude);
+        if (!is_numeric($lat) || !is_numeric($lon)) {
+            return [null, 'Indiquez la latitude et la longitude en degrés décimaux (par exemple 47.218371 et -1.553621), ou laissez les deux vides.'];
+        }
+        if (abs((float) $lat) > 90 || abs((float) $lon) > 180) {
+            return [null, 'La latitude va de -90 à 90, la longitude de -180 à 180.'];
+        }
+
+        return [[(float) $lat, (float) $lon], null];
+    }
+
+    /**
+     * Enregistre l'adresse et les coordonnées. Des coordonnées saisies ou
+     * corrigées à la main l'emportent. Sinon le géocodeur les cherche : pour
+     * une nouvelle adresse, ou quand les champs GPS sont laissés vides. Sans
+     * adresse, les anciennes coordonnées s'effacent.
+     *
+     * @param ?array{float, float} $gps les coordonnées du formulaire
+     */
+    private function situer(Personne $personne, string $adresse, ?array $gps): void
+    {
+        $avant = [$personne->getAdresse(), $personne->getLatitude(), $personne->getLongitude()];
+        $personne->setAdresse($adresse);
+        $nouvelleAdresse = $personne->getAdresse() !== $avant[0];
+        if (null !== $gps) {
+            $inchangees = null !== $avant[1] && round($gps[0], 6) === $avant[1] && round($gps[1], 6) === $avant[2];
+            if (!$inchangees || !$nouvelleAdresse) {
+                $personne->placer($gps[0], $gps[1]);
+
+                return;
+            }
+            // L'adresse a changé (ou disparu), pas les coordonnées affichées : elles ne valent plus.
+        }
+        if (null === $personne->getAdresse()) {
+            $personne->placer(null, null);
+
+            return;
+        }
+        try {
+            $trouve = $this->geocodeur->trouver($personne->getAdresse());
+        } catch (\RuntimeException) {
+            $trouve = false;
+        }
+        if (\is_array($trouve)) {
+            $personne->placer($trouve['latitude'], $trouve['longitude']);
+            $this->addFlash('succes', sprintf('Coordonnées GPS trouvées pour « %s ».', $trouve['libelle']));
+
+            return;
+        }
+        $personne->placer(null, null);
+        $this->addFlash('attention', false === $trouve
+            ? 'Le service de géocodage ne répond pas : les coordonnées GPS n’ont pas été trouvées. Réenregistrez la fiche plus tard, ou saisissez-les.'
+            : 'Cette adresse n’a pas été trouvée : vérifiez-la, ou saisissez les coordonnées GPS.');
+    }
+
     private function erreurDeDepartement(int $idDepartement): ?string
     {
         return 0 !== $idDepartement && null === $this->departements->find($idDepartement) ? 'Ce département n’existe plus. Choisissez-en un autre.' : null;
@@ -232,7 +308,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, string $adresse = '', ?array $gps = null): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -241,6 +317,7 @@ final class PersonneController extends AbstractController
         $personne->setAlias($alias);
         $personne->renommer($nom);
         $personne->setTelephone($telephone);
+        $this->situer($personne, $adresse, $gps);
         $personne->donnerAccordWhatsapp($accordWhatsapp);
         $personne->setRoles([] === $idRoles ? [] : $this->roles->findBy(['id' => $idRoles]));
         $lieu = $this->lieux->find($idLieu);
