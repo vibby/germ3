@@ -59,6 +59,13 @@
 
         <twig:Section id="acces" titre="Groupe admin" intro="Un admin se connecte à germ avec son e-mail (ci-dessus) et un mot de passe.">
             <twig:Coche nom="admin" :coche="saisie.admin">Admin</twig:Coche>
+            <twig:Champ libelle="Département" nom="departement" aide="Responsable d’un département : il ne voit au planning que les postes de son département, et ne fait que les remplir. Sans département : super admin, qui gère tout (personnes, postes, trimestres, paramètres).">
+                <select name="departement" id="champ-departement">
+                    <option value="0">Aucun : super admin</option>
+                    {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
+                </select>
+            </twig:Champ>
+            {% if departements is empty %}<p class="g-aide">Pour limiter un responsable à un département, créez d’abord les départements sur la page <a href="{{ path('postes') }}#departements">Postes</a>.</p>{% endif %}
             {% set min = constant('App\\Controller\\PersonneController::MOT_DE_PASSE_MIN') %}
             <twig:Champ :libelle="personne and personne.aUnMotDePasse ? 'Nouveau mot de passe' : 'Mot de passe'" nom="mot_de_passe" type="password" :minlength="min" autocomplete="new-password"
                 :aide="(personne and personne.aUnMotDePasse ? 'Laissez vide pour garder l’actuel.' : 'Au moins ' ~ min ~ ' caractères.') ~ ' Retirer la personne du groupe admin efface son mot de passe.'" />

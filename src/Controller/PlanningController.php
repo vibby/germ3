@@ -15,6 +15,7 @@ use App\Repository\AlerteRepository;
 use App\Repository\PersonneRepository;
 use App\Repository\PosteRepository;
 use App\Repository\TrimestreRepository;
+use App\Security\Perimetre;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -25,8 +26,9 @@ use Symfony\Component\Routing\Attribute\Route;
 final class PlanningController extends AbstractController
 {
     #[Route('/planning', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes, \App\Google\AutorisationGoogle $google): Response
+    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes, \App\Google\AutorisationGoogle $google, Perimetre $perimetre): Response
     {
+        $super = $perimetre->estSuperAdmin();
         $trimestre = $request->query->has('trimestre')
             ? $trimestres->find($request->query->getInt('trimestre'))
             : $trimestres->findOneBy([], ['id' => 'DESC']);
@@ -37,7 +39,7 @@ final class PlanningController extends AbstractController
         $listePostes = [];
         if (null !== $trimestre) {
             $places = [];
-            $listePostes = $postes->enOrdre();
+            $listePostes = $perimetre->postes($postes->enOrdre());
             foreach ($affectations->findBy(['trimestre' => $trimestre]) as $a) {
                 $places[$a->getDate()->format('Y-m-d')][$a->getPoste()->getCle()][$a->getPosition()] = $a;
             }
@@ -98,24 +100,44 @@ final class PlanningController extends AbstractController
             'lignes' => $lignes,
             'selecteur_pret' => null !== $trimestre && !$trimestre->estRelie() && $google->selecteurPret(),
             'passees' => $passees,
-            'inconnus' => null === $trimestre ? [] : $inconnus->du($trimestre),
-            'manquants' => null === $trimestre ? [] : $manquants->du($trimestre),
-            'a_remplir' => null !== $trimestre && [] !== $proposition->placesLibres($trimestre, $aujourdhui),
-            'personnes' => $personnes->findBy([], ['nom' => 'ASC']),
-            'alertes' => null === $trimestre ? [] : $alertes->findBy(['trimestre' => $trimestre, 'traiteeLe' => null], ['id' => 'DESC']),
+            // Reconnaître un nom, donner un rôle : des fiches de personnes, donc pour un super admin.
+            'inconnus' => null === $trimestre || !$super ? [] : $inconnus->du($trimestre),
+            'manquants' => null === $trimestre || !$super ? [] : $manquants->du($trimestre),
+            'a_remplir' => null !== $trimestre && self::resteARemplir($proposition->placesLibres($trimestre, $aujourdhui), $listePostes),
+            'personnes' => $super ? $personnes->findBy([], ['nom' => 'ASC']) : [],
+            'alertes' => null === $trimestre ? [] : $perimetre->alertes($alertes->findBy(['trimestre' => $trimestre, 'traiteeLe' => null], ['id' => 'DESC'])),
+            'super' => $super,
+            'departement' => $perimetre->departement(),
         ]);
     }
 
     #[Route('/alertes/{id}/traiter', name: 'alerte_traiter', methods: ['POST'])]
-    public function traiterAlerte(Alerte $alerte, Request $request, EntityManagerInterface $em): Response
+    public function traiterAlerte(Alerte $alerte, Request $request, EntityManagerInterface $em, Perimetre $perimetre): Response
     {
-        if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token')) || [] === $perimetre->alertes([$alerte])) {
             throw $this->createAccessDeniedException();
         }
         $alerte->traiter();
         $em->flush();
 
         return $this->redirectToRoute('accueil', ['trimestre' => $alerte->getTrimestre()?->getId()]);
+    }
+
+    /**
+     * @param array<string, array<int, int>> $libres  date => id du poste => places libres
+     * @param list<\App\Entity\Poste>       $postes
+     */
+    private static function resteARemplir(array $libres, array $postes): bool
+    {
+        foreach ($libres as $parPoste) {
+            foreach ($postes as $poste) {
+                if (($parPoste[$poste->getId()] ?? 0) > 0) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /** « Semaine du 2 janvier 2027 », « Semaine du 1er mai 2027 ». */

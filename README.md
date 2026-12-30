@@ -378,9 +378,34 @@ WhatsApp depuis la liste.
 Seules les personnes du **groupe admin** se connectent, sur `/connexion`, avec
 leur e-mail et leur mot de passe. Sur la fiche d'une personne, cochez
 **Admin**, saisissez son e-mail et un mot de passe d'au moins 10 caractères ;
-elle pourra le changer depuis sa propre fiche. Retirer quelqu'un du groupe
+un super admin pourra le changer depuis sa propre fiche. Retirer quelqu'un du groupe
 efface son mot de passe et ferme ses sessions, comme un changement de mot de
 passe. Cinq essais manqués bloquent l'identifiant un quart d'heure.
+
+### Responsables de département et super admins
+
+Un admin **sans département** est **super admin** : il a tout l'outil, comme
+avant (les admins existants le restent). Un admin **rattaché à un
+département** ne fait que remplir le planning de ses postes :
+
+- au **Planning**, il ne voit que les postes de son département, et les
+  alertes qui les concernent ; il peut « Proposer un remplissage », limité à
+  ces postes (même une saisie forgée n'écrit rien d'autre) ;
+- il n'a ni Personnes, ni Postes, ni Trimestres, ni Messages, ni Paramètres,
+  ni les actions du trimestre (synchroniser, relier, délier, préparer,
+  rappels) : ces pages répondent 403. Il change son mot de passe par « Mot de
+  passe oublié ? ».
+
+Les départements se créent, se renomment et se suppriment sur la page
+**Postes** (section Départements). Le département d'un poste se choisit sur le
+poste ; celui d'un responsable, sur sa fiche (Groupe admin) ou dans son
+invitation. Un département qui a encore des responsables ne se supprime pas :
+sans département, ils deviendraient super admins. Supprimer un département
+annule les invitations en attente vers lui, et ses postes n'ont plus de
+département (seuls les super admins les remplissent). Changer le département
+d'un responsable ferme ses sessions. Le compte de secours `admin` est super
+admin. Les départements créés sont aussi proposés pour la colonne A des
+Google Sheets vierges (Paramètres).
 
 **Inviter un responsable** (en bas de la page Personnes) : saisissez son
 e-mail, et éventuellement sa fiche s'il en a déjà une. Il reçoit un lien pour

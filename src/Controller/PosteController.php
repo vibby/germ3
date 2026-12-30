@@ -26,6 +26,7 @@ final class PosteController extends AbstractController
         private readonly PosteRepository $postes,
         private readonly EvenementRepository $evenements,
         private readonly RoleRepository $roles,
+        private readonly \App\Repository\DepartementRepository $departements,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -40,7 +41,21 @@ final class PosteController extends AbstractController
             }
         }
 
-        return $this->render('postes/liste.html.twig', ['postes' => $this->postes->enOrdre(), 'evenements' => $this->evenements->enOrdre(), 'nombre' => $nombre]);
+        $responsables = [];
+        foreach ($personnes->findBy(['admin' => true]) as $personne) {
+            if (null !== $personne->getDepartement()) {
+                $responsables[$personne->getDepartement()->getId()][] = $personne;
+            }
+        }
+
+        return $this->render('postes/liste.html.twig', [
+            'postes' => $this->postes->enOrdre(),
+            'evenements' => $this->evenements->enOrdre(),
+            'nombre' => $nombre,
+            'departements' => $this->departements->enOrdre(),
+            'responsables' => $responsables,
+            'departement_max' => \App\Entity\Departement::LONGUEUR_MAX,
+        ]);
     }
 
     #[Route('/nouveau', name: 'poste_nouveau', methods: ['GET', 'POST'])]
@@ -81,6 +96,7 @@ final class PosteController extends AbstractController
             'libelle_sheet' => $poste?->getLibelleSheet() ?? '',
             'places' => $poste?->getPlaces() ?? 1,
             'ordre' => $poste?->getOrdre() ?? ([] === $existants ? 1 : end($existants)->getOrdre() + 1),
+            'departement' => $poste?->getDepartement()?->getId() ?? $request->query->getInt('departement'),
         ];
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -93,6 +109,7 @@ final class PosteController extends AbstractController
                 'libelle_sheet' => trim((string) $request->request->get('libelle_sheet')),
                 'places' => (int) $request->request->get('places'),
                 'ordre' => (int) $request->request->get('ordre'),
+                'departement' => (int) $request->request->get('departement'),
             ];
             $evenement = $this->evenements->find($saisie['evenement']);
             $erreur = null === $evenement ? 'Choisissez l’événement du poste.' : $this->erreur($poste, $evenement, $saisie, $existants);
@@ -107,12 +124,13 @@ final class PosteController extends AbstractController
             'evenements' => $evenements,
             'erreur' => $erreur,
             'roles' => $this->roles->enOrdre(),
+            'departements' => $this->departements->enOrdre(),
             'places_max' => self::PLACES_MAX,
         ], new Response(status: null === $erreur ? 200 : 422));
     }
 
     /**
-     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int} $saisie
+     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
      * @param list<Poste>                                                                              $existants
      */
     private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): ?string
@@ -143,7 +161,7 @@ final class PosteController extends AbstractController
     }
 
     /**
-     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int} $saisie
+     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
      * @param list<Poste>                                                                              $existants
      */
     private function enregistrer(?Poste $poste, Evenement $evenement, array $saisie, array $existants): Response
@@ -170,6 +188,8 @@ final class PosteController extends AbstractController
             }
             $poste->modifier($role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
         }
+        // Un département inconnu (supprimé entre-temps) : aucun.
+        $poste->setDepartement(0 === $saisie['departement'] ? null : $this->departements->find($saisie['departement']));
         if ($relire) {
             $this->relireLaLigne($poste);
         }

@@ -22,14 +22,20 @@ class Alerte
     #[ORM\Column(type: Types::TEXT)]
     private string $message;
 
+    /** Le poste concerné : l'alerte va aussi aux responsables de son département. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Poste $poste;
+
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
 
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $traiteeLe = null;
 
-    public function __construct(?Trimestre $trimestre, string $message)
+    public function __construct(?Trimestre $trimestre, string $message, ?Poste $poste = null)
     {
+        $this->poste = $poste;
         $this->trimestre = $trimestre;
         $this->message = $message;
         $this->creeeLe = new \DateTimeImmutable();
@@ -43,6 +49,11 @@ class Alerte
     public function getTrimestre(): ?Trimestre
     {
         return $this->trimestre;
+    }
+
+    public function getPoste(): ?Poste
+    {
+        return $this->poste;
     }
 
     public function getMessage(): string

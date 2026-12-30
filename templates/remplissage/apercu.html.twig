@@ -11,7 +11,7 @@
         <twig:Vide>Aucune place libre sur les samedis à venir.</twig:Vide>
     {% else %}
         <p class="g-entete__intro u-color--gray">Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Personne n’est placé un samedi où il s’est dit indisponible : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.</p>
-        {% if manque %}<twig:Alerte type="attention" class="g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement. Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.</twig:Alerte>{% endif %}
+        {% if manque %}<twig:Alerte type="attention" class="g-etroit">{{ manque }} place(s) sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement. {% if is_granted('ROLE_SUPER_ADMIN') %}Vous pouvez l’ajouter dans <a href="{{ path('personnes') }}">Personnes</a>.{% else %}Un super admin peut le donner à d’autres personnes.{% endif %}</twig:Alerte>{% endif %}
         <form method="post" class="g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
             <div class="g-propositions">

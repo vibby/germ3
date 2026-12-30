@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ParametresController extends AbstractController
 {
     #[Route('/parametres', name: 'parametres', methods: ['GET'])]
-    public function index(AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, TacheHoraire $tache, NotesConnues $notes, \App\Telegram\ReglagesTelegram $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(\App\Repository\DepartementRepository $listeDepartements, AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, TacheHoraire $tache, NotesConnues $notes, \App\Telegram\ReglagesTelegram $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
@@ -39,6 +39,7 @@ final class ParametresController extends AbstractController
             'lignes' => ModeleVierge::lignes(),
             'departements' => $departements->parLigne(),
             'departement_max' => Departements::LONGUEUR_MAX,
+            'noms_departements' => array_map(static fn ($d) => mb_strtoupper($d->getNom()), $listeDepartements->enOrdre()),
             'notes' => $notes->liste(),
             'telegram' => $telegram,
         ]);

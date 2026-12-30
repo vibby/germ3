@@ -39,6 +39,11 @@ class Poste
     #[ORM\Column]
     private int $places;
 
+    /** Le département qui remplit ce poste ; null : seulement les super admins. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?Departement $departement = null;
+
     /** Ordre d'affichage dans le planning. */
     #[ORM\Column]
     private int $ordre;
@@ -84,6 +89,16 @@ class Poste
         $this->libelleSheet = $libelleSheet;
         $this->places = $places;
         $this->ordre = $ordre;
+    }
+
+    public function getDepartement(): ?Departement
+    {
+        return $this->departement;
+    }
+
+    public function setDepartement(?Departement $departement): void
+    {
+        $this->departement = $departement;
     }
 
     public function getId(): ?int

@@ -38,6 +38,7 @@ final class PersonneController extends AbstractController
         private readonly \App\Messagerie\Historique $historique,
         private readonly \App\Messagerie\DemandesInscription $demandesInscription,
         private readonly \App\Agenda\Agenda $agenda,
+        private readonly \App\Repository\DepartementRepository $departements,
     ) {
     }
 
@@ -50,6 +51,7 @@ final class PersonneController extends AbstractController
         return $this->render('personnes/liste.html.twig', [
             'personnes' => $this->personnes->findBy([], ['nom' => 'ASC']),
             'invitations' => $invitations->enAttente(),
+            'departements' => $this->departements->enOrdre(),
             'demandes' => array_map(fn ($d) => ['demande' => $d, 'fiche' => $this->demandesInscription->ficheProbable($d)], $this->demandesInscription->enAttente()),
             'lieu_par_defaut' => $this->lieux->parDefaut()?->getNom() ?? '',
         ]);
@@ -136,6 +138,7 @@ final class PersonneController extends AbstractController
             'roles' => array_map(fn (Role $r) => $r->getId(), $personne?->getRoles() ?? []),
             'lieu' => ($personne?->getLieu() ?? $this->lieux->parDefaut())?->getId() ?? 0,
             'admin' => $personne?->estAdmin() ?? false,
+            'departement' => $personne?->getDepartement()?->getId() ?? 0,
             'email' => $personne?->getEmail() ?? '',
             'canal' => $personne?->getCanal() ?? Personne::CANAL_WHATSAPP,
             'inviter' => false,
@@ -153,6 +156,7 @@ final class PersonneController extends AbstractController
                 'roles' => array_map('intval', $request->request->all('roles')),
                 'lieu' => (int) $request->request->get('lieu'),
                 'admin' => $request->request->getBoolean('admin'),
+                'departement' => (int) $request->request->get('departement'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
                 'canal' => (string) $request->request->get('canal', Personne::CANAL_WHATSAPP),
                 'inviter' => $request->request->getBoolean('inviter'),
@@ -167,8 +171,9 @@ final class PersonneController extends AbstractController
             $erreur ??= $saisie['inviter'] && '' === $saisie['email'] ? 'Indiquez son adresse e-mail pour lui envoyer l’invitation.' : null;
             $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Indiquez une adresse e-mail pour que cette personne reçoive les messages par e-mail.' : null;
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email'], $motDePasse);
+            $erreur ??= $this->erreurDeDepartement($saisie['departement']);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse, $saisie['canal'], $saisie['inviter']);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $motDePasse, $saisie['canal'], $saisie['inviter'], $saisie['departement']);
             }
         }
 
@@ -182,6 +187,7 @@ final class PersonneController extends AbstractController
             'canaux' => Personne::CANAUX,
             'telegram_configure' => $this->telegram->estConfigure(),
             'historique' => null === $personne ? [] : $this->historique->derniers($personne),
+            'departements' => $this->departements->enOrdre(),
             'agenda' => null === $personne?->getId() ? null : $this->agenda->adresse($personne),
         ], new Response(status: null === $erreur ? 200 : 422));
     }
@@ -202,6 +208,11 @@ final class PersonneController extends AbstractController
      * @param list<string> $alias
      * @param list<int>    $idRoles
      */
+    private function erreurDeDepartement(int $idDepartement): ?string
+    {
+        return 0 !== $idDepartement && null === $this->departements->find($idDepartement) ? 'Ce département n’existe plus. Choisissez-en un autre.' : null;
+    }
+
     private function erreurDeConnexion(?Personne $personne, bool $admin, string $email, string $motDePasse): ?string
     {
         if ('' !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
@@ -226,7 +237,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $motDePasse, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -242,6 +253,8 @@ final class PersonneController extends AbstractController
         $personne->setEmail($email);
         $personne->choisirCanal($canal);
         $personne->setAdmin($admin);
+        // Le département ne compte que pour un admin ; sans département, un admin est super admin.
+        $personne->setDepartement($admin && 0 !== $idDepartement ? $this->departements->find($idDepartement) : null);
         if ($admin && '' !== $motDePasse) {
             $personne->definirMotDePasse($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));
         }

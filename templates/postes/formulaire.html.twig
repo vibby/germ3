@@ -21,6 +21,12 @@
             <datalist id="roles">{% for r in roles %}<option value="{{ r.libelle }}">{% endfor %}</datalist>
             <twig:Champ libelle="Libellé de sa ligne dans le Google Sheet (colonne B)" nom="libelle_sheet" :valeur="saisie.libelle_sheet" requis maxlength="100" placeholder="CHANTRES"
                 aide="Les accents, les majuscules et les retours à la ligne ne comptent pas. Une étoile à la fin accepte n’importe quelle suite : DIAPORAMA* reconnaît « DIAPORAMAS PROD. VIDÉO ». Des postes qui ont le même libellé se partagent la case : les noms leur reviennent dans l’ordre du planning." />
+            <twig:Champ libelle="Département" nom="departement" aide="Ses responsables remplissent ce poste au planning. Sans département, seuls les super admins (les responsables sans département) le remplissent.">
+                <select name="departement" id="champ-departement">
+                    <option value="0">Aucun</option>
+                    {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
+                </select>
+            </twig:Champ>
             <div class="g-champs">
                 <twig:Champ libelle="Personnes chaque semaine" nom="places" type="number" :valeur="saisie.places" requis min="1" :max="places_max" />
                 <twig:Champ libelle="Ordre dans le planning" nom="ordre" type="number" :valeur="saisie.ordre" requis min="0" max="1000" />

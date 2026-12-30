@@ -17,12 +17,14 @@ final class Responsable implements UserInterface, PasswordAuthenticatedUserInter
         private readonly string $email,
         private readonly string $nom,
         private readonly ?string $motDePasse,
+        /** null : super admin, tout l'outil ; sinon seulement le planning de ce département. */
+        private readonly ?int $departement = null,
     ) {
     }
 
     public static function de(Personne $personne): self
     {
-        return new self((int) $personne->getId(), (string) $personne->getEmail(), $personne->getNom(), $personne->getMotDePasse());
+        return new self((int) $personne->getId(), (string) $personne->getEmail(), $personne->getNom(), $personne->getMotDePasse(), $personne->getDepartement()?->getId());
     }
 
     public function getId(): int
@@ -41,9 +43,15 @@ final class Responsable implements UserInterface, PasswordAuthenticatedUserInter
         return mb_convert_case($this->nom, \MB_CASE_TITLE);
     }
 
+    public function getDepartement(): ?int
+    {
+        return $this->departement;
+    }
+
+    /** Un changement de département change les rôles : Symfony déconnecte alors la session. */
     public function getRoles(): array
     {
-        return ['ROLE_ADMIN'];
+        return null === $this->departement ? ['ROLE_SUPER_ADMIN'] : ['ROLE_ADMIN', 'ROLE_DEPARTEMENT_'.$this->departement];
     }
 
     public function getPassword(): ?string
@@ -58,11 +66,11 @@ final class Responsable implements UserInterface, PasswordAuthenticatedUserInter
     /** L'empreinte ne va pas dans la session. */
     public function __serialize(): array
     {
-        return ['id' => $this->id, 'email' => $this->email, 'nom' => $this->nom, 'motDePasse' => null === $this->motDePasse ? null : hash('crc32c', $this->motDePasse)];
+        return ['id' => $this->id, 'email' => $this->email, 'nom' => $this->nom, 'motDePasse' => null === $this->motDePasse ? null : hash('crc32c', $this->motDePasse), 'departement' => $this->departement];
     }
 
     public function __unserialize(array $donnees): void
     {
-        [$this->id, $this->email, $this->nom, $this->motDePasse] = [$donnees['id'], $donnees['email'], $donnees['nom'], $donnees['motDePasse']];
+        [$this->id, $this->email, $this->nom, $this->motDePasse, $this->departement] = [$donnees['id'], $donnees['email'], $donnees['nom'], $donnees['motDePasse'], $donnees['departement'] ?? null];
     }
 }

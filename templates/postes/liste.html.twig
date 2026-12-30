@@ -13,12 +13,13 @@
     {% else %}
         <div class="g-defile">
             <table class="g-table g-cartes">
-                <thead><tr><th scope="col">Poste</th><th scope="col">Événement</th><th scope="col">Ligne du Sheet</th><th scope="col">Personnes par semaine</th><th scope="col">Personnes qui ont ce rôle</th></tr></thead>
+                <thead><tr><th scope="col">Poste</th><th scope="col">Événement</th><th scope="col">Département</th><th scope="col">Ligne du Sheet</th><th scope="col">Personnes par semaine</th><th scope="col">Personnes qui ont ce rôle</th></tr></thead>
                 <tbody>
                     {% for r in postes %}
                         <tr>
                             <th scope="row"><a href="{{ path('poste_modifier', {id: r.id}) }}">{{ r.libelle }}</a></th>
                             <td data-label="Événement">{{ r.evenement.libelle }} · {{ r.evenement.lieu.nom }}</td>
+                            <td data-label="Département">{% if r.departement %}{{ r.departement.nom }}{% else %}<span class="u-color--gray">aucun</span>{% endif %}</td>
                             <td data-label="Ligne du Sheet"><code>{{ r.libelleSheet }}</code></td>
                             <td data-label="Personnes par semaine">{{ r.places }}</td>
                             <td data-label="Personnes qui ont ce rôle">{% set n = nombre[r.role.id] ?? 0 %}{% if n == 0 %}<twig:Pastille ton="vide">0</twig:Pastille>{% else %}{{ n }}{% endif %}</td>
@@ -28,6 +29,44 @@
             </table>
         </div>
     {% endif %}
+
+    <twig:Section id="departements" titre="Départements" largeur="pleine" intro="Un responsable rattaché à un département ne voit au planning que les postes de son département, et ne fait que les remplir. Un responsable sans département est super admin : il gère aussi les personnes, les postes, les trimestres et les paramètres.">
+        {% if departements is not empty %}
+            <div class="g-defile">
+                <table class="g-table g-cartes">
+                    <thead><tr><th scope="col">Département</th><th scope="col">Postes</th><th scope="col">Responsables</th><th scope="col"><span class="g-sr">Actions</span></th></tr></thead>
+                    <tbody>
+                        {% for d in departements %}
+                            {% set siens = postes|filter(p => p.departement is same as(d)) %}
+                            {% set chefs = responsables[d.id] ?? [] %}
+                            <tr data-departement="{{ d.id }}">
+                                <th scope="row">
+                                    <form method="post" action="{{ path('departement_renommer', {id: d.id}) }}" class="g-saisie-courte">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
+                                        <input type="text" name="nom" value="{{ d.nom }}" required maxlength="{{ departement_max }}" aria-label="Nom du département {{ d.nom }}">
+                                        <twig:Bouton variante="secondaire" petit>Renommer</twig:Bouton>
+                                    </form>
+                                </th>
+                                <td data-label="Postes">{% if siens is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{{ siens|map(p => p.libelle)|join(', ') }}{% endif %}</td>
+                                <td data-label="Responsables">{% if chefs is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.nom|title }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
+                                <td data-label="Actions">
+                                    <twig:Formulaire :action="path('departement_supprimer', {id: d.id})" jeton="departement">
+                                        <twig:Bouton variante="danger" petit :confirmer="'Supprimer le département ' ~ d.nom ~ ' ? Ses postes n’auront plus de département.'">Supprimer</twig:Bouton>
+                                    </twig:Formulaire>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <form method="post" action="{{ path('departement_ajouter') }}" class="g-saisie-courte">
+            <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
+            <input type="text" name="nom" required maxlength="{{ departement_max }}" placeholder="Nouveau département : Accueil…" aria-label="Nom du nouveau département">
+            <twig:Bouton variante="secondaire">Ajouter un département</twig:Bouton>
+        </form>
+        <p class="g-aide">Le département d’un poste se choisit sur le poste ; celui d’un responsable, sur sa fiche (section Groupe admin).</p>
+    </twig:Section>
 
     <twig:Section id="evenements" titre="Événements" largeur="pleine" intro="Chaque semaine du Sheet (une colonne par samedi) compte ces événements. Le décalage donne leur jour : 0 le samedi, 1 le dimanche, 4 le mercredi.">
         <div class="g-defile">

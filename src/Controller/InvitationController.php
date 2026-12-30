@@ -21,7 +21,7 @@ final class InvitationController extends AbstractController
     }
 
     #[Route('/personnes/inviter', name: 'invitation_envoyer', methods: ['POST'])]
-    public function envoyer(Request $request, PersonneRepository $personnes, LoggerInterface $logger): Response
+    public function envoyer(Request $request, PersonneRepository $personnes, LoggerInterface $logger, \App\Repository\DepartementRepository $departements): Response
     {
         if (!$this->isCsrfTokenValid('invitation', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -29,9 +29,16 @@ final class InvitationController extends AbstractController
         $email = mb_strtolower(trim((string) $request->request->get('email')));
         $id = (int) $request->request->get('personne');
         $personne = $id > 0 ? $personnes->find($id) : null;
+        $idDepartement = (int) $request->request->get('departement');
+        $departement = $idDepartement > 0 ? $departements->find($idDepartement) : null;
+        if ($idDepartement > 0 && null === $departement) {
+            $this->addFlash('erreur', 'Ce département n’existe plus. Choisissez-en un autre.');
+
+            return $this->redirectToRoute('personnes', ['_fragment' => 'inviter']);
+        }
         $utilisateur = $this->getUser();
         try {
-            $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
+            $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
             $this->addFlash('succes', sprintf('Invitation envoyée à %s : le lien est valable 24 heures.', $email));
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('erreur', $e->getMessage());

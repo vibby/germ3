@@ -180,7 +180,7 @@ final class Remplacements
             $this->logger->warning('Remplacement non écrit : {erreur}', ['erreur' => $e->getMessage()]);
             $ecrit = false;
             $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : %s veut remplacer %s, mais le Google Sheet n’a pas pu être modifié (%s). Faites-le à la main.',
-                $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $e->getMessage())));
+                $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $e->getMessage()), $place->getPoste()));
         }
         if (!$ecrit) {
             $demande->terminer(DemandeRemplacement::ANNULEE, $maintenant);
@@ -190,7 +190,7 @@ final class Remplacements
 
         $demande->pourvoir($personne, $maintenant);
         $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : %s remplace %s (%s).',
-            $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $par)));
+            $date, mb_strtolower($place->getPoste()->getLibelle()), self::prenom($personne), $this->nomAbsent($demande), $par), $place->getPoste()));
         $this->em->flush();
 
         $merci = $repondre(sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::prenom($personne), $date, self::poste($place)));
@@ -216,7 +216,7 @@ final class Remplacements
             $place = $demande->getPlace();
             $demande->terminer(DemandeRemplacement::SANS_REPONSE, $maintenant);
             $this->em->persist(new Alerte($place->getTrimestre(), sprintf('Le %s, %s : personne n’a accepté de remplacer %s. Trouvez un remplaçant et corrigez le Google Sheet.',
-                Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')), mb_strtolower($place->getPoste()->getLibelle()), $this->nomAbsent($demande))));
+                Synchroniseur::dateLisible($place->getDate()->format('Y-m-d')), mb_strtolower($place->getPoste()->getLibelle()), $this->nomAbsent($demande)), $place->getPoste()));
             ++$closes;
         }
         $this->em->flush();

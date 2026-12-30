@@ -29,10 +29,10 @@
                         <li class="c-secondary-nav__list-item is-priority g-menu-bouton"><button type="button" class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" aria-expanded="false" aria-controls="menu-principal" data-menu-target="bouton" data-action="menu#basculer">Menu</button></li>
                         <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('presentation') }}" id="lien-page-publique">Page publique</a></li>
                         {% if app.user %}
-                            {% if app.user.id is defined %}
+                            {% if app.user.id is defined and is_granted('ROLE_SUPER_ADMIN') %}
                                 <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('personne_modifier', {id: app.user.id}) }}" id="lien-mon-compte" title="Modifier mon compte"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom }}</a></li>
                             {% else %}
-                                <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.userIdentifier }}</span></li>
+                                <li class="c-secondary-nav__list-item is-priority"><span class="c-secondary-nav__link u-font--secondary-nav u-color--gray"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom ?? app.user.userIdentifier }}</span></li>
                             {% endif %}
                             <li class="c-secondary-nav__list-item is-priority"><a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="{{ path('deconnexion') }}">Se déconnecter</a></li>
                         {% endif %}
@@ -45,6 +45,7 @@
             <div class="c-header__nav-primary">
                 <nav class="c-primary-nav" aria-label="Navigation" id="menu-principal">
                     <ul class="c-primary-nav__list">
+                        {% set super = is_granted('ROLE_SUPER_ADMIN') %}
                         {% for item in [
                             {texte: 'Planning', route: 'accueil', actif: route == 'accueil'},
                             {texte: 'Trimestres', route: 'trimestres', actif: route starts with 'trimestre' or route starts with 'suivi_disponibilites' or route starts with 'cycle'},
@@ -52,7 +53,7 @@
                             {texte: 'Postes', route: 'postes', actif: route starts with 'poste'},
                             {texte: 'Messages', route: 'messages', actif: route == 'messages'},
                             {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres'},
-                        ] %}
+                        ]|filter(item => super or item.route == 'accueil') %}
                             <li class="c-primary-nav__list-item{{ item.actif ? ' this-is-active' }}">
                                 <a class="c-primary-nav__link u-font--primary-nav u-theme--link-hover--base u-theme--border-color--base u-color--gray--dark{{ item.actif ? ' this-is-active' }}" href="{{ path(item.route) }}"{{ item.actif ? ' aria-current="page"' }}>{{ item.texte }}</a>
                             </li>

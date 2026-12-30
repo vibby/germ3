@@ -131,7 +131,7 @@ final class Synchroniseur
             $this->em->persist(new Alerte($trimestre, sprintf(
                 'Le %s, %s : le Sheet a été modifié entre-temps, le remplacement de %s par %s n’a pas été écrit. La modification du Sheet est conservée.',
                 self::dateLisible($date), mb_strtolower($poste->getLibelle()), $affectation->getNomDansLeSheet(), $remplacant->getNom(),
-            )));
+            ), $poste));
             $this->em->flush();
             $this->tirer($trimestre);
 

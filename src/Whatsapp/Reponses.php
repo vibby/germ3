@@ -227,6 +227,6 @@ final class Reponses
             Synchroniseur::dateLisible($places[0]->getDate()->format('Y-m-d')),
             implode(' et ', array_unique($postes)),
             mb_convert_case($places[0]->getPersonne()->getNom(), \MB_CASE_TITLE),
-        )));
+        ), $places[0]->getPoste()));
     }
 }

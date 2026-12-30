@@ -89,6 +89,14 @@ class Personne
     #[ORM\Column]
     private \DateTimeImmutable $creeeLe;
 
+    /**
+     * Pour un admin : le département dont il remplit les postes ; null : super admin.
+     * Pas de « SET NULL » : supprimer un département ne doit faire de personne un super admin.
+     */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'RESTRICT')]
+    private ?Departement $departement = null;
+
     /** Membre du groupe admin : peut se connecter à germ. */
     #[ORM\Column(options: ['default' => false])]
     private bool $admin = false;
@@ -382,6 +390,22 @@ class Personne
     public function getCreeeLe(): \DateTimeImmutable
     {
         return $this->creeeLe;
+    }
+
+    public function getDepartement(): ?Departement
+    {
+        return $this->departement;
+    }
+
+    public function setDepartement(?Departement $departement): void
+    {
+        $this->departement = $departement;
+    }
+
+    /** Admin sans département : tout l'outil. */
+    public function estSuperAdmin(): bool
+    {
+        return $this->admin && null === $this->departement;
     }
 
     public function estAdmin(): bool

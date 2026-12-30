@@ -28,6 +28,11 @@ class Invitation
     #[ORM\Column(length: 100)]
     private string $invitePar;
 
+    /** Le département du futur responsable ; null : super admin. Supprimer le département annule l'invitation. */
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?Departement $departement = null;
+
     #[ORM\Column(length: 64, unique: true)]
     private string $empreinte;
 
@@ -53,6 +58,16 @@ class Invitation
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getDepartement(): ?Departement
+    {
+        return $this->departement;
+    }
+
+    public function setDepartement(?Departement $departement): void
+    {
+        $this->departement = $departement;
     }
 
     public function getEmail(): string

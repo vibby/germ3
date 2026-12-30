@@ -27,21 +27,21 @@
         <twig:EnTete surtitre="Équipe technique · cultes et événements de la semaine" titre="Planning" />
         <twig:Vide>
             Aucun trimestre n’est encore relié à un Google Sheet.
-            <twig:block name="action"><twig:Bouton :href="path('trimestres')">Relier un Google Sheet</twig:Bouton></twig:block>
+            <twig:block name="action">{% if super %}<twig:Bouton :href="path('trimestres')">Relier un Google Sheet</twig:Bouton>{% endif %}</twig:block>
         </twig:Vide>
     {% else %}
-        <twig:EnTete surtitre="Équipe technique · cultes et événements de la semaine" :titre="trimestre.libelle"
+        <twig:EnTete :surtitre="departement ? 'Département ' ~ departement.nom ~ ' · ses postes seulement' : 'Équipe technique · cultes et événements de la semaine'" :titre="trimestre.libelle"
             :intro="not trimestre.estRelie ? 'Délié de son Google Sheet : ce planning ne vit plus que dans germ.' : (trimestre.derniereSynchro ? 'Synchronisé avec le Google Sheet le ' ~ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') : 'Jamais synchronisé')">
             <twig:block name="actions">
                 {% if trimestre.estRelie %}<twig:Bouton variante="secondaire" :href="trimestre.adresse" target="_blank" rel="noopener">Ouvrir le Google Sheet</twig:Bouton>{% endif %}
                 {% if a_remplir %}<twig:Bouton variante="secondaire" :href="path('remplissage', {id: trimestre.id})">Proposer un remplissage</twig:Bouton>{% endif %}
-                {% if trimestre.estRelie %}
+                {% if trimestre.estRelie and super %}
                     <twig:Formulaire :action="path('trimestre_synchroniser', {id: trimestre.id})" jeton="synchroniser"><twig:Bouton>Synchroniser</twig:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:block>
         </twig:EnTete>
 
-        {% if suivant_existe or (suivant_proche and trimestre.estRelie) %}
+        {% if super and (suivant_existe or (suivant_proche and trimestre.estRelie)) %}
             <twig:Alerte class="g-ligne u-flex--justify-between">
                 {% if suivant_existe %}
                     <span>Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
@@ -103,6 +103,10 @@
             </twig:Section>
         {% endif %}
 
+        {% if departement and postes is empty %}
+            <twig:Vide>Aucun poste n’est encore rattaché au département {{ departement.nom }}. Un super admin le fait depuis la page Postes.</twig:Vide>
+        {% endif %}
+
         {# Une semaine par bloc : la synthèse, puis le détail par événement. #}
         <div class="g-semaines" data-controller="accordeons">
             <div class="g-ligne u-flex--justify-between">
@@ -138,13 +142,13 @@
                                 </dl>
                             </section>
                         {% endfor %}
-                        {% if ligne.a_venir %}<p class="g-aide"><a href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a></p>{% endif %}
+                        {% if ligne.a_venir and super %}<p class="g-aide"><a href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">Rappels<span class="g-sr"> du {{ ligne.date }}</span></a></p>{% endif %}
                     </div>
                 </details>
             {% endfor %}
         </div>
 
-        <div class="g-etroit">
+        {% if super %}<div class="g-etroit">
             {% if trimestre.estRelie %}
                 <twig:Accordeon id="delier" titre="Délier ce planning de son Google Sheet">
                     <p>Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Vous pourrez ensuite relier ce planning à un autre Google Sheet.</p>
@@ -158,7 +162,7 @@
                     <twig:ChoixSheet :action="path('trimestre_relier', {id: trimestre.id})" :jeton="csrf_token('relier_' ~ trimestre.id)" :pret="selecteur_pret" />
                 </twig:Accordeon>
             {% endif %}
-        </div>
+        </div>{% endif %}
     {% endif %}
 </div>
 {% endblock %}

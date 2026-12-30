@@ -18,10 +18,11 @@ use Symfony\Component\Routing\Attribute\Route;
 final class RemplissageController extends AbstractController
 {
     #[Route('/remplissage/{id}', name: 'remplissage', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function remplir(Trimestre $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, PosteRepository $postes, PersonneRepository $personnes, AffectationRepository $affectations, ClockInterface $horloge): Response
+    public function remplir(Trimestre $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, PosteRepository $postes, PersonneRepository $personnes, AffectationRepository $affectations, ClockInterface $horloge, \App\Security\Perimetre $perimetre): Response
     {
         $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
-        $listePostes = $postes->enOrdre();
+        // Un responsable de département ne propose et n'écrit que ses postes.
+        $listePostes = $perimetre->postes($postes->enOrdre());
         $listePersonnes = $personnes->findBy([], ['nom' => 'ASC']);
         $erreur = null;
 
@@ -59,6 +60,13 @@ final class RemplissageController extends AbstractController
             }
         } else {
             $choix = $proposition->proposer($trimestre, $aujourdhui);
+        }
+        $ids = array_map(static fn ($p) => $p->getId(), $listePostes);
+        foreach ($choix as $date => $parPoste) {
+            $choix[$date] = array_intersect_key($parPoste, array_flip($ids));
+            if ([] === $choix[$date]) {
+                unset($choix[$date]);
+            }
         }
 
         $dejaPlaces = $total = [];

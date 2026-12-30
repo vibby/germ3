@@ -11,7 +11,7 @@ security:
         secours:
             memory:
                 users:
-                    admin: { password: '%env(GERM_ADMIN_PASSWORD_HASH)%', roles: ['ROLE_ADMIN'] }
+                    admin: { password: '%env(GERM_ADMIN_PASSWORD_HASH)%', roles: ['ROLE_SUPER_ADMIN'] }
         responsables:
             chain:
                 providers: [secours, personnes]
@@ -45,6 +45,10 @@ security:
                 max_attempts: 5
                 interval: '15 minutes'
 
+    # Super admin : un responsable sans département. Il a aussi tout ce qu'a un responsable de département.
+    role_hierarchy:
+        ROLE_SUPER_ADMIN: [ROLE_ADMIN]
+
     access_control:
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/confidentialite$, roles: PUBLIC_ACCESS }
@@ -63,7 +67,10 @@ security:
         - { path: ^/reponse/, roles: PUBLIC_ACCESS }
         # Lien reçu par e-mail pour choisir ses messages : le jeton de l'adresse sert de mot de passe.
         - { path: ^/inscription/, roles: PUBLIC_ACCESS }
-        - { path: ^/, roles: ROLE_ADMIN }
+        # Responsable d'un département : seulement remplir le planning de ses postes.
+        - { path: ^/(planning$|remplissage/\d+$|alertes/\d+/traiter$|deconnexion$), roles: ROLE_ADMIN }
+        # Le reste (personnes, postes, trimestres, paramètres, messages) : super admin, sans département.
+        - { path: ^/, roles: ROLE_SUPER_ADMIN }
 
 when@test:
     security:

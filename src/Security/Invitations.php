@@ -62,7 +62,7 @@ final class Invitations
      * @throws \InvalidArgumentException                                          adresse refusée
      * @throws \Symfony\Component\Mailer\Exception\TransportExceptionInterface
      */
-    public function inviter(string $email, ?Personne $personne, string $invitePar): Invitation
+    public function inviter(string $email, ?Personne $personne, string $invitePar, ?\App\Entity\Departement $departement = null): Invitation
     {
         $email = mb_strtolower(trim($email));
         $personne ??= $this->personnes->findOneBy(['email' => $email]);
@@ -77,6 +77,7 @@ final class Invitations
         }
         $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $invitation = new Invitation($email, $personne, $invitePar, self::empreinte($jeton), $maintenant, $maintenant->modify(self::DUREE));
+        $invitation->setDepartement($departement);
         $this->em->persist($invitation);
         $this->em->flush();
 
@@ -139,6 +140,7 @@ final class Invitations
         }
         $personne->setEmail($invitation->getEmail());
         $personne->setAdmin(true);
+        $personne->setDepartement($invitation->getDepartement());
         $personne->definirMotDePasse($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));
         $invitation->utiliser($this->horloge->now());
         $this->em->flush();

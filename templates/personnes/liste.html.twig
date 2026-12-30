@@ -69,6 +69,12 @@
                     </select>
                 </twig:Champ>
             {% endif %}
+            <twig:Champ libelle="Département" nom="departement" aide="Responsable d’un département : il ne remplit au planning que les postes de son département. Sans département : super admin, qui gère tout.">
+                <select name="departement" id="champ-departement">
+                    <option value="0">Aucun : super admin</option>
+                    {% for d in departements %}<option value="{{ d.id }}">{{ d.nom }}</option>{% endfor %}
+                </select>
+            </twig:Champ>
             <twig:Actions><twig:Bouton>Envoyer l’invitation</twig:Bouton></twig:Actions>
         </form>
         {% if invitations is not empty %}
@@ -76,7 +82,7 @@
             <ul class="g-liste">
                 {% for i in invitations %}
                     <li class="g-liste__item g-liste__item--ligne" data-invitation>
-                        <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
+                        <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} · {{ i.departement ? 'département ' ~ i.departement.nom : 'super admin' }} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
                         <twig:Formulaire :action="path('invitation_annuler', {id: i.id})" :jeton="'invitation_annuler_' ~ i.id"><twig:Bouton variante="secondaire" petit>Annuler</twig:Bouton></twig:Formulaire>
                     </li>
                 {% endfor %}

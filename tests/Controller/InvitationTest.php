@@ -41,11 +41,14 @@ final class InvitationTest extends WebTestCase
     }
 
     /** @return ?string chemin du lien reçu par e-mail */
-    private function inviter(string $email, ?string $fiche = null): ?string
+    private function inviter(string $email, ?string $fiche = null, ?\App\Entity\Departement $departement = null): ?string
     {
         self::connecter($this->client);
         $crawler = $this->client->request('GET', '/personnes');
         $form = $crawler->selectButton('Envoyer l’invitation')->form(['email' => $email]);
+        if (null !== $departement) {
+            $form['departement']->select((string) $departement->getId());
+        }
         if (null !== $fiche) {
             $form['personne']->select((string) $this->em->getRepository(Personne::class)->findOneBy(['nom' => $fiche])->getId());
         }
@@ -82,6 +85,33 @@ final class InvitationTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/connexion');
         $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $email, 'mot_de_passe' => self::MOT_DE_PASSE]));
+    }
+
+    public function testUnResponsableInviteDansUnDepartement(): void
+    {
+        $son = new \App\Entity\Departement('Son');
+        $this->em->persist($son);
+        $this->em->flush();
+        $lien = $this->inviter('zoe@example.org', null, $son);
+        self::assertSelectorTextContains('[data-invitation]', 'département Son');
+        $this->creer($lien, ['nom' => 'Zoé']);
+        $this->em->clear();
+        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org']);
+        self::assertSame('Son', $zoe->getDepartement()?->getNom());
+        self::assertFalse($zoe->estSuperAdmin());
+        $this->seConnecter('zoe@example.org');
+        $this->client->request('GET', '/personnes');
+        self::assertResponseStatusCodeSame(403);
+
+        // Supprimer le département annule une invitation en attente : elle ne donne pas un compte super admin.
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $em->createQuery('UPDATE '.Personne::class.' p SET p.departement = NULL')->execute();
+        $son = $em->getRepository(\App\Entity\Departement::class)->findOneBy(['nom' => 'Son']);
+        $lien = $this->inviter('yann@example.org', null, $son);
+        $em->createQuery('DELETE FROM '.\App\Entity\Departement::class.' d')->execute();
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $lien);
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testUneNouvellePersonneCreeSonCompte(): void
