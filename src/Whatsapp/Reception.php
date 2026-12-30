@@ -29,7 +29,6 @@ final class Reception
         private readonly PersonneRepository $personnes,
         private readonly Reponses $reponses,
         private readonly EntityManagerInterface $em,
-        private readonly ReglagesWhatsapp $reglages,
         private readonly ClientWhatsapp $client,
         private readonly LoggerInterface $logger,
         private readonly Remplacements $remplacements,
@@ -65,12 +64,9 @@ final class Reception
                             $this->logger->warning('Réponse à une demande de remplacement non traitée : {erreur}', ['erreur' => $e->getMessage()]);
                         }
                     }
-                    if ('reaction' !== ($message['type'] ?? null)) {
-                        if ($this->reglages->reponseAutomatique()) {
-                            $this->repondreAutomatiquement($recu);
-                        } elseif (null === $this->demandeCitee && 'text' === ($message['type'] ?? null)) {
-                            $this->envoyerLesLiens($recu);
-                        }
+                    // Une réaction (emoji posé sur un message) n'appelle pas de réponse.
+                    if ('reaction' !== ($message['type'] ?? null) && null === $this->demandeCitee) {
+                        $this->envoyerLesLiens($recu);
                     }
                 }
                 foreach (self::liste($valeur, 'statuses') as $statut) {
@@ -123,27 +119,10 @@ final class Reception
         return $recu;
     }
 
-    /** Réponse d'essai, si elle est activée dans Paramètres. Un refus ne bloque pas la réception. */
-    private function repondreAutomatiquement(MessageRecu $recu): void
-    {
-        $erreur = null;
-        if (null === $recu->getNumero()) {
-            $erreur = 'Meta n’a pas donné le numéro de l’expéditeur.';
-        } else {
-            try {
-                $this->client->envoyerTexte($recu->getNumero(), 'Oui');
-            } catch (\Throwable $e) {
-                // Quelle que soit l'erreur, le message reçu reste enregistré et Meta reçoit sa réponse 200.
-                $erreur = $e instanceof EnvoiRefuse ? $e->getMessage() : 'Erreur inattendue : '.$e->getMessage();
-                $this->logger->warning('Réponse automatique WhatsApp refusée : {erreur}', ['erreur' => $erreur]);
-            }
-        }
-        $this->reglages->noterReponseAutomatique(new \DateTimeImmutable(), $erreur);
-    }
-
     /**
-     * Un message écrit, qui n'est pas une réponse comprise : le bot ne sait pas
-     * répondre, il envoie les liens vers les réglages et les prochains services.
+     * Un message (texte, photo, vocal…) qui n'est pas une réponse comprise : le
+     * bot ne sait pas répondre, il envoie le message générique avec les liens
+     * vers les réglages et les prochains services.
      */
     private function envoyerLesLiens(MessageRecu $recu): void
     {

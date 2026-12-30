@@ -128,31 +128,23 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSelectorTextContains('article', 'Iris');
     }
 
-    public function testReponseAutomatiqueDEssai(): void
+    public function testUnMessageNonComprisRecoitLeMessageGenerique(): void
     {
         $this->configurer();
         $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
         $this->notifier(self::texte('wamid.1', 'Bonjour'));
-        self::assertCount(1, $whatsapp->textes, 'Désactivée par défaut : la réponse habituelle part, avec les liens.');
+        $this->notifier(self::texte('wamid.1', 'Bonjour'));
+        self::assertCount(1, $whatsapp->textes, 'Une seule fois, même si Meta renvoie la notification.');
         self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $whatsapp->textes[0][1]);
-        $whatsapp->textes = [];
+        self::assertStringNotContainsString('Oui', $whatsapp->textes[0][1]);
+        self::assertStringContainsString('Mes prochains services : ', $whatsapp->textes[0][1]);
 
+        // Plus de réponse « Oui » d'essai dans les paramètres.
         self::connecter($this->client);
-        $crawler = $this->client->request('GET', '/parametres');
-        $this->client->submit($crawler->filter('form[action$="reponse-automatique"]')->form(['active' => true]));
-
-        $this->notifier(self::texte('wamid.2', 'Salut'));
-        $this->notifier(self::texte('wamid.2', 'Salut'));
-        self::assertSame([['+33639980001', 'Oui']], $whatsapp->textes, 'Une seule fois, même si Meta renvoie la notification.');
-
-        $this->notifier(self::texte('wamid.3', 'Sans numéro', null));
-        $whatsapp->refuse = '+33639980001';
-        self::assertSame(200, $this->notifier(self::texte('wamid.4', 'Encore')), 'Un refus ne bloque pas la réception.');
-        self::assertCount(1, $whatsapp->textes);
-        self::assertCount(4, $this->recus());
-
         $this->client->request('GET', '/parametres');
-        self::assertSelectorTextContains('#derniere-reponse', 'non envoyée. Refusé par WhatsApp : essai (code 1).');
+        self::assertSelectorNotExists('form[action$="reponse-automatique"]');
+        $this->client->request('POST', '/parametres/whatsapp/reponse-automatique');
+        self::assertResponseStatusCodeSame(404);
     }
 
     public function testExpediteurInconnuOuSansNumero(): void

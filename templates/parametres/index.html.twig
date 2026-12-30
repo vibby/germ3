@@ -86,22 +86,6 @@
                     <span class="g-champ__libelle">Jeton de vérification</span>
                     <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp.jetonVerification }}" aria-label="Jeton de vérification" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
                 </div>
-                <twig:Formulaire :action="path('parametres_whatsapp_reponse_automatique')" jeton="whatsapp_reponse_automatique">
-                    <label class="g-ligne"><input type="checkbox" name="active" value="1" {{ whatsapp.reponseAutomatique ? 'checked' }}> Pour les essais : répondre « Oui » à chaque message reçu</label>
-                    <twig:Bouton variante="secondaire" petit>Enregistrer</twig:Bouton>
-                </twig:Formulaire>
-                {% set derniere = whatsapp.derniereReponseAutomatique %}
-                {% if whatsapp.reponseAutomatique %}
-                    <p id="derniere-reponse" class="g-aide{{ derniere and derniere.erreur ? ' u-color--error' }}">
-                        {% if derniere is null %}
-                            Aucun message reçu depuis l’activation. Si vous avez écrit au numéro, Meta n’a pas transmis le message : vérifiez l’abonnement au champ <code>messages</code> et la page Messages.
-                        {% elseif derniere.erreur %}
-                            Dernière réponse automatique, le {{ derniere.le|date('d/m/Y à H:i', 'Europe/Paris') }} : non envoyée. {{ derniere.erreur }}
-                        {% else %}
-                            Dernière réponse automatique envoyée le {{ derniere.le|date('d/m/Y à H:i', 'Europe/Paris') }}.
-                        {% endif %}
-                    </p>
-                {% endif %}
             {% endif %}
         </twig:Accordeon>
 

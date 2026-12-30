@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Messages reçus" :intro="messages is empty ? null : 'Les ' ~ max ~ ' derniers. germ reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel WhatsApp ; le reste est à lire. Les textes écrits au bot Telegram arrivent aussi ici. ' ~ (whatsapp.reponseAutomatique ? 'La réponse automatique d’essai est active : chaque message reçoit « Oui ».' : 'germ ne répond pas.')" />
+    <twig:EnTete titre="Messages reçus" :intro="messages is empty ? null : 'Les ' ~ max ~ ' derniers. germ reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel WhatsApp ; le reste est à lire. Les textes écrits au bot Telegram arrivent aussi ici. À un autre message, germ répond qu’il ne sait pas répondre et envoie les liens personnels de la personne.'" />
     {% if not whatsapp.peutRecevoir %}
         <twig:Alerte type="attention" class="g-etroit">Pour recevoir les réponses WhatsApp, configurez la réception dans les <a href="{{ path('parametres') }}#whatsapp">paramètres</a>.</twig:Alerte>
     {% endif %}

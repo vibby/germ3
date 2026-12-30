@@ -285,7 +285,7 @@ Le bot ne sait pas répondre aux messages écrits (WhatsApp ou Telegram). Ils re
 - « Mes prochains services » (`/mes-services/…`) : ses services à venir, chacun avec « Je ne peux pas ». Comme le bouton du rappel, cela libère la place, prévient le responsable (alerte) et propose la place aux personnes disponibles ;
 - « Modifier mes réglages » (`/mon-compte/…`) : la même page que l’invitation par e-mail (canal, téléphone, Telegram).
 
-Les réponses courtes (« oui », « tout est bon »…) et les réponses aux demandes de remplacement n’appellent pas ces liens. Quand la réponse d’essai de Paramètres est activée, elle remplace cette réponse.
+Les réponses courtes (« oui », « tout est bon »…) et les réponses aux demandes de remplacement n’appellent pas ces liens.
 
 ### Agenda personnel
 
