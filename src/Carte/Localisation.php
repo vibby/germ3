@@ -13,8 +13,61 @@ use Symfony\Component\HttpFoundation\Request;
  */
 final class Localisation
 {
-    public function __construct(private readonly Geocodeur $geocodeur)
+    public function __construct(private readonly Geocodeur $geocodeur, private readonly Communes $communes)
     {
+    }
+
+    /**
+     * Complète le code postal d'après la commune, ou la commune d'après le
+     * code postal, quand un seul des deux est saisi et que l'IGN n'en connaît
+     * qu'un. Sinon, dit lequel préciser. Si le service ne répond pas, la
+     * saisie reste telle quelle.
+     *
+     * @param array{rue: string, code_postal: string, commune: string} $saisie complétée sur place
+     *
+     * @return array{champ: string, message: string}|null
+     */
+    public function completer(array &$saisie, bool $tutoiement = false): ?array
+    {
+        $codePostal = $saisie['code_postal'];
+        $commune = $saisie['commune'];
+        if (('' === $codePostal) === ('' === $commune) || mb_strlen($commune) > 100) {
+            return null;
+        }
+        $v = fn (string $vous, string $tu) => $tutoiement ? $tu : $vous;
+        try {
+            if ('' === $codePostal) {
+                $trouvees = $this->communes->parNom($commune);
+                if (1 === \count($trouvees) && 1 === \count($trouvees[0]['codes_postaux'])) {
+                    $saisie['code_postal'] = $trouvees[0]['codes_postaux'][0];
+                    $saisie['commune'] = $trouvees[0]['commune'];
+
+                    return null;
+                }
+
+                return match (\count($trouvees)) {
+                    0 => ['champ' => 'commune', 'message' => sprintf('La commune « %s » n’a pas été trouvée : %s, ou %s le code postal.', $commune, $v('vérifiez-la', 'vérifie-la'), $v('indiquez', 'indique'))],
+                    1 => ['champ' => 'code_postal', 'message' => sprintf('Plusieurs codes postaux pour %s (%s) : %s.', $trouvees[0]['commune'], implode(', ', $trouvees[0]['codes_postaux']), $v('précisez-le', 'précise-le'))],
+                    default => ['champ' => 'code_postal', 'message' => sprintf('Plusieurs communes s’appellent %s : %s le code postal.', $commune, $v('indiquez', 'indique'))],
+                };
+            }
+            // Un code postal étranger n'a rien à chercher en France.
+            if (!preg_match('/^\d{5}$/', $codePostal)) {
+                return null;
+            }
+            $noms = $this->communes->parCodePostal($codePostal);
+        } catch (\RuntimeException) {
+            return null;
+        }
+        if (1 === \count($noms)) {
+            $saisie['commune'] = $noms[0];
+
+            return null;
+        }
+
+        return [] === $noms
+            ? ['champ' => 'code_postal', 'message' => sprintf('Aucune commune n’a le code postal %s : %s, ou %s la commune.', $codePostal, $v('vérifiez-le', 'vérifie-le'), $v('indiquez', 'indique'))]
+            : ['champ' => 'commune', 'message' => sprintf('Plusieurs communes ont le code postal %s (%s) : %s.', $codePostal, implode(', ', $noms), $v('précisez-la', 'précise-la'))];
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */

@@ -123,7 +123,9 @@ final class InvitationController extends AbstractController
             }
             $motDePasse = (string) $request->request->get('mot_de_passe');
             $adresse = \App\Carte\Localisation::saisie($request);
-            $erreur = $this->invitations->refusDuNom($invitation, $nom) ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
+            $erreur = $this->invitations->refusDuNom($invitation, $nom);
+            $probleme = null === $erreur ? $this->localisation->completer($adresse) : null;
+            $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
                 mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => sprintf('Le mot de passe doit avoir au moins %d caractères.', PersonneController::MOT_DE_PASSE_MIN),
                 $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies du mot de passe sont différentes.',
                 default => null,
@@ -145,7 +147,8 @@ final class InvitationController extends AbstractController
             'invitation' => $invitation,
             'prenom' => null === $invitation->getPersonne() ? null : mb_convert_case($invitation->getPersonne()->getNom(), \MB_CASE_TITLE),
             'nom' => $nom,
-            'adresse' => $request->isMethod('POST') ? \App\Carte\Localisation::saisie($request) : \App\Carte\Localisation::deLaFiche($invitation->getPersonne()),
+            'adresse' => $adresse ?? \App\Carte\Localisation::deLaFiche($invitation->getPersonne()),
+            'probleme_adresse' => $probleme ?? null,
             'erreur' => $erreur,
             'minimum' => PersonneController::MOT_DE_PASSE_MIN,
         ], new Response(status: null === $erreur ? 200 : 422)));

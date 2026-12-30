@@ -199,7 +199,8 @@ final class PersonneController extends AbstractController
             $erreur ??= $this->erreurDeDepartement($saisie['departement']);
             [$gps, $erreurGps] = self::coordonnees($saisie['latitude'], $saisie['longitude']);
             $erreur ??= $erreurGps;
-            $erreur ??= \App\Carte\Localisation::erreur($saisie);
+            $probleme = null === $erreur ? $this->localisation->completer($saisie) : null;
+            $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($saisie);
             if (null === $erreur) {
                 return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps);
             }
@@ -209,6 +210,7 @@ final class PersonneController extends AbstractController
             'personne' => $personne,
             'saisie' => $saisie,
             'erreur' => $erreur,
+            'probleme_adresse' => $probleme ?? null,
             'roles' => $this->roles->enOrdre(),
             'postes' => $this->postes->enOrdre(),
             'lieux' => $this->lieux->enOrdre(),

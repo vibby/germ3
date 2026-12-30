@@ -45,7 +45,7 @@
                 {% endif %}
             </twig:Section>
             <twig:Section id="domicile" titre="Adresse postale" intro="Facultative. Elle place ton domicile sur la carte que voient les responsables du planning, pour organiser les services près de chez toi.">
-                {{ include('personnes/_adresse.html.twig', {legende_cachee: true}) }}
+                {{ include('personnes/_adresse.html.twig', {legende_cachee: true, probleme: probleme_adresse}) }}
             </twig:Section>
             <twig:Actions><twig:Alps:Bouton>Enregistrer mes choix</twig:Alps:Bouton></twig:Actions>
         </form>

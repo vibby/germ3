@@ -24,3 +24,6 @@ services:
     App\Tests\Support\FauxGeocodeur:
         public: true
     App\Carte\Geocodeur: '@App\Tests\Support\FauxGeocodeur'
+    App\Tests\Support\FauxCommunes:
+        public: true
+    App\Carte\Communes: '@App\Tests\Support\FauxCommunes'

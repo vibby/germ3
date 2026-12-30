@@ -392,7 +392,11 @@ WhatsApp depuis la liste.
 Une fiche peut porter une **adresse postale** (trois champs : numéro et rue,
 code postal, commune) et des **coordonnées GPS**. L'adresse se saisit aussi,
 facultative, sur la page de l'invitation et de « Modifier mes réglages », et à
-la création d'un compte de responsable. À l'enregistrement, une nouvelle adresse (ou une adresse dont les champs GPS
+la création d'un compte de responsable. Si seule la commune est saisie, germ
+demande à l'IGN son code postal et le remplit s'il n'y en a qu'un ; un code
+postal seul donne de même sa commune. Sinon (Nantes a quatre codes postaux,
+44470 couvre trois communes), un message sous le champ demande de le préciser.
+Un code postal étranger, ou un service qui ne répond pas, ne bloque rien. À l'enregistrement, une nouvelle adresse (ou une adresse dont les champs GPS
 sont laissés vides) est envoyée au service de géocodage de l'IGN
 (`data.geopf.fr`, Base Adresse Nationale, gratuit et sans clé) : seule
 l'adresse part, jamais le nom. Des coordonnées saisies ou corrigées à la main

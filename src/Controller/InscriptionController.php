@@ -96,8 +96,10 @@ final class InscriptionController extends AbstractController
                 $whatsapp && '' === $saisie['telephone'] => 'Pour WhatsApp, indique ton numéro de téléphone.',
                 '' !== $saisie['telephone'] && null === $telephone => 'Ce numéro de téléphone n’est pas valable. Pour un numéro étranger, commence par + et l’indicatif du pays.',
                 $whatsapp && !$saisie['accord_whatsapp'] => 'Pour WhatsApp, coche la case qui accepte les messages.',
-                default => \App\Carte\Localisation::erreur($saisie, true),
+                default => null,
             };
+            $probleme = null === $erreur ? $this->localisation->completer($saisie, true) : null;
+            $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($saisie, true);
             if (null === $erreur) {
                 $personne->choisirCanal($saisie['canal']);
                 $personne->setTelephone($telephone);
@@ -128,6 +130,7 @@ final class InscriptionController extends AbstractController
             'canaux' => $canaux,
             'saisie' => $saisie,
             'erreur' => $erreur,
+            'probleme_adresse' => $probleme ?? null,
             'enregistre' => $request->query->has('enregistre') && null === $erreur,
             'lien_telegram' => $lienTelegram,
             'bot' => $this->telegram->nomDuBot(),

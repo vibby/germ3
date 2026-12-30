@@ -477,4 +477,6 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 /* Liste des personnes : filtres et pages. */
 .g-filtres{align-items:flex-end;margin:1rem 0 .5rem}
 .g-filtres .g-champ{margin:0}
+.g-champ__erreur{color:var(--g-erreur);font-size:.875rem;margin:.25rem 0 0}
+.g-champ [aria-invalid="true"]{border-color:var(--g-erreur)}
 .g-pages{margin:1rem 0;gap:.25rem}
