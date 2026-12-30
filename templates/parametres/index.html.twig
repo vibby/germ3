@@ -176,9 +176,9 @@
     </twig:Section>
 
     {% if outils_dev %}
-        <twig:Section id="dev" titre="Outils de développement" ton="danger" intro="Supprime de la base les trimestres, le planning, les personnes et les alertes. Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.">
-            <twig:Formulaire :action="path('dev_vider')" jeton="dev_vider">
-                <twig:Alps:Bouton variante="danger" confirmer="Vider toute la base ?">Vider la base</twig:Alps:Bouton>
+        <twig:Section id="dev" titre="Outils de développement" ton="danger" intro="Remplace les trimestres, le planning, les personnes, les départements et les alertes par les données de démonstration (prénoms inventés, trimestre d’ici un mois rempli). Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.">
+            <twig:Formulaire :action="path('dev_reinitialiser')" jeton="dev_reinitialiser">
+                <twig:Alps:Bouton variante="danger" confirmer="Remplacer toutes les données par les données de test ?">Réinitialiser les données de test</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

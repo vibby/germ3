@@ -357,9 +357,13 @@ gardé.
 ### Outils de développement
 
 Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Paramètres
-propose **Vider la base** : supprime trimestres, planning, personnes et
-alertes, garde les postes, les identifiants et le compte Google, ne touche pas aux
-Google Sheets. Sur l'hébergement, l'activer en ajoutant la variable
+propose **Réinitialiser les données de test** : remplace trimestres, planning,
+personnes, départements et alertes par les données de démonstration (les mêmes
+que `germ:demo`), garde les postes, les identifiants et le compte Google, ne
+touche pas aux Google Sheets. Les comptes `admin@example.com` et
+`claire@example.org` (mot de passe `password`) n'ont ce mot de passe qu'en
+développement ; ailleurs, ces fiches n'en ont pas, et on se connecte avec le
+compte de secours. Sur l'hébergement, l'activer en ajoutant la variable
 `GERM_OUTILS_DEV` = `1` dans l'environnement GitHub `beauvivre`, puis en
 redéployant ; à retirer avant d'y mettre de vraies données.
 
