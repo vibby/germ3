@@ -31,8 +31,8 @@ final class LiensPersonnels
         $this->em->flush();
 
         return [
-            ['texte' => 'Mes prochains services', 'adresse' => $this->urls->generate('mes_services', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['texte' => 'Modifier mes réglages', 'adresse' => $this->urls->generate('mon_compte', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['texte' => 'Tes prochains services', 'adresse' => $this->urls->generate('mes_services', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['texte' => 'Modifier tes paramètres', 'adresse' => $this->urls->generate('mon_compte', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
         ];
     }
 }

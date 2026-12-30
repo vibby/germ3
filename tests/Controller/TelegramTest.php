@@ -154,7 +154,7 @@ final class TelegramTest extends WebTestCase
         self::assertCount(1, array_filter($this->telegram->messages, fn ($m) => \App\Messagerie\EspacePersonnel::TEXTE === $m[1]));
         [, $texte, $boutons] = end($this->telegram->messages);
         self::assertSame(\App\Messagerie\EspacePersonnel::TEXTE, $texte);
-        self::assertSame(['Mes prochains services', 'Modifier mes réglages'], array_column($boutons, 'texte'));
+        self::assertSame(['Tes prochains services', 'Modifier tes paramètres'], array_column($boutons, 'texte'));
         self::assertMatchesRegularExpression('#/mes-services/[A-Za-z0-9_-]{40,}$#', $boutons[0]['adresse']);
         $crawler = $this->client->request('GET', '/messages');
         self::assertCount(1, $crawler->filter('.g-message'));

@@ -41,7 +41,7 @@
 
         {{ include('agenda/_abonnement.html.twig') }}
 
-        <p><a href="{{ path('mon_compte', {jeton: jeton}) }}">Modifier mes réglages (WhatsApp, e-mail, Telegram, téléphone)</a></p>
+        <p><a href="{{ path('mon_compte', {jeton: jeton}) }}">Modifier tes paramètres (WhatsApp, e-mail, Telegram, téléphone)</a></p>
         <p class="g-aide">Ce lien est personnel : ne le transmets pas. Il marche jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }} ; ensuite, écris à l’assistant du planning pour en recevoir un nouveau.</p>
     </div>
 {% endblock %}

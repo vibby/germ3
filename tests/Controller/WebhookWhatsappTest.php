@@ -137,7 +137,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertCount(1, $whatsapp->textes, 'Une seule fois, même si Meta renvoie la notification.');
         self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $whatsapp->textes[0][1]);
         self::assertStringNotContainsString('Oui', $whatsapp->textes[0][1]);
-        self::assertStringContainsString('Mes prochains services : ', $whatsapp->textes[0][1]);
+        self::assertStringContainsString('Tes prochains services : ', $whatsapp->textes[0][1]);
 
         // Plus de réponse « Oui » d'essai dans les paramètres.
         self::connecter($this->client);
@@ -339,8 +339,8 @@ final class WebhookWhatsappTest extends WebTestCase
         [$numero, $texte] = $whatsapp->textes[0];
         self::assertSame('+33639980001', $numero);
         self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $texte);
-        self::assertSame(1, preg_match('#Mes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $texte, $services));
-        self::assertSame(1, preg_match('#Modifier mes réglages : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $texte, $compte));
+        self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $texte, $services));
+        self::assertSame(1, preg_match('#Modifier tes paramètres : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $texte, $compte));
         // Un deuxième message dans l'heure : pas de deuxième réponse.
         $this->repondre('wamid.libre2', 'Et je ramène le câble');
         self::assertCount(1, $whatsapp->textes);

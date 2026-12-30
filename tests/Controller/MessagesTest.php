@@ -187,7 +187,7 @@ final class MessagesTest extends WebTestCase
         static::getContainer()->get(ReglagesTelegram::class)->enregistrer('1:abc', 'germ_test_bot', 'secret');
         $this->client->request('GET', '/parametres/messages/reponse_libre');
         self::assertSelectorNotExists('#apercu-email');
-        self::assertSelectorTextContains('#apercu-telegram', 'Mes prochains services');
+        self::assertSelectorTextContains('#apercu-telegram', 'Tes prochains services');
         self::assertSelectorTextContains('#etat-whatsapp', 'sans modèle à faire approuver');
 
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Je ne lis pas les messages {{1}}.']);

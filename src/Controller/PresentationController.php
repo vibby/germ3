@@ -158,7 +158,7 @@ final class PresentationController extends AbstractController
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => 'lundi 1er février'],
                     ['type' => 'ecrit', 'texte' => 'Je serai en déplacement le 6 février, désolée !'],
-                    ['type' => 'recu', 'texte' => $modeles->texte('reponse_libre'), 'liens' => ['Mes prochains services : https://'.$site.'/mes-services/…', 'Modifier mes réglages : https://'.$site.'/mon-compte/…']],
+                    ['type' => 'recu', 'texte' => $modeles->texte('reponse_libre'), 'liens' => ['Tes prochains services : https://'.$site.'/mes-services/…', 'Modifier tes paramètres : https://'.$site.'/mon-compte/…']],
                     ['type' => 'toucherLien', 'lien' => 0],
                     ['type' => 'page', 'image' => 'services', 'hauteur' => 1303, 'adresse' => $site.'/mes-services/…'],
                     ['type' => 'toucherPage', 'x' => 75, 'y' => 827],

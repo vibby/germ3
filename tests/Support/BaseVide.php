@@ -17,6 +17,8 @@ trait BaseVide
         $outil->createSchema($metadonnees);
         array_map($em->persist(...), PostesDeDepart::tous());
         $em->flush();
+        // Les compteurs des limites de débit (une réponse par heure…) aussi : un test relancé dans l'heure repart de zéro.
+        static::getContainer()->get('cache.rate_limiter')->clear();
     }
 
     /**

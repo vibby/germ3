@@ -74,7 +74,7 @@ final class Modeles
                 'Le message de la personne reste dans Messages. Ses deux liens personnels sont ajoutés après le texte.',
                 EspacePersonnel::TEXTE, [], [], [], false,
                 null, '', [Personne::CANAL_WHATSAPP, Personne::CANAL_TELEGRAM],
-                ['Mes prochains services : https://…/mes-services/…', 'Modifier mes réglages : https://…/mon-compte/…'],
+                ['Tes prochains services : https://…/mes-services/…', 'Modifier tes paramètres : https://…/mon-compte/…'],
             ),
             default => throw new \InvalidArgumentException(sprintf('Message inconnu : %s.', $code)),
         };
