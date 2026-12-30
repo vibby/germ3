@@ -129,6 +129,9 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
   .c-header.is-menu-ouvert .c-primary-nav__list{display:block}
   .c-header.is-menu-ouvert .c-primary-nav__list-item{display:block;border-top:1px solid var(--g-filet)}
   .c-header:not(.g-js) .c-primary-nav__list-item{display:inline-block}
+  /* ALPS replie ces liens vers le haut (wrap-reverse, hauteur fixe) : un lien de trop passait sur le logo. */
+  .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav__list{height:auto}
+  .c-header__nav-secondary .c-secondary-nav__list{flex-wrap:wrap;column-gap:.25rem}
 }
 
 /* ---------- Composants ---------- */
