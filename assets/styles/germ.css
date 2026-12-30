@@ -118,9 +118,27 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 /* Sur grand écran, la bande de la navigation secondaire d'ALPS recouvre les liens de la principale : les clics la traversent, sauf sur ses propres liens. */
 .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
 .c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
+/*
+ * Navigation principale, d'une seule ligne chez ALPS : elle débordait de l'écran, ou passait sous les liens du compte.
+ * Dès 501 px elle passe à la ligne ; de 901 à 1299 px elle va sous le logo (comme ALPS de 701 à 900 px) ;
+ * dès 1300 px, à côté du logo, elle laisse à droite la place des liens du compte.
+ */
+@media (min-width:501px){
+  .c-header__nav-primary .c-primary-nav{width:100%}
+  .c-header__nav-primary .c-primary-nav__list{display:flex;flex-wrap:wrap;justify-content:flex-start}
+}
+@media (min-width:901px) and (max-width:1299px){
+  .c-header__nav-primary{position:static;width:100%;clear:both;padding-top:.625rem}
+  .c-header__nav-primary .c-primary-nav__list{justify-content:flex-start}
+}
+@media (min-width:1300px){
+  .c-header__nav-primary{padding-right:11rem}
+  .c-header__nav-primary .c-primary-nav__list{justify-content:flex-end}
+}
 /* Téléphone (sous 501 px, où ALPS masque la navigation principale) : bouton « Menu » qui déplie la liste ; sans JavaScript, elle reste affichée. */
 .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:none}
 .g-icone-personne{flex:none;margin-right:.35em;vertical-align:-.1em}
+.g-icone-sortie{flex:none;display:block}
 .c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:var(--g-encre);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem}
 @media (max-width:500px){
   .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:flex}
