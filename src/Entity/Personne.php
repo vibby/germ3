@@ -36,9 +36,15 @@ class Personne
     #[ORM\OrderBy(['libelle' => 'ASC'])]
     private Collection $roles;
 
-    /** Adresse postale, sur une ou plusieurs lignes. */
-    #[ORM\Column(length: 255, nullable: true)]
-    private ?string $adresse = null;
+    /** Adresse postale : numéro et rue, code postal, commune. */
+    #[ORM\Column(length: 200, nullable: true)]
+    private ?string $rue = null;
+
+    #[ORM\Column(length: 10, nullable: true)]
+    private ?string $codePostal = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $commune = null;
 
     /** Coordonnées GPS (WGS 84), trouvées depuis l'adresse ou saisies ; les deux, ou aucune. */
     #[ORM\Column(nullable: true)]
@@ -249,15 +255,40 @@ class Personne
         array_map($this->ajouterRole(...), $roles);
     }
 
-    public function getAdresse(): ?string
+    public function getRue(): ?string
     {
-        return $this->adresse;
+        return $this->rue;
     }
 
-    public function setAdresse(?string $adresse): void
+    public function getCodePostal(): ?string
     {
-        $adresse = null === $adresse ? '' : trim((string) preg_replace("/[ \t]+/", ' ', str_replace("\r", '', $adresse)));
-        $this->adresse = '' === $adresse ? null : mb_substr($adresse, 0, 255);
+        return $this->codePostal;
+    }
+
+    public function getCommune(): ?string
+    {
+        return $this->commune;
+    }
+
+    /** L'adresse sur une ligne (« 2 place Royale, 44000 Nantes »), ou null sans adresse. */
+    public function getAdresse(): ?string
+    {
+        $ville = trim(($this->codePostal ?? '').' '.($this->commune ?? ''));
+        $adresse = implode(', ', array_filter([$this->rue, $ville], fn ($partie) => null !== $partie && '' !== $partie));
+
+        return '' === $adresse ? null : $adresse;
+    }
+
+    public function domicilier(?string $rue, ?string $codePostal, ?string $commune): void
+    {
+        $propre = static function (?string $texte, int $longueur): ?string {
+            $texte = trim((string) preg_replace('/\s+/u', ' ', (string) $texte));
+
+            return '' === $texte ? null : mb_substr($texte, 0, $longueur);
+        };
+        $this->rue = $propre($rue, 200);
+        $this->codePostal = null === ($cp = $propre($codePostal, 10)) ? null : mb_strtoupper($cp);
+        $this->commune = $propre($commune, 100);
     }
 
     public function getLatitude(): ?float

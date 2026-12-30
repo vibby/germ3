@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 /** Un admin invite une adresse e-mail ; la personne crée son compte par le lien reçu. */
 final class InvitationController extends AbstractController
 {
-    public function __construct(private readonly Invitations $invitations)
+    public function __construct(private readonly Invitations $invitations, private readonly \App\Carte\Localisation $localisation)
     {
     }
 
@@ -109,7 +109,7 @@ final class InvitationController extends AbstractController
     }
 
     #[Route('/invitation/{jeton}', name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
-    public function creerLeCompte(string $jeton, Request $request): Response
+    public function creerLeCompte(string $jeton, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         $invitation = $this->invitations->trouver($jeton);
         if (null === $invitation) {
@@ -122,13 +122,19 @@ final class InvitationController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             $motDePasse = (string) $request->request->get('mot_de_passe');
-            $erreur = $this->invitations->refusDuNom($invitation, $nom) ?? match (true) {
+            $adresse = \App\Carte\Localisation::saisie($request);
+            $erreur = $this->invitations->refusDuNom($invitation, $nom) ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
                 mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => sprintf('Le mot de passe doit avoir au moins %d caractères.', PersonneController::MOT_DE_PASSE_MIN),
                 $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies du mot de passe sont différentes.',
                 default => null,
             };
             if (null === $erreur) {
                 $personne = $this->invitations->accepter($invitation, $nom, $motDePasse);
+                // Une adresse laissée vide ne retire pas celle de la fiche.
+                if ('' !== implode('', $adresse)) {
+                    $this->localisation->situer($personne, $adresse);
+                    $em->flush();
+                }
                 $this->addFlash('succes', 'Compte créé. Connectez-vous avec votre adresse e-mail et ce mot de passe.');
 
                 return $this->redirectToRoute('connexion', ['identifiant' => $personne->getEmail()]);
@@ -139,6 +145,7 @@ final class InvitationController extends AbstractController
             'invitation' => $invitation,
             'prenom' => null === $invitation->getPersonne() ? null : mb_convert_case($invitation->getPersonne()->getNom(), \MB_CASE_TITLE),
             'nom' => $nom,
+            'adresse' => $request->isMethod('POST') ? \App\Carte\Localisation::saisie($request) : \App\Carte\Localisation::deLaFiche($invitation->getPersonne()),
             'erreur' => $erreur,
             'minimum' => PersonneController::MOT_DE_PASSE_MIN,
         ], new Response(status: null === $erreur ? 200 : 422)));

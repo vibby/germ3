@@ -11,6 +11,7 @@
         {% endif %}
         <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" :autofocus="prenom ? true : false" :aide="'Au moins ' ~ minimum ~ ' caractères.'" />
         <twig:Champ libelle="Encore une fois" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
+        {{ include('personnes/_adresse.html.twig', {saisie: adresse, aide: 'Facultative. Elle vous place sur la carte des personnes du planning.'}) }}
         <twig:Actions><twig:Bouton>Créer mon compte</twig:Bouton></twig:Actions>
     </form>
     <p class="g-aide">Ce lien est pour vous seul : il sert une fois, jusqu’au {{ invitation.expireLe|date('d/m/Y à H:i', 'Europe/Paris') }}.</p>

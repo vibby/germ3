@@ -56,16 +56,17 @@ final class CarteTest extends WebTestCase
     public function testLAdresseDonneLesCoordonnees(): void
     {
         $zoe = $this->fiche();
-        $this->enregistrer($zoe, ['adresse' => "2 place Royale\r\n44000 Nantes"]);
+        $this->enregistrer($zoe, ['rue' => ' 2  place Royale ', 'code_postal' => '44000', 'commune' => 'Nantes']);
         self::assertResponseRedirects('/personnes');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flashes, main', 'Coordonnées GPS trouvées');
 
         $zoe = $this->relire($zoe);
-        self::assertSame("2 place Royale\n44000 Nantes", $zoe->getAdresse());
+        self::assertSame(['2 place Royale', '44000', 'Nantes'], [$zoe->getRue(), $zoe->getCodePostal(), $zoe->getCommune()]);
+        self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAdresse());
         self::assertSame([47.214, -1.559], [$zoe->getLatitude(), $zoe->getLongitude()]);
         // Seule l'adresse part au géocodeur, jamais le nom.
-        self::assertSame(["2 place Royale\n44000 Nantes"], $this->geocodeur->demandes);
+        self::assertSame(['2 place Royale, 44000 Nantes'], $this->geocodeur->demandes);
 
         // Réenregistrer sans changer l'adresse ne redemande rien.
         $this->enregistrer($zoe, []);
@@ -73,11 +74,11 @@ final class CarteTest extends WebTestCase
         self::assertSame(47.214, $this->relire($zoe)->getLatitude());
 
         // Une nouvelle adresse redemande les coordonnées.
-        $this->enregistrer($zoe, ['adresse' => '1 rue du Jardin 44000 Nantes']);
+        $this->enregistrer($zoe, ['rue' => '1 rue du Jardin']);
         self::assertSame([47.2196, -1.5426], [$this->relire($zoe)->getLatitude(), $this->relire($zoe)->getLongitude()]);
 
         // Sans adresse, plus de coordonnées.
-        $this->enregistrer($zoe, ['adresse' => '']);
+        $this->enregistrer($zoe, ['rue' => '', 'code_postal' => '', 'commune' => '']);
         $zoe = $this->relire($zoe);
         self::assertNull($zoe->getAdresse());
         self::assertFalse($zoe->aDesCoordonnees());
@@ -86,7 +87,7 @@ final class CarteTest extends WebTestCase
     public function testDesCoordonneesSaisiesLEmportent(): void
     {
         $zoe = $this->fiche();
-        $this->enregistrer($zoe, ['adresse' => '2 place Royale 44000 Nantes', 'latitude' => '47,2', 'longitude' => '-1.5']);
+        $this->enregistrer($zoe, ['rue' => '2 place Royale', 'code_postal' => '44000', 'commune' => 'Nantes', 'latitude' => '47,2', 'longitude' => '-1.5']);
         self::assertSame([47.2, -1.5], [$this->relire($zoe)->getLatitude(), $this->relire($zoe)->getLongitude()]);
         self::assertSame([], $this->geocodeur->demandes);
 
@@ -102,7 +103,7 @@ final class CarteTest extends WebTestCase
     public function testDesCoordonneesInvalidesSontRefusees(): void
     {
         $zoe = $this->fiche();
-        foreach ([['latitude' => '47.2', 'longitude' => ''], ['latitude' => 'nord', 'longitude' => '-1.5'], ['latitude' => '91', 'longitude' => '0']] as $champs) {
+        foreach ([['latitude' => '47.2', 'longitude' => ''], ['latitude' => 'nord', 'longitude' => '-1.5'], ['latitude' => '91', 'longitude' => '0'], ['rue' => '2 place Royale'], ['code_postal' => '44 000 !', 'commune' => 'Nantes']] as $champs) {
             $this->enregistrer($zoe, $champs);
             self::assertResponseStatusCodeSame(422);
             self::assertSelectorExists('.g-alerte, [role="alert"]');
@@ -113,18 +114,18 @@ final class CarteTest extends WebTestCase
     public function testUneAdresseIntrouvableOuUnServiceEnPanne(): void
     {
         $zoe = $this->fiche();
-        $this->enregistrer($zoe, ['adresse' => 'Rue inventée 44999 Nulle-part']);
+        $this->enregistrer($zoe, ['rue' => 'Rue inventée', 'code_postal' => '44999', 'commune' => 'Nulle-part']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'Cette adresse n’a pas été trouvée');
         $zoe = $this->relire($zoe);
-        self::assertSame('Rue inventée 44999 Nulle-part', $zoe->getAdresse());
+        self::assertSame('Rue inventée, 44999 Nulle-part', $zoe->getAdresse());
         self::assertFalse($zoe->aDesCoordonnees());
 
         $this->geocodeur->enPanne = true;
-        $this->enregistrer($zoe, ['adresse' => '2 place Royale 44000 Nantes']);
+        $this->enregistrer($zoe, ['rue' => '2 place Royale', 'code_postal' => '44000', 'commune' => 'Nantes']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'ne répond pas');
-        self::assertSame('2 place Royale 44000 Nantes', $this->relire($zoe)->getAdresse());
+        self::assertSame('2 place Royale, 44000 Nantes', $this->relire($zoe)->getAdresse());
 
         // La carte signale l'adresse sans position.
         $this->client->request('GET', '/carte');
@@ -134,7 +135,7 @@ final class CarteTest extends WebTestCase
     public function testLaCarteMontreLesPersonnesPlacees(): void
     {
         $zoe = $this->fiche();
-        $zoe->setAdresse('2 place Royale 44000 Nantes');
+        $zoe->domicilier('2 place Royale', '44000', 'Nantes');
         $zoe->placer(47.214, -1.559);
         $this->fiche('NOAH');
         $this->em->flush();
@@ -143,13 +144,56 @@ final class CarteTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#menu-principal', 'Carte');
         $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
-        self::assertSame([['id' => $zoe->getId(), 'nom' => 'ZOÉ', 'adresse' => '2 place Royale 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'fiche' => '/personnes/'.$zoe->getId()]], $points);
+        self::assertSame([['id' => $zoe->getId(), 'nom' => 'ZOÉ', 'adresse' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'fiche' => '/personnes/'.$zoe->getId()]], $points);
         self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertSelectorTextContains('main', '1 personne n’a pas d’adresse postale');
         // Depuis la fiche, un lien montre la personne sur la carte.
         $this->client->request('GET', '/personnes/'.$zoe->getId());
         self::assertSelectorExists('#gps a[href="/carte?personne='.$zoe->getId().'"]');
+    }
+
+    public function testLAdresseSurLaPageDesReglagesEtALaCreationDuCompte(): void
+    {
+        $zoe = $this->fiche();
+        // Un lien personnel, comme celui envoyé en réponse à un message.
+        $maintenant = new \DateTimeImmutable();
+        $this->em->persist(new \App\Entity\LienPersonnel($zoe, hash('sha256', 'jeton-de-test-adresse'), $maintenant, $maintenant->modify('+1 day')));
+        $this->em->flush();
+        $jeton = '/mon-compte/jeton-de-test-adresse';
+        $crawler = $this->client->request('GET', $jeton);
+        self::assertSelectorExists('#adresse input[name="rue"][autocomplete="address-line1"]');
+        $formulaire = $crawler->selectButton('Enregistrer mes choix')->form();
+        $formulaire['canal']->select('email');
+        $this->client->submit($formulaire, ['rue' => '2 place Royale', 'code_postal' => '44000', 'commune' => 'Nantes']);
+        $zoe = $this->relire($zoe);
+        self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAdresse());
+        self::assertTrue($zoe->aDesCoordonnees());
+
+        $this->client->submit($this->client->request('GET', $jeton)->selectButton('Enregistrer mes choix')->form(), ['rue' => '1 rue du Jardin', 'code_postal' => '', 'commune' => '']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[role="alert"], .g-alerte', 'indique aussi le code postal et la commune');
+    }
+
+    public function testLAdresseALaCreationDUnCompteDeResponsable(): void
+    {
+        static::getContainer()->get(\App\Security\Invitations::class)->inviter('zoe@example.org', null, 'Marc');
+        $lien = null;
+        foreach (self::getMailerMessages() as $message) {
+            preg_match('#/invitation/[A-Za-z0-9_-]{20,}#', $message->getTextBody(), $trouve) && $lien = $trouve[0];
+        }
+        $this->client->request('GET', '/deconnexion');
+        $crawler = $this->client->request('GET', $lien);
+        self::assertSelectorExists('#adresse input[name="code_postal"]');
+        $this->client->submit($crawler->selectButton('Créer mon compte')->form([
+            'nom' => 'Zoé', 'mot_de_passe' => 'un mot de passe assez long', 'confirmation' => 'un mot de passe assez long',
+            'rue' => '1 rue du Jardin', 'code_postal' => '44000', 'commune' => 'Nantes',
+        ]));
+        self::assertResponseRedirects();
+        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org']);
+        $this->em->refresh($zoe);
+        self::assertSame('1 rue du Jardin, 44000 Nantes', $zoe->getAdresse());
+        self::assertSame([47.2196, -1.5426], [$zoe->getLatitude(), $zoe->getLongitude()]);
     }
 
     public function testLaCarteEstVideSansCoordonnees(): void

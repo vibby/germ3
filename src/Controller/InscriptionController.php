@@ -32,6 +32,7 @@ final class InscriptionController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly \App\Agenda\Agenda $agenda,
+        private readonly \App\Carte\Localisation $localisation,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
     ) {
     }
@@ -78,6 +79,7 @@ final class InscriptionController extends AbstractController
             'canal' => isset($canaux[$personne->getCanal()]) ? $personne->getCanal() : array_key_first($canaux),
             'telephone' => $personne->getTelephoneLisible() ?? '',
             'accord_whatsapp' => null !== $personne->getAccordWhatsappLe(),
+            ...\App\Carte\Localisation::deLaFiche($personne),
         ];
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -85,6 +87,7 @@ final class InscriptionController extends AbstractController
                 'canal' => (string) $request->request->get('canal'),
                 'telephone' => trim((string) $request->request->get('telephone')),
                 'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
+                ...\App\Carte\Localisation::saisie($request),
             ];
             $telephone = Telephone::normaliser($saisie['telephone']);
             $whatsapp = Personne::CANAL_WHATSAPP === $saisie['canal'];
@@ -93,7 +96,7 @@ final class InscriptionController extends AbstractController
                 $whatsapp && '' === $saisie['telephone'] => 'Pour WhatsApp, indique ton numéro de téléphone.',
                 '' !== $saisie['telephone'] && null === $telephone => 'Ce numéro de téléphone n’est pas valable. Pour un numéro étranger, commence par + et l’indicatif du pays.',
                 $whatsapp && !$saisie['accord_whatsapp'] => 'Pour WhatsApp, coche la case qui accepte les messages.',
-                default => null,
+                default => \App\Carte\Localisation::erreur($saisie, true),
             };
             if (null === $erreur) {
                 $personne->choisirCanal($saisie['canal']);
@@ -102,6 +105,8 @@ final class InscriptionController extends AbstractController
                 if (isset($canaux[Personne::CANAL_WHATSAPP])) {
                     $personne->donnerAccordWhatsapp($saisie['accord_whatsapp'] && null !== $telephone);
                 }
+                // Une adresse introuvable n'empêche pas d'enregistrer : les responsables le verront sur la carte.
+                $this->localisation->situer($personne, $saisie);
                 $personne->noterInscription($this->horloge->now());
                 $this->em->flush();
 

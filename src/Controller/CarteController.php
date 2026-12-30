@@ -26,11 +26,14 @@ final class CarteController extends AbstractController
     public function carte(): Response
     {
         $placees = $sansPosition = [];
+        $sansAdresse = 0;
         foreach ($this->personnes->findBy([], ['nom' => 'ASC']) as $personne) {
             if ($personne->aDesCoordonnees()) {
                 $placees[] = $personne;
             } elseif (null !== $personne->getAdresse()) {
                 $sansPosition[] = $personne;
+            } else {
+                ++$sansAdresse;
             }
         }
         $points = array_map(fn (Personne $p) => [
@@ -46,7 +49,7 @@ final class CarteController extends AbstractController
         $reponse = $this->render('carte/carte.html.twig', [
             'points' => $points,
             'sans_position' => $sansPosition,
-            'sans_adresse' => $this->personnes->count(['adresse' => null]),
+            'sans_adresse' => $sansAdresse,
             'tuiles' => self::TUILES,
         ]);
         // Les tuiles d'OpenStreetMap, et rien d'autre.

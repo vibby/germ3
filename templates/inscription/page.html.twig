@@ -44,6 +44,9 @@
                     <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">J’accepte de recevoir les messages du planning par WhatsApp</twig:Coche>
                 {% endif %}
             </twig:Section>
+            <twig:Section id="domicile" titre="Adresse postale" intro="Facultative. Elle place ton domicile sur la carte que voient les responsables du planning, pour organiser les services près de chez toi.">
+                {{ include('personnes/_adresse.html.twig', {legende_cachee: true}) }}
+            </twig:Section>
             <twig:Actions><twig:Bouton>Enregistrer mes choix</twig:Bouton></twig:Actions>
         </form>
 

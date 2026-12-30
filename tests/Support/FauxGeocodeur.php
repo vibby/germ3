@@ -24,7 +24,7 @@ final class FauxGeocodeur implements Geocodeur
         if ($this->enPanne) {
             throw new \RuntimeException('Le service de géocodage ne répond pas : essai.');
         }
-        $cle = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $adresse)));
+        $cle = mb_strtolower(trim((string) preg_replace('/[\s,]+/u', ' ', $adresse)));
         if (!isset($this->connues[$cle])) {
             return null;
         }

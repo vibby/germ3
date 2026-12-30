@@ -375,8 +375,10 @@ WhatsApp depuis la liste.
 
 ### Adresses et carte des personnes
 
-Une fiche peut porter une **adresse postale** et des **coordonnées GPS**. À
-l'enregistrement, une nouvelle adresse (ou une adresse dont les champs GPS
+Une fiche peut porter une **adresse postale** (trois champs : numéro et rue,
+code postal, commune) et des **coordonnées GPS**. L'adresse se saisit aussi,
+facultative, sur la page de l'invitation et de « Modifier mes réglages », et à
+la création d'un compte de responsable. À l'enregistrement, une nouvelle adresse (ou une adresse dont les champs GPS
 sont laissés vides) est envoyée au service de géocodage de l'IGN
 (`data.geopf.fr`, Base Adresse Nationale, gratuit et sans clé) : seule
 l'adresse part, jamais le nom. Des coordonnées saisies ou corrigées à la main

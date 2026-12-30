@@ -471,3 +471,5 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-plan__filtre select{width:auto;max-width:100%}
 /* La bulle reste blanche (Leaflet) : ses liens gardent la couleur du thème clair. */
 .g-plan__fond .leaflet-popup-content a,.g-plan__fond .leaflet-control a{color:#6f2727}
+/* Adresse : le code postal, court, à côté de la commune. */
+.g-adresse__ville{display:grid;grid-template-columns:minmax(6rem,9rem) 1fr;gap:.75rem}

@@ -43,8 +43,7 @@
                     {% if personne.inviteeLe %} Invitation envoyée le {{ personne.inviteeLe|date('d/m/Y', 'Europe/Paris') }}{{ personne.inscriptionExpireLe and personne.inscriptionExpireLe > date() ? ', lien valable jusqu’au ' ~ personne.inscriptionExpireLe|date('d/m/Y', 'Europe/Paris') : ', lien expiré' }}.{% endif %}
                 </p>
             {% endif %}
-            <twig:Champ libelle="Adresse postale" nom="adresse" type="textarea" rows="2" :valeur="saisie.adresse" maxlength="255" autocomplete="off"
-                aide="Pour la carte des personnes. Seule l’adresse est envoyée au service de géocodage de l’IGN, qui trouve les coordonnées GPS ; jamais le nom." />
+            {{ include('personnes/_adresse.html.twig', {aide: 'Pour la carte des personnes. Seule l’adresse est envoyée au service de géocodage de l’IGN, qui trouve les coordonnées GPS ; jamais le nom.'}) }}
             <fieldset class="g-champ" id="gps">
                 <legend>Coordonnées GPS</legend>
                 <span class="g-ligne">
