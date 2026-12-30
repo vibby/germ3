@@ -1,12 +1,17 @@
 {#
- # Bouton ALPS (o-button). Lien si href est donné, sinon <button>.
- #   variante : principal (plein), secondaire (contour), discret (lien), danger
+ # ALPS · atoms/buttons — o-button.
+ # Source : github.com/adventistchurch/alps, source/patterns/00-atoms/buttons (version 3.12.2, voir public/alps/LISEZMOI.md).
+ # Lien si href est donné, sinon <button>.
+ #   variante : principal (plein), secondaire (contour), blanc et contour-blanc (sur fond foncé),
+ #              discret (lien de germ), danger (contour rouge de germ)
  #   confirmer : question posée avant d'envoyer le formulaire (contrôleur Stimulus « confirmation »)
  #}
 {% props variante = 'principal', type = 'submit', href = null, petit = false, confirmer = null %}
 {% set classes = {
     principal: 'o-button',
     secondaire: 'o-button o-button--outline',
+    blanc: 'o-button o-button--white',
+    'contour-blanc': 'o-button o-button--outline--white',
     danger: 'o-button o-button--outline g-bouton--danger',
     discret: 'g-lien',
 }[variante] ~ (petit ? ' o-button--small') %}

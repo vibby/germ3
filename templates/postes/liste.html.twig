@@ -5,7 +5,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Postes" intro="Chaque poste est une ligne du Google Sheet, dans la section de son événement ; seules ces lignes sont lues. Chaque poste demande un rôle : une personne est proposée aux postes de ses rôles, dans les événements de son lieu.">
-        <twig:block name="actions"><twig:Bouton :href="path('poste_nouveau')">Ajouter un poste</twig:Bouton></twig:block>
+        <twig:block name="actions"><twig:Alps:Bouton :href="path('poste_nouveau')">Ajouter un poste</twig:Alps:Bouton></twig:block>
     </twig:EnTete>
 
     {% if postes is empty %}
@@ -44,14 +44,14 @@
                                     <form method="post" action="{{ path('departement_renommer', {id: d.id}) }}" class="g-saisie-courte">
                                         <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
                                         <input type="text" name="nom" value="{{ d.nom }}" required maxlength="{{ departement_max }}" aria-label="Nom du département {{ d.nom }}">
-                                        <twig:Bouton variante="secondaire" petit>Renommer</twig:Bouton>
+                                        <twig:Alps:Bouton variante="secondaire" petit>Renommer</twig:Alps:Bouton>
                                     </form>
                                 </th>
                                 <td data-label="Postes">{% if siens is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{{ siens|map(p => p.libelle)|join(', ') }}{% endif %}</td>
                                 <td data-label="Responsables">{% if chefs is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.nom|title }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
                                 <td data-label="Actions">
                                     <twig:Formulaire :action="path('departement_supprimer', {id: d.id})" jeton="departement">
-                                        <twig:Bouton variante="danger" petit :confirmer="'Supprimer le département ' ~ d.nom ~ ' ? Ses postes n’auront plus de département.'">Supprimer</twig:Bouton>
+                                        <twig:Alps:Bouton variante="danger" petit :confirmer="'Supprimer le département ' ~ d.nom ~ ' ? Ses postes n’auront plus de département.'">Supprimer</twig:Alps:Bouton>
                                     </twig:Formulaire>
                                 </td>
                             </tr>
@@ -63,7 +63,7 @@
         <form method="post" action="{{ path('departement_ajouter') }}" class="g-saisie-courte">
             <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
             <input type="text" name="nom" required maxlength="{{ departement_max }}" placeholder="Nouveau département : Accueil…" aria-label="Nom du nouveau département">
-            <twig:Bouton variante="secondaire">Ajouter un département</twig:Bouton>
+            <twig:Alps:Bouton variante="secondaire">Ajouter un département</twig:Alps:Bouton>
         </form>
         <p class="g-aide">Le département d’un poste se choisit sur le poste ; celui d’un responsable, sur sa fiche (section Groupe admin).</p>
     </twig:Section>

@@ -7,7 +7,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Carte des personnes" intro="D’après les coordonnées GPS des fiches, trouvées depuis leur adresse postale.">
-        <twig:block name="actions"><twig:Bouton :href="path('personnes')" variante="secondaire">Liste des personnes</twig:Bouton></twig:block>
+        <twig:block name="actions"><twig:Alps:Bouton :href="path('personnes')" variante="secondaire">Liste des personnes</twig:Alps:Bouton></twig:block>
     </twig:EnTete>
 
     {% set roles = [] %}

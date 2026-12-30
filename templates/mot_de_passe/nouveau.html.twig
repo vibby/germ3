@@ -8,6 +8,6 @@
         <input type="text" name="identifiant" value="{{ email }}" autocomplete="username" hidden>
         <twig:Champ libelle="Nouveau mot de passe" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" autofocus :aide="'Au moins ' ~ minimum ~ ' caractères.'" />
         <twig:Champ libelle="Encore une fois" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
-        <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
     </form>
 {% endblock %}

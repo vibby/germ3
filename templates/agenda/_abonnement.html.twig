@@ -3,12 +3,12 @@
     <h2 id="titre-agenda" class="u-font--primary--m u-theme--color--darker">Mes services dans mon agenda</h2>
     <p>Abonne ton agenda à tes services : ils y apparaissent tout seuls, et se mettent à jour quand le planning change. Un service dont tu te désistes en disparaît.</p>
     <div class="g-ligne">
-        <twig:Bouton :href="agenda.google" variante="secondaire" petit target="_blank" rel="noreferrer">Ajouter à Google Agenda</twig:Bouton>
-        <twig:Bouton :href="agenda.webcal" variante="secondaire" petit>iPhone, Mac ou Outlook</twig:Bouton>
+        <twig:Alps:Bouton :href="agenda.google" variante="secondaire" petit target="_blank" rel="noreferrer">Ajouter à Google Agenda</twig:Alps:Bouton>
+        <twig:Alps:Bouton :href="agenda.webcal" variante="secondaire" petit>iPhone, Mac ou Outlook</twig:Alps:Bouton>
     </div>
     <div class="g-champ">
         <span class="g-champ__libelle">Ou copie ce lien dans ton agenda (« ajouter par URL »)</span>
-        <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda.https }}" aria-label="Lien de l’agenda" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
+        <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda.https }}" aria-label="Lien de l’agenda" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton></div>
     </div>
     <form method="post" action="{{ path('mes_services', {jeton: jeton}) }}">
         <input type="hidden" name="renouveler_agenda" value="1">

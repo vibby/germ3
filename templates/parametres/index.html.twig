@@ -21,7 +21,7 @@
                 <twig:Champ libelle="ID client" nom="client_id" :valeur="google_client_id" requis placeholder="…apps.googleusercontent.com" autocomplete="off" spellcheck="false" />
                 <twig:Champ libelle="Code secret du client" nom="client_secret" type="password" :requis="not google_a_un_secret" :placeholder="google_a_un_secret ? 'Enregistré. Laissez vide pour le garder.' : false" autocomplete="new-password" spellcheck="false" />
                 <twig:Champ libelle="Clé API (sélecteur Google Drive)" nom="cle_api" :valeur="google_cle_api" placeholder="AIza…" autocomplete="off" spellcheck="false" />
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les identifiants</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer les identifiants</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
         {% if google_configure %}
@@ -59,11 +59,11 @@
                 <twig:Champ libelle="Identifiant du compte WhatsApp (facultatif)" nom="id_compte" :valeur="whatsapp.idCompte" inputmode="numeric" autocomplete="off"
                     aide="Sert à gérer les modèles de message ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID." />
                 <twig:Champ libelle="Jeton d’accès" nom="jeton" type="password" :requis="not whatsapp_a_un_jeton" :placeholder="whatsapp_a_un_jeton ? 'Enregistré. Laissez vide pour le garder.' : false" autocomplete="new-password" spellcheck="false" />
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer WhatsApp</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer WhatsApp</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.estConfigure %}
                 <twig:Formulaire :action="path('parametres_whatsapp_numero')" jeton="whatsapp_numero">
-                    <twig:Bouton variante="secondaire" petit>Vérifier le nom affiché auprès de Meta</twig:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" petit>Vérifier le nom affiché auprès de Meta</twig:Alps:Bouton>
                     <span class="g-aide">Tant que Meta n’a pas approuvé le nom du numéro, les messages sont refusés (code 131037).</span>
                 </twig:Formulaire>
             {% endif %}
@@ -74,17 +74,17 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reception') }}">
                 <twig:Champ libelle="Clé secrète de l’application Meta" nom="secret" type="password" :requis="not whatsapp_a_un_secret" :placeholder="whatsapp_a_un_secret ? 'Enregistrée. Laissez vide pour la garder.' : false" autocomplete="new-password" spellcheck="false"
                     aide="Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès." />
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer la réception</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer la réception</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.peutRecevoir %}
                 <p>Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :</p>
                 <div class="g-champ">
                     <span class="g-champ__libelle">URL de rappel</span>
-                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp_webhook }}" aria-label="URL de rappel" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
+                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp_webhook }}" aria-label="URL de rappel" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton></div>
                 </div>
                 <div class="g-champ">
                     <span class="g-champ__libelle">Jeton de vérification</span>
-                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp.jetonVerification }}" aria-label="Jeton de vérification" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
+                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp.jetonVerification }}" aria-label="Jeton de vérification" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton></div>
                 </div>
             {% endif %}
         </twig:Accordeon>
@@ -95,13 +95,13 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
                 <twig:Champ libelle="Nom du modèle du rappel chez Meta" nom="modele" :valeur="whatsapp.modele" requis autocomplete="off" spellcheck="false"
                     aide="Pour un premier essai avec le numéro de test de Meta : hello_world." />
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer le modèle</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer le modèle</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.estConfigure %}
                 <form class="g-ligne u-flex--align-end" method="post" action="{{ path('parametres_whatsapp_essai') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_essai') }}">
                     <twig:Champ libelle="Votre numéro" nom="numero" type="tel" requis placeholder="06 39 98 00 01" />
-                    <twig:Bouton variante="secondaire">Envoyer un essai</twig:Bouton>
+                    <twig:Alps:Bouton variante="secondaire">Envoyer un essai</twig:Alps:Bouton>
                 </form>
             {% endif %}
         </twig:Accordeon>
@@ -123,7 +123,7 @@
                 <twig:Champ libelle="Jeton donné par @BotFather" nom="jeton" type="password" :requis="not telegram.estConfigure" :placeholder="telegram.estConfigure ? 'Enregistré. Laissez vide pour le garder.' : '123456789:AA…'" autocomplete="new-password" spellcheck="false"
                     aide="Renvoyer le formulaire réactive la réception, par exemple après un changement d’adresse du site." />
                 <twig:Actions>
-                    <twig:Bouton variante="secondaire">Relier le bot Telegram</twig:Bouton>
+                    <twig:Alps:Bouton variante="secondaire">Relier le bot Telegram</twig:Alps:Bouton>
                     {% if telegram.estConfigure %}<button class="g-lien" type="submit" name="oublier" value="1" formnovalidate>Déconnecter le bot</button>{% endif %}
                 </twig:Actions>
             </form>
@@ -138,7 +138,7 @@
                 <twig:Champ libelle="Nom de l’organisation responsable" nom="responsable" :valeur="coordonnees.responsable" requis :maxlength="coordonnees_max" />
                 <twig:Champ libelle="E-mail de contact" nom="email" type="email" :valeur="coordonnees.email" requis :maxlength="coordonnees_max" />
                 <twig:Champ libelle="Adresse postale" nom="adresse" :valeur="coordonnees.adresse" requis :maxlength="coordonnees_max" />
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les coordonnées</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer les coordonnées</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
@@ -157,7 +157,7 @@
                         <twig:Champ :libelle="ligne.libelle" :nom="'departements[' ~ cle ~ ']'" :valeur="departements[cle]" :maxlength="departement_max" list="liste-departements" autocomplete="off" />
                     {% endfor %}
                 </div>
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les départements</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer les départements</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
@@ -170,7 +170,7 @@
                 <input type="hidden" name="_token" value="{{ csrf_token('textes') }}">
                 <twig:Champ libelle="Un texte par ligne" nom="textes" type="textarea" :valeur="liste_notes" rows="6" spellcheck="false"
                     aide="Les accents, les majuscules et un complément entre parenthèses ne comptent pas." />
-                <twig:Actions><twig:Bouton variante="secondaire">Enregistrer les textes</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">Enregistrer les textes</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
@@ -178,7 +178,7 @@
     {% if outils_dev %}
         <twig:Section id="dev" titre="Outils de développement" ton="danger" intro="Supprime de la base les trimestres, le planning, les personnes et les alertes. Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.">
             <twig:Formulaire :action="path('dev_vider')" jeton="dev_vider">
-                <twig:Bouton variante="danger" confirmer="Vider toute la base ?">Vider la base</twig:Bouton>
+                <twig:Alps:Bouton variante="danger" confirmer="Vider toute la base ?">Vider la base</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

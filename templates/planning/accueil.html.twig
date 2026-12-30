@@ -27,16 +27,16 @@
         <twig:EnTete surtitre="Équipe technique · cultes et événements de la semaine" titre="Planning" />
         <twig:Vide>
             Aucun trimestre n’est encore relié à un Google Sheet.
-            <twig:block name="action">{% if super %}<twig:Bouton :href="path('trimestres')">Relier un Google Sheet</twig:Bouton>{% endif %}</twig:block>
+            <twig:block name="action">{% if super %}<twig:Alps:Bouton :href="path('trimestres')">Relier un Google Sheet</twig:Alps:Bouton>{% endif %}</twig:block>
         </twig:Vide>
     {% else %}
         <twig:EnTete :surtitre="departement ? 'Département ' ~ departement.nom ~ ' · ses postes seulement' : 'Équipe technique · cultes et événements de la semaine'" :titre="trimestre.libelle"
             :intro="not trimestre.estRelie ? 'Délié de son Google Sheet : ce planning ne vit plus que dans germ.' : (trimestre.derniereSynchro ? 'Synchronisé avec le Google Sheet le ' ~ trimestre.derniereSynchro|date('d/m/Y à H:i', 'Europe/Paris') : 'Jamais synchronisé')">
             <twig:block name="actions">
-                {% if trimestre.estRelie %}<twig:Bouton variante="secondaire" :href="trimestre.adresse" target="_blank" rel="noopener">Ouvrir le Google Sheet</twig:Bouton>{% endif %}
-                {% if a_remplir %}<twig:Bouton variante="secondaire" :href="path('remplissage', {id: trimestre.id})">Proposer un remplissage</twig:Bouton>{% endif %}
+                {% if trimestre.estRelie %}<twig:Alps:Bouton variante="secondaire" :href="trimestre.adresse" target="_blank" rel="noopener">Ouvrir le Google Sheet</twig:Alps:Bouton>{% endif %}
+                {% if a_remplir %}<twig:Alps:Bouton variante="secondaire" :href="path('remplissage', {id: trimestre.id})">Proposer un remplissage</twig:Alps:Bouton>{% endif %}
                 {% if trimestre.estRelie and super %}
-                    <twig:Formulaire :action="path('trimestre_synchroniser', {id: trimestre.id})" jeton="synchroniser"><twig:Bouton>Synchroniser</twig:Bouton></twig:Formulaire>
+                    <twig:Formulaire :action="path('trimestre_synchroniser', {id: trimestre.id})" jeton="synchroniser"><twig:Alps:Bouton>Synchroniser</twig:Alps:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:block>
         </twig:EnTete>
@@ -47,7 +47,7 @@
                     <span>Trimestre suivant : <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
                 {% else %}
                     <span>Le Google Sheet « {{ suivant.libelle }} » n’existe pas encore. Il reprendra la mise en page et les responsables de ce trimestre, avec les nouvelles dates et une grille vide.</span>
-                    <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Bouton variante="secondaire">Préparer {{ suivant.libelle|lower }}</twig:Bouton></twig:Formulaire>
+                    <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Alps:Bouton variante="secondaire">Préparer {{ suivant.libelle|lower }}</twig:Alps:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:Alerte>
         {% endif %}
@@ -64,19 +64,19 @@
                                 <input type="hidden" name="nom" value="{{ inconnu.nom }}">
                                 <label class="g-inconnu__roles"><input type="checkbox" name="avec_postes" value="1" checked> Lui donner {{ roles }}, qu’elle soit créée ou associée</label>
                                 <div class="g-ligne">
-                                    <twig:Bouton variante="secondaire" petit name="action" value="creer">Créer {{ inconnu.nom|title }}</twig:Bouton>
+                                    <twig:Alps:Bouton variante="secondaire" petit name="action" value="creer">Créer {{ inconnu.nom|title }}</twig:Alps:Bouton>
                                     {% if personnes is not empty %}
                                         <span class="u-color--gray">ou c’est</span>
                                         <select name="personne" aria-label="Personne à associer à {{ inconnu.nom }}">
                                             <option value="">Choisir une personne</option>
                                             {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                         </select>
-                                        <twig:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Bouton>
+                                        <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Alps:Bouton>
                                     {% endif %}
                                 </div>
                                 <div class="g-ligne g-inconnu__texte">
                                     <span class="u-color--gray">Pas une personne (un programme, un groupe…) :</span>
-                                    <twig:Bouton variante="secondaire" petit name="action" value="texte" title="Afficher ce texte tel quel au planning, et le reconnaître aux prochains imports">Garder comme texte</twig:Bouton>
+                                    <twig:Alps:Bouton variante="secondaire" petit name="action" value="texte" title="Afficher ce texte tel quel au planning, et le reconnaître aux prochains imports">Garder comme texte</twig:Alps:Bouton>
                                 </div>
                             </twig:Formulaire>
                         </li>
@@ -87,15 +87,15 @@
                             <twig:Formulaire :action="path('personne_poste_manquant', {id: m.personne.id})" jeton="poste_manquant">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="poste" value="{{ m.poste.id }}">
-                                <twig:Bouton variante="secondaire" petit name="action" value="ajouter">Lui ajouter le rôle</twig:Bouton>
-                                <twig:Bouton variante="secondaire" petit name="action" value="accepter">Garder sans le rôle</twig:Bouton>
+                                <twig:Alps:Bouton variante="secondaire" petit name="action" value="ajouter">Lui ajouter le rôle</twig:Alps:Bouton>
+                                <twig:Alps:Bouton variante="secondaire" petit name="action" value="accepter">Garder sans le rôle</twig:Alps:Bouton>
                             </twig:Formulaire>
                         </li>
                     {% endfor %}
                     {% for alerte in alertes %}
                         <li class="g-liste__item g-liste__item--ligne">
                             <span>{{ alerte.message }}</span>
-                            <twig:Formulaire :action="path('alerte_traiter', {id: alerte.id})" jeton="alerte"><twig:Bouton variante="secondaire" petit>C’est vu</twig:Bouton></twig:Formulaire>
+                            <twig:Formulaire :action="path('alerte_traiter', {id: alerte.id})" jeton="alerte"><twig:Alps:Bouton variante="secondaire" petit>C’est vu</twig:Alps:Bouton></twig:Formulaire>
                         </li>
                     {% endfor %}
                 </ul>
@@ -116,7 +116,7 @@
                     <span class="g-point is-empty"></span> à pourvoir
                     <span class="g-point is-note"></span> texte
                 </p>
-                <button type="button" class="o-button o-button--outline o-button--small g-tout" data-accordeons-target="bouton" data-action="accordeons#basculer" hidden>Tout déplier</button>
+                <twig:Alps:Bouton variante="secondaire" petit type="button" class="g-tout" data-accordeons-target="bouton" data-action="accordeons#basculer" hidden>Tout déplier</twig:Alps:Bouton>
             </div>
             {% if passees %}<p class="g-aide">{{ passees }} semaine{{ passees > 1 ? 's' }} passée{{ passees > 1 ? 's' }}, non affichée{{ passees > 1 ? 's' }}.</p>{% endif %}
             {% if lignes is empty %}<twig:Vide>Toutes les semaines de ce trimestre sont passées.</twig:Vide>{% endif %}
@@ -153,7 +153,7 @@
                 <twig:Accordeon id="delier" titre="Délier ce planning de son Google Sheet">
                     <p>Le planning reste dans germ, tel qu’il est maintenant, avec les rappels et les remplacements. Mais germ ne lira plus le fichier et n’y écrira plus rien : les modifications faites ensuite dans le Google Sheet seront ignorées. Le fichier n’est pas supprimé. Vous pourrez ensuite relier ce planning à un autre Google Sheet.</p>
                     <twig:Formulaire :action="path('trimestre_delier', {id: trimestre.id})" :jeton="'delier_' ~ trimestre.id">
-                        <twig:Bouton variante="danger" :confirmer="'Délier ' ~ trimestre.libelle|lower ~ ' de son Google Sheet ?'">Délier {{ trimestre.libelle|lower }}</twig:Bouton>
+                        <twig:Alps:Bouton variante="danger" :confirmer="'Délier ' ~ trimestre.libelle|lower ~ ' de son Google Sheet ?'">Délier {{ trimestre.libelle|lower }}</twig:Alps:Bouton>
                     </twig:Formulaire>
                 </twig:Accordeon>
             {% else %}

@@ -21,7 +21,7 @@
                             {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
                         </span>
                         <twig:Formulaire :action="path('personne_declasser', {id: p.id})" :jeton="'declasser_' ~ p.id">
-                            <twig:Bouton variante="secondaire" petit :confirmer="'Déclasser ' ~ p.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Bouton>
+                            <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Déclasser ' ~ p.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
                         </twig:Formulaire>
                     </li>
                 {% endfor %}
@@ -47,7 +47,7 @@
                     {% for d in departements %}<option value="{{ d.id }}">{{ d.nom }}</option>{% endfor %}
                 </select>
             </twig:Champ>
-            <twig:Actions><twig:Bouton>Envoyer l’invitation</twig:Bouton></twig:Actions>
+            <twig:Actions><twig:Alps:Bouton>Envoyer l’invitation</twig:Alps:Bouton></twig:Actions>
         </form>
         {% if invitations is not empty %}
             <h3 class="g-sous-titre">En attente</h3>
@@ -55,7 +55,7 @@
                 {% for i in invitations %}
                     <li class="g-liste__item g-liste__item--ligne" data-invitation>
                         <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} · {{ i.departement ? 'département ' ~ i.departement.nom : 'super admin' }} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
-                        <twig:Formulaire :action="path('invitation_annuler', {id: i.id})" :jeton="'invitation_annuler_' ~ i.id"><twig:Bouton variante="secondaire" petit>Annuler</twig:Bouton></twig:Formulaire>
+                        <twig:Formulaire :action="path('invitation_annuler', {id: i.id})" :jeton="'invitation_annuler_' ~ i.id"><twig:Alps:Bouton variante="secondaire" petit>Annuler</twig:Alps:Bouton></twig:Formulaire>
                     </li>
                 {% endfor %}
             </ul>

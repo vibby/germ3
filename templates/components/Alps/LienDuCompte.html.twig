@@ -1,0 +1,17 @@
+{#
+ # ALPS · organisms/global/header — un élément de la navigation secondaire (c-secondary-nav__list-item, is-priority).
+ # Source : github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
+ #   <twig:Alps:LienDuCompte :href="path('deconnexion')" title="Se déconnecter">…</twig:Alps:LienDuCompte>
+ # Sans href : un texte ; avec bouton : un <button>. Les attributs vont sur le lien (ou le bouton).
+ #}
+{% props href = null, bouton = false, classeItem = '' %}
+{% set classes = 'c-secondary-nav__link u-font--secondary-nav u-color--gray' %}
+<li class="c-secondary-nav__list-item is-priority{{ classeItem ? ' ' ~ classeItem }}">
+    {%- if bouton -%}
+        <button {{ attributes.defaults({type: 'button', class: classes ~ ' u-theme--link-hover--base'}) }}>{% block content %}{% endblock %}</button>
+    {%- elseif href -%}
+        <a {{ attributes.defaults({href: href, class: classes ~ ' u-theme--link-hover--base'}) }}>{{ block('content') }}</a>
+    {%- else -%}
+        <span {{ attributes.defaults({class: classes}) }}>{{ block('content') }}</span>
+    {%- endif -%}
+</li>

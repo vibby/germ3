@@ -1,0 +1,9 @@
+{#
+ # ALPS · molecules/navigation/breadcrumbs — c-breadcrumbs, réduit à un lien de retour.
+ # Source : github.com/adventistchurch/alps, source/patterns/01-molecules/navigation (version 3.12.2).
+ #   <twig:Alps:FilAriane texte="Planning" :href="path('accueil')" />
+ #}
+{% props texte, href %}
+<nav {{ attributes.defaults({class: 'c-breadcrumbs', 'aria-label': 'Retour'}) }}>
+    <a class="u-font--secondary--s" href="{{ href }}">‹ {{ texte }}</a>
+</nav>

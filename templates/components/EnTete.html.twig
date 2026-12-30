@@ -1,18 +1,16 @@
 {#
- # En-tête de page : retour (fil d'Ariane ALPS), surtitre, titre, introduction, actions.
+ # En-tête de page (germ) : retour (Alps:FilAriane), surtitre (Alps:Surtitre), titre, introduction, actions.
  #   <twig:EnTete titre="Personnes" intro="…" :retour="{texte: 'Planning', href: path('accueil')}">
- #       <twig:block name="actions"><twig:Bouton href="…">Ajouter</twig:Bouton></twig:block>
+ #       <twig:block name="actions"><twig:Alps:Bouton href="…">Ajouter</twig:Alps:Bouton></twig:block>
  #   </twig:EnTete>
  #}
 {% props titre, surtitre = null, intro = null, retour = null %}
 <header {{ attributes.defaults({class: 'g-entete'}) }}>
     <div class="g-entete__texte">
         {% if retour %}
-            <nav class="c-breadcrumbs g-entete__retour" aria-label="Retour">
-                <a class="u-font--secondary--s" href="{{ retour.href }}">‹ {{ retour.texte }}</a>
-            </nav>
+            <twig:Alps:FilAriane class="g-entete__retour" :texte="retour.texte" :href="retour.href" />
         {% endif %}
-        {% if surtitre %}<p class="o-kicker u-color--gray g-entete__surtitre">{{ surtitre }}</p>{% endif %}
+        {% if surtitre %}<twig:Alps:Surtitre class="g-entete__surtitre">{{ surtitre }}</twig:Alps:Surtitre>{% endif %}
         <h1 class="u-font--primary--xl u-theme--color--darker">{{ titre }}</h1>
         {% if intro %}<p class="g-entete__intro u-color--gray">{{ intro }}</p>{% endif %}
         {% block content %}{% endblock %}

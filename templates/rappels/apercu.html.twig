@@ -36,7 +36,7 @@
                 {% endfor %}
                 <p class="g-aide">Le canal, le numéro, l’accord et l’e-mail se renseignent dans <a href="{{ path('personnes') }}">Personnes</a>.</p>
             </twig:Section>
-            <twig:Actions><twig:Bouton :disabled="passe">Envoyer aux personnes cochées</twig:Bouton></twig:Actions>
+            <twig:Actions><twig:Alps:Bouton :disabled="passe">Envoyer aux personnes cochées</twig:Alps:Bouton></twig:Actions>
         </form>
     {% endif %}
 </div>

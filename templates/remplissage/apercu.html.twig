@@ -43,7 +43,7 @@
             <twig:Section id="total" titre="Services dans le trimestre" largeur="pleine" intro="Avec cette proposition, en comptant ce qui est déjà au planning.">
                 <p class="g-ligne g-ligne--serree">{% for nom, n in total %}<twig:Pastille>{{ nom|title }} · {{ n }}</twig:Pastille>{% endfor %}</p>
             </twig:Section>
-            <twig:Actions class="g-actions--collant"><twig:Bouton>{{ trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning' }}</twig:Bouton></twig:Actions>
+            <twig:Actions class="g-actions--collant"><twig:Alps:Bouton>{{ trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning' }}</twig:Alps:Bouton></twig:Actions>
         </form>
     {% endif %}
 </div>

@@ -9,6 +9,6 @@
 {% if etat.action %}
     <form method="post" action="{{ path('parametres_message_publier', {code: modele.code, canal: canal.code}) }}" class="g-ligne">
         <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
-        <twig:Bouton variante="secondaire" petit>{{ etat.action }}</twig:Bouton>
+        <twig:Alps:Bouton variante="secondaire" petit>{{ etat.action }}</twig:Alps:Bouton>
     </form>
 {% endif %}

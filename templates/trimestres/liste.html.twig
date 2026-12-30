@@ -47,7 +47,7 @@
                     <td data-label="État"><twig:Pastille :ton="etats[etape.etat][1]">{{ etats[etape.etat][0] }}</twig:Pastille>{% if etape.le %}<br><span class="g-aide">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
                     <td class="u-text-align--right">
                         {% if etape.etat not in ['faite', 'bientot'] %}
-                            <twig:Formulaire :action="path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code})" jeton="cycle"><twig:Bouton variante="secondaire" petit>Lancer</twig:Bouton></twig:Formulaire>
+                            <twig:Formulaire :action="path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code})" jeton="cycle"><twig:Alps:Bouton variante="secondaire" petit>Lancer</twig:Alps:Bouton></twig:Formulaire>
                         {% endif %}
                     </td>
                 </tr>
@@ -57,7 +57,7 @@
         <twig:Actions>
             <twig:Formulaire :action="path('cycle_automatisme')" jeton="cycle">
                 <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
-                <twig:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</twig:Bouton>
+                <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</twig:Alps:Bouton>
             </twig:Formulaire>
             <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a>
         </twig:Actions>
@@ -75,12 +75,12 @@
         <twig:Actions>
             {% if modele %}
                 <twig:Formulaire :action="path('trimestre_suivant', {id: modele.id})" jeton="suivant">
-                    <twig:Bouton :disabled="not google_connecte">Reprendre {{ modele.libelle|lower }}</twig:Bouton>
+                    <twig:Alps:Bouton :disabled="not google_connecte">Reprendre {{ modele.libelle|lower }}</twig:Alps:Bouton>
                 </twig:Formulaire>
             {% endif %}
             <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">
                 <input type="hidden" name="periode" value="{{ prochain.code }}">
-                <twig:Bouton variante="secondaire" :disabled="not google_connecte">Créer un Google Sheet vierge</twig:Bouton>
+                <twig:Alps:Bouton variante="secondaire" :disabled="not google_connecte">Créer un Google Sheet vierge</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Actions>
     </twig:Section>
@@ -94,7 +94,7 @@
                 : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’il créera.' }}</p>
             <twig:Formulaire :action="path('google_connexion')" jeton="google">
                 <input type="hidden" name="retour" value="trimestres">
-                <twig:Bouton :variante="google_connecte ? 'secondaire' : 'principal'">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</twig:Bouton>
+                <twig:Alps:Bouton :variante="google_connecte ? 'secondaire' : 'principal'">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</twig:Alps:Bouton>
             </twig:Formulaire>
         {% endif %}
     </twig:Section>

@@ -32,13 +32,13 @@
                 <twig:Champ libelle="Ordre dans le planning" nom="ordre" type="number" :valeur="saisie.ordre" requis min="0" max="1000" />
             </div>
         </twig:Section>
-        <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
     </form>
 
     {% if poste %}
         <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Supprime aussi de germ le planning de ce poste et ses confirmations. Le Google Sheet n’est pas touché.">
             <twig:Formulaire :action="path('poste_supprimer', {id: poste.id})" jeton="poste_supprimer">
-                <twig:Bouton variante="danger" confirmer="Supprimer ce poste et son planning dans germ ?">Supprimer</twig:Bouton>
+                <twig:Alps:Bouton variante="danger" confirmer="Supprimer ce poste et son planning dans germ ?">Supprimer</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

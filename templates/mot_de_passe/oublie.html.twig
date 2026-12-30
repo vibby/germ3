@@ -10,7 +10,7 @@
         <form method="post" class="g-section g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_oublie') }}">
             <twig:Champ libelle="E-mail" nom="email" type="email" requis autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
-            <twig:Actions><twig:Bouton>Recevoir le lien</twig:Bouton></twig:Actions>
+            <twig:Actions><twig:Alps:Bouton>Recevoir le lien</twig:Alps:Bouton></twig:Actions>
         </form>
     {% endif %}
 {% endblock %}

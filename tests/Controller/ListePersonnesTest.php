@@ -77,12 +77,12 @@ final class ListePersonnesTest extends WebTestCase
 
         self::assertCount(PersonneController::PAR_PAGE, $this->noms('/personnes'));
         self::assertSelectorTextContains('#compte-personnes', 'page 1 sur 2');
-        self::assertSelectorExists('.g-pagination a[rel="next"][href="/personnes?page=2"]');
+        self::assertSelectorExists('.pagination a[rel="next"][href="/personnes?page=2"]');
         self::assertCount(3, $this->noms('/personnes?page=2'));
-        self::assertSelectorExists('.g-pagination [aria-current="page"]');
+        self::assertSelectorExists('.pagination [aria-current="page"]');
         // Le filtre suit d'une page à l'autre.
         $this->noms('/personnes?nom=anne');
-        self::assertSelectorExists('.g-pagination a[href="/personnes?nom=anne&page=2"]');
+        self::assertSelectorExists('.pagination a[href="/personnes?nom=anne&page=2"]');
         // Une page au-delà de la dernière ramène à la dernière.
         $this->client->request('GET', '/personnes?page=9');
         self::assertResponseRedirects('/personnes?page=2');

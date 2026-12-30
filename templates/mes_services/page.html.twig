@@ -29,7 +29,7 @@
                             {% else %}
                                 <form method="post">
                                     <input type="hidden" name="service" value="{{ s.id }}">
-                                    <twig:Bouton variante="secondaire" petit>Je ne peux pas</twig:Bouton>
+                                    <twig:Alps:Bouton variante="secondaire" petit>Je ne peux pas</twig:Alps:Bouton>
                                 </form>
                                 {% if s.statut.value == 'confirme' %}<span><twig:Pastille ton="ok">Confirmé</twig:Pastille></span>{% endif %}
                             {% endif %}

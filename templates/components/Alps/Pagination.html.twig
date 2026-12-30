@@ -1,0 +1,30 @@
+{#
+ # ALPS · molecules/navigation/pagination — pagination, pagination__prev/__next, pagination__page(--current).
+ # Source : github.com/adventistchurch/alps, source/patterns/01-molecules/navigation (version 3.12.2).
+ #   <twig:Alps:Pagination :page="2" :pages="7" route="personnes" :parametres="{nom: 'zoe'}" />
+ # Montre la première et la dernière page, et deux pages de part et d'autre de la page courante.
+ #}
+{% props page, pages, route, parametres = {} %}
+{% if pages > 1 %}
+    <nav {{ attributes.defaults({class: 'pagination', 'aria-label': 'Pages de la liste'}) }}>
+        {% if page > 1 %}
+            <a class="pagination__prev" href="{{ path(route, parametres|merge({page: page - 1})) }}" rel="prev" aria-label="Page précédente">
+                <span class="u-icon u-icon--xs u-path-fill--base"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M7 0L2 5l5 5 1-1-4-4 4-4z" fill="currentColor"/></svg></span>
+            </a>
+        {% endif %}
+        {% for n in 1..pages %}
+            {% if n == page %}
+                <span class="pagination__page--current u-theme--color--base" aria-current="page">{{ n }}</span>
+            {% elseif n == 1 or n == pages or (n - page)|abs <= 2 %}
+                <a class="pagination__page u-theme--color--darker" href="{{ path(route, parametres|merge({page: n})) }}">{{ n }}</a>
+            {% elseif (n - page)|abs == 3 %}
+                <span class="pagination__page" aria-hidden="true">…</span>
+            {% endif %}
+        {% endfor %}
+        {% if page < pages %}
+            <a class="pagination__next" href="{{ path(route, parametres|merge({page: page + 1})) }}" rel="next" aria-label="Page suivante">
+                <span class="u-icon u-icon--xs u-path-fill--base"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M3 0L2 1l4 4-4 4 1 1 5-5z" fill="currentColor"/></svg></span>
+            </a>
+        {% endif %}
+    </nav>
+{% endif %}

@@ -18,7 +18,7 @@
         {% if lien_telegram %}
             <twig:Section id="etape-telegram" titre="Dernière étape : ouvrir le bot Telegram">
                 <p>Ouvre le bot <strong>@{{ bot }}</strong> avec ce bouton, puis appuie sur « Démarrer ». Sans ça, il ne peut pas t’écrire.</p>
-                <twig:Actions><a class="o-button" id="ouvrir-telegram" href="{{ lien_telegram }}" rel="noreferrer">Ouvrir Telegram</a></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton id="ouvrir-telegram" :href="lien_telegram" rel="noreferrer">Ouvrir Telegram</twig:Alps:Bouton></twig:Actions>
                 <p class="g-aide">Pas Telegram sur cet appareil ? Ouvre cette page sur ton téléphone.</p>
             </twig:Section>
         {% elseif personne.recoitParTelegram and personne.telegramChat %}
@@ -47,7 +47,7 @@
             <twig:Section id="domicile" titre="Adresse postale" intro="Facultative. Elle place ton domicile sur la carte que voient les responsables du planning, pour organiser les services près de chez toi.">
                 {{ include('personnes/_adresse.html.twig', {legende_cachee: true}) }}
             </twig:Section>
-            <twig:Actions><twig:Bouton>Enregistrer mes choix</twig:Bouton></twig:Actions>
+            <twig:Actions><twig:Alps:Bouton>Enregistrer mes choix</twig:Alps:Bouton></twig:Actions>
         </form>
 
         {% if compte %}{{ include('agenda/_abonnement.html.twig') }}{% endif %}

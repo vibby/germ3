@@ -20,7 +20,7 @@
                         <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
                             <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="Nom de {{ qui }} dans le planning" autocomplete="off">
                             <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> accepte de recevoir des rappels</label>
-                            <twig:Bouton variante="secondaire" petit name="action" value="creer">Créer</twig:Bouton>
+                            <twig:Alps:Bouton variante="secondaire" petit name="action" value="creer">Créer</twig:Alps:Bouton>
                         </twig:Formulaire>
                         {% if personnes is not empty %}
                             <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
@@ -29,7 +29,7 @@
                                     <option value="">Choisir une personne</option>
                                     {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
                                 </select>
-                                <twig:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Bouton>
+                                <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Alps:Bouton>
                             </twig:Formulaire>
                         {% endif %}
                     </li>

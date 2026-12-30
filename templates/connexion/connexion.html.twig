@@ -11,7 +11,7 @@
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         <twig:Champ libelle="E-mail" nom="identifiant" :valeur="identifiant" requis autocomplete="username" autocapitalize="none" spellcheck="false" :autofocus="not identifiant" />
         <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis autocomplete="current-password" :autofocus="identifiant ? true : false" />
-        <twig:Actions><twig:Bouton>Se connecter</twig:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>Se connecter</twig:Alps:Bouton></twig:Actions>
     </form>
 {% endblock %}
 

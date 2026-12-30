@@ -70,13 +70,13 @@
             <twig:Section id="acces" titre="Groupe admin" :intro="personne.peutSeConnecter ? 'Se connecte à germ avec son e-mail (ci-dessus) et son mot de passe. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.' : 'Membre du groupe admin, sans mot de passe : envoyez-lui une invitation (ci-dessous) pour qu’il crée son compte.'">
                 {{ include('personnes/_choix_departement.html.twig', {choisi: saisie.departement}) }}
                 <p class="g-ligne">
-                    <twig:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
                     <span class="g-aide">Quitte le groupe admin : mot de passe effacé, sessions fermées. Pour l’y remettre, il faudra une nouvelle invitation.</span>
                 </p>
             </twig:Section>
         {% endif %}
 
-        <twig:Actions><twig:Bouton>Enregistrer</twig:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
     </form>
     {% if personne and personne.estAdmin %}
         {# Hors du formulaire de la fiche (pas de formulaire imbriqué) : le bouton « Déclasser » s'y rattache par form="declasser". #}
@@ -92,7 +92,7 @@
                 <p data-invitation><twig:Pastille ton="attente">invitation envoyée</twig:Pastille> À {{ invitation.email }}, par {{ invitation.invitePar }} ({{ invitation.departement ? 'département ' ~ invitation.departement.nom : 'super admin' }}), valable jusqu’au {{ invitation.expireLe|date('d/m à H:i', 'Europe/Paris') }}.</p>
                 <twig:Formulaire :action="path('invitation_annuler', {id: invitation.id})" :jeton="'invitation_annuler_' ~ invitation.id">
                     <input type="hidden" name="depuis_la_fiche" value="1">
-                    <twig:Bouton variante="secondaire" petit>Annuler l’invitation</twig:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" petit>Annuler l’invitation</twig:Alps:Bouton>
                 </twig:Formulaire>
             {% endif %}
             <form method="post" action="{{ path('invitation_envoyer') }}" class="g-pile">
@@ -101,7 +101,7 @@
                 <input type="hidden" name="depuis_la_fiche" value="1">
                 <twig:Champ libelle="Adresse e-mail" nom="email" type="email" requis maxlength="180" autocomplete="off" :valeur="personne.email ?? ''" id="champ-email-invitation" />
                 {{ include('personnes/_choix_departement.html.twig', {choisi: personne.departement.id ?? 0, id_champ: 'champ-departement-invitation'}) }}
-                <twig:Actions><twig:Bouton variante="secondaire">{{ invitation ? 'Renvoyer l’invitation' : 'Envoyer l’invitation' }}</twig:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ invitation ? 'Renvoyer l’invitation' : 'Envoyer l’invitation' }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Section>
     {% endif %}
@@ -136,7 +136,7 @@
                     <p>Créez son lien et transmettez-le-lui. En l’ouvrant, puis en appuyant sur « Démarrer », la personne reçoit les messages par Telegram.</p>
                 {% endif %}
                 <twig:Formulaire :action="path('personne_telegram', {id: personne.id})" jeton="personne_telegram" class="g-ligne">
-                    <twig:Bouton variante="secondaire" petit>{{ personne.telegramChat ? 'Nouveau lien Telegram' : 'Créer le lien Telegram' }}</twig:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" petit>{{ personne.telegramChat ? 'Nouveau lien Telegram' : 'Créer le lien Telegram' }}</twig:Alps:Bouton>
                     {% if personne.telegramChat %}<button class="g-lien" type="submit" name="delier" value="1">Délier Telegram</button>{% endif %}
                 </twig:Formulaire>
             {% endif %}
@@ -144,14 +144,14 @@
 
         {% if agenda %}
             <twig:Section id="agenda" titre="Agenda" intro="Ses services, dans son agenda (Google, iPhone, Outlook) : il se met à jour tout seul. La personne trouve aussi ce lien sur sa page « Mes prochains services ».">
-                <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda }}" aria-label="Lien de son agenda" data-copier-target="source"><button type="button" class="o-button o-button--outline o-button--small" data-copier-target="bouton" data-action="copier#copier">Copier</button></div>
+                <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda }}" aria-label="Lien de son agenda" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton></div>
                 <p class="g-aide">Lien personnel, sans date de fin : transmettez-le à elle seule.</p>
             </twig:Section>
         {% endif %}
 
         <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.">
             <twig:Formulaire :action="path('personne_supprimer', {id: personne.id})" jeton="personne_supprimer">
-                <twig:Bouton variante="danger" confirmer="Supprimer cette personne ?">Supprimer</twig:Bouton>
+                <twig:Alps:Bouton variante="danger" confirmer="Supprimer cette personne ?">Supprimer</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

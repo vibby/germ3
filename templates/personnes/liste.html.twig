@@ -6,8 +6,8 @@
 <div class="g-page">
     <twig:EnTete titre="Personnes" intro="Les rôles d’une personne disent quels postes elle peut prendre dans le planning, dans les événements de son lieu.">
         <twig:block name="actions">
-            <twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton>
-            <twig:Bouton :href="path('responsables')" variante="secondaire">Responsables</twig:Bouton>
+            <twig:Alps:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Alps:Bouton>
+            <twig:Alps:Bouton :href="path('responsables')" variante="secondaire">Responsables</twig:Alps:Bouton>
         </twig:block>
     </twig:EnTete>
     <p class="g-aide g-etroit">Une personne qui assure des services peut aussi demander elle-même à recevoir les messages, depuis la page publique <a href="{{ path('presentation') }}#rejoindre">{{ url('presentation') }}</a> : sa demande apparaît ici.</p>
@@ -24,7 +24,7 @@
                                 <option value="0">Nouvelle fiche : {{ demande.nom|upper }}</option>
                                 {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>C’est {{ p.nom|title }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
-                            <twig:Bouton variante="secondaire" petit>Valider</twig:Bouton>
+                            <twig:Alps:Bouton variante="secondaire" petit>Valider</twig:Alps:Bouton>
                         </twig:Formulaire>
                         <twig:Formulaire :action="path('demande_refuser', {id: demande.id})" jeton="demande_inscription">
                             <button class="g-lien" type="submit">Refuser</button>
@@ -43,7 +43,7 @@
                 {% for r in roles %}<option value="{{ r.id }}" {{ filtre.role is same as(r) ? 'selected' }}>{{ r.libelle }}</option>{% endfor %}
             </select>
         </twig:Champ>
-        <twig:Bouton variante="secondaire" petit>Filtrer</twig:Bouton>
+        <twig:Alps:Bouton variante="secondaire" petit>Filtrer</twig:Alps:Bouton>
         {% if filtre.nom != '' or filtre.role %}<a href="{{ path('personnes') }}">Tout afficher</a>{% endif %}
     </form>
     <p class="g-aide" id="compte-personnes" aria-live="polite">
@@ -58,7 +58,7 @@
     {% elseif personnes is empty %}
         <twig:Vide>
             Personne pour l’instant. Les noms d’un Google Sheet relié qui ne sont pas encore ici apparaissent dans « À vérifier », sur la page Planning, pour les créer.
-            <twig:block name="action"><twig:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Bouton></twig:block>
+            <twig:block name="action"><twig:Alps:Bouton :href="path('personne_nouvelle')">Ajouter une personne</twig:Alps:Bouton></twig:block>
         </twig:Vide>
     {% else %}
         <div class="g-defile">
@@ -77,18 +77,8 @@
                 </tbody>
             </table>
         </div>
-        {% if pagination.pages > 1 %}
-            {% set base = {nom: filtre.nom ?: null, role: filtre.role ? filtre.role.id : null}|filter(v => v is not null) %}
-            <nav class="g-ligne g-pagination" aria-label="Pages de la liste">
-                {% if pagination.page > 1 %}<a href="{{ path('personnes', base|merge({page: pagination.page - 1})) }}" rel="prev">‹ Précédente</a>{% endif %}
-                {% for n in 1..pagination.pages %}
-                    {% if n == pagination.page %}<span aria-current="page"><strong>{{ n }}</strong></span>
-                    {% elseif n == 1 or n == pagination.pages or (n - pagination.page)|abs <= 2 %}<a href="{{ path('personnes', base|merge({page: n})) }}">{{ n }}</a>
-                    {% elseif (n - pagination.page)|abs == 3 %}<span aria-hidden="true">…</span>{% endif %}
-                {% endfor %}
-                {% if pagination.page < pagination.pages %}<a href="{{ path('personnes', base|merge({page: pagination.page + 1})) }}" rel="next">Suivante ›</a>{% endif %}
-            </nav>
-        {% endif %}
+        <twig:Alps:Pagination class="g-pages" :page="pagination.page" :pages="pagination.pages" route="personnes"
+            :parametres="{nom: filtre.nom ?: null, role: filtre.role ? filtre.role.id : null}|filter(v => v is not null)" />
     {% endif %}
 
 </div>
