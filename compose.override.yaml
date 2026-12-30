@@ -10,3 +10,17 @@ services:
       MP_SMTP_AUTH_ACCEPT_ANY: 1
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 ###< symfony/mailer ###
+
+  # Interface web de la base locale : http://localhost:8080 (utilisateur germ, mot de passe germ).
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: database
+      PMA_USER: germ
+      PMA_PASSWORD: germ
+      UPLOAD_LIMIT: 64M
+    depends_on:
+      database:
+        condition: service_healthy

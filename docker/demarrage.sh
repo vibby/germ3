@@ -2,8 +2,10 @@
 set -e
 cd /var/www/html
 mkdir -p var
-if [ ! -f vendor/autoload_runtime.php ]; then
+# Aussi quand composer.lock a changé depuis la dernière installation (après un git pull).
+if [ ! -f vendor/composer/installed.json ] || [ composer.lock -nt vendor/composer/installed.json ]; then
     composer install --no-interaction
+    touch vendor/composer/installed.json
 fi
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration
 # Rend au développeur les fichiers créés en root (vendor, cache).

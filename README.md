@@ -28,10 +28,19 @@ docker compose up --build
 L'application répond sur http://localhost:8000, avec le compte de secours
 `admin` et le mot de passe `germ` (développement seulement). Le code est monté dans le
 conteneur : une modification se voit au rechargement de la page. Au
-démarrage, le conteneur installe les dépendances si besoin et met la base à
-jour. La base MySQL 8.4 tourne dans un second conteneur ; ses données sont
-gardées dans un volume Docker. Elle est aussi accessible depuis votre poste
-sur le port 3307 (utilisateur `germ`, mot de passe `germ`).
+démarrage, le conteneur installe les dépendances (la première fois, et après
+chaque changement de `composer.lock`) et met la base à jour. La base MySQL 8.4
+tourne dans un second conteneur ; ses données sont gardées dans un volume
+Docker. Elle est aussi accessible depuis votre poste sur le port 3307
+(utilisateur `germ`, mot de passe `germ`), et dans phpMyAdmin sur
+http://localhost:8080 (déjà connecté, `compose.override.yaml`).
+
+Si le conteneur `app` s'arrête au démarrage sur une classe introuvable,
+réinstallez les dépendances dans un conteneur à part :
+
+```bash
+docker compose run --rm app composer install
+```
 
 Sous Linux, si votre identifiant n'est pas 1000 :
 

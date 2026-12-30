@@ -51,9 +51,10 @@ final class PersonneController extends AbstractController
     public function liste(\App\Security\Invitations $invitations, Request $request): Response
     {
         $nom = mb_substr(trim((string) $request->query->get('nom')), 0, 100);
-        $idRole = $request->query->getInt('role') ?: null;
+        // « Tous les rôles » envoie role= (vide) : getInt() refuserait ce texte par une erreur 400.
+        $idRole = ctype_digit($r = (string) $request->query->get('role')) ? ((int) $r ?: null) : null;
         $role = null === $idRole ? null : $this->roles->find($idRole);
-        $page = max(1, $request->query->getInt('page', 1));
+        $page = max(1, ctype_digit($n = (string) $request->query->get('page')) ? (int) $n : 1);
         $resultat = $this->personnes->rechercher($nom, $role?->getId(), $page, self::PAR_PAGE);
         $pages = max(1, (int) ceil($resultat['total'] / self::PAR_PAGE));
         if ($page > $pages) {

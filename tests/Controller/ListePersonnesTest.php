@@ -65,6 +65,16 @@ final class ListePersonnesTest extends WebTestCase
         self::assertSelectorTextContains('#compte-personnes', 'Aucune personne ne correspond');
         // Un rôle inconnu ne filtre rien.
         self::assertCount(3, $this->noms('/personnes?role=999999'));
+        // Le formulaire envoie toujours ses deux champs, vides compris (« Tous les rôles », nom vide).
+        self::assertSame(['Zoé'], $this->noms('/personnes?nom=zo&role='));
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Léa', 'Zoé'], $this->noms('/personnes?nom=&role='.$sono->getId()));
+        $this->client->submitForm('Filtrer', ['nom' => 'lé', 'role' => ''], 'GET');
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Léa'], $this->client->getCrawler()->filter('tbody th a')->each(fn ($a) => $a->text()));
+        // Des valeurs bricolées n'aboutissent pas à une erreur.
+        $this->noms('/personnes?role=abc&page=xyz');
+        self::assertResponseIsSuccessful();
     }
 
     public function testLaListeEstEnPages(): void
