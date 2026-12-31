@@ -14,7 +14,7 @@ const lecture = (texte) => Math.min(14000, 3000 + texte.length * 65);
 
 export default class extends Controller {
     static targets = ['ecran', 'chat', 'fil', 'saisie', 'page', 'adresse', 'chargement', 'vue', 'image', 'doigt', 'etape', 'pause'];
-    static values = { etapes: Array, images: String };
+    static values = { etapes: Array, images: String, lecture: { type: String, default: 'Lecture' }, pause: { type: String, default: 'Pause' } };
 
     connect() {
         this.generation = 0;
@@ -59,7 +59,7 @@ export default class extends Controller {
 
     majPause() {
         if (this.hasPauseTarget) {
-            this.pauseTarget.textContent = this.enPause ? 'Lecture' : 'Pause';
+            this.pauseTarget.textContent = this.enPause ? this.lectureValue : this.pauseValue;
             this.pauseTarget.setAttribute('aria-pressed', String(this.enPause));
         }
     }

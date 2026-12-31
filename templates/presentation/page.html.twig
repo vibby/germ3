@@ -15,7 +15,7 @@
 
 {% block contenu %}
     <section id="parcours" class="u-space--double--bottom" aria-labelledby="titre-parcours"
-        data-controller="demo" data-demo-etapes-value="{{ etapes|json_encode }}" data-demo-images-value="{{ asset('images/demo')|trim('/', 'right') }}">
+        data-controller="demo" data-demo-etapes-value="{{ etapes|json_encode }}" data-demo-images-value="{{ asset('images/demo')|trim('/', 'right') }}" data-demo-lecture-value="{{ 'Lecture'|trans }}" data-demo-pause-value="{{ 'Pause'|trans }}">
         <h2 id="titre-parcours" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Ton parcours, de l’invitation au samedi'|trans }}</h2>
         <p class="g-etroit u-space--bottom">{{ 'Voici, sur le téléphone de Camille (une personne inventée), ce que tu reçois et ce que tu fais. Les messages sont ceux que l’assistant envoie vraiment ; les pages sont celles de l’application.'|trans }}</p>
         <div class="g-demo">
