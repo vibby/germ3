@@ -16,16 +16,16 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
-final class ParametresController extends AbstractController
+final class SettingsController extends AbstractController
 {
-    #[Route('/parametres', name: 'parametres', methods: ['GET'])]
+    #[Route(['fr' => '/parametres', 'en' => '/en/settings', 'de' => '/de/einstellungen', 'es' => '/es/ajustes', 'pt' => '/pt/definicoes'], name: 'settings', methods: ['GET'])]
     public function index(\App\Repository\DepartmentRepository $listeDepartements, GoogleAuthorization $google, Departments $departements, WhatsappSettings $whatsapp, ContactDetails $coordonnees, HourlyTask $tache, KnownNotes $notes, \App\Telegram\TelegramSettings $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
             'google_a_un_secret' => $google->hasSecret(),
             'google_cle_api' => $google->apiKey(),
-            'google_retour' => $this->generateUrl('google_retour', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'google_retour' => $this->generateUrl('google_callback', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'google_configure' => $google->isConfigured(),
             'google_connecte' => $google->isConnected(),
             'outils_dev' => $outilsDev,
@@ -45,8 +45,8 @@ final class ParametresController extends AbstractController
         ]);
     }
 
-    #[Route('/parametres/departements', name: 'parametres_departements', methods: ['POST'])]
-    public function departements(Request $request, Departments $departements): Response
+    #[Route(['fr' => '/parametres/departements', 'en' => '/en/settings/departments', 'de' => '/de/einstellungen/abteilungen', 'es' => '/es/ajustes/departamentos', 'pt' => '/pt/definicoes/departamentos'], name: 'settings_departments', methods: ['POST'])]
+    public function departments(Request $request, Departments $departements): Response
     {
         if (!$this->isCsrfTokenValid('departements', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -54,11 +54,11 @@ final class ParametresController extends AbstractController
         $departements->save($request->request->all('departements'));
         $this->addFlash('succes', 'Departments saved. They will be written into the next blank Google Sheets.');
 
-        return $this->redirectToRoute('parametres');
+        return $this->redirectToRoute('settings');
     }
 
-    #[Route('/parametres/textes', name: 'parametres_textes', methods: ['POST'])]
-    public function textes(Request $request, KnownNotes $notes): Response
+    #[Route(['fr' => '/parametres/textes', 'en' => '/en/settings/texts', 'de' => '/de/einstellungen/texte', 'es' => '/es/ajustes/textos', 'pt' => '/pt/definicoes/textos'], name: 'settings_texts', methods: ['POST'])]
+    public function texts(Request $request, KnownNotes $notes): Response
     {
         if (!$this->isCsrfTokenValid('textes', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -66,6 +66,6 @@ final class ParametresController extends AbstractController
         $notes->replace(explode("\n", (string) $request->request->get('textes')));
         $this->addFlash('succes', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
 
-        return $this->redirectToRoute('parametres', ['_fragment' => 'textes']);
+        return $this->redirectToRoute('settings', ['_fragment' => 'textes']);
     }
 }

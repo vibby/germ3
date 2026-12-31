@@ -8,14 +8,14 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-final class ConfidentialiteController extends AbstractController
+final class PrivacyController extends AbstractController
 {
     public function __construct(private readonly ContactDetails $coordonnees)
     {
     }
 
     /** Page publique, demandée par Meta. Absente tant qu'on ne sait pas qui répond des données. */
-    #[Route('/confidentialite', name: 'confidentialite', methods: ['GET'])]
+    #[Route(['fr' => '/confidentialite', 'en' => '/en/privacy', 'de' => '/de/datenschutz', 'es' => '/es/privacidad', 'pt' => '/pt/privacidade'], name: 'privacy', methods: ['GET'])]
     public function page(): Response
     {
         if (!$this->coordonnees->isComplete()) {
@@ -26,8 +26,8 @@ final class ConfidentialiteController extends AbstractController
     }
 
     /** Mentions légales (éditeur, directeur de la publication, hébergeur). Absentes tant qu'elles ne sont pas toutes saisies. */
-    #[Route('/mentions-legales', name: 'mentions_legales', methods: ['GET'])]
-    public function mentionsLegales(): Response
+    #[Route(['fr' => '/mentions-legales', 'en' => '/en/legal-notice', 'de' => '/de/impressum', 'es' => '/es/aviso-legal', 'pt' => '/pt/aviso-legal'], name: 'legal_notice', methods: ['GET'])]
+    public function legalNotice(): Response
     {
         if (!$this->coordonnees->legalNoticeComplete()) {
             throw $this->createNotFoundException();
@@ -36,8 +36,8 @@ final class ConfidentialiteController extends AbstractController
         return $this->render('confidentialite/mentions_legales.html.twig', ['coordonnees' => $this->coordonnees]);
     }
 
-    #[Route('/parametres/mentions-legales', name: 'parametres_mentions_legales', methods: ['POST'])]
-    public function enregistrerMentions(Request $request): Response
+    #[Route(['fr' => '/parametres/mentions-legales', 'en' => '/en/settings/legal-notice', 'de' => '/de/einstellungen/impressum', 'es' => '/es/ajustes/aviso-legal', 'pt' => '/pt/definicoes/aviso-legal'], name: 'settings_legal_notice', methods: ['POST'])]
+    public function saveLegalNotice(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('mentions_legales', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -51,11 +51,11 @@ final class ConfidentialiteController extends AbstractController
             : 'Legal notice saved. The page will go online once the responsible organisation\'s details are entered.';
         $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? $succes);
 
-        return $this->redirectToRoute('parametres', ['_fragment' => 'confidentialite']);
+        return $this->redirectToRoute('settings', ['_fragment' => 'confidentialite']);
     }
 
-    #[Route('/parametres/confidentialite', name: 'parametres_confidentialite', methods: ['POST'])]
-    public function enregistrer(Request $request): Response
+    #[Route(['fr' => '/parametres/confidentialite', 'en' => '/en/settings/privacy', 'de' => '/de/einstellungen/datenschutz', 'es' => '/es/ajustes/privacidad', 'pt' => '/pt/definicoes/privacidade'], name: 'settings_privacy', methods: ['POST'])]
+    public function save(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('confidentialite', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -66,6 +66,6 @@ final class ConfidentialiteController extends AbstractController
         ));
         $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'Contact details saved. The privacy policy is online.');
 
-        return $this->redirectToRoute('parametres');
+        return $this->redirectToRoute('settings');
     }
 }

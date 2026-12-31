@@ -22,7 +22,7 @@ final class WebhookWhatsappController
 
     /** Meta vérifie l'adresse quand on l'enregistre : on lui renvoie son défi. */
     #[Route('', name: 'webhook_whatsapp', methods: ['GET'])]
-    public function verifier(Request $request): Response
+    public function verify(Request $request): Response
     {
         // PHP remplace les points des paramètres (hub.mode…) par des tirets bas.
         $attendu = $this->reglages->verifyToken();
@@ -38,8 +38,8 @@ final class WebhookWhatsappController
         ]);
     }
 
-    #[Route('', name: 'webhook_whatsapp_recevoir', methods: ['POST'])]
-    public function recevoir(Request $request, Receiver $reception): Response
+    #[Route('', name: 'webhook_whatsapp_receive', methods: ['POST'])]
+    public function receive(Request $request, Receiver $reception): Response
     {
         $corps = $request->getContent();
         $secret = $this->reglages->appSecret();

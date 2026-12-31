@@ -27,16 +27,16 @@
         <twig:EnTete surtitre="Technical team · services and events of the week" titre="Schedule" />
         <twig:Vide>
             {{ 'No quarter is linked to a Google Sheet yet.'|trans }}
-            <twig:block name="action">{% if super %}<twig:Alps:Bouton :href="path('trimestres')">{{ 'Link a Google Sheet'|trans }}</twig:Alps:Bouton>{% endif %}</twig:block>
+            <twig:block name="action">{% if super %}<twig:Alps:Bouton :href="path('quarters')">{{ 'Link a Google Sheet'|trans }}</twig:Alps:Bouton>{% endif %}</twig:block>
         </twig:Vide>
     {% else %}
         <twig:EnTete :surtitre="departement ? 'Department %nom% · its positions only'|trans({'%nom%': departement.name}) : 'Technical team · services and events of the week'" :titre="trimestre.label"
             :intro="not trimestre.isLinked ? 'Unlinked from its Google Sheet: this schedule now lives only in germ.' : (trimestre.lastSync ? 'Synchronised with the Google Sheet on %date%.'|trans({'%date%': trimestre.lastSync|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'Never synchronised')">
             <twig:block name="actions">
                 {% if trimestre.isLinked %}<twig:Alps:Bouton variante="secondaire" :href="trimestre.url" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Bouton>{% endif %}
-                {% if a_remplir %}<twig:Alps:Bouton variante="secondaire" :href="path('remplissage', {id: trimestre.id})">{{ 'Suggest a fill'|trans }}</twig:Alps:Bouton>{% endif %}
+                {% if a_remplir %}<twig:Alps:Bouton variante="secondaire" :href="path('fill', {id: trimestre.id})">{{ 'Suggest a fill'|trans }}</twig:Alps:Bouton>{% endif %}
                 {% if trimestre.isLinked and super %}
-                    <twig:Formulaire :action="path('trimestre_synchroniser', {id: trimestre.id})" jeton="synchroniser"><twig:Alps:Bouton>{{ 'Synchronise'|trans }}</twig:Alps:Bouton></twig:Formulaire>
+                    <twig:Formulaire :action="path('quarter_sync', {id: trimestre.id})" jeton="synchroniser"><twig:Alps:Bouton>{{ 'Synchronise'|trans }}</twig:Alps:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:block>
         </twig:EnTete>
@@ -44,10 +44,10 @@
         {% if super and (suivant_existe or (suivant_proche and trimestre.isLinked)) %}
             <twig:Alerte class="g-ligne u-flex--justify-between">
                 {% if suivant_existe %}
-                    <span>{{ 'Next quarter:'|trans }} <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.label }}</a></span>
+                    <span>{{ 'Next quarter:'|trans }} <a href="{{ path('schedule', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.label }}</a></span>
                 {% else %}
                     <span>{{ 'The Google Sheet “%trimestre%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%trimestre%': suivant.label}) }}</span>
-                    <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Alps:Bouton variante="secondaire">{{ 'Prepare %trimestre%'|trans({'%trimestre%': suivant.label|lower}) }}</twig:Alps:Bouton></twig:Formulaire>
+                    <twig:Formulaire :action="path('quarter_next', {id: trimestre.id})" jeton="suivant"><twig:Alps:Bouton variante="secondaire">{{ 'Prepare %trimestre%'|trans({'%trimestre%': suivant.label|lower}) }}</twig:Alps:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:Alerte>
         {% endif %}
@@ -59,7 +59,7 @@
                         {% set roles = inconnu.postes|length > 1 ? 'the roles %roles%'|trans({'%roles%': inconnu.postes|join(', ')}) : 'the role %role%'|trans({'%role%': inconnu.postes|first}) %}
                         <li class="g-liste__item g-inconnu" data-inconnu>
                             <p><strong>« {{ inconnu.nom }} »</strong> {{ 'matches no known person'|trans }} <span class="u-color--gray">({{ inconnu.places|join(' ; ') }})</span></p>
-                            <twig:Formulaire :action="path('personne_identifier')" jeton="personne_identifier" class="g-inconnu__choix">
+                            <twig:Formulaire :action="path('person_identify')" jeton="personne_identifier" class="g-inconnu__choix">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="nom" value="{{ inconnu.nom }}">
                                 <label class="g-inconnu__roles"><input type="checkbox" name="avec_postes" value="1" checked> {{ 'Give them %roles%, whether created or linked'|trans({'%roles%': roles}) }}</label>
@@ -84,7 +84,7 @@
                     {% for m in manquants %}
                         <li class="g-liste__item g-liste__item--ligne">
                             <span>{{ '<strong>%nom%</strong> does not have the role %role%'|trans({'%nom%': m.personne.fullName|e, '%role%': m.poste.label|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
-                            <twig:Formulaire :action="path('personne_poste_manquant', {id: m.personne.id})" jeton="poste_manquant">
+                            <twig:Formulaire :action="path('person_missing_duty', {id: m.personne.id})" jeton="poste_manquant">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="poste" value="{{ m.poste.id }}">
                                 <twig:Alps:Bouton variante="secondaire" petit name="action" value="ajouter">{{ 'Add the role'|trans }}</twig:Alps:Bouton>
@@ -95,7 +95,7 @@
                     {% for alerte in alertes %}
                         <li class="g-liste__item g-liste__item--ligne">
                             <span>{{ alerte.message }}</span>
-                            <twig:Formulaire :action="path('alerte_traiter', {id: alerte.id})" jeton="alerte"><twig:Alps:Bouton variante="secondaire" petit>{{ 'Noted'|trans }}</twig:Alps:Bouton></twig:Formulaire>
+                            <twig:Formulaire :action="path('alert_resolve', {id: alerte.id})" jeton="alerte"><twig:Alps:Bouton variante="secondaire" petit>{{ 'Noted'|trans }}</twig:Alps:Bouton></twig:Formulaire>
                         </li>
                     {% endfor %}
                 </ul>
@@ -141,7 +141,7 @@
                                 </dl>
                             </section>
                         {% endfor %}
-                        {% if ligne.a_venir and super %}<p class="g-aide"><a href="{{ path('rappels', {id: trimestre.id, date: ligne.jour}) }}">{{ 'Reminders'|trans }}<span class="g-sr"> {{ 'from %date%'|trans({'%date%': ligne.date}) }}</span></a></p>{% endif %}
+                        {% if ligne.a_venir and super %}<p class="g-aide"><a href="{{ path('reminders', {id: trimestre.id, date: ligne.jour}) }}">{{ 'Reminders'|trans }}<span class="g-sr"> {{ 'from %date%'|trans({'%date%': ligne.date}) }}</span></a></p>{% endif %}
                     </div>
                 </details>
             {% endfor %}
@@ -157,14 +157,14 @@
             {% if trimestre.isLinked %}
                 <twig:Accordeon id="delier" titre="Unlink this schedule from its Google Sheet">
                     <p>{{ 'The schedule stays in germ, as it is now, with reminders and replacements. But germ will no longer read the file or write anything to it: changes made afterwards in the Google Sheet will be ignored. The file is not deleted. You can then link this schedule to another Google Sheet.'|trans }}</p>
-                    <twig:Formulaire :action="path('trimestre_delier', {id: trimestre.id})" :jeton="'delier_' ~ trimestre.id">
+                    <twig:Formulaire :action="path('quarter_unlink', {id: trimestre.id})" :jeton="'delier_' ~ trimestre.id">
                         <twig:Alps:Bouton variante="danger" :confirmer="'Unlink %trimestre% from its Google Sheet?'|trans({'%trimestre%': trimestre.label|lower})">{{ 'Unlink %trimestre%'|trans({'%trimestre%': trimestre.label|lower}) }}</twig:Alps:Bouton>
                     </twig:Formulaire>
                 </twig:Accordeon>
             {% else %}
                 <twig:Accordeon id="relier-sheet" titre="Link this schedule to another Google Sheet">
                     <p>{{ 'The chosen file becomes the source of the schedule: germ reads it entirely, and its contents replace the current schedule. Saturdays missing from the file disappear. Its dates must not be those of another quarter.'|trans }}</p>
-                    <twig:ChoixSheet :action="path('trimestre_relier', {id: trimestre.id})" :jeton="csrf_token('relier_' ~ trimestre.id)" :pret="selecteur_pret" />
+                    <twig:ChoixSheet :action="path('quarter_link', {id: trimestre.id})" :jeton="csrf_token('relier_' ~ trimestre.id)" :pret="selecteur_pret" />
                 </twig:Accordeon>
             {% endif %}
         </div>{% endif %}

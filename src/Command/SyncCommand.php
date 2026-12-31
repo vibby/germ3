@@ -3,7 +3,7 @@
 namespace App\Command;
 
 use App\Privacy\Purge;
-use App\Controller\TrimestreController;
+use App\Controller\QuarterController;
 use App\Google\GoogleAuthorization;
 use App\Planning\Cycle\QuarterCycle;
 use App\Whatsapp\Reminders;
@@ -56,7 +56,7 @@ final class SyncCommand extends Command
                     continue;
                 }
                 try {
-                    $io->writeln($trimestre->getLabel().' : '.TrimestreController::resume($this->synchronizer->pull($trimestre))->inFrench());
+                    $io->writeln($trimestre->getLabel().' : '.QuarterController::summary($this->synchronizer->pull($trimestre))->inFrench());
                 } catch (\Throwable $e) {
                     $erreurs[] = $trimestre->getLabel().' : '.$e->getMessage();
                     $io->error(end($erreurs));

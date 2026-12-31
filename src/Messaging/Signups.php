@@ -54,7 +54,7 @@ final class Signups
         $variables = [
             'prenom' => $personne->getFirstName(),
             'invite_par' => $invitePar,
-            'lien' => $this->urls->generate('inscription', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+            'lien' => $this->urls->generate('signup', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
             'canaux' => array_values($this->channels()),
             'langue' => InLanguage::of($personne),
         ];

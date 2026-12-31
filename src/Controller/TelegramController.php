@@ -29,7 +29,7 @@ final class TelegramController extends AbstractController
      * convenu à l'activation et renvoyé dans chaque appel, qui protège.
      */
     #[Route('/webhook/telegram', name: 'webhook_telegram', methods: ['POST'])]
-    public function recevoir(Request $request, TelegramReceiver $reception): Response
+    public function receive(Request $request, TelegramReceiver $reception): Response
     {
         $secret = $this->reglages->webhookSecret();
         if ('' === $secret || !hash_equals($secret, (string) $request->headers->get('X-Telegram-Bot-Api-Secret-Token'))) {
@@ -45,8 +45,8 @@ final class TelegramController extends AbstractController
     }
 
     /** Le jeton de @BotFather : germ lit le nom du bot et active la réception. */
-    #[Route('/parametres/telegram', name: 'parametres_telegram', methods: ['POST'])]
-    public function enregistrer(Request $request, TelegramClient $client): Response
+    #[Route(['fr' => '/parametres/telegram', 'en' => '/en/settings/telegram', 'de' => '/de/einstellungen/telegram', 'es' => '/es/ajustes/telegram', 'pt' => '/pt/definicoes/telegram'], name: 'settings_telegram', methods: ['POST'])]
+    public function save(Request $request, TelegramClient $client): Response
     {
         if (!$this->isCsrfTokenValid('telegram', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -55,13 +55,13 @@ final class TelegramController extends AbstractController
             $this->reglages->forget();
             $this->addFlash('succes', 'The Telegram bot is disconnected from germ.');
 
-            return $this->redirectToRoute('parametres', ['_fragment' => 'telegram']);
+            return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
         }
         $jeton = trim((string) $request->request->get('jeton')) ?: $this->reglages->token();
         if ('' === $jeton) {
             $this->addFlash('erreur', 'Paste the token given by @BotFather.');
 
-            return $this->redirectToRoute('parametres', ['_fragment' => 'telegram']);
+            return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
         }
         try {
             $nom = $client->botName($jeton);
@@ -73,12 +73,12 @@ final class TelegramController extends AbstractController
             $this->addFlash('erreur', Translatable::of($e));
         }
 
-        return $this->redirectToRoute('parametres', ['_fragment' => 'telegram']);
+        return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
     }
 
     /** Nouveau lien d'inscription au bot, à transmettre à la personne. */
-    #[Route('/personnes/{id}/telegram', name: 'personne_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function lien(\App\Entity\Person $personne, Request $request, EntityManagerInterface $em, ClockInterface $horloge): Response
+    #[Route(['fr' => '/personnes/{id}/telegram', 'en' => '/en/people/{id}/telegram', 'de' => '/de/personen/{id}/telegram', 'es' => '/es/personas/{id}/telegram', 'pt' => '/pt/pessoas/{id}/telegram'], name: 'person_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function link(\App\Entity\Person $personne, Request $request, EntityManagerInterface $em, ClockInterface $horloge): Response
     {
         if (!$this->isCsrfTokenValid('personne_telegram', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -95,6 +95,6 @@ final class TelegramController extends AbstractController
             $this->addFlash('info', t('Telegram link for %nom%, to pass on (valid 30 days): %lien%', ['%nom%' => $personne->getFullName(), '%lien%' => $this->reglages->startLink($jeton)]));
         }
 
-        return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);
+        return $this->redirectToRoute('person_edit', ['id' => $personne->getId()]);
     }
 }

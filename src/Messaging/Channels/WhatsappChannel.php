@@ -140,7 +140,7 @@ final class WhatsappChannel implements MessageChannel
     /** Le bouton lien vers la page des disponibilités ; Meta veut une adresse d'exemple. */
     private function button(): array
     {
-        $adresse = $this->urls->generate('disponibilites', ['jeton' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
+        $adresse = $this->urls->generate('availability', ['_locale' => 'fr', 'jeton' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
 
         return ['texte' => LinkSending::BUTTON, 'adresse' => str_replace('JETON', '{{1}}', $adresse), 'exemple' => str_replace('JETON', 'exemple', $adresse)];
     }

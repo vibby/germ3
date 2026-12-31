@@ -37,7 +37,7 @@ use Symfony\Component\Yaml\Yaml;
 #[Route('/api/v1', methods: ['GET'])]
 final class ApiController extends AbstractController
 {
-    public const PAR_PAGE = 50;
+    public const PER_PAGE = 50;
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -59,11 +59,11 @@ final class ApiController extends AbstractController
     }
 
     #[Route('/moi', name: 'api_moi')]
-    public function moi(): JsonResponse
+    public function me(): JsonResponse
     {
-        $personne = $this->titulaire();
+        $personne = $this->owner();
 
-        return self::donnees([
+        return self::data([
             'id' => $personne->getId(),
             'nom_complet' => $personne->getFullName(),
             'super_admin' => $this->perimetre->isSuperAdmin(),
@@ -73,31 +73,31 @@ final class ApiController extends AbstractController
 
     /** Les services à venir du titulaire du jeton, sauf ceux dont il s'est désisté. */
     #[Route('/moi/services', name: 'api_mes_services')]
-    public function mesServices(): JsonResponse
+    public function myServices(): JsonResponse
     {
         $affectations = $this->em->createQueryBuilder()
             ->select('a', 'p', 'e', 'l')->from(\App\Entity\Assignment::class, 'a')
             ->join('a.duty', 'p')->join('p.event', 'e')->join('e.venue', 'l')
             ->where('a.person = :personne')->andWhere('a.date >= :aujourdhui')->andWhere('a.status != :refuse')
-            ->setParameter('personne', $this->titulaire())
+            ->setParameter('personne', $this->owner())
             ->setParameter('aujourdhui', new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')), Types::DATE_IMMUTABLE)
             ->setParameter('refuse', Status::Refused)
             ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')
             ->getQuery()->getResult();
 
-        return self::donnees(array_map(Output::assignment(...), $affectations));
+        return self::data(array_map(Output::assignment(...), $affectations));
     }
 
     #[Route('/trimestres', name: 'api_trimestres')]
-    public function trimestres(): JsonResponse
+    public function quarters(): JsonResponse
     {
-        return self::donnees(array_map(Output::quarter(...), $this->em->getRepository(\App\Entity\Quarter::class)->findBy([], ['id' => 'DESC'])));
+        return self::data(array_map(Output::quarter(...), $this->em->getRepository(\App\Entity\Quarter::class)->findBy([], ['id' => 'DESC'])));
     }
 
     #[Route('/trimestres/{id}', name: 'api_trimestre', requirements: ['id' => '\d+'])]
-    public function trimestre(int $id): JsonResponse
+    public function quarter(int $id): JsonResponse
     {
-        return self::donnees(Output::quarter($this->trouver(\App\Entity\Quarter::class, $id)));
+        return self::data(Output::quarter($this->find(\App\Entity\Quarter::class, $id)));
     }
 
     /**
@@ -105,17 +105,17 @@ final class ApiController extends AbstractController
      * périmètre du jeton. Filtres : poste, depuis, jusqua (AAAA-MM-JJ).
      */
     #[Route('/planning', name: 'api_planning')]
-    public function planning(Request $request): JsonResponse
+    public function schedule(Request $request): JsonResponse
     {
-        $idTrimestre = $this->entier($request, 'trimestre');
+        $idTrimestre = $this->integer($request, 'trimestre');
         $trimestre = null === $idTrimestre
             ? $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([], ['id' => 'DESC'])
-            : $this->trouver(\App\Entity\Quarter::class, $idTrimestre);
+            : $this->find(\App\Entity\Quarter::class, $idTrimestre);
         if (null === $trimestre) {
-            return self::donnees(['trimestre' => null, 'affectations' => []]);
+            return self::data(['trimestre' => null, 'affectations' => []]);
         }
         $postes = $this->perimetre->duties($this->postes->enOrdre());
-        $idPoste = $this->entier($request, 'poste');
+        $idPoste = $this->integer($request, 'poste');
         if (null !== $idPoste) {
             $postes = array_values(array_filter($postes, fn (\App\Entity\Duty $p) => $p->getId() === $idPoste));
         }
@@ -131,51 +131,51 @@ final class ApiController extends AbstractController
             }
         }
 
-        return self::donnees([
+        return self::data([
             'trimestre' => Output::quarter($trimestre),
             'affectations' => array_map(Output::assignment(...), $requete->getQuery()->getResult()),
         ]);
     }
 
     #[Route('/postes', name: 'api_postes')]
-    public function postes(): JsonResponse
+    public function duties(): JsonResponse
     {
-        return self::donnees(array_map(Output::duty(...), $this->perimetre->duties($this->postes->enOrdre())));
+        return self::data(array_map(Output::duty(...), $this->perimetre->duties($this->postes->enOrdre())));
     }
 
     #[Route('/postes/{id}', name: 'api_poste', requirements: ['id' => '\d+'])]
-    public function poste(int $id): JsonResponse
+    public function duty(int $id): JsonResponse
     {
-        $poste = $this->trouver(\App\Entity\Duty::class, $id);
+        $poste = $this->find(\App\Entity\Duty::class, $id);
         if (!$this->perimetre->covers($poste)) {
             throw $this->createAccessDeniedException();
         }
 
-        return self::donnees(Output::duty($poste));
+        return self::data(Output::duty($poste));
     }
 
     #[Route('/roles', name: 'api_roles')]
     public function roles(): JsonResponse
     {
-        return self::donnees(array_map(Output::role(...), $this->em->getRepository(Role::class)->findBy([], ['label' => 'ASC'])));
+        return self::data(array_map(Output::role(...), $this->em->getRepository(Role::class)->findBy([], ['label' => 'ASC'])));
     }
 
     #[Route('/evenements', name: 'api_evenements')]
-    public function evenements(): JsonResponse
+    public function events(): JsonResponse
     {
-        return self::donnees(array_map(Output::event(...), $this->em->getRepository(\App\Entity\Event::class)->findBy([], ['rank' => 'ASC'])));
+        return self::data(array_map(Output::event(...), $this->em->getRepository(\App\Entity\Event::class)->findBy([], ['rank' => 'ASC'])));
     }
 
     #[Route('/lieux', name: 'api_lieux')]
-    public function lieux(): JsonResponse
+    public function venues(): JsonResponse
     {
-        return self::donnees(array_map(Output::venue(...), $this->em->getRepository(\App\Entity\Venue::class)->findBy([], ['rank' => 'ASC'])));
+        return self::data(array_map(Output::venue(...), $this->em->getRepository(\App\Entity\Venue::class)->findBy([], ['rank' => 'ASC'])));
     }
 
     #[Route('/departements', name: 'api_departements')]
-    public function departements(): JsonResponse
+    public function departments(): JsonResponse
     {
-        return self::donnees(array_map(Output::department(...), $this->em->getRepository(\App\Entity\Department::class)->findBy([], ['name' => 'ASC'])));
+        return self::data(array_map(Output::department(...), $this->em->getRepository(\App\Entity\Department::class)->findBy([], ['name' => 'ASC'])));
     }
 
     /**
@@ -183,31 +183,31 @@ final class ApiController extends AbstractController
      * Téléphone, e-mail et adresse seulement si demandés : champs=contact,adresse.
      */
     #[Route('/personnes', name: 'api_personnes')]
-    public function personnes(Request $request): JsonResponse
+    public function people(Request $request): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
-        $page = $this->entier($request, 'page') ?? 1;
+        $page = $this->integer($request, 'page') ?? 1;
         if ($page < 1) {
             throw new BadRequestHttpException('« page » commence à 1.');
         }
-        $resultat = $this->personnes->rechercher((string) $request->query->get('nom', ''), $this->entier($request, 'role'), $page, self::PAR_PAGE);
-        $champs = $this->champs($request);
+        $resultat = $this->personnes->rechercher((string) $request->query->get('nom', ''), $this->integer($request, 'role'), $page, self::PER_PAGE);
+        $champs = $this->fields($request);
 
         return new JsonResponse([
             'donnees' => array_map(fn (\App\Entity\Person $p) => Output::person($p, $champs), $resultat['personnes']),
-            'pagination' => ['page' => $page, 'par_page' => self::PAR_PAGE, 'total' => $resultat['total'], 'pages' => max(1, (int) ceil($resultat['total'] / self::PAR_PAGE))],
+            'pagination' => ['page' => $page, 'par_page' => self::PER_PAGE, 'total' => $resultat['total'], 'pages' => max(1, (int) ceil($resultat['total'] / self::PER_PAGE))],
         ]);
     }
 
     #[Route('/personnes/{id}', name: 'api_personne', requirements: ['id' => '\d+'])]
-    public function personne(int $id, Request $request): JsonResponse
+    public function person(int $id, Request $request): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
 
-        return self::donnees(Output::person($this->trouver(\App\Entity\Person::class, $id), $this->champs($request)));
+        return self::data(Output::person($this->find(\App\Entity\Person::class, $id), $this->fields($request)));
     }
 
-    private static function donnees(mixed $donnees): JsonResponse
+    private static function data(mixed $donnees): JsonResponse
     {
         return new JsonResponse(['donnees' => $donnees]);
     }
@@ -219,19 +219,19 @@ final class ApiController extends AbstractController
      *
      * @return T
      */
-    private function trouver(string $classe, int $id): object
+    private function find(string $classe, int $id): object
     {
         return $this->em->find($classe, $id) ?? throw new NotFoundHttpException('Introuvable.');
     }
 
-    private function titulaire(): \App\Entity\Person
+    private function owner(): \App\Entity\Person
     {
         $utilisateur = $this->getUser();
 
-        return $utilisateur instanceof AdminUser ? $this->trouver(\App\Entity\Person::class, $utilisateur->getId()) : throw $this->createAccessDeniedException();
+        return $utilisateur instanceof AdminUser ? $this->find(\App\Entity\Person::class, $utilisateur->getId()) : throw $this->createAccessDeniedException();
     }
 
-    private function entier(Request $request, string $nom): ?int
+    private function integer(Request $request, string $nom): ?int
     {
         $valeur = (string) $request->query->get($nom, '');
         if ('' === $valeur) {
@@ -259,7 +259,7 @@ final class ApiController extends AbstractController
     }
 
     /** @return list<string> */
-    private function champs(Request $request): array
+    private function fields(Request $request): array
     {
         $champs = array_values(array_filter(array_map('trim', explode(',', (string) $request->query->get('champs', '')))));
         if ([] !== $inconnus = array_diff($champs, ['contact', 'adresse'])) {

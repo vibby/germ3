@@ -18,7 +18,7 @@
     <div class="g-avec-cote__principal">
 
     <twig:Section id="messages" titre="Assistant messages" intro="Reminders, availability, quarterly services, replacements, replies to written messages: one text per message, sent on WhatsApp, by e-mail and on Telegram.">
-        <p><a href="{{ path('parametres_messages') }}">{{ 'See and edit the message texts'|trans }}</a></p>
+        <p><a href="{{ path('settings_messages') }}">{{ 'See and edit the message texts'|trans }}</a></p>
     </twig:Section>
 
     <twig:Section id="google" titre="Google account">
@@ -27,7 +27,7 @@
             <p class="g-aide">{{ 'In Google Cloud, Credentials tab: create an “OAuth client ID” of type Web application, with this authorised redirect URI:'|trans }}</p>
             <code class="g-code">{{ google_retour }}</code>
             <p class="g-aide">{{ 'For the “Choose in Google Drive” button: in the Library, enable “Google Picker API”; then, in the Credentials tab, create an “API key” restricted to this API and this site.'|trans }}</p>
-            <form class="g-pile" method="post" action="{{ path('google_identifiants') }}">
+            <form class="g-pile" method="post" action="{{ path('google_credentials') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
                 <twig:Champ libelle="Client ID" nom="client_id" :valeur="google_client_id" requis :placeholder="'…apps.googleusercontent.com'|trans" autocomplete="off" spellcheck="false" />
                 <twig:Champ libelle="Client secret" nom="client_secret" type="password" :requis="not google_a_un_secret" :placeholder="google_a_un_secret ? 'Saved. Leave empty to keep it.'|trans : false" autocomplete="new-password" spellcheck="false" />
@@ -36,7 +36,7 @@
             </form>
         </twig:Accordeon>
         {% if google_configure %}
-            <p>{{ 'Connecting the account and choosing the Google Sheets are done on the page'|trans }} <a href="{{ path('trimestres') }}">{{ 'Quarters'|trans }}</a>.</p>
+            <p>{{ 'Connecting the account and choosing the Google Sheets are done on the page'|trans }} <a href="{{ path('quarters') }}">{{ 'Quarters'|trans }}</a>.</p>
         {% endif %}
     </twig:Section>
 
@@ -64,7 +64,7 @@
         <twig:block name="actions"><twig:Pastille :ton="whatsapp.isConfigured ? 'ok' : 'attention'">{{ (whatsapp.isConfigured ? 'configured' : 'to configure')|trans }}</twig:Pastille></twig:block>
 
         <twig:Accordeon titre="API access" :ouvert="not whatsapp.isConfigured" :etat="whatsapp.isConfigured ? null : 'to fill in'" ton="attention">
-            <form class="g-pile" method="post" action="{{ path('parametres_whatsapp') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_whatsapp') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
                 <twig:Champ libelle="Phone number ID" nom="id_numero" :valeur="whatsapp.numberId" requis inputmode="numeric" autocomplete="off" />
                 <twig:Champ libelle="WhatsApp account ID (optional)" nom="id_compte" :valeur="whatsapp.accountId" inputmode="numeric" autocomplete="off"
@@ -73,7 +73,7 @@
                 <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save WhatsApp'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.isConfigured %}
-                <twig:Formulaire :action="path('parametres_whatsapp_numero')" jeton="whatsapp_numero">
+                <twig:Formulaire :action="path('settings_whatsapp_number')" jeton="whatsapp_numero">
                     <twig:Alps:Bouton variante="secondaire" petit>{{ 'Check the display name with Meta'|trans }}</twig:Alps:Bouton>
                     <span class="g-aide">{{ 'Until Meta has approved the number’s name, messages are refused (code 131037).'|trans }}</span>
                 </twig:Formulaire>
@@ -81,7 +81,7 @@
         </twig:Accordeon>
 
         <twig:Accordeon titre="Receiving messages" :etat="whatsapp.canReceive ? null : 'to fill in'" ton="attention">
-            <form class="g-pile" method="post" action="{{ path('parametres_whatsapp_reception') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_whatsapp_reception') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reception') }}">
                 <twig:Champ libelle="Meta app secret" nom="secret" type="password" :requis="not whatsapp_a_un_secret" :placeholder="whatsapp_a_un_secret ? 'Saved (feminine). Leave empty to keep it.'|trans : false" autocomplete="new-password" spellcheck="false"
                     aide="At Meta: App settings › Basic › App secret. It is not the access token." />
@@ -101,15 +101,15 @@
         </twig:Accordeon>
 
         <twig:Accordeon id="rappel" titre="Reminder template and test">
-            <p class="g-aide">{{ 'Message texts are edited in'|trans }} <a href="{{ path('parametres_messages') }}">{{ 'Assistant messages'|trans }}</a>{{ ', once for all channels.'|trans }}</p>
-            <form class="g-pile" method="post" action="{{ path('parametres_whatsapp_nom') }}">
+            <p class="g-aide">{{ 'Message texts are edited in'|trans }} <a href="{{ path('settings_messages') }}">{{ 'Assistant messages'|trans }}</a>{{ ', once for all channels.'|trans }}</p>
+            <form class="g-pile" method="post" action="{{ path('settings_whatsapp_name') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
                 <twig:Champ libelle="Name of the reminder template at Meta" nom="modele" :valeur="whatsapp.template" requis autocomplete="off" spellcheck="false"
                     aide="For a first test with Meta’s test number: hello_world." />
                 <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the template'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.isConfigured %}
-                <form class="g-ligne u-flex--align-end" method="post" action="{{ path('parametres_whatsapp_essai') }}">
+                <form class="g-ligne u-flex--align-end" method="post" action="{{ path('settings_whatsapp_test') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_essai') }}">
                     <twig:Champ libelle="Your number" nom="numero" type="tel" requis placeholder="06 39 98 00 01" />
                     <twig:Alps:Bouton variante="secondaire">{{ 'Send a test'|trans }}</twig:Alps:Bouton>
@@ -121,7 +121,7 @@
     <twig:Section id="telegram" titre="Telegram" intro="To send the schedule messages through a Telegram bot, to people who choose it. Free, with no template to get approved.">
         <twig:block name="actions"><twig:Pastille :ton="telegram.isConfigured ? 'ok' : 'neutre'">{{ telegram.isConfigured ? '@' ~ telegram.botName : 'not linked'|trans }}</twig:Pastille></twig:block>
         {% if telegram.isConfigured %}
-            <p>{{ 'Messages are sent from the bot'|trans }} <a href="https://t.me/{{ telegram.botName }}" rel="noreferrer">@{{ telegram.botName }}</a>{{ '. For a person to receive them, create their Telegram link from their record, in'|trans }} <a href="{{ path('personnes') }}">{{ 'People'|trans }}</a>{{ ', and pass it on to them.'|trans }}</p>
+            <p>{{ 'Messages are sent from the bot'|trans }} <a href="https://t.me/{{ telegram.botName }}" rel="noreferrer">@{{ telegram.botName }}</a>{{ '. For a person to receive them, create their Telegram link from their record, in'|trans }} <a href="{{ path('people') }}">{{ 'People'|trans }}</a>{{ ', and pass it on to them.'|trans }}</p>
         {% else %}
             <ol>
                 <li>{{ 'In Telegram, open <a href="https://t.me/BotFather" rel="noreferrer">@BotFather</a> and send <code>/newbot</code>. Give a name (“Onésime, planning”) then a username ending in <code>bot</code>.'|trans|raw }}</li>
@@ -129,7 +129,7 @@
             </ol>
         {% endif %}
         <twig:Accordeon titre="Bot token" :ouvert="not telegram.isConfigured">
-            <form class="g-pile" method="post" action="{{ path('parametres_telegram') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_telegram') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('telegram') }}">
                 <twig:Champ libelle="Token given by @BotFather" nom="jeton" type="password" :requis="not telegram.isConfigured" :placeholder="telegram.isConfigured ? 'Saved. Leave empty to keep it.'|trans : '123456789:AA…'" autocomplete="new-password" spellcheck="false"
                     aide="Resubmitting the form turns reception back on, for example after the site address has changed." />
@@ -142,13 +142,13 @@
     </twig:Section>
 
     <twig:Section id="api" titre="API" intro="A read-only API (JSON) gives the schedule, the positions and the people to a script or an application, with a personal token. Each coordinator creates their own tokens; a department coordinator reads only their positions.">
-        <p><a href="{{ path('jetons_api') }}">{{ 'My API access tokens'|trans }}</a> · <a href="{{ path('api_doc') }}">{{ 'OpenAPI documentation'|trans }}</a></p>
+        <p><a href="{{ path('api_tokens') }}">{{ 'My API access tokens'|trans }}</a> · <a href="{{ path('api_doc') }}">{{ 'OpenAPI documentation'|trans }}</a></p>
     </twig:Section>
 
     <twig:Section id="confidentialite" titre="Legal information" intro="Two public pages: the privacy policy, required by Meta to publish the app, and the legal notice, required by law for every website. What you enter here is visible to everyone.">
-        {% if coordonnees.isComplete %}<p><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a>{% if coordonnees.legalNoticeComplete %}<br><a href="{{ path('mentions_legales') }}">{{ url('mentions_legales') }}</a>{% endif %}</p>{% endif %}
+        {% if coordonnees.isComplete %}<p><a href="{{ path('privacy') }}">{{ url('privacy') }}</a>{% if coordonnees.legalNoticeComplete %}<br><a href="{{ path('legal_notice') }}">{{ url('legal_notice') }}</a>{% endif %}</p>{% endif %}
         <twig:Accordeon titre="Data controller contact details" :ouvert="not coordonnees.isComplete" :etat="coordonnees.isComplete ? null : 'to fill in'" ton="attention">
-            <form class="g-pile" method="post" action="{{ path('parametres_confidentialite') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_privacy') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('confidentialite') }}">
                 <twig:Champ libelle="Name of the responsible organisation" nom="responsable" :valeur="coordonnees.controller" requis :maxlength="coordonnees_max" />
                 <twig:Champ libelle="Contact e-mail" nom="email" type="email" :valeur="coordonnees.email" requis :maxlength="coordonnees_max" />
@@ -158,7 +158,7 @@
         </twig:Accordeon>
         <twig:Accordeon titre="Legal notice" :ouvert="coordonnees.isComplete and not coordonnees.legalNoticeComplete" :etat="coordonnees.legalNoticeComplete ? null : 'to fill in'" ton="attention">
             <p class="g-aide">{{ 'The site\'s publisher is the responsible organisation above. What remains is who directs the publication and who hosts the site.'|trans }}</p>
-            <form class="g-pile" method="post" action="{{ path('parametres_mentions_legales') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_legal_notice') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('mentions_legales') }}">
                 <twig:Champ libelle="Publication director" nom="directeur" :valeur="coordonnees.publisher" requis :maxlength="coordonnees_max" />
                 <twig:Champ libelle="Host" nom="hebergeur" :valeur="coordonnees.host" requis :maxlength="coordonnees_max" />
@@ -173,7 +173,7 @@
         {% set renseignes = departements|filter(d => d)|length %}
         <twig:Accordeon titre="Department of each row" :etat="renseignes ~ ' sur ' ~ lignes|length">
             <p class="g-aide">{{ 'Choose a department already in use or type a new one; leave empty if there is none.'|trans }}</p>
-            <form class="g-pile" method="post" action="{{ path('parametres_departements') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_departments') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
                 <datalist id="liste-departements">
                     {% for d in departements|filter(d => d)|merge(noms_departements)|reduce((vus, d) => d in vus ? vus : vus|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
@@ -192,7 +192,7 @@
         <p class="g-aide">{{ 'Recognised automatically: a question, a time, programme words (baptême, cène, semaine, assemblée, explorateurs, aînés…) and small words like “de” or “à”. Texts kept with “Keep as text” are here.'|trans }}</p>
         {% set liste_notes = notes|join("\n") %}
         <twig:Accordeon titre="Kept texts" :etat="notes|length ~ ''">
-            <form class="g-pile" method="post" action="{{ path('parametres_textes') }}">
+            <form class="g-pile" method="post" action="{{ path('settings_texts') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('textes') }}">
                 <twig:Champ libelle="One text per line" nom="textes" type="textarea" :valeur="liste_notes" rows="6" spellcheck="false"
                     aide="Accents, capitals and an addition in brackets do not count." />
@@ -203,7 +203,7 @@
 
     {% if outils_dev %}
         <twig:Section id="dev" titre="Development tools" ton="danger" intro="Replaces the quarters, schedule, people, departments and alerts with the demo data (made-up first names, a quarter starting in a month filled in). Positions, credentials and the Google account remain; Google Sheets are not touched.">
-            <twig:Formulaire :action="path('dev_reinitialiser')" jeton="dev_reinitialiser">
+            <twig:Formulaire :action="path('dev_reset')" jeton="dev_reinitialiser">
                 <twig:Alps:Bouton variante="danger" :confirmer="'Replace all data with the test data?'|trans">{{ 'Reset the test data'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>

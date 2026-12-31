@@ -59,7 +59,7 @@ final class PasswordReset
         $this->em->persist(new \App\Entity\PasswordResetToken($personne, self::fingerprint($jeton), $maintenant, $maintenant->modify(self::LIFETIME)));
         $this->em->flush();
 
-        $lien = $this->urls->generate('mot_de_passe_nouveau', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL);
+        $lien = $this->urls->generate('new_password', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL);
         // Dans la langue de la page où la personne l'a demandé.
         $variables = ['prenom' => $personne->getFirstName(), 'lien' => $lien, 'langue' => $this->translator->getLocale()];
         $this->mailer->send((new Email())

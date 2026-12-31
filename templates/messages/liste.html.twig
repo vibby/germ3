@@ -6,7 +6,7 @@
 <div class="g-page">
     <twig:EnTete titre="Messages received" :intro="messages is empty ? null : 'The last %nombre%. germ recognises “Je confirme” and “Je ne suis plus disponible” (or “Je ne peux pas”) in reply to a WhatsApp reminder; the rest is to be read. Texts written to the Telegram bot also arrive here. To any other message, germ replies that it cannot answer and sends the person’s personal links.'|trans({'%nombre%': max})" />
     {% if not whatsapp.canReceive %}
-        <twig:Alerte type="attention" class="g-etroit">{{ 'To receive WhatsApp replies, set up reception in the'|trans }} <a href="{{ path('parametres') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alerte>
+        <twig:Alerte type="attention" class="g-etroit">{{ 'To receive WhatsApp replies, set up reception in the'|trans }} <a href="{{ path('settings') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alerte>
     {% endif %}
 
     {% if inconnus is not empty %}
@@ -17,13 +17,13 @@
                     {% set qui = m.profileName ?: (m.phone ?: 'this sender'|trans) %}
                     <li class="g-liste__item" data-inconnu>
                         <p class="g-coupe"><strong>« {{ qui }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.phone ? m.phone ~ ' : ' : '' }}{{ m.text|length > 80 ? m.text|slice(0, 80) ~ '…' : m.text }})</span></p>
-                        <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
+                        <twig:Formulaire :action="path('message_identify', {id: m.id})" jeton="message_identifier">
                             <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="{{ '%qui%’s name in the schedule'|trans({'%qui%': qui}) }}" autocomplete="off">
                             <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
                             <twig:Alps:Bouton variante="secondaire" petit name="action" value="creer">{{ 'Create'|trans }}</twig:Alps:Bouton>
                         </twig:Formulaire>
                         {% if personnes is not empty %}
-                            <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
+                            <twig:Formulaire :action="path('message_identify', {id: m.id})" jeton="message_identifier">
                                 <span class="u-color--gray">{{ 'or'|trans }}</span>
                                 <select name="personne" required aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': qui}) }}">
                                     <option value="">{{ 'Choose a person'|trans }}</option>

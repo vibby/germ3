@@ -8,13 +8,13 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Exception\TooManyLoginAttemptsAuthenticationException;
 use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
-final class ConnexionController extends AbstractController
+final class LoginController extends AbstractController
 {
-    #[Route('/connexion', name: 'connexion', methods: ['GET', 'POST'])]
-    public function connexion(AuthenticationUtils $authentification, \Symfony\Component\HttpFoundation\Request $request): Response
+    #[Route(['fr' => '/connexion', 'en' => '/en/login', 'de' => '/de/anmelden', 'es' => '/es/iniciar-sesion', 'pt' => '/pt/entrar'], name: 'login', methods: ['GET', 'POST'])]
+    public function login(AuthenticationUtils $authentification, \Symfony\Component\HttpFoundation\Request $request): Response
     {
         if (null !== $this->getUser()) {
-            return $this->redirectToRoute('accueil');
+            return $this->redirectToRoute('schedule');
         }
         $erreur = $authentification->getLastAuthenticationError();
 
@@ -32,8 +32,8 @@ final class ConnexionController extends AbstractController
     }
 
     /** Interceptée par le pare-feu. */
-    #[Route('/deconnexion', name: 'deconnexion', methods: ['GET'])]
-    public function deconnexion(): never
+    #[Route(['fr' => '/deconnexion', 'en' => '/en/logout', 'de' => '/de/abmelden', 'es' => '/es/cerrar-sesion', 'pt' => '/pt/sair'], name: 'logout', methods: ['GET'])]
+    public function logout(): never
     {
         throw new \LogicException('Interceptée par le pare-feu.');
     }

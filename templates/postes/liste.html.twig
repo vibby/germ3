@@ -5,7 +5,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Positions" intro="Each position is a row of the Google Sheet, in the section of its event; only these rows are read. Each position requires a role: a person is proposed for the positions of their roles, in the events of their place.">
-        <twig:block name="actions"><twig:Alps:Bouton :href="path('poste_nouveau')">{{ 'Add a position'|trans }}</twig:Alps:Bouton></twig:block>
+        <twig:block name="actions"><twig:Alps:Bouton :href="path('duty_new')">{{ 'Add a position'|trans }}</twig:Alps:Bouton></twig:block>
     </twig:EnTete>
 
     {% if postes is empty %}
@@ -17,7 +17,7 @@
                 <tbody>
                     {% for r in postes %}
                         <tr>
-                            <th scope="row"><a href="{{ path('poste_modifier', {id: r.id}) }}">{{ r.label }}</a></th>
+                            <th scope="row"><a href="{{ path('duty_edit', {id: r.id}) }}">{{ r.label }}</a></th>
                             <td data-label="{{ 'Event'|trans }}">{{ r.event.label }} · {{ r.event.venue.name }}</td>
                             <td data-label="{{ 'Department'|trans }}">{% if r.department %}{{ r.department.name }}{% else %}<span class="u-color--gray">{{ 'none'|trans }}</span>{% endif %}</td>
                             <td data-label="{{ 'Sheet row'|trans }}"><code>{{ r.sheetLabel }}</code></td>
@@ -41,16 +41,16 @@
                             {% set chefs = responsables[d.id] ?? [] %}
                             <tr data-departement="{{ d.id }}">
                                 <th scope="row">
-                                    <form method="post" action="{{ path('departement_renommer', {id: d.id}) }}" class="g-saisie-courte">
+                                    <form method="post" action="{{ path('department_rename', {id: d.id}) }}" class="g-saisie-courte">
                                         <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
                                         <input type="text" name="nom" value="{{ d.name }}" required maxlength="{{ departement_max }}" aria-label="{{ 'Name of the department %nom%'|trans({'%nom%': d.name}) }}">
                                         <twig:Alps:Bouton variante="secondaire" petit>{{ 'Rename'|trans }}</twig:Alps:Bouton>
                                     </form>
                                 </th>
                                 <td data-label="{{ 'Positions'|trans }}">{% if siens is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{{ siens|map(p => p.label)|join(', ') }}{% endif %}</td>
-                                <td data-label="{{ 'Coordinators'|trans }}">{% if chefs is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.fullName }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
+                                <td data-label="{{ 'Coordinators'|trans }}">{% if chefs is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('person_edit', {id: c.id}) }}#acces">{{ c.fullName }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
                                 <td data-label="{{ 'Actions'|trans }}">
-                                    <twig:Formulaire :action="path('departement_supprimer', {id: d.id})" jeton="departement">
+                                    <twig:Formulaire :action="path('department_delete', {id: d.id})" jeton="departement">
                                         <twig:Alps:Bouton variante="danger" petit :confirmer="'Delete the department %nom%? Its positions will no longer have a department.'|trans({'%nom%': d.name})">{{ 'Delete'|trans }}</twig:Alps:Bouton>
                                     </twig:Formulaire>
                                 </td>
@@ -60,7 +60,7 @@
                 </table>
             </div>
         {% endif %}
-        <form method="post" action="{{ path('departement_ajouter') }}" class="g-saisie-courte">
+        <form method="post" action="{{ path('department_add') }}" class="g-saisie-courte">
             <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
             <input type="text" name="nom" required maxlength="{{ departement_max }}" placeholder="{{ 'New department: Welcome…'|trans }}" aria-label="{{ 'Name of the new department'|trans }}">
             <twig:Alps:Bouton variante="secondaire">{{ 'Add a department'|trans }}</twig:Alps:Bouton>
@@ -80,7 +80,7 @@
                             <td data-label="{{ 'Place'|trans }}">{{ e.venue.name }}</td>
                             <td data-label="{{ 'Day'|trans }}">{{ jours[e.dayOffset % 7]|trans }}{% if e.time %} · {{ e.time|replace({':': ' h '}) }}{% endif %}</td>
                             <td data-label="{{ 'Sheet section'|trans }}">{{ e.section ?? 'top of the Sheet, with the service'|trans }}</td>
-                            <td data-label="{{ 'Positions'|trans }}">{{ postes|filter(p => p.event is same as(e))|length }} · <a href="{{ path('poste_nouveau', {evenement: e.id}) }}">{{ 'add'|trans }}</a></td>
+                            <td data-label="{{ 'Positions'|trans }}">{{ postes|filter(p => p.event is same as(e))|length }} · <a href="{{ path('duty_new', {evenement: e.id}) }}">{{ 'add'|trans }}</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -21,10 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 use function Symfony\Component\Translation\t;
 
-#[Route('/postes')]
-final class PosteController extends AbstractController
+final class DutyController extends AbstractController
 {
-    private const PLACES_MAX = 20;
+    private const MAX_SLOTS = 20;
 
     public function __construct(
         private readonly \App\Repository\DutyRepository $postes,
@@ -35,8 +34,8 @@ final class PosteController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'postes', methods: ['GET'])]
-    public function liste(\App\Repository\PersonRepository $personnes): Response
+    #[Route(['fr' => '/postes', 'en' => '/en/positions', 'de' => '/de/aufgaben', 'es' => '/es/puestos', 'pt' => '/pt/funcoes'], name: 'duties', methods: ['GET'])]
+    public function list(\App\Repository\PersonRepository $personnes): Response
     {
         $nombre = [];
         foreach ($personnes->findAll() as $personne) {
@@ -62,35 +61,35 @@ final class PosteController extends AbstractController
         ]);
     }
 
-    #[Route('/nouveau', name: 'poste_nouveau', methods: ['GET', 'POST'])]
-    public function nouveau(Request $request): Response
+    #[Route(['fr' => '/postes/nouveau', 'en' => '/en/positions/new', 'de' => '/de/aufgaben/neu', 'es' => '/es/puestos/nuevo', 'pt' => '/pt/funcoes/novo'], name: 'duty_new', methods: ['GET', 'POST'])]
+    public function new(Request $request): Response
     {
-        return $this->formulaire($request, null);
+        return $this->form($request, null);
     }
 
-    #[Route('/{id}', name: 'poste_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function modifier(\App\Entity\Duty $poste, Request $request): Response
+    #[Route(['fr' => '/postes/{id}', 'en' => '/en/positions/{id}', 'de' => '/de/aufgaben/{id}', 'es' => '/es/puestos/{id}', 'pt' => '/pt/funcoes/{id}'], name: 'duty_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function edit(\App\Entity\Duty $poste, Request $request): Response
     {
-        return $this->formulaire($request, $poste);
+        return $this->form($request, $poste);
     }
 
-    #[Route('/{id}/supprimer', name: 'poste_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function supprimer(\App\Entity\Duty $poste, Request $request): Response
+    #[Route(['fr' => '/postes/{id}/supprimer', 'en' => '/en/positions/{id}/delete', 'de' => '/de/aufgaben/{id}/loeschen', 'es' => '/es/puestos/{id}/eliminar', 'pt' => '/pt/funcoes/{id}/excluir'], name: 'duty_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(\App\Entity\Duty $poste, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('poste_supprimer', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $libelle = $poste->getLabel();
-        $this->relireLaLigne($poste);
+        $this->rereadRow($poste);
         $this->em->remove($poste);
         $this->em->flush();
-        $this->oublierLesRolesSansPoste();
+        $this->forgetRolesWithoutDuty();
         $this->addFlash('succes', t('The position “%poste%” has been deleted. The Google Sheet was not touched.', ['%poste%' => $libelle]));
 
-        return $this->redirectToRoute('postes');
+        return $this->redirectToRoute('duties');
     }
 
-    private function formulaire(Request $request, ?\App\Entity\Duty $poste): Response
+    private function form(Request $request, ?\App\Entity\Duty $poste): Response
     {
         $existants = $this->postes->enOrdre();
         $evenements = $this->evenements->enOrdre();
@@ -116,9 +115,9 @@ final class PosteController extends AbstractController
                 'departement' => (int) $request->request->get('departement'),
             ];
             $evenement = $this->evenements->find($saisie['evenement']);
-            $erreur = null === $evenement ? 'Choose the position’s event.' : $this->erreur($poste, $evenement, $saisie, $existants);
+            $erreur = null === $evenement ? 'Choose the position’s event.' : $this->error($poste, $evenement, $saisie, $existants);
             if (null === $erreur) {
-                return $this->enregistrer($poste, $evenement, $saisie, $existants);
+                return $this->save($poste, $evenement, $saisie, $existants);
             }
         }
 
@@ -129,7 +128,7 @@ final class PosteController extends AbstractController
             'erreur' => $erreur,
             'roles' => $this->roles->enOrdre(),
             'departements' => $this->departements->enOrdre(),
-            'places_max' => self::PLACES_MAX,
+            'places_max' => self::MAX_SLOTS,
         ], new Response(status: null === $erreur ? 200 : 422));
     }
 
@@ -137,7 +136,7 @@ final class PosteController extends AbstractController
      * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
      * @param list<\App\Entity\Duty>                                                                              $existants
      */
-    private function erreur(?\App\Entity\Duty $poste, \App\Entity\Event $evenement, array $saisie, array $existants): string|TranslatableMessage|null
+    private function error(?\App\Entity\Duty $poste, \App\Entity\Event $evenement, array $saisie, array $existants): string|TranslatableMessage|null
     {
         if ('' === $saisie['libelle'] || '' === rtrim($saisie['libelle_sheet'], '* ')) {
             return 'Enter the position’s role and the label of its row in the Sheet.';
@@ -145,8 +144,8 @@ final class PosteController extends AbstractController
         if (mb_strlen($saisie['libelle']) > 100 || mb_strlen($saisie['libelle_sheet']) > 100) {
             return 'A label cannot exceed 100 characters.';
         }
-        if ($saisie['places'] < 1 || $saisie['places'] > self::PLACES_MAX) {
-            return t('The number of people goes from 1 to %n%.', ['%n%' => self::PLACES_MAX]);
+        if ($saisie['places'] < 1 || $saisie['places'] > self::MAX_SLOTS) {
+            return t('The number of people goes from 1 to %n%.', ['%n%' => self::MAX_SLOTS]);
         }
         if ($saisie['ordre'] < 0 || $saisie['ordre'] > 1000) {
             return 'The order goes from 0 to 1000.';
@@ -168,7 +167,7 @@ final class PosteController extends AbstractController
      * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
      * @param list<\App\Entity\Duty>                                                                              $existants
      */
-    private function enregistrer(?\App\Entity\Duty $poste, \App\Entity\Event $evenement, array $saisie, array $existants): Response
+    private function save(?\App\Entity\Duty $poste, \App\Entity\Event $evenement, array $saisie, array $existants): Response
     {
         $relire = null === $poste || $poste->getEvent() !== $evenement || $poste->getSheetLabel() !== $saisie['libelle_sheet'] || $poste->getPlaces() !== $saisie['places'] || $poste->getRank() !== $saisie['ordre'];
         $role = $this->roles->nomme($saisie['libelle']);
@@ -179,11 +178,11 @@ final class PosteController extends AbstractController
         }
         $role ??= new Role($saisie['libelle']);
         if (null === $poste) {
-            $poste = new \App\Entity\Duty($evenement, $this->cle($saisie['libelle'], $existants), $role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+            $poste = new \App\Entity\Duty($evenement, $this->key($saisie['libelle'], $existants), $role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
             $this->em->persist($poste);
         } else {
             if ($relire) {
-                $this->relireLaLigne($poste);
+                $this->rereadRow($poste);
             }
             if ($poste->getEvent() !== $evenement) {
                 // Les dates changent avec l'événement : le planning du poste est relu du Sheet.
@@ -195,20 +194,20 @@ final class PosteController extends AbstractController
         // Un département inconnu (supprimé entre-temps) : aucun.
         $poste->setDepartment(0 === $saisie['departement'] ? null : $this->departements->find($saisie['departement']));
         if ($relire) {
-            $this->relireLaLigne($poste);
+            $this->rereadRow($poste);
         }
         $this->em->flush();
-        $this->oublierLesRolesSansPoste();
+        $this->forgetRolesWithoutDuty();
         $this->addFlash('succes', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $poste->getLabel()]), $relire ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
 
-        return $this->redirectToRoute('postes');
+        return $this->redirectToRoute('duties');
     }
 
     /**
      * Sans copie de ses cellules, une ligne est relue en entier à la prochaine
      * synchronisation, pour tous les postes qui se la partagent.
      */
-    private function relireLaLigne(\App\Entity\Duty $poste): void
+    private function rereadRow(\App\Entity\Duty $poste): void
     {
         $groupe = array_filter($this->postes->findAll(), fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($poste));
         if ([] !== $groupe) {
@@ -217,13 +216,13 @@ final class PosteController extends AbstractController
     }
 
     /** Un rôle qui ne sert plus à aucun poste disparaît, et des fiches des personnes. */
-    private function oublierLesRolesSansPoste(): void
+    private function forgetRolesWithoutDuty(): void
     {
         $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.\App\Entity\Duty::class.' p)')->execute();
     }
 
     /** @param list<\App\Entity\Duty> $existants */
-    private function cle(string $libelle, array $existants): string
+    private function key(string $libelle, array $existants): string
     {
         $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Text::withoutAccents($libelle))), 0, 50), '_') ?: 'poste';
         $prises = array_map(fn (\App\Entity\Duty $r) => $r->getKey(), $existants);

@@ -25,10 +25,10 @@ use function Symfony\Component\Translation\t;
 /**
  * Outils de développement, actifs seulement avec GERM_OUTILS_DEV=1.
  */
-final class OutilsDevController extends AbstractController
+final class DevToolsController extends AbstractController
 {
     /** Dans l'ordre où on peut les supprimer. Les postes, les réglages et le compte Google restent. */
-    private const A_VIDER = [\App\Entity\ReceivedMessage::class, \App\Entity\SentMessage::class, \App\Entity\Assignment::class, \App\Entity\SyncedCell::class, \App\Entity\Alert::class, \App\Entity\Quarter::class, \App\Entity\SignupRequest::class, \App\Entity\Person::class, \App\Entity\Department::class];
+    private const TO_EMPTY = [\App\Entity\ReceivedMessage::class, \App\Entity\SentMessage::class, \App\Entity\Assignment::class, \App\Entity\SyncedCell::class, \App\Entity\Alert::class, \App\Entity\Quarter::class, \App\Entity\SignupRequest::class, \App\Entity\Person::class, \App\Entity\Department::class];
 
     public function __construct(
         #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] private readonly bool $actifs,
@@ -37,8 +37,8 @@ final class OutilsDevController extends AbstractController
     }
 
     /** Vide la base, puis charge les données de démonstration (celles de germ:demo). */
-    #[Route('/dev/reinitialiser', name: 'dev_reinitialiser', methods: ['POST'])]
-    public function reinitialiser(Request $request, EntityManagerInterface $em, DemoData $demo): Response
+    #[Route(['fr' => '/dev/reinitialiser', 'en' => '/en/dev/reset', 'de' => '/de/dev/zuruecksetzen', 'es' => '/es/dev/restablecer', 'pt' => '/pt/dev/redefinir'], name: 'dev_reset', methods: ['POST'])]
+    public function reset(Request $request, EntityManagerInterface $em, DemoData $demo): Response
     {
         if (!$this->actifs) {
             throw $this->createNotFoundException();
@@ -48,7 +48,7 @@ final class OutilsDevController extends AbstractController
         }
 
         $em->wrapInTransaction(function () use ($em): void {
-            foreach (self::A_VIDER as $classe) {
+            foreach (self::TO_EMPTY as $classe) {
                 $em->createQuery('DELETE FROM '.$classe)->execute();
             }
         });
@@ -64,6 +64,6 @@ final class OutilsDevController extends AbstractController
             'The Google Sheets were not touched.',
         ));
 
-        return $this->redirectToRoute($avecComptes ? 'connexion' : 'parametres');
+        return $this->redirectToRoute($avecComptes ? 'login' : 'settings');
     }
 }

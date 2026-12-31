@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * Passe les migrations après un déploiement, faute d'accès SSH sur OVH Perso.
  * Appelé par la CI juste après l'envoi FTP, avec le jeton DEPLOIEMENT_JETON.
  */
-final class DeploiementController
+final class DeployController
 {
     public function __construct(
         private readonly KernelInterface $kernel,
@@ -23,7 +23,7 @@ final class DeploiementController
     ) {
     }
 
-    #[Route('/_deploiement/migrations', name: 'deploiement_migrations', methods: ['POST'])]
+    #[Route('/_deploiement/migrations', name: 'deploy_migrations', methods: ['POST'])]
     public function migrations(Request $request): Response
     {
         $recu = (string) $request->headers->get('X-Deploiement-Jeton');

@@ -719,8 +719,21 @@ textes des messages envoyés aux personnes) ne se traduisent pas.
   langue préférée du navigateur parmi les cinq, sinon le français
   (`src/Language/`). Le sélecteur (`<twig:Alps:ChoixDeLangue />`, l’entrée « Langue » à sous-menu de la navigation secondaire d’ALPS) est sur les pages
   publiques et les pages de connexion ; il passe par `/langue/{code}`, qui pose
-  le cookie (un an) et revient sur la page. Les pages d’administration suivent
-  le même choix.
+  le cookie (un an) et revient sur la page, à son adresse dans cette langue.
+  Les pages d’administration suivent le même choix.
+- **Adresses** : chaque page en a une par langue. En français, les adresses
+  d’avant (`/mes-services/…`, `/personnes`) ; dans les autres langues, un
+  préfixe et des mots traduits (`/en/my-services/…`, `/de/personen`,
+  `/es/personas`). Une adresse en `/en/…` choisit l’anglais ; une adresse
+  française suit le navigateur. Quand le cookie dit une autre langue, une page
+  demandée en GET est renvoyée vers son adresse dans cette langue : les liens
+  déjà envoyés restent bons. Les liens générés suivent la langue de la page ;
+  ceux des e-mails et de Telegram, la langue de la personne. Gardent une seule
+  adresse : les webhooks (Meta, Telegram), le retour de Google
+  (`/google/retour`), `/_deploiement/migrations`, l’API, et le bouton du modèle
+  WhatsApp des disponibilités, approuvé chez Meta avec l’adresse française.
+  Les droits (`access_control`) se donnent par nom de route, pour les cinq
+  adresses à la fois.
 - **Clés** : le texte anglais. Dans un gabarit,
   `{{ 'Save'|trans }}` ; avec une variable,
   `{{ 'Hello %prenom%.'|trans({'%prenom%': prenom}) }}` ; un pluriel,
@@ -754,8 +767,9 @@ textes des messages envoyés aux personnes) ne se traduisent pas.
   Les messages de l’assistant (rappels, disponibilités…) restent les textes de
   Paramètres › Messages, en une seule langue.
 - **Ajouter une langue** : son code dans `enabled_locales`
-  (`config/packages/translation.yaml`), dans `Langues::NOMS`, dans la route de
-  `LangueController` et dans `security.yaml`, puis son catalogue.
+  (`config/packages/translation.yaml`), dans `Languages::NAMES` et dans la
+  route de `LanguageController`, son adresse dans chaque `#[Route]`, puis son
+  catalogue.
 - Les tests envoient `Accept-Language: fr` : le client de test de Symfony
   envoie sinon de l’anglais.
 

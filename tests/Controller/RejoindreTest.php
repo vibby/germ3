@@ -96,7 +96,9 @@ final class RejoindreTest extends WebTestCase
 
         self::connecter($this->client);
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'de'));
-        $crawler = $this->client->request('GET', '/personnes');
+        $this->client->request('GET', '/personnes');
+        self::assertResponseRedirects('/de/personen');
+        $crawler = $this->client->followRedirect();
         $this->client->submit($crawler->selectButton('Bestätigen')->form());
         $courriel = self::getMailerMessages()[0];
         self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $courriel);
@@ -105,13 +107,15 @@ final class RejoindreTest extends WebTestCase
         self::assertStringContainsString('Choose how to receive my messages', (string) $courriel->getHtmlBody());
 
         // Son lien s'ouvre en anglais, même dans un navigateur en français, tant qu'elle ne choisit pas une autre langue.
-        self::assertSame(1, preg_match('#https?://[^\s"]+/inscription/[A-Za-z0-9_-]+#', (string) $courriel->getTextBody(), $lien));
+        self::assertSame(1, preg_match('#https?://[^\s"]+/en/signup/[A-Za-z0-9_-]+#', (string) $courriel->getTextBody(), $lien));
         $this->client->getCookieJar()->clear();
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'fr');
         $crawler = $this->client->request('GET', $lien[0]);
         self::assertSame('en', $crawler->filter('html')->attr('lang'));
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'pt'));
-        $crawler = $this->client->request('GET', $lien[0]);
+        $this->client->request('GET', $lien[0]);
+        self::assertResponseRedirects(str_replace('/en/signup/', '/pt/inscricao/', $lien[0]));
+        $crawler = $this->client->followRedirect();
         self::assertSame('pt', $crawler->filter('html')->attr('lang'));
         $this->em->clear();
         self::assertSame('pt', $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org'])->getLanguage());

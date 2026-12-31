@@ -30,7 +30,7 @@
                                 {% if not j.isValid(maintenant) %} <twig:Pastille ton="vide">{{ 'expired'|trans }}</twig:Pastille>{% endif %}
                                 <br><span class="g-aide">{{ (j.isValid(maintenant) ? 'Created on %cree%, valid until %fin%' : 'Created on %cree%, was valid until %fin%')|trans({'%cree%': j.createdAt|date('d/m/Y', 'Europe/Paris'), '%fin%': j.expiresAt|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.usedAt ? 'used on %date%'|trans({'%date%': j.usedAt|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'never used'|trans }}</span>
                             </span>
-                            <twig:Formulaire :action="path('jeton_api_revoquer', {id: j.id})" :jeton="'revoquer_jeton_' ~ j.id">
+                            <twig:Formulaire :action="path('api_token_revoke', {id: j.id})" :jeton="'revoquer_jeton_' ~ j.id">
                                 <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Revoke the token “%nom%”? Whatever uses it will lose access.'|trans({'%nom%': j.name})">{{ 'Revoke'|trans }}</twig:Alps:Bouton>
                             </twig:Formulaire>
                         </li>

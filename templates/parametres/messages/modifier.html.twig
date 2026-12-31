@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="modele.title" :intro="modele.when|trans ~ ' ' ~ modele.explication|trans" :retour="{texte: 'Assistant messages', href: path('parametres_messages')}" />
+    <twig:EnTete :titre="modele.title" :intro="modele.when|trans ~ ' ' ~ modele.explication|trans" :retour="{texte: 'Assistant messages', href: path('settings_messages')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile" data-controller="apercu" data-apercu-exemple-value="{{ modele.example|json_encode }}">
@@ -44,7 +44,7 @@
             {% for canal in canaux %}
                 <li id="etat-{{ canal.code }}">
                     {% if canal.statusIsSlow(modele) %}
-                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">{{ 'Reading the status at Meta…'|trans }}</p></div>
+                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('settings_message_status', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('settings_message_status', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">{{ 'Reading the status at Meta…'|trans }}</p></div>
                     {% else %}
                         {{ include('parametres/messages/_etat.html.twig', {canal: canal, etat: canal.status(modele, texte)}) }}
                     {% endif %}

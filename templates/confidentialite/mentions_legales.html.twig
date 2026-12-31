@@ -18,6 +18,6 @@
         <p>{{ coordonnees.host }}<br>{{ coordonnees.hostAddress }}<br>{{ coordonnees.hostPhone }}</p>
 
         <h2>{{ 'Personal data'|trans }}</h2>
-        <p>{{ 'What germ does with personal data, and how to exercise your rights, is described in the %lien%.'|trans({'%lien%': '<a href="' ~ path('confidentialite') ~ '">' ~ ('privacy policy'|trans|e) ~ '</a>'})|raw }}</p>
+        <p>{{ 'What germ does with personal data, and how to exercise your rights, is described in the %lien%.'|trans({'%lien%': '<a href="' ~ path('privacy') ~ '">' ~ ('privacy policy'|trans|e) ~ '</a>'})|raw }}</p>
     </article>
 {% endblock %}

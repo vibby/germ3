@@ -21,9 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
  * Page publique où une personne invitée par e-mail choisit comment recevoir
  * les messages du planning. Le jeton de l'adresse est le secret.
  */
-final class InscriptionController extends AbstractController
+final class SignupController extends AbstractController
 {
-    private const ESSAIS = 30;
+    private const ATTEMPTS = 30;
 
     public function __construct(
         private readonly Signups $inscriptions,
@@ -38,42 +38,42 @@ final class InscriptionController extends AbstractController
     ) {
     }
 
-    #[Route('/inscription/{jeton}', name: 'inscription', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
+    #[Route(['fr' => '/inscription/{jeton}', 'en' => '/en/signup/{jeton}', 'de' => '/de/anmeldung/{jeton}', 'es' => '/es/inscripcion/{jeton}', 'pt' => '/pt/inscricao/{jeton}'], name: 'signup', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
     public function page(string $jeton, Request $request): Response
     {
         $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
+        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
+            return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $personne = $this->inscriptions->find($jeton);
         if (null === $personne) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
+            return self::protect($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
-        return $this->reglages($personne, $request, 'inscription', $jeton, $personne->getSignupExpiresAt(), false);
+        return $this->settings($personne, $request, 'signup', $jeton, $personne->getSignupExpiresAt(), false);
     }
 
     /** Les mêmes réglages, ouverts par le lien que le bot envoie à qui lui écrit. */
-    #[Route('/mon-compte/{jeton}', name: 'mon_compte', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
-    public function monCompte(string $jeton, Request $request, PersonalSpace $espace): Response
+    #[Route(['fr' => '/mon-compte/{jeton}', 'en' => '/en/my-account/{jeton}', 'de' => '/de/mein-konto/{jeton}', 'es' => '/es/mi-cuenta/{jeton}', 'pt' => '/pt/minha-conta/{jeton}'], name: 'my_account', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
+    public function myAccount(string $jeton, Request $request, PersonalSpace $espace): Response
     {
         $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
+        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
+            return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $lien = $espace->find($jeton);
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
+            return self::protect($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
 
-        return $this->reglages($lien->getPerson(), $request, 'mon_compte', $jeton, $lien->getExpiresAt(), true);
+        return $this->settings($lien->getPerson(), $request, 'my_account', $jeton, $lien->getExpiresAt(), true);
     }
 
-    private function reglages(\App\Entity\Person $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
+    private function settings(\App\Entity\Person $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
     {
         $this->langue->follow($request, $personne);
         $canaux = $this->inscriptions->channels();
@@ -114,7 +114,7 @@ final class InscriptionController extends AbstractController
                 $personne->recordSignup($this->horloge->now());
                 $this->em->flush();
 
-                return self::proteger($this->redirectToRoute($route, ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
+                return self::protect($this->redirectToRoute($route, ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
             }
         }
 
@@ -125,7 +125,7 @@ final class InscriptionController extends AbstractController
             $this->em->flush();
         }
 
-        return self::proteger($this->render('inscription/page.html.twig', [
+        return self::protect($this->render('inscription/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
             'personne' => $personne,
@@ -144,7 +144,7 @@ final class InscriptionController extends AbstractController
     }
 
     /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
-    private static function proteger(Response $reponse): Response
+    private static function protect(Response $reponse): Response
     {
         $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $reponse->headers->set('Cache-Control', 'no-store, private');

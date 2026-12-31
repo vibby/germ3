@@ -18,10 +18,10 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * Page publique où chacun indique ses disponibilités, par son lien personnel.
  * Le jeton de l'adresse est le secret : pas de compte, pas de jeton CSRF.
  */
-final class DisponibilitesController extends AbstractController
+final class AvailabilityController extends AbstractController
 {
     /** Au-delà, une adresse IP qui essaie des liens invalides est bloquée dix minutes. */
-    private const ESSAIS = 30;
+    private const ATTEMPTS = 30;
 
     public function __construct(
         private readonly Availabilities $disponibilites,
@@ -32,18 +32,18 @@ final class DisponibilitesController extends AbstractController
     ) {
     }
 
-    #[Route('/disponibilites/{jeton}', name: 'disponibilites', methods: ['GET', 'POST'], requirements: ['jeton' => '[^/]+'])]
+    #[Route(['fr' => '/disponibilites/{jeton}', 'en' => '/en/availability/{jeton}', 'de' => '/de/verfuegbarkeit/{jeton}', 'es' => '/es/disponibilidad/{jeton}', 'pt' => '/pt/disponibilidade/{jeton}'], name: 'availability', methods: ['GET', 'POST'], requirements: ['jeton' => '[^/]+'])]
     public function page(string $jeton, Request $request): Response
     {
         $essais = $this->cache->getItem('dispo_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return $this->proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
+        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
+            return $this->protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $lien = $this->disponibilites->find($jeton);
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return $this->proteger($this->render('disponibilites/introuvable.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
+            return $this->protect($this->render('disponibilites/introuvable.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
         [$annee, $numero] = explode('-T', $lien->getPeriod());
@@ -64,12 +64,12 @@ final class DisponibilitesController extends AbstractController
             // Déjà placée un samedi devenu indisponible : la place est proposée à d'autres.
             $this->reponses->withdrawUnavailable($personne, $periode);
 
-            return $this->proteger($this->redirectToRoute('disponibilites', ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
+            return $this->protect($this->redirectToRoute('availability', ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
         }
 
         $reponse = $this->disponibilites->response($personne, $periode);
 
-        return $this->proteger($this->render('disponibilites/page.html.twig', [
+        return $this->protect($this->render('disponibilites/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
             'periode' => $periode,
@@ -85,7 +85,7 @@ final class DisponibilitesController extends AbstractController
     }
 
     /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
-    private function proteger(Response $reponse): Response
+    private function protect(Response $reponse): Response
     {
         $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $reponse->headers->set('Cache-Control', 'no-store, private');

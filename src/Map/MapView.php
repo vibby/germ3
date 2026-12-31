@@ -40,7 +40,7 @@ final class MapView
                     'roles' => array_map(fn ($r) => $r->getLabel(), $p->getRoles()),
                     'lat' => $p->getLatitude(),
                     'lon' => $p->getLongitude(),
-                    'fiche' => $this->urls->generate('personne_modifier', ['id' => $p->getId()]),
+                    'fiche' => $this->urls->generate('person_edit', ['id' => $p->getId()]),
                 ];
             } elseif (null !== $p->getAddress()) {
                 $sansPosition[] = $p;

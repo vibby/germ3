@@ -67,7 +67,7 @@
                 <twig:Alerte id="merci" type="succes">{{ 'Thank you, your request is saved! A schedule coordinator will confirm it: you will then receive an e-mail. Remember to check your spam folder.'|trans }}</twig:Alerte>
             {% else %}
                 {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
-                <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-pile">
+                <form method="post" action="{{ path('home') }}#rejoindre" class="g-pile">
                     <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
                     <div class="g-identite">
                         <twig:Champ libelle="Your first name" nom="prenom" :valeur="saisie.prenom" requis maxlength="100" autocomplete="given-name" />
@@ -79,7 +79,7 @@
                     <twig:Actions><twig:Alps:Bouton>{{ 'Send my request'|trans }}</twig:Alps:Bouton></twig:Actions>
                 </form>
             {% endif %}
-            {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('confidentialite') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+            {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
             <p class="g-aide">{{ 'Your first name, surname and e-mail are used only to tell you about your services. Without confirmation, the request is deleted after 90 days (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
         </div>
     </section>
@@ -120,13 +120,13 @@
     <div class="g-moities">
     <section class="g-etroit u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Access to Google'|trans }}</h2>
-        {% set politique_google %}{% if coordonnees.isComplete %}<a href="{{ path('confidentialite') }}#google">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        {% set politique_google %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}#google">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
         <p>{{ 'germ connects to the church’s Google account with only the permission to access the Google Sheets it is pointed to and those it creates. It uses them only for the schedule spreadsheets: it reads neither e-mails nor other files, and shares them only with the providers needed for the service (see the %politique%).'|trans({'%politique%': politique_google})|raw }}</p>
     </section>
 
     <section class="g-etroit u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Who uses it'|trans }}</h2>
-        <p>{{ 'Only the schedule coordinators have access to the application. People who carry out services have nothing to install: they receive the messages in WhatsApp, by e-mail or on Telegram, and open their personal pages through the links they receive.'|trans }}{% if coordonnees.isComplete %} <a href="{{ path('confidentialite') }}">{{ 'Privacy policy'|trans }}</a>.{% endif %}</p>
+        <p>{{ 'Only the schedule coordinators have access to the application. People who carry out services have nothing to install: they receive the messages in WhatsApp, by e-mail or on Telegram, and open their personal pages through the links they receive.'|trans }}{% if coordonnees.isComplete %} <a href="{{ path('privacy') }}">{{ 'Privacy policy'|trans }}</a>.{% endif %}</p>
     </section>
     </div>
 {% endblock %}

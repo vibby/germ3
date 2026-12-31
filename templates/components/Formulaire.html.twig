@@ -1,6 +1,6 @@
 {#
  # Petit formulaire POST protégé (jeton CSRF), souvent un seul bouton :
- #   <twig:Formulaire :action="path('alerte_traiter', {id: a.id})" jeton="alerte">…</twig:Formulaire>
+ #   <twig:Formulaire :action="path('alert_resolve', {id: a.id})" jeton="alerte">…</twig:Formulaire>
  #}
 {% props action, jeton %}
 <form {{ attributes.defaults({method: 'post', action: action, class: 'g-ligne'}) }}>

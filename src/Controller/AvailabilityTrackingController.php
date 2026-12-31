@@ -18,17 +18,16 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use function Symfony\Component\Translation\t;
 
 /** Pour les responsables : qui a donné ses disponibilités, et combien de personnes sont libres chaque samedi. */
-#[Route('/trimestres/{periode}/disponibilites', requirements: ['periode' => '\d{4}-T[1-4]'])]
-final class SuiviDisponibilitesController extends AbstractController
+final class AvailabilityTrackingController extends AbstractController
 {
     public function __construct(private readonly Availabilities $disponibilites)
     {
     }
 
-    #[Route('', name: 'suivi_disponibilites', methods: ['GET'])]
-    public function suivi(string $periode, \App\Repository\PersonRepository $personnes, \App\Repository\SentMessageRepository $messages, Request $request): Response
+    #[Route(['fr' => '/trimestres/{periode}/disponibilites', 'en' => '/en/quarters/{periode}/availability', 'de' => '/de/quartale/{periode}/verfuegbarkeit', 'es' => '/es/trimestres/{periode}/disponibilidad', 'pt' => '/pt/trimestres/{periode}/disponibilidade'], name: 'availability_tracking', requirements: ['periode' => '\d{4}-T[1-4]'], methods: ['GET'])]
+    public function tracking(string $periode, \App\Repository\PersonRepository $personnes, \App\Repository\SentMessageRepository $messages, Request $request): Response
     {
-        $periode = self::periode($periode);
+        $periode = self::period($periode);
         $reponses = $this->disponibilites->responsesFor($periode);
         $liste = $personnes->findBy([], ['name' => 'ASC']);
         // Le dernier envoi WhatsApp du lien, par personne.
@@ -58,34 +57,34 @@ final class SuiviDisponibilitesController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/lien', name: 'suivi_disponibilites_lien', methods: ['POST'])]
-    public function creerLien(string $periode, \App\Entity\Person $personne, Request $request): Response
+    #[Route(['fr' => '/trimestres/{periode}/disponibilites/{id}/lien', 'en' => '/en/quarters/{periode}/availability/{id}/link', 'de' => '/de/quartale/{periode}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{periode}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{periode}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['periode' => '\d{4}-T[1-4]'], methods: ['POST'])]
+    public function createLink(string $periode, \App\Entity\Person $personne, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $jeton = $this->disponibilites->createLink($personne, self::periode($periode));
+        $jeton = $this->disponibilites->createLink($personne, self::period($periode));
         $this->addFlash('succes', t('Personal link for %nom%, to send them (it won’t be shown again): %lien%', [
             '%nom%' => $personne->getFullName(),
-            '%lien%' => $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+            '%lien%' => $this->generateUrl('availability', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
         ]));
 
-        return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
+        return $this->redirectToRoute('availability_tracking', ['periode' => $periode]);
     }
 
-    #[Route('/{id}/revoquer', name: 'suivi_disponibilites_revoquer', methods: ['POST'])]
-    public function revoquer(string $periode, \App\Entity\Person $personne, Request $request): Response
+    #[Route(['fr' => '/trimestres/{periode}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{periode}/availability/{id}/revoke', 'de' => '/de/quartale/{periode}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{periode}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{periode}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['periode' => '\d{4}-T[1-4]'], methods: ['POST'])]
+    public function revoke(string $periode, \App\Entity\Person $personne, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $n = $this->disponibilites->revoke($personne, self::periode($periode));
+        $n = $this->disponibilites->revoke($personne, self::period($periode));
         $this->addFlash('succes', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $personne->getFullName()]));
 
-        return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
+        return $this->redirectToRoute('availability_tracking', ['periode' => $periode]);
     }
 
-    private static function periode(string $code): QuarterPeriod
+    private static function period(string $code): QuarterPeriod
     {
         [$annee, $numero] = explode('-T', $code);
 

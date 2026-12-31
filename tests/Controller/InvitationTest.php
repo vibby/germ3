@@ -70,7 +70,9 @@ final class InvitationTest extends WebTestCase
         // Le responsable lit l'interface en anglais : l'e-mail part tout de même en espagnol.
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'en'));
         self::connecter($this->client);
-        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $this->client->request('GET', '/personnes/responsables');
+        self::assertResponseRedirects('/en/people/coordinators');
+        $crawler = $this->client->followRedirect();
         $form = $crawler->selectButton('Send the invitation')->form(['email' => 'marc@example.org']);
         $form['personne']->select((string) $marc->getId());
         $this->client->submit($form);
@@ -80,7 +82,7 @@ final class InvitationTest extends WebTestCase
         self::assertStringContainsString('<html lang="es">', (string) $email->getHtmlBody());
 
         // Une adresse sans fiche : en français.
-        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $crawler = $this->client->request('GET', '/en/people/coordinators');
         $this->client->submit($crawler->selectButton('Send the invitation')->form(['email' => 'nouveau@example.org']));
         self::assertSame('germ : créer votre compte', self::getMailerMessage()?->getSubject());
     }

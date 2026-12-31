@@ -19,14 +19,14 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /** Page d'accueil publique : ce qu'est l'application, pour les personnes au planning, Google et Meta. */
-final class PresentationController extends AbstractController
+final class HomeController extends AbstractController
 {
     /**
      * Page publique, avec le formulaire d'inscription : une personne demande à
      * recevoir les messages du planning. La réponse est la même que l'adresse
      * soit connue ou non.
      */
-    #[Route('/', name: 'presentation', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/', 'en' => '/en', 'de' => '/de', 'es' => '/es', 'pt' => '/pt'], name: 'home', methods: ['GET', 'POST'])]
     public function page(Request $request, ContactDetails $coordonnees, Templates $modeles, SignupRequests $demandes, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $traducteur): Response
     {
         $saisie = ['prenom' => '', 'nom_de_famille' => '', 'email' => ''];
@@ -51,13 +51,13 @@ final class PresentationController extends AbstractController
                 }
             }
             if (null === $erreur) {
-                return $this->redirectToRoute('presentation', ['inscription' => 'envoyee', '_fragment' => 'rejoindre'], Response::HTTP_SEE_OTHER);
+                return $this->redirectToRoute('home', ['inscription' => 'envoyee', '_fragment' => 'rejoindre'], Response::HTTP_SEE_OTHER);
             }
         }
 
         return $this->render('presentation/page.html.twig', [
             'coordonnees' => $coordonnees,
-            'etapes' => self::parcours($modeles, $traducteur),
+            'etapes' => self::journey($modeles, $traducteur),
             'saisie' => $saisie,
             'erreur' => $erreur,
             'envoye' => 'envoyee' === $request->query->get('inscription'),
@@ -65,10 +65,10 @@ final class PresentationController extends AbstractController
     }
 
     /** L'ancienne page d'inscription, dont le lien a pu être partagé. */
-    #[Route('/rejoindre', name: 'rejoindre', methods: ['GET'])]
-    public function rejoindre(): Response
+    #[Route(['fr' => '/rejoindre', 'en' => '/en/join', 'de' => '/de/beitreten', 'es' => '/es/unirse', 'pt' => '/pt/aderir'], name: 'join', methods: ['GET'])]
+    public function join(): Response
     {
-        return $this->redirectToRoute('presentation', ['_fragment' => 'rejoindre'], Response::HTTP_MOVED_PERMANENTLY);
+        return $this->redirectToRoute('home', ['_fragment' => 'rejoindre'], Response::HTTP_MOVED_PERMANENTLY);
     }
 
     /**
@@ -79,7 +79,7 @@ final class PresentationController extends AbstractController
      *
      * @return list<array{titre: string, quand: string, texte: string, actions: list<array<string, mixed>>}>
      */
-    public static function parcours(Templates $modeles, TranslatorInterface $traducteur): array
+    public static function journey(Templates $modeles, TranslatorInterface $traducteur): array
     {
         $t = static fn (string $texte, array $valeurs = []): string => $traducteur->trans($texte, $valeurs);
         // The buttons of the messages are French content: translated through their key.

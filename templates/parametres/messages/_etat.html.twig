@@ -7,7 +7,7 @@
     <details class="g-etat-canal__ancien"><summary>{{ 'Text that %canal% still sends'|trans({'%canal%': canal.label}) }}</summary><p class="g-citation">{{ etat.outdated }}</p></details>
 {% endif %}
 {% if etat.action %}
-    <form method="post" action="{{ path('parametres_message_publier', {code: modele.code, canal: canal.code}) }}" class="g-ligne">
+    <form method="post" action="{{ path('settings_message_publish', {code: modele.code, canal: canal.code}) }}" class="g-ligne">
         <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
         <twig:Alps:Bouton variante="secondaire" petit>{{ etat.action|trans }}</twig:Alps:Bouton>
     </form>

@@ -5,7 +5,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="titre" :retour="{texte: 'Positions', href: path('postes')}" />
+    <twig:EnTete :titre="titre" :retour="{texte: 'Positions', href: path('duties')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile g-etroit">
@@ -37,7 +37,7 @@
 
     {% if poste %}
         <twig:Section id="supprimer" titre="Delete" ton="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
-            <twig:Formulaire :action="path('poste_supprimer', {id: poste.id})" jeton="poste_supprimer">
+            <twig:Formulaire :action="path('duty_delete', {id: poste.id})" jeton="poste_supprimer">
                 <twig:Alps:Bouton variante="danger" :confirmer="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>

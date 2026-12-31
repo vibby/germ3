@@ -4,12 +4,12 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="'Reminders for %date%'|trans({'%date%': date})" :retour="{texte: trimestre.label, href: path('accueil', {trimestre: trimestre.id})}"
+    <twig:EnTete :titre="'Reminders for %date%'|trans({'%date%': date})" :retour="{texte: trimestre.label, href: path('schedule', {trimestre: trimestre.id})}"
         intro="Everyone receives their reminder by WhatsApp, e-mail or Telegram, according to their record. Reminders also go out on their own, two weeks then three days before, if automation is on. Meta charges for each WhatsApp message." />
     {% if passe %}
         <twig:Alerte type="attention" class="g-etroit">{{ 'This Saturday is past: reminders can no longer be sent.'|trans }}</twig:Alerte>
     {% elseif not configure %}
-        <twig:Alerte type="attention" class="g-etroit">{{ 'Only e-mail reminders can be sent: for WhatsApp, set it up in the'|trans }} <a href="{{ path('parametres') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alerte>
+        <twig:Alerte type="attention" class="g-etroit">{{ 'Only e-mail reminders can be sent: for WhatsApp, set it up in the'|trans }} <a href="{{ path('settings') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alerte>
     {% endif %}
 
     {% if rappels is empty %}
@@ -34,7 +34,7 @@
                     </label>
                     <input type="hidden" name="derniers[{{ id }}]" value="{{ r.dernier ? r.dernier.id : 0 }}">
                 {% endfor %}
-                <p class="g-aide">{{ 'Channel, number, consent and e-mail are entered in'|trans }} <a href="{{ path('personnes') }}">{{ 'People'|trans }}</a>.</p>
+                <p class="g-aide">{{ 'Channel, number, consent and e-mail are entered in'|trans }} <a href="{{ path('people') }}">{{ 'People'|trans }}</a>.</p>
             </twig:Section>
             <twig:Actions><twig:Alps:Bouton :disabled="passe">{{ 'Send to the ticked people'|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>

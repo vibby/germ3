@@ -2,6 +2,7 @@
 
 namespace App\Messaging;
 
+use App\Language\InLanguage;
 use App\Entity\PersonalLink;
 use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,8 +32,8 @@ final class PersonalLinks
         $this->em->flush();
 
         return [
-            ['texte' => 'Tes prochains services', 'adresse' => $this->urls->generate('mes_services', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['texte' => 'Modifier tes paramètres', 'adresse' => $this->urls->generate('mon_compte', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['texte' => 'Tes prochains services', 'adresse' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['texte' => 'Modifier tes paramètres', 'adresse' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
         ];
     }
 }

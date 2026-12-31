@@ -19,10 +19,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use function Symfony\Component\Translation\t;
 
 /** Aperçu modifiable d'un remplissage, puis écriture dans le Google Sheet. */
-final class RemplissageController extends AbstractController
+final class FillController extends AbstractController
 {
-    #[Route('/remplissage/{id}', name: 'remplissage', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function remplir(\App\Entity\Quarter $trimestre, Request $request, Proposal $proposition, Synchronizer $synchroniseur, \App\Repository\DutyRepository $postes, \App\Repository\PersonRepository $personnes, \App\Repository\AssignmentRepository $affectations, ClockInterface $horloge, \App\Security\Scope $perimetre): Response
+    #[Route(['fr' => '/remplissage/{id}', 'en' => '/en/fill/{id}', 'de' => '/de/ausfuellen/{id}', 'es' => '/es/rellenar/{id}', 'pt' => '/pt/preencher/{id}'], name: 'fill', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function fill(\App\Entity\Quarter $trimestre, Request $request, Proposal $proposition, Synchronizer $synchroniseur, \App\Repository\DutyRepository $postes, \App\Repository\PersonRepository $personnes, \App\Repository\AssignmentRepository $affectations, ClockInterface $horloge, \App\Security\Scope $perimetre): Response
     {
         $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         // Un responsable de département ne propose et n'écrit que ses postes.
@@ -59,7 +59,7 @@ final class RemplissageController extends AbstractController
                     $resultat['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $resultat['ignorees']]) : null,
                 ));
 
-                return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+                return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
             } catch (\Throwable $e) {
                 // On garde les choix à l'écran.
                 $erreur = t('The Google Sheet could not be filled: %erreur%', ['%erreur%' => Translatable::of($e)]);

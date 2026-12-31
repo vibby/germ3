@@ -7,7 +7,7 @@
 {# Sa propre fiche : ni « Déclasser », ni changement de département, ni suppression (garde-fou). #}
 {% set soi_meme = personne and app.user and app.user.id is defined and app.user.id == personne.id %}
 <div class="g-page">
-    <twig:EnTete :titre="titre" :retour="{texte: 'People', href: path('personnes')}" />
+    <twig:EnTete :titre="titre" :retour="{texte: 'People', href: path('people')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile g-etroit">
@@ -67,7 +67,7 @@
                     <label>{{ 'Latitude'|trans }} <input type="text" inputmode="decimal" name="latitude" value="{{ saisie.latitude }}" size="11" maxlength="20" placeholder="47.218371" autocomplete="off"></label>
                     <label>{{ 'Longitude'|trans }} <input type="text" inputmode="decimal" name="longitude" value="{{ saisie.longitude }}" size="11" maxlength="20" placeholder="-1.553621" autocomplete="off"></label>
                 </span>
-                <p class="g-aide">{{ 'Found from the address when saving.'|trans }} {% if personne and personne.hasCoordinates %}{{ 'Enter them yourself to correct the position, or <a href="%lien%">see the person on the map</a>.'|trans({'%lien%': path('personnes', {vue: 'carte', personne: personne.id})})|raw }}{% else %}{{ 'Enter them yourself to correct the position.'|trans }}{% endif %}</p>
+                <p class="g-aide">{{ 'Found from the address when saving.'|trans }} {% if personne and personne.hasCoordinates %}{{ 'Enter them yourself to correct the position, or <a href="%lien%">see the person on the map</a>.'|trans({'%lien%': path('people', {vue: 'carte', personne: personne.id})})|raw }}{% else %}{{ 'Enter them yourself to correct the position.'|trans }}{% endif %}</p>
             </fieldset>
         </twig:Section>
 
@@ -78,7 +78,7 @@
                     {% set evenements = postes|filter(p => p.role is same as(r))|map(p => p.event.label)|reduce((l, e) => e in l ? l : l|merge([e]), []) %}
                     <twig:Coche nom="roles[]" :valeur="r.id" :coche="r.id in saisie.roles">{{ r.label }} <span class="u-color--gray">({{ evenements|join(', ') }})</span></twig:Coche>
                 {% else %}
-                    <p class="g-aide">{{ 'No roles: they come from the positions.'|trans }} <a href="{{ path('poste_nouveau') }}">{{ 'Add a position'|trans }}</a></p>
+                    <p class="g-aide">{{ 'No roles: they come from the positions.'|trans }} <a href="{{ path('duty_new') }}">{{ 'Add a position'|trans }}</a></p>
                 {% endfor %}
             </fieldset>
         </twig:Section>
@@ -103,7 +103,7 @@
     </form>
     {% if personne and personne.isAdmin and not soi_meme %}
         {# Hors du formulaire de la fiche (pas de formulaire imbriqué) : le bouton « Déclasser » s'y rattache par form="declasser". #}
-        <form method="post" id="declasser" action="{{ path('personne_declasser', {id: personne.id}) }}" hidden>
+        <form method="post" id="declasser" action="{{ path('person_demote', {id: personne.id}) }}" hidden>
             <input type="hidden" name="_token" value="{{ csrf_token('declasser_' ~ personne.id) }}">
             <input type="hidden" name="depuis_la_fiche" value="1">
         </form>
@@ -113,12 +113,12 @@
         <twig:Section :id="personne.isAdmin ? 'invitation-admin' : 'acces'" titre="Invite as coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They then join the admin group and can log in to germ.">
             {% if invitation %}
                 <p data-invitation><twig:Pastille ton="attente">{{ 'invitation sent'|trans }}</twig:Pastille> {{ 'To %email%, by %qui% (%role%), valid until %date%.'|trans({'%email%': invitation.email, '%qui%': invitation.invitedBy, '%role%': invitation.department ? 'department %nom%'|trans({'%nom%': invitation.department.name}) : 'super admin'|trans, '%date%': invitation.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</p>
-                <twig:Formulaire :action="path('invitation_annuler', {id: invitation.id})" :jeton="'invitation_annuler_' ~ invitation.id">
+                <twig:Formulaire :action="path('invitation_cancel', {id: invitation.id})" :jeton="'invitation_annuler_' ~ invitation.id">
                     <input type="hidden" name="depuis_la_fiche" value="1">
                     <twig:Alps:Bouton variante="secondaire" petit>{{ 'Cancel the invitation'|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
             {% endif %}
-            <form method="post" action="{{ path('invitation_envoyer') }}" class="g-pile">
+            <form method="post" action="{{ path('invitation_send') }}" class="g-pile">
                 <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
                 <input type="hidden" name="personne" value="{{ personne.id }}">
                 <input type="hidden" name="depuis_la_fiche" value="1">
@@ -151,14 +151,14 @@
 
         <twig:Section id="telegram" titre="Telegram">
             {% if not telegram_configure %}
-                <p class="g-aide">{{ 'To use Telegram, first link a bot in the'|trans }} <a href="{{ path('parametres') }}#telegram">{{ 'settings'|trans }}</a>.</p>
+                <p class="g-aide">{{ 'To use Telegram, first link a bot in the'|trans }} <a href="{{ path('settings') }}#telegram">{{ 'settings'|trans }}</a>.</p>
             {% else %}
                 {% if personne.telegramChat %}
                     <p><twig:Pastille ton="ok">{{ 'linked'|trans }}</twig:Pastille> {{ 'On %date%, %nom% opened the bot.'|trans({'%date%': personne.telegramLinkedAt|date('d/m/Y', 'Europe/Paris'), '%nom%': personne.fullName}) }}{% if not personne.receivesByTelegram %} {{ 'Yet their messages are sent by %canal%.'|trans({'%canal%': canaux[personne.channel]|trans}) }}{% endif %}</p>
                 {% else %}
                     <p>{{ 'Create their link and pass it on to them. By opening it, then tapping “Start”, the person receives the messages by Telegram.'|trans }}</p>
                 {% endif %}
-                <twig:Formulaire :action="path('personne_telegram', {id: personne.id})" jeton="personne_telegram" class="g-ligne">
+                <twig:Formulaire :action="path('person_telegram', {id: personne.id})" jeton="personne_telegram" class="g-ligne">
                     <twig:Alps:Bouton variante="secondaire" petit>{{ (personne.telegramChat ? 'New Telegram link' : 'Create the Telegram link')|trans }}</twig:Alps:Bouton>
                     {% if personne.telegramChat %}<button class="g-lien" type="submit" name="delier" value="1">{{ 'Unlink Telegram'|trans }}</button>{% endif %}
                 </twig:Formulaire>
@@ -174,7 +174,7 @@
 
         {% if not soi_meme %}
         <twig:Section id="supprimer" titre="Delete" ton="danger" intro="Their name stays in the Google Sheet and will appear as unknown in the schedule.">
-            <twig:Formulaire :action="path('personne_supprimer', {id: personne.id})" jeton="personne_supprimer">
+            <twig:Formulaire :action="path('person_delete', {id: personne.id})" jeton="personne_supprimer">
                 <twig:Alps:Bouton variante="danger" :confirmer="'Delete this person?'|trans">{{ 'Delete'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>

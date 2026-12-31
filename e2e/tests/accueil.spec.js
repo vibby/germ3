@@ -32,13 +32,15 @@ test.describe('Page d’accueil', () => {
 
     await bouton.click();
     await anglais.click();
-    await expect(page).toHaveURL('/');
+    // La même page, à son adresse en anglais.
+    await expect(page).toHaveURL('/en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toHaveText('The church service schedule');
     await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 
-    // Le choix est gardé d'une page à l'autre.
+    // Le choix est gardé d'une page à l'autre ; une ancienne adresse française mène à la page en anglais.
     await page.goto('/confidentialite');
+    await expect(page).toHaveURL('/en/privacy');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 

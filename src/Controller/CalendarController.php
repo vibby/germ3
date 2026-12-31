@@ -11,15 +11,15 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /** Le flux iCal d'une personne, interrogé par son agenda (Google, iPhone, Outlook). Le jeton est le secret. */
-final class AgendaController extends AbstractController
+final class CalendarController extends AbstractController
 {
-    private const ESSAIS = 30;
+    private const ATTEMPTS = 30;
 
-    #[Route('/agenda/{id}/{jeton}.ics', name: 'agenda', methods: ['GET'], requirements: ['id' => '\d+', 'jeton' => '[A-Za-z0-9_-]{43}'])]
-    public function flux(int $id, string $jeton, Request $request, Calendar $agenda, #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache): Response
+    #[Route(['fr' => '/agenda/{id}/{jeton}.ics', 'en' => '/en/calendar/{id}/{jeton}.ics', 'de' => '/de/kalender/{id}/{jeton}.ics', 'es' => '/es/calendario/{id}/{jeton}.ics', 'pt' => '/pt/calendario/{id}/{jeton}.ics'], name: 'calendar_feed', methods: ['GET'], requirements: ['id' => '\d+', 'jeton' => '[A-Za-z0-9_-]{43}'])]
+    public function feed(int $id, string $jeton, Request $request, Calendar $agenda, #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache): Response
     {
         $essais = $cache->getItem('agenda_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
+        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
             return new Response('Too many attempts. Try again in ten minutes.', 429);
         }
         $personne = $agenda->find($id, $jeton);

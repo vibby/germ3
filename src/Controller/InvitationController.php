@@ -23,8 +23,8 @@ final class InvitationController extends AbstractController
     {
     }
 
-    #[Route('/personnes/inviter', name: 'invitation_envoyer', methods: ['POST'])]
-    public function envoyer(Request $request, \App\Repository\PersonRepository $personnes, LoggerInterface $logger, \App\Repository\DepartmentRepository $departements): Response
+    #[Route(['fr' => '/personnes/inviter', 'en' => '/en/people/invite', 'de' => '/de/personen/einladen', 'es' => '/es/personas/invitar', 'pt' => '/pt/pessoas/convidar'], name: 'invitation_send', methods: ['POST'])]
+    public function send(Request $request, \App\Repository\PersonRepository $personnes, LoggerInterface $logger, \App\Repository\DepartmentRepository $departements): Response
     {
         if (!$this->isCsrfTokenValid('invitation', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -37,13 +37,13 @@ final class InvitationController extends AbstractController
         if ($idDepartement > 0 && null === $departement) {
             $this->addFlash('erreur', 'This department no longer exists. Choose another one.');
 
-            return $this->retour($request, $personne);
+            return $this->back($request, $personne);
         }
         $utilisateur = $this->getUser();
         if (AdminUser::isSelf($utilisateur, $personne) || ($utilisateur instanceof AdminUser && $email === mb_strtolower($utilisateur->getUserIdentifier()))) {
             $this->addFlash('erreur', 'You cannot invite yourself: your account already exists.');
 
-            return $this->retour($request, $personne);
+            return $this->back($request, $personne);
         }
         try {
             $this->invitations->invite($email, $personne, $utilisateur instanceof AdminUser ? mb_convert_case($utilisateur->getName(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
@@ -55,12 +55,12 @@ final class InvitationController extends AbstractController
             $this->addFlash('erreur', 'The e-mail could not be sent. Try again later.');
         }
 
-        return $this->retour($request, $personne);
+        return $this->back($request, $personne);
     }
 
     /** La page des responsables : ceux du groupe admin, l'invitation d'un nouveau, les invitations en attente. */
-    #[Route('/personnes/responsables', name: 'responsables', methods: ['GET'])]
-    public function responsables(\App\Repository\PersonRepository $personnes, \App\Repository\DepartmentRepository $departements): Response
+    #[Route(['fr' => '/personnes/responsables', 'en' => '/en/people/coordinators', 'de' => '/de/personen/koordinatoren', 'es' => '/es/personas/coordinadores', 'pt' => '/pt/pessoas/coordenadores'], name: 'admins', methods: ['GET'])]
+    public function admins(\App\Repository\PersonRepository $personnes, \App\Repository\DepartmentRepository $departements): Response
     {
         $toutes = $personnes->findBy([], ['name' => 'ASC']);
 
@@ -77,14 +77,14 @@ final class InvitationController extends AbstractController
      * son département, son mot de passe est effacé (ses sessions ne valent plus
      * rien), ses invitations en attente sont annulées. Sa fiche reste.
      */
-    #[Route('/personnes/{id}/declasser', name: 'personne_declasser', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function declasser(\App\Entity\Person $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
+    #[Route(['fr' => '/personnes/{id}/declasser', 'en' => '/en/people/{id}/demote', 'de' => '/de/personen/{id}/herabstufen', 'es' => '/es/personas/{id}/degradar', 'pt' => '/pt/pessoas/{id}/rebaixar'], name: 'person_demote', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function demote(\App\Entity\Person $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         // Garde-fou d'abord : il ne fait que refuser.
         if (AdminUser::isSelf($this->getUser(), $personne)) {
             $this->addFlash('erreur', 'You cannot demote yourself: ask another super admin.');
 
-            return $this->retour($request, $personne);
+            return $this->back($request, $personne);
         }
         if (!$this->isCsrfTokenValid('declasser_'.$personne->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -99,19 +99,19 @@ final class InvitationController extends AbstractController
             $this->addFlash('succes', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $personne->getFullName()]));
         }
 
-        return $this->retour($request, $personne);
+        return $this->back($request, $personne);
     }
 
     /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Responsables. */
-    private function retour(Request $request, ?\App\Entity\Person $personne): Response
+    private function back(Request $request, ?\App\Entity\Person $personne): Response
     {
         return $request->request->getBoolean('depuis_la_fiche') && null !== $personne
-            ? $this->redirectToRoute('personne_modifier', ['id' => $personne->getId(), '_fragment' => 'acces'])
-            : $this->redirectToRoute('responsables', ['_fragment' => 'inviter']);
+            ? $this->redirectToRoute('person_edit', ['id' => $personne->getId(), '_fragment' => 'acces'])
+            : $this->redirectToRoute('admins', ['_fragment' => 'inviter']);
     }
 
-    #[Route('/personnes/invitations/{id}/annuler', name: 'invitation_annuler', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function annuler(Invitation $invitation, Request $request): Response
+    #[Route(['fr' => '/personnes/invitations/{id}/annuler', 'en' => '/en/people/invitations/{id}/cancel', 'de' => '/de/personen/einladungen/{id}/abbrechen', 'es' => '/es/personas/invitaciones/{id}/cancelar', 'pt' => '/pt/pessoas/convites/{id}/cancelar'], name: 'invitation_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function cancel(Invitation $invitation, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('invitation_annuler_'.$invitation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -119,15 +119,15 @@ final class InvitationController extends AbstractController
         $this->invitations->cancel($invitation);
         $this->addFlash('succes', t('The link sent to %email% no longer works.', ['%email%' => $invitation->getEmail()]));
 
-        return $this->retour($request, $invitation->getPerson());
+        return $this->back($request, $invitation->getPerson());
     }
 
-    #[Route('/invitation/{jeton}', name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
-    public function creerLeCompte(string $jeton, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
+    #[Route(['fr' => '/invitation/{jeton}', 'en' => '/en/invitation/{jeton}', 'de' => '/de/einladung/{jeton}', 'es' => '/es/invitacion/{jeton}', 'pt' => '/pt/convite/{jeton}'], name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
+    public function createAccount(string $jeton, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         $invitation = $this->invitations->find($jeton);
         if (null === $invitation) {
-            return self::proteger($this->render('invitation/expiree.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
+            return self::protect($this->render('invitation/expiree.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
         $prenom = trim((string) $request->request->get('prenom'));
         $famille = trim((string) $request->request->get('nom_de_famille'));
@@ -141,7 +141,7 @@ final class InvitationController extends AbstractController
             $erreur = $this->invitations->nameRefusal($invitation, $prenom, $famille);
             $probleme = null === $erreur ? $this->localisation->complete($adresse) : null;
             $erreur ??= $probleme['message'] ?? \App\Map\Locator::error($adresse) ?? match (true) {
-                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('The password must have at least %n% characters.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
+                mb_strlen($motDePasse) < PersonController::MIN_PASSWORD_LENGTH => t('The password must have at least %n% characters.', ['%n%' => PersonController::MIN_PASSWORD_LENGTH]),
                 $motDePasse !== (string) $request->request->get('confirmation') => 'The two password entries are different.',
                 default => null,
             };
@@ -154,11 +154,11 @@ final class InvitationController extends AbstractController
                 }
                 $this->addFlash('succes', 'Account created. Log in with your e-mail address and this password.');
 
-                return $this->redirectToRoute('connexion', ['identifiant' => $personne->getEmail()]);
+                return $this->redirectToRoute('login', ['identifiant' => $personne->getEmail()]);
             }
         }
 
-        return self::proteger($this->render('invitation/compte.html.twig', [
+        return self::protect($this->render('invitation/compte.html.twig', [
             'invitation' => $invitation,
             'prenom' => $invitation->getPerson()?->getFirstName(),
             // Le prénom et le nom ne sont demandés que s'ils manquent.
@@ -170,12 +170,12 @@ final class InvitationController extends AbstractController
             'adresse' => $adresse ?? \App\Map\Locator::fromPerson($invitation->getPerson()),
             'probleme_adresse' => $probleme ?? null,
             'erreur' => $erreur,
-            'minimum' => PersonneController::MOT_DE_PASSE_MIN,
+            'minimum' => PersonController::MIN_PASSWORD_LENGTH,
         ], new Response(status: null === $erreur ? 200 : 422)));
     }
 
     /** Pages hors session : ni moteur de recherche, ni cache, ni adresse transmise. */
-    private static function proteger(Response $reponse): Response
+    private static function protect(Response $reponse): Response
     {
         $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
         $reponse->headers->set('Referrer-Policy', 'no-referrer');

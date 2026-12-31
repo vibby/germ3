@@ -26,16 +26,16 @@
     {% set route = app.request.attributes.get('_route') %}
     {% set super = is_granted('ROLE_SUPER_ADMIN') %}
     {% set menu = [
-        {texte: 'Schedule'|trans, route: 'accueil', actif: route == 'accueil'},
-        {texte: 'Quarters'|trans, route: 'trimestres', actif: route starts with 'trimestre' or route starts with 'suivi_disponibilites' or route starts with 'cycle'},
-        {texte: 'People'|trans, route: 'personnes', actif: route starts with 'personne' or route == 'responsables'},
-        {texte: 'Positions'|trans, route: 'postes', actif: route starts with 'poste'},
+        {texte: 'Schedule'|trans, route: 'schedule', actif: route == 'schedule'},
+        {texte: 'Quarters'|trans, route: 'quarters', actif: route starts with 'quarter' or route starts with 'availability_tracking' or route starts with 'cycle'},
+        {texte: 'People'|trans, route: 'people', actif: route == 'people' or route starts with 'person_' or route == 'admins'},
+        {texte: 'Positions'|trans, route: 'duties', actif: route == 'duties' or route starts with 'duty_'},
         {texte: 'Messages'|trans, route: 'messages', actif: route == 'messages'},
-        {texte: 'Settings'|trans, route: 'parametres', actif: route starts with 'parametres'},
-    ]|filter(item => super or item.route == 'accueil') %}
+        {texte: 'Settings'|trans, route: 'settings', actif: route starts with 'settings'},
+    ]|filter(item => super or item.route == 'schedule') %}
     {% set icone_personne %}<svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{% endset %}
     {% if app.user and app.user.id is defined %}
-        {% set compte = super ? {href: path('personne_modifier', {id: app.user.id}), titre: 'Edit my account'|trans} : {href: path('jetons_api'), titre: 'My API access tokens'|trans} %}
+        {% set compte = super ? {href: path('person_edit', {id: app.user.id}), titre: 'Edit my account'|trans} : {href: path('api_tokens'), titre: 'My API access tokens'|trans} %}
     {% else %}
         {% set compte = null %}
     {% endif %}
@@ -52,11 +52,11 @@
                 {% else %}
                     <twig:Alps:LienDuCompte>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
                 {% endif %}
-                <twig:Alps:LienDuCompte :href="path('deconnexion')" :title="'Log out'|trans"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="g-libelle-sortie">{{ 'Logout'|trans }}</span></twig:Alps:LienDuCompte>
+                <twig:Alps:LienDuCompte :href="path('logout')" :title="'Log out'|trans"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="g-libelle-sortie">{{ 'Logout'|trans }}</span></twig:Alps:LienDuCompte>
             {% endif %}
         </twig:block>
         <twig:block name="logo">
-            <a class="c-logo__link g-brand" href="{{ path('presentation') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-brand-sous-titre">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
+            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-brand-sous-titre">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
         </twig:block>
         <twig:block name="menu">
             {% for item in menu %}
@@ -77,17 +77,17 @@
         <nav class="c-footer__primary-nav" aria-label="{{ 'Footer'|trans }}">
             <ul class="c-footer__primary-nav__list">
                 {% for item in menu %}<li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path(item.route) }}">{{ item.texte }}</a></li>{% endfor %}
-                <li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path('presentation') }}">{{ 'Public page'|trans }}</a></li>
+                <li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path('home') }}">{{ 'Public page'|trans }}</a></li>
             </ul>
         </nav>
-        <p class="c-footer__legal u-font--secondary--xs">germ, {{ 'the church schedule assistant'|trans }}{% if route != 'confidentialite' %} · <a href="{{ path('confidentialite') }}">{{ 'Privacy policy'|trans }}</a>{% endif %}</p>
+        <p class="c-footer__legal u-font--secondary--xs">germ, {{ 'the church schedule assistant'|trans }}{% if route != 'privacy' %} · <a href="{{ path('privacy') }}">{{ 'Privacy policy'|trans }}</a>{% endif %}</p>
     </footer>
     {% endif %}
     {% endblock %}
     </div>
     {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel, mène à la page publique. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbat">
-        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('presentation') }}" aria-label="{{ 'Public page'|trans }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
+        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
     </div>
     </div>
 
@@ -102,8 +102,8 @@
                 </ul>
                 <ul class="c-drawer__nav-secondary g-tiroir__liste g-tiroir__liste--compte">
                     {% if compte %}<li><a class="u-font--secondary--s" href="{{ compte.href }}">{{ icone_personne }}{{ app.user.name }}</a></li>{% endif %}
-                    <li><a class="u-font--secondary--s" href="{{ path('presentation') }}">{{ 'Public page'|trans }}</a></li>
-                    <li><a class="u-font--secondary--s" href="{{ path('deconnexion') }}">{{ 'Log out'|trans }}</a></li>
+                    <li><a class="u-font--secondary--s" href="{{ path('home') }}">{{ 'Public page'|trans }}</a></li>
+                    <li><a class="u-font--secondary--s" href="{{ path('logout') }}">{{ 'Log out'|trans }}</a></li>
                 </ul>
             </nav>
         </div>

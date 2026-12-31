@@ -22,7 +22,7 @@
         <p class="g-aide g-ligne">
             <span><span class="g-plan__pastille" aria-hidden="true"></span> {{ 'a person'|trans }}</span>
             {% if carte.eglise %}<span id="carte-eglise"><svg class="g-plan__croix" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'the church, %adresse%'|trans({'%adresse%': carte.eglise.adresse|replace({"\n": ', '})}) }}</span>
-            {% else %}<span id="carte-sans-eglise">{{ 'To place the church, enter its postal address in the'|trans }} <a href="{{ path('parametres') }}#confidentialite">{{ 'Settings'|trans }}</a> {{ '(Privacy policy).'|trans }}</span>{% endif %}
+            {% else %}<span id="carte-sans-eglise">{{ 'To place the church, enter its postal address in the'|trans }} <a href="{{ path('settings') }}#confidentialite">{{ 'Settings'|trans }}</a> {{ '(Privacy policy).'|trans }}</span>{% endif %}
         </p>
     {% endif %}
     {% if carte.points is not empty %}
@@ -44,7 +44,7 @@
     <twig:Section id="sans-position" titre="Addresses not found" ton="attention" intro="These records have an address but no GPS coordinates: correct the address or enter the coordinates.">
         <ul class="g-liste">
             {% for p in carte.sans_position %}
-                <li class="g-liste__item"><a href="{{ path('personne_modifier', {id: p.id}) }}#gps">{{ p.fullName }}</a> <span class="u-color--gray">· {{ p.address }}</span></li>
+                <li class="g-liste__item"><a href="{{ path('person_edit', {id: p.id}) }}#gps">{{ p.fullName }}</a> <span class="u-color--gray">· {{ p.address }}</span></li>
             {% endfor %}
         </ul>
     </twig:Section>

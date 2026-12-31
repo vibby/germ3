@@ -24,10 +24,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-final class PlanningController extends AbstractController
+final class ScheduleController extends AbstractController
 {
-    #[Route('/planning', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, \App\Repository\QuarterRepository $trimestres, \App\Repository\AssignmentRepository $affectations, \App\Repository\AlertRepository $alertes, \App\Repository\DutyRepository $postes, QuarterGenerator $generateur, ClockInterface $horloge, UnknownNames $inconnus, MissingDuties $manquants, Proposal $proposition, \App\Repository\PersonRepository $personnes, \App\Google\GoogleAuthorization $google, Scope $perimetre, TranslatorInterface $traducteur): Response
+    #[Route(['fr' => '/planning', 'en' => '/en/schedule', 'de' => '/de/dienstplan', 'es' => '/es/planificacion', 'pt' => '/pt/escala'], name: 'schedule', methods: ['GET'])]
+    public function home(Request $request, \App\Repository\QuarterRepository $trimestres, \App\Repository\AssignmentRepository $affectations, \App\Repository\AlertRepository $alertes, \App\Repository\DutyRepository $postes, QuarterGenerator $generateur, ClockInterface $horloge, UnknownNames $inconnus, MissingDuties $manquants, Proposal $proposition, \App\Repository\PersonRepository $personnes, \App\Google\GoogleAuthorization $google, Scope $perimetre, TranslatorInterface $traducteur): Response
     {
         $super = $perimetre->isSuperAdmin();
         $trimestre = $request->query->has('trimestre')
@@ -80,7 +80,7 @@ final class PlanningController extends AbstractController
                 $ouverte = $ouverte || $ouvrir;
                 $lignes[] = [
                     'date' => Synchronizer::readableDate($date, $request->getLocale()),
-                    'semaine' => self::semaine($date, $request->getLocale(), $traducteur),
+                    'semaine' => self::week($date, $request->getLocale(), $traducteur),
                     'jour' => $date,
                     'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
                     'ouverte' => $ouvrir,
@@ -104,7 +104,7 @@ final class PlanningController extends AbstractController
             // Reconnaître un nom, donner un rôle : des fiches de personnes, donc pour un super admin.
             'inconnus' => null === $trimestre || !$super ? [] : $inconnus->of($trimestre),
             'manquants' => null === $trimestre || !$super ? [] : $manquants->of($trimestre),
-            'a_remplir' => null !== $trimestre && self::resteARemplir($proposition->freeSlots($trimestre, $aujourdhui), $listePostes),
+            'a_remplir' => null !== $trimestre && self::remainingToFill($proposition->freeSlots($trimestre, $aujourdhui), $listePostes),
             'personnes' => $super ? $personnes->findBy([], ['name' => 'ASC']) : [],
             'alertes' => null === $trimestre ? [] : $perimetre->alerts($alertes->findBy(['quarter' => $trimestre, 'handledAt' => null], ['id' => 'DESC'])),
             'super' => $super,
@@ -112,8 +112,8 @@ final class PlanningController extends AbstractController
         ]);
     }
 
-    #[Route('/alertes/{id}/traiter', name: 'alerte_traiter', methods: ['POST'])]
-    public function traiterAlerte(\App\Entity\Alert $alerte, Request $request, EntityManagerInterface $em, Scope $perimetre): Response
+    #[Route(['fr' => '/alertes/{id}/traiter', 'en' => '/en/alerts/{id}/resolve', 'de' => '/de/warnungen/{id}/erledigen', 'es' => '/es/alertas/{id}/resolver', 'pt' => '/pt/alertas/{id}/resolver'], name: 'alert_resolve', methods: ['POST'])]
+    public function resolveAlert(\App\Entity\Alert $alerte, Request $request, EntityManagerInterface $em, Scope $perimetre): Response
     {
         if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token')) || [] === $perimetre->alerts([$alerte])) {
             throw $this->createAccessDeniedException();
@@ -121,14 +121,14 @@ final class PlanningController extends AbstractController
         $alerte->handle();
         $em->flush();
 
-        return $this->redirectToRoute('accueil', ['trimestre' => $alerte->getQuarter()?->getId()]);
+        return $this->redirectToRoute('schedule', ['trimestre' => $alerte->getQuarter()?->getId()]);
     }
 
     /**
      * @param array<string, array<int, int>> $libres  date => id du poste => places libres
      * @param list<\App\Entity\Duty>       $postes
      */
-    private static function resteARemplir(array $libres, array $postes): bool
+    private static function remainingToFill(array $libres, array $postes): bool
     {
         foreach ($libres as $parPoste) {
             foreach ($postes as $poste) {
@@ -142,7 +142,7 @@ final class PlanningController extends AbstractController
     }
 
     /** « Semaine du 2 janvier 2027 », « Semaine du 1er mai 2027 ». */
-    private static function semaine(string $samedi, string $langue, TranslatorInterface $traducteur): string
+    private static function week(string $samedi, string $langue, TranslatorInterface $traducteur): string
     {
         if ('fr' !== $langue) {
             return $traducteur->trans('Week of %date%', ['%date%' => \App\Language\Dates::full($samedi, $langue)]);

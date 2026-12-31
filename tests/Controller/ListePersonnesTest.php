@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Controller\PersonneController;
+use App\Controller\PersonController;
 use App\Entity\Person;
 use App\Entity\Role;
 use App\Tests\Support\BaseVide;
@@ -79,13 +79,13 @@ final class ListePersonnesTest extends WebTestCase
 
     public function testLaListeEstEnPages(): void
     {
-        $nombre = PersonneController::PAR_PAGE + 3;
+        $nombre = PersonController::PER_PAGE + 3;
         for ($i = 1; $i <= $nombre; ++$i) {
             $this->em->persist(new \App\Entity\Person(sprintf('ANNE%02d', $i)));
         }
         $this->em->flush();
 
-        self::assertCount(PersonneController::PAR_PAGE, $this->noms('/personnes'));
+        self::assertCount(PersonController::PER_PAGE, $this->noms('/personnes'));
         self::assertSelectorTextContains('#compte-personnes', 'page 1 sur 2');
         self::assertSelectorExists('.pagination a[rel="next"][href="/personnes?page=2"]');
         self::assertCount(3, $this->noms('/personnes?page=2'));

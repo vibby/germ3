@@ -2,6 +2,7 @@
 
 namespace App\Messaging;
 
+use App\Language\InLanguage;
 use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Telegram\TelegramClient;
@@ -21,7 +22,7 @@ use Twig\Environment;
  *
  * - WhatsApp : un modèle approuvé par Meta ; les réponses arrivent par le webhook.
  * - E-mail : le même texte ; chaque bouton devient un lien personnel vers une
- *   page de germ, où la personne confirme sa réponse (voir ReponseController).
+ *   page de germ, où la personne confirme sa réponse (voir ReplyController).
  * - Telegram : le même texte et les mêmes boutons ; un clic revient par le
  *   webhook du bot (voir ReceptionTelegram).
  */
@@ -102,7 +103,7 @@ final class Messenger
             $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $jeton);
             $boutons = array_map(fn (string $r) => ['texte' => Reply::label($r), 'reponse' => Reply::buttonPayload($jeton, $r)], $reponses);
             if (null !== $jetonDisponibilites) {
-                $boutons[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('disponibilites', ['jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
+                $boutons[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($personne), 'jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
             }
             $message->sent($this->telegram->send((string) $personne->getTelegramChat(), $message->getText(), $boutons));
 
@@ -118,10 +119,10 @@ final class Messenger
         $message->byChannel(\App\Entity\Person::CHANNEL_EMAIL, $jeton);
         $liens = [];
         foreach ($reponses as $reponse) {
-            $liens[] = ['texte' => Reply::label($reponse), 'adresse' => $this->urls->generate('reponse', ['jeton' => $jeton, 'reponse' => $reponse], UrlGeneratorInterface::ABSOLUTE_URL)];
+            $liens[] = ['texte' => Reply::label($reponse), 'adresse' => $this->urls->generate('reply', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton, 'reponse' => $reponse], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
         if (null !== $jetonDisponibilites) {
-            $liens[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('disponibilites', ['jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
+            $liens[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($personne), 'jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
         $this->email($personne, self::subject($message), $message->getText(), $liens);
         $message->sent('email');

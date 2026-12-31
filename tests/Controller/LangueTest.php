@@ -23,9 +23,9 @@ final class LangueTest extends WebTestCase
         self::assertSame('de', $crawler->filter('html')->attr('lang'));
         self::assertSelectorTextContains('h1', 'Anmeldung');
 
-        // Le sélecteur garde la langue dans un cookie et revient sur la page.
+        // Le sélecteur garde la langue dans un cookie et revient sur la page, à son adresse dans cette langue.
         $client->click($crawler->filter('.g-langues a[hreflang="es"]')->link());
-        self::assertResponseRedirects('/connexion');
+        self::assertResponseRedirects('/es/iniciar-sesion');
         $cookie = $client->getCookieJar()->get(Languages::COOKIE);
         self::assertSame('es', $cookie?->getValue());
         self::assertTrue($cookie->isHttpOnly());
@@ -37,6 +37,40 @@ final class LangueTest extends WebTestCase
         // Une langue inconnue n'existe pas.
         $client->request('GET', '/langue/it');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testChaquePageAUneAdresseParLangue(): void
+    {
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
+        $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+
+        // L'adresse d'une langue est un choix, même dans un navigateur en français ; ses liens restent dans cette langue.
+        $crawler = $client->request('GET', '/de/anmelden');
+        self::assertResponseIsSuccessful();
+        self::assertSame('de', $crawler->filter('html')->attr('lang'));
+        self::assertSame('/de/anmelden', $crawler->filter('form[method="post"]')->attr('action'));
+        self::assertSelectorExists('a[href="/de/passwort-vergessen"]');
+        $client->request('GET', '/pt/aderir');
+        self::assertResponseRedirects('/pt#rejoindre', 301);
+
+        // Les adresses françaises, celles d'avant, suivent toujours le navigateur.
+        $client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
+        $crawler = $client->request('GET', '/connexion');
+        self::assertSame('en', $crawler->filter('html')->attr('lang'));
+        self::assertSame('/en/login', $crawler->filter('form[method="post"]')->attr('action'));
+
+        // La langue choisie (cookie) l'emporte : une page dans une autre langue renvoie vers la sienne, requête comprise.
+        $client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie(Languages::COOKIE, 'es'));
+        $client->request('GET', '/connexion?retour=1');
+        self::assertResponseRedirects('/es/iniciar-sesion?retour=1');
+        $client->request('GET', '/en/login');
+        self::assertResponseRedirects('/es/iniciar-sesion');
+        $client->request('GET', '/es/iniciar-sesion');
+        self::assertResponseIsSuccessful();
+
+        // Une page réservée l'est dans toutes ses langues.
+        $client->request('GET', '/es/personas');
+        self::assertResponseRedirects('/es/iniciar-sesion');
     }
 
     public function testUnNavigateurSansLangueProposeeEstEnFrancais(): void

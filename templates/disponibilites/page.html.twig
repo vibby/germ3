@@ -30,7 +30,7 @@
             <twig:Actions><twig:Alps:Bouton>{{ 'Save'|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>
 
-        {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('confidentialite') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
         <p class="g-aide">{{ 'This link is personal: do not share it. Your answers are used only to draw up the schedule (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
     </div>
 {% endblock %}

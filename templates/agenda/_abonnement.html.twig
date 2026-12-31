@@ -10,7 +10,7 @@
         <span class="g-champ__libelle">{{ 'Or copy this link into your calendar (“add by URL”)'|trans }}</span>
         <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda.https }}" aria-label="{{ 'Calendar link'|trans }}" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Bouton></div>
     </div>
-    <form method="post" action="{{ path('mes_services', {jeton: jeton}) }}">
+    <form method="post" action="{{ path('my_services', {jeton: jeton}) }}">
         <input type="hidden" name="renouveler_agenda" value="1">
         <p class="g-aide">{{ 'This calendar link does not expire: do not share it. If it has been shared,'|trans }} <button class="g-lien" type="submit">{{ 'create a new link'|trans }}</button> {{ ': the old one will stop working.'|trans }}</p>
     </form>

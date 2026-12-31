@@ -2,6 +2,7 @@
 
 namespace App\Calendar;
 
+use App\Language\InLanguage;
 use App\Entity\Assignment;
 use App\Entity\Person;
 use App\Planning\Status;
@@ -45,7 +46,7 @@ final class Calendar
     /** L'adresse https du flux. */
     public function url(\App\Entity\Person $personne): string
     {
-        return $this->urls->generate('agenda', ['id' => $personne->getId(), 'jeton' => $this->token($personne)], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urls->generate('calendar_feed', ['_locale' => InLanguage::of($personne), 'id' => $personne->getId(), 'jeton' => $this->token($personne)], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     /** Pour l'iPhone, le Mac et Outlook : le lien ouvre l'abonnement. */
@@ -88,7 +89,7 @@ final class Calendar
             'X-PUBLISHED-TTL:PT6H',
             ...self::timezone(),
         ];
-        $hote = (string) parse_url($this->urls->generate('presentation', [], UrlGeneratorInterface::ABSOLUTE_URL), \PHP_URL_HOST);
+        $hote = (string) parse_url($this->urls->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL), \PHP_URL_HOST);
         foreach ($this->services($personne) as $service) {
             $evenement = $service->getDuty()->getEvent();
             $date = $service->getDate();

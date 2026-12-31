@@ -24,11 +24,10 @@ use Symfony\Component\Translation\TranslatableMessage;
 
 use function Symfony\Component\Translation\t;
 
-#[Route('/personnes')]
-final class PersonneController extends AbstractController
+final class PersonController extends AbstractController
 {
     /** Personnes par page de la liste. */
-    public const PAR_PAGE = 25;
+    public const PER_PAGE = 25;
 
     public function __construct(
         private readonly \App\Repository\PersonRepository $personnes,
@@ -50,10 +49,10 @@ final class PersonneController extends AbstractController
     }
 
     /** Longueur minimale d'un mot de passe. */
-    public const MOT_DE_PASSE_MIN = 10;
+    public const MIN_PASSWORD_LENGTH = 10;
 
-    #[Route('', name: 'personnes', methods: ['GET'])]
-    public function liste(\App\Security\Invitations $invitations, Request $request, \App\Map\MapView $plan): Response
+    #[Route(['fr' => '/personnes', 'en' => '/en/people', 'de' => '/de/personen', 'es' => '/es/personas', 'pt' => '/pt/pessoas'], name: 'people', methods: ['GET'])]
+    public function list(\App\Security\Invitations $invitations, Request $request, \App\Map\MapView $plan): Response
     {
         // Deux présentations des mêmes résultats : la liste, par pages, et la carte, entière.
         $carte = 'carte' === $request->query->get('vue');
@@ -67,11 +66,11 @@ final class PersonneController extends AbstractController
             $resultat = ['personnes' => $toutes, 'total' => \count($toutes)];
             $page = 1;
         } else {
-            $resultat = $this->personnes->rechercher($nom, $role?->getId(), $page, self::PAR_PAGE);
+            $resultat = $this->personnes->rechercher($nom, $role?->getId(), $page, self::PER_PAGE);
         }
-        $pages = $carte ? 1 : max(1, (int) ceil($resultat['total'] / self::PAR_PAGE));
+        $pages = $carte ? 1 : max(1, (int) ceil($resultat['total'] / self::PER_PAGE));
         if ($page > $pages) {
-            return $this->redirectToRoute('personnes', array_filter(['nom' => $nom, 'role' => $role?->getId(), 'page' => $pages]));
+            return $this->redirectToRoute('people', array_filter(['nom' => $nom, 'role' => $role?->getId(), 'page' => $pages]));
         }
         $demandes = $this->demandesInscription->pending();
 
@@ -81,7 +80,7 @@ final class PersonneController extends AbstractController
             'personnes' => $resultat['personnes'],
             'filtre' => ['nom' => $nom, 'role' => $role],
             'roles' => $this->roles->enOrdre(),
-            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $resultat['total'], 'par_page' => self::PAR_PAGE],
+            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $resultat['total'], 'par_page' => self::PER_PAGE],
             // Pour rattacher une demande d'inscription : toutes les fiches.
             'toutes' => [] === $demandes ? [] : $this->personnes->findBy([], ['name' => 'ASC']),
             'invitations' => $invitations->pending(),
@@ -93,15 +92,15 @@ final class PersonneController extends AbstractController
         return $carte ? \App\Map\MapView::escape($reponse) : $reponse;
     }
 
-    #[Route('/nouvelle', name: 'personne_nouvelle', methods: ['GET', 'POST'])]
-    public function nouvelle(Request $request): Response
+    #[Route(['fr' => '/personnes/nouvelle', 'en' => '/en/people/new', 'de' => '/de/personen/neu', 'es' => '/es/personas/nueva', 'pt' => '/pt/pessoas/nova'], name: 'person_new', methods: ['GET', 'POST'])]
+    public function new(Request $request): Response
     {
-        return $this->formulaire($request, null);
+        return $this->form($request, null);
     }
 
     /** Depuis « À vérifier » : à qui correspond ce nom du Sheet ? */
-    #[Route('/identifier', name: 'personne_identifier', methods: ['POST'])]
-    public function identifier(Request $request, UnknownNames $inconnus): Response
+    #[Route(['fr' => '/personnes/identifier', 'en' => '/en/people/identify', 'de' => '/de/personen/zuordnen', 'es' => '/es/personas/identificar', 'pt' => '/pt/pessoas/identificar'], name: 'person_identify', methods: ['POST'])]
+    public function identify(Request $request, UnknownNames $inconnus): Response
     {
         if (!$this->isCsrfTokenValid('personne_identifier', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -122,12 +121,12 @@ final class PersonneController extends AbstractController
             $this->addFlash('erreur', Translatable::of($e));
         }
 
-        return $this->redirectToRoute('accueil', ['trimestre' => $request->request->getInt('trimestre')]);
+        return $this->redirectToRoute('schedule', ['trimestre' => $request->request->getInt('trimestre')]);
     }
 
     /** Depuis « À vérifier » : une personne placée sur un poste dont elle n'a pas le rôle. */
-    #[Route('/{id}/poste-manquant', name: 'personne_poste_manquant', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function posteManquant(\App\Entity\Person $personne, Request $request, MissingDuties $manquants, \App\Repository\QuarterRepository $trimestres): Response
+    #[Route(['fr' => '/personnes/{id}/poste-manquant', 'en' => '/en/people/{id}/missing-position', 'de' => '/de/personen/{id}/fehlende-aufgabe', 'es' => '/es/personas/{id}/puesto-faltante', 'pt' => '/pt/pessoas/{id}/funcao-em-falta'], name: 'person_missing_duty', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function missingDuty(\App\Entity\Person $personne, Request $request, MissingDuties $manquants, \App\Repository\QuarterRepository $trimestres): Response
     {
         if (!$this->isCsrfTokenValid('poste_manquant', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -142,17 +141,17 @@ final class PersonneController extends AbstractController
             $this->addFlash('succes', t('%nom% stays in the schedule without having the role “%poste%”.', ['%nom%' => $personne->getName(), '%poste%' => $poste->getLabel()]));
         }
 
-        return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
+        return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
     }
 
-    #[Route('/{id}', name: 'personne_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function modifier(\App\Entity\Person $personne, Request $request): Response
+    #[Route(['fr' => '/personnes/{id}', 'en' => '/en/people/{id}', 'de' => '/de/personen/{id}', 'es' => '/es/personas/{id}', 'pt' => '/pt/pessoas/{id}'], name: 'person_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function edit(\App\Entity\Person $personne, Request $request): Response
     {
-        return $this->formulaire($request, $personne);
+        return $this->form($request, $personne);
     }
 
-    #[Route('/{id}/supprimer', name: 'personne_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function supprimer(\App\Entity\Person $personne, Request $request): Response
+    #[Route(['fr' => '/personnes/{id}/supprimer', 'en' => '/en/people/{id}/delete', 'de' => '/de/personen/{id}/loeschen', 'es' => '/es/personas/{id}/eliminar', 'pt' => '/pt/pessoas/{id}/excluir'], name: 'person_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(\App\Entity\Person $personne, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('personne_supprimer', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -160,16 +159,16 @@ final class PersonneController extends AbstractController
         if (\App\Security\AdminUser::isSelf($this->getUser(), $personne)) {
             $this->addFlash('erreur', 'You cannot delete your own record: ask another super admin.');
 
-            return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);
+            return $this->redirectToRoute('person_edit', ['id' => $personne->getId()]);
         }
         $this->em->remove($personne);
         $this->em->flush();
         $this->addFlash('succes', t('%nom% has been removed from the list. The Google Sheet was not touched.', ['%nom%' => $personne->getName()]));
 
-        return $this->redirectToRoute('personnes');
+        return $this->redirectToRoute('people');
     }
 
-    private function formulaire(Request $request, ?\App\Entity\Person $personne): Response
+    private function form(Request $request, ?\App\Entity\Person $personne): Response
     {
         $saisie = [
             'nom' => $personne?->getName() ?? '',
@@ -225,24 +224,24 @@ final class PersonneController extends AbstractController
                 '' === $prenom => 'Enter the first name.',
                 '' === $famille => 'Enter the last name.',
                 mb_strlen($prenom) > 100 || mb_strlen($famille) > 100 => 'First name and last name are at most 100 characters.',
-                default => $this->erreur($personne, $saisie['nom'], $alias),
+                default => $this->error($personne, $saisie['nom'], $alias),
             };
             if (null === $erreur && '' !== $saisie['telephone'] && null === $telephone) {
                 $erreur = 'This phone number is not valid. Examples: 06 39 98 00 01, or +44 7700 900123 abroad.';
             }
             $erreur ??= $saisie['inviter'] && '' === $saisie['email'] ? 'Enter their e-mail address to send them the invitation.' : null;
             $erreur ??= \App\Entity\Person::CHANNEL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
-            $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email']);
-            $erreur ??= $this->erreurDeDepartement($saisie['departement']);
+            $erreur ??= $this->loginError($personne, $saisie['admin'], $saisie['email']);
+            $erreur ??= $this->departmentError($saisie['departement']);
             // Garde-fou : un super admin ne se range pas lui-même dans un département (il perdrait la gestion de l'outil).
             $erreur ??= \App\Security\AdminUser::isSelf($this->getUser(), $personne) && $saisie['departement'] !== ($personne->getDepartment()?->getId() ?? 0)
                 ? 'You cannot change your own department: ask another super admin.' : null;
-            [$gps, $erreurGps] = self::coordonnees($saisie['latitude'], $saisie['longitude']);
+            [$gps, $erreurGps] = self::coordinates($saisie['latitude'], $saisie['longitude']);
             $erreur ??= $erreurGps;
             $probleme = null === $erreur ? $this->localisation->complete($saisie) : null;
             $erreur ??= $probleme['message'] ?? \App\Map\Locator::error($saisie);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps, $prenom, $famille, $saisie['langue']);
+                return $this->save($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps, $prenom, $famille, $saisie['langue']);
             }
         }
 
@@ -265,7 +264,7 @@ final class PersonneController extends AbstractController
     }
 
     /** @param list<string> $alias */
-    private function erreur(?\App\Entity\Person $personne, string $nom, array $alias): string|TranslatableMessage|null
+    private function error(?\App\Entity\Person $personne, string $nom, array $alias): string|TranslatableMessage|null
     {
         foreach ([$nom, ...$alias] as $n) {
             if (null !== $refus = $this->personnes->refusDuNom($n, $personne)) {
@@ -285,7 +284,7 @@ final class PersonneController extends AbstractController
      *
      * @return array{0: ?array{float, float}, 1: ?string}
      */
-    private static function coordonnees(string $latitude, string $longitude): array
+    private static function coordinates(string $latitude, string $longitude): array
     {
         if ('' === $latitude && '' === $longitude) {
             return [null, null];
@@ -302,12 +301,12 @@ final class PersonneController extends AbstractController
         return [[(float) $lat, (float) $lon], null];
     }
 
-    private function erreurDeDepartement(int $idDepartement): ?string
+    private function departmentError(int $idDepartement): ?string
     {
         return 0 !== $idDepartement && null === $this->departements->find($idDepartement) ? 'This department no longer exists. Choose another one.' : null;
     }
 
-    private function erreurDeConnexion(?\App\Entity\Person $personne, bool $admin, string $email): string|TranslatableMessage|null
+    private function loginError(?\App\Entity\Person $personne, bool $admin, string $email): string|TranslatableMessage|null
     {
         if ('' !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'This e-mail address is not valid.';
@@ -325,7 +324,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?\App\Entity\Person $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = \App\Entity\Person::CHANNEL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, array $adresse = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null, string $prenom = '', string $nomDeFamille = '', string $langue = ''): Response
+    private function save(?\App\Entity\Person $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = \App\Entity\Person::CHANNEL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, array $adresse = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null, string $prenom = '', string $nomDeFamille = '', string $langue = ''): Response
     {
         if (null === $personne) {
             $personne = new \App\Entity\Person($nom);
@@ -368,6 +367,6 @@ final class PersonneController extends AbstractController
             }
         }
 
-        return $this->redirectToRoute('personnes');
+        return $this->redirectToRoute('people');
     }
 }

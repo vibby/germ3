@@ -16,14 +16,14 @@ use Symfony\Component\Routing\Attribute\Route;
 use function Symfony\Component\Translation\t;
 
 /** Les demandes d'inscription faites sur la page publique, validées ou refusées par un responsable. */
-final class DemandesInscriptionController extends AbstractController
+final class SignupRequestController extends AbstractController
 {
     public function __construct(private readonly SignupRequests $demandes)
     {
     }
 
-    #[Route('/personnes/demandes/{id}/valider', name: 'demande_valider', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function valider(\App\Entity\SignupRequest $demande, Request $request, \App\Repository\PersonRepository $personnes): Response
+    #[Route(['fr' => '/personnes/demandes/{id}/valider', 'en' => '/en/people/requests/{id}/approve', 'de' => '/de/personen/anfragen/{id}/annehmen', 'es' => '/es/personas/solicitudes/{id}/aprobar', 'pt' => '/pt/pessoas/pedidos/{id}/aprovar'], name: 'signup_request_approve', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function approve(\App\Entity\SignupRequest $demande, Request $request, \App\Repository\PersonRepository $personnes): Response
     {
         if (!$this->isCsrfTokenValid('demande_inscription', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -40,11 +40,11 @@ final class DemandesInscriptionController extends AbstractController
             $this->addFlash('erreur', t('The record is saved, but the e-mail was not sent: %erreur% Resend the invitation from the record.', ['%erreur%' => Translatable::of($e)]));
         }
 
-        return $this->redirectToRoute('personnes', ['_fragment' => 'demandes']);
+        return $this->redirectToRoute('people', ['_fragment' => 'demandes']);
     }
 
-    #[Route('/personnes/demandes/{id}/refuser', name: 'demande_refuser', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function refuser(\App\Entity\SignupRequest $demande, Request $request): Response
+    #[Route(['fr' => '/personnes/demandes/{id}/refuser', 'en' => '/en/people/requests/{id}/reject', 'de' => '/de/personen/anfragen/{id}/ablehnen', 'es' => '/es/personas/solicitudes/{id}/rechazar', 'pt' => '/pt/pessoas/pedidos/{id}/recusar'], name: 'signup_request_reject', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function reject(\App\Entity\SignupRequest $demande, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('demande_inscription', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -52,6 +52,6 @@ final class DemandesInscriptionController extends AbstractController
         $this->demandes->reject($demande);
         $this->addFlash('succes', t('The request from %nom% is refused and deleted. No e-mail is sent.', ['%nom%' => $demande->getName()]));
 
-        return $this->redirectToRoute('personnes', ['_fragment' => 'demandes']);
+        return $this->redirectToRoute('people', ['_fragment' => 'demandes']);
     }
 }

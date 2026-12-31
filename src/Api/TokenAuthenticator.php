@@ -60,7 +60,7 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
         if (!$this->apiLimiter->create('jeton-'.$jeton->getId())->consume()->isAccepted()) {
             throw new TooManyRequests();
         }
-        // Lu par les routes d'écriture (ApiEcritureController).
+        // Lu par les routes d'écriture (ApiWriteController).
         $request->attributes->set(self::WRITE, $jeton->canWrite());
         // Le dernier usage, à la minute près : pas une écriture par requête.
         if (null === $jeton->getUsedAt() || $jeton->getUsedAt() < $maintenant->modify('-1 minute')) {

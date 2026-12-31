@@ -95,7 +95,7 @@ final class Invitations
         $variables = [
             'prenom' => null === $personne ? null : $personne->getFirstName(),
             'invite_par' => $invitePar,
-            'lien' => $this->urls->generate('invitation', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+            'lien' => $this->urls->generate('invitation', ['_locale' => $langue, 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
             'langue' => $langue,
         ];
         $this->mailer->send($this->inLanguage->run($langue, fn () => (new Email())

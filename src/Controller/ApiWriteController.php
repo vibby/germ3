@@ -39,7 +39,7 @@ use Symfony\Component\Routing\Attribute\Route;
  * entre-temps n'est pas écrasée : 409). Le corps des requêtes est du JSON.
  */
 #[Route('/api/v1')]
-final class ApiEcritureController extends AbstractController
+final class ApiWriteController extends AbstractController
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -61,11 +61,11 @@ final class ApiEcritureController extends AbstractController
      * est déjà, ou si la case a été modifiée dans le Sheet.
      */
     #[Route('/planning/places', name: 'api_placer', methods: ['POST'])]
-    public function placer(Request $request): JsonResponse
+    public function assign(Request $request): JsonResponse
     {
-        $corps = $this->corps($request);
-        $poste = $this->poste($corps);
-        $personne = $this->personneDuCorps($corps, 'personne_id');
+        $corps = $this->body($request);
+        $poste = $this->duty($corps);
+        $personne = $this->personFromBody($corps, 'personne_id');
         $date = $this->date($corps, 'date');
         $samedi = $poste->saturdayOf($date);
         $trimestre = null;
@@ -95,12 +95,12 @@ final class ApiEcritureController extends AbstractController
      * Le statut repart à « planifie », sauf {"statut": "confirme"}.
      */
     #[Route('/planning/affectations/{id}/personne', name: 'api_remplacer', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function remplacer(int $id, Request $request): JsonResponse
+    public function replace(int $id, Request $request): JsonResponse
     {
-        $place = $this->place($id);
-        $corps = $this->corps($request);
-        $personne = $this->personneDuCorps($corps, 'personne_id');
-        $statut = $this->statutDuCorps($corps, Status::Planned);
+        $place = $this->slot($id);
+        $corps = $this->body($request);
+        $personne = $this->personFromBody($corps, 'personne_id');
+        $statut = $this->statusFromBody($corps, Status::Planned);
         if (Status::Refused === $statut) {
             throw InvalidInput::field('statut', 'Une personne qu’on place n’est pas désistée : « planifie » ou « confirme ».');
         }
@@ -118,10 +118,10 @@ final class ApiEcritureController extends AbstractController
      * aux personnes disponibles par leur canal.
      */
     #[Route('/planning/affectations/{id}/statut', name: 'api_statut', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function statut(int $id, Request $request): JsonResponse
+    public function status(int $id, Request $request): JsonResponse
     {
-        $place = $this->place($id);
-        $statut = $this->statutDuCorps($this->corps($request));
+        $place = $this->slot($id);
+        $statut = $this->statusFromBody($this->body($request));
         if (null === $statut) {
             throw InvalidInput::field('statut', 'Indiquez « statut » : planifie, confirme ou refuse.');
         }
@@ -144,10 +144,10 @@ final class ApiEcritureController extends AbstractController
      * cours, si la date est passée ou si personne n'est disponible.
      */
     #[Route('/planning/affectations/{id}/remplacement', name: 'api_demander_remplacement', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function demanderUnRemplacement(int $id, Request $request): JsonResponse
+    public function requestReplacement(int $id, Request $request): JsonResponse
     {
-        $this->exigerLEcriture($request);
-        $place = $this->place($id);
+        $this->requireWrite($request);
+        $place = $this->slot($id);
         if (null !== $this->demandes->enCoursPour($place)) {
             throw new Conflict('Une demande de remplacement est déjà en cours pour cette place.');
         }
@@ -166,12 +166,12 @@ final class ApiEcritureController extends AbstractController
      * {rue, code_postal, commune}. Le groupe admin ne se change pas ici.
      */
     #[Route('/personnes/{id}', name: 'api_modifier_personne', requirements: ['id' => '\d+'], methods: ['PATCH'])]
-    public function modifierUnePersonne(int $id, Request $request): JsonResponse
+    public function updatePerson(int $id, Request $request): JsonResponse
     {
-        $this->exigerLEcriture($request);
+        $this->requireWrite($request);
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
         $personne = $this->em->find(\App\Entity\Person::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
-        $corps = $this->corps($request);
+        $corps = $this->body($request);
         $connus = ['prenom', 'nom_de_famille', 'telephone', 'accord_whatsapp', 'email', 'canal', 'roles', 'lieu_id', 'adresse'];
         if ([] !== $inconnus = array_diff(array_keys($corps), $connus)) {
             throw new InvalidInput(array_fill_keys($inconnus, 'Champ inconnu ou non modifiable par l’API.'));
@@ -306,7 +306,7 @@ final class ApiEcritureController extends AbstractController
         return new JsonResponse(['donnees' => Output::person($personne, ['contact', 'adresse'])]);
     }
 
-    private function exigerLEcriture(Request $request): void
+    private function requireWrite(Request $request): void
     {
         if (true !== $request->attributes->get(TokenAuthenticator::WRITE)) {
             throw new AccessDeniedHttpException('Ce jeton est en lecture seule : créez un jeton avec le droit d’écriture.');
@@ -314,9 +314,9 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** Le corps JSON, et le droit d'écriture (vérifié d'abord). @return array<string, mixed> */
-    private function corps(Request $request): array
+    private function body(Request $request): array
     {
-        $this->exigerLEcriture($request);
+        $this->requireWrite($request);
         if ('' === $request->getContent()) {
             return [];
         }
@@ -333,7 +333,7 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** Une place du planning, dans le périmètre du jeton, qui n'est pas une note. */
-    private function place(int $id): \App\Entity\Assignment
+    private function slot(int $id): \App\Entity\Assignment
     {
         $place = $this->em->find(\App\Entity\Assignment::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
         if (!$this->perimetre->covers($place->getDuty())) {
@@ -347,7 +347,7 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** @param array<string, mixed> $corps */
-    private function poste(array $corps): \App\Entity\Duty
+    private function duty(array $corps): \App\Entity\Duty
     {
         if (!\is_int($corps['poste_id'] ?? null)) {
             throw InvalidInput::field('poste_id', 'L’identifiant du poste (un nombre) est obligatoire.');
@@ -361,7 +361,7 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** @param array<string, mixed> $corps */
-    private function personneDuCorps(array $corps, string $champ): \App\Entity\Person
+    private function personFromBody(array $corps, string $champ): \App\Entity\Person
     {
         if (!\is_int($corps[$champ] ?? null)) {
             throw InvalidInput::field($champ, 'L’identifiant de la personne (un nombre) est obligatoire.');
@@ -383,7 +383,7 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** @param array<string, mixed> $corps */
-    private function statutDuCorps(array $corps, ?Status $parDefaut = null): ?Status
+    private function statusFromBody(array $corps, ?Status $parDefaut = null): ?Status
     {
         if (!\array_key_exists('statut', $corps)) {
             return $parDefaut;

@@ -27,11 +27,25 @@ final class Languages
         return \is_string($code) && isset(self::NAMES[$code]);
     }
 
-    public static function for(Request $request): string
+    /** Le choix gardé dans le cookie, s'il y en a un. */
+    public static function chosen(Request $request): ?string
     {
         $choisie = $request->cookies->get(self::COOKIE);
-        if (self::isOffered($choisie)) {
+
+        return self::isOffered($choisie) ? $choisie : null;
+    }
+
+    /**
+     * Le cookie d'abord ; puis la langue de l'adresse (/en/…, /de/…), qui est un choix ; les adresses en français, sans
+     * préfixe, sont aussi celles d'avant les traductions : pour elles, la langue du navigateur.
+     */
+    public static function for(Request $request, ?string $deLAdresse = null): string
+    {
+        if (null !== $choisie = self::chosen($request)) {
             return $choisie;
+        }
+        if (self::isOffered($deLAdresse) && self::DEFAULT !== $deLAdresse) {
+            return $deLAdresse;
         }
 
         // getPreferredLanguage rend la première proposée quand le navigateur n'en dit rien : le français.
