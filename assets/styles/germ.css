@@ -592,3 +592,18 @@ body.body{background:var(--g-fond)}
   .g-semaine__detail>p{grid-column:1/-1;margin:0}
   .g-semaine__detail .g-postes>div{grid-template-columns:minmax(6rem,40%) 1fr}
 }
+/* Planning sur grand écran : le détail du samedi choisi dans le panneau de droite (contrôleur semaine-choisie). */
+@media (min-width:1100px){
+  .g-planning.est-panneau{display:grid;grid-template-columns:minmax(0,calc(var(--g-col) * 4 - 2 * var(--g-gouttiere))) minmax(0,1fr);column-gap:calc(2 * var(--g-gouttiere));align-items:start}
+  .est-panneau .g-tout{display:none}
+  .est-panneau .g-semaine>.g-semaine__detail{display:none}
+  .est-panneau .g-semaine>summary{list-style:none}
+  .est-panneau .g-semaine>summary::-webkit-details-marker{display:none}
+  .est-panneau .g-semaine>summary:hover{background:var(--g-peche)}
+  .est-panneau .g-semaine>summary[aria-current]{background:var(--g-peche);box-shadow:inset 4px 0 0 var(--g-orange)}
+  .g-planning__panneau{position:sticky;top:1.25rem;max-height:calc(100vh - 2.5rem);overflow:auto;border-left:3px solid var(--g-orange);padding:.25rem 0 .25rem 1rem;display:flex;flex-direction:column;gap:.75rem}
+  .g-planning__panneau>*{margin:0}
+  .g-planning__panneau .g-semaine__detail{display:flex;flex-direction:column;gap:1.25rem;padding:0}
+  .g-planning__panneau .g-evenement{width:100%;margin:0}
+  .g-planning__panneau .g-postes>div{grid-template-columns:minmax(6rem,40%) 1fr}
+}

@@ -107,7 +107,9 @@
             <twig:Vide>Aucun poste n’est encore rattaché au département {{ departement.nom }}. Un super admin le fait depuis la page Postes.</twig:Vide>
         {% endif %}
 
-        {# Une semaine par bloc : la synthèse, puis le détail par événement. #}
+        {# Une semaine par bloc : la synthèse, puis le détail par événement. Sur grand écran, le détail du samedi choisi
+           s'affiche dans le panneau de droite (contrôleur semaine-choisie) ; sinon, chaque semaine se déplie sur place. #}
+        <div class="g-planning" data-controller="semaine-choisie">
         <div class="g-semaines" data-controller="accordeons">
             <div class="g-ligne u-flex--justify-between">
                 <p class="g-aide g-legende">
@@ -121,8 +123,8 @@
             {% if passees %}<p class="g-aide">{{ passees }} semaine{{ passees > 1 ? 's' }} passée{{ passees > 1 ? 's' }}, non affichée{{ passees > 1 ? 's' }}.</p>{% endif %}
             {% if lignes is empty %}<twig:Vide>Toutes les semaines de ce trimestre sont passées.</twig:Vide>{% endif %}
             {% for ligne in lignes %}
-                <details class="g-semaine" data-accordeons-target="partie" {{ ligne.ouverte ? 'open' }}>
-                    <summary>
+                <details class="g-semaine" data-accordeons-target="partie" data-semaine-choisie-target="semaine" {{ ligne.ouverte ? 'open' }}>
+                    <summary data-action="click->semaine-choisie#choisir">
                         <span class="g-semaine__date">{{ ligne.semaine }}</span>
                         <span class="g-semaine__points" aria-hidden="true">
                             {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is not null and a.estUneNote ? 'is-note' : (a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
@@ -146,6 +148,12 @@
                     </div>
                 </details>
             {% endfor %}
+        </div>
+        <aside class="g-planning__panneau" data-semaine-choisie-target="panneau" aria-labelledby="titre-panneau" hidden>
+            <h2 class="u-font--primary--m" id="titre-panneau" data-semaine-choisie-target="titre"></h2>
+            <p class="g-semaine__compte" data-semaine-choisie-target="compte"></p>
+            <div data-semaine-choisie-target="contenu"></div>
+        </aside>
         </div>
 
         {% if super %}<div class="g-etroit">
