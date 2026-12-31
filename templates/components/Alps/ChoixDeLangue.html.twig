@@ -1,7 +1,7 @@
 {#
  # ALPS · organisms/global/header — l'entrée « Language » de la navigation secondaire :
- # c-secondary-nav__list-item has-subnav : le lien, la flèche c-subnav__arrow à côté, puis le sous-menu c-subnav,
- # comme SecondaryNavItem d'ALPS (la variante à <select> d’ALPS n’est pas reprise).
+ # le balisage exact de SecondaryNavItem d'ALPS : c-secondary-nav__list-item has-subnav, le lien et son icône u-icon,
+ # la flèche c-subnav__arrow, puis le sous-menu c-secondary-nav__subnav (la variante à <select> d’ALPS n’est pas reprise).
  # Source : github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
  #   <twig:Alps:ChoixDeLangue />                       seul, dans sa propre navigation (pages de connexion)
  #   <ul class="c-secondary-nav__list"><twig:Alps:ChoixDeLangue dansUneListe />…</ul>   une entrée d'une liste existante
@@ -13,13 +13,10 @@
 {% set noms = constant('App\\Langue\\Langues::NOMS') %}
 {% set entree %}
     <li class="c-secondary-nav__list-item is-priority has-subnav g-langues" data-controller="langues" data-action="keydown.esc->langues#fermer click@window->langues#dehors" data-langues-target="entree">
-        <a class="c-secondary-nav__link u-font--secondary-nav u-theme--link-hover--base u-color--gray" href="#choix-langue" role="button" aria-expanded="false" aria-controls="choix-langue" data-langues-target="bouton" data-action="langues#basculer:prevent">
-            <span class="u-icon u-icon--xs u-path-fill--gray" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" focusable="false"><path d="M10,4V2H6V0H4V2H0V4H5.9A9.16,9.16,0,0,1,4.51,5.56a8.84,8.84,0,0,1-1-1.08L1.9,5.74a12,12,0,0,0,1,1A26.55,26.55,0,0,1,.55,8.11l.9,1.78a22.2,22.2,0,0,0,3-1.8,23.58,23.58,0,0,0,3.06,1.8l.9-1.78A22.43,22.43,0,0,1,6.11,6.78,10.49,10.49,0,0,0,8.22,4Z" fill="#777"/></svg></span>{{ 'Langue'|trans }}<span class="g-sr"> : {{ noms[courante] ?? courante }}</span>
-        </a>
-        <span class="c-primary-nav__arrow c-subnav__arrow o-arrow--down" aria-hidden="true" data-action="click->langues#basculer"></span>
+        <a href="#choix-langue" class="c-secondary-nav__link u-color--gray u-font--secondary-nav u-theme--link-hover--base" aria-expanded="false" aria-controls="choix-langue" data-langues-target="bouton" data-action="langues#basculer:prevent"><span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="gray" aria-hidden="true" focusable="false"><path d="M10,4V2H6V0H4V2H0V4H5.9A9.16,9.16,0,0,1,4.51,5.56a8.84,8.84,0,0,1-1-1.08L1.9,5.74a12,12,0,0,0,1,1A26.55,26.55,0,0,1,.55,8.11l.9,1.78a22.2,22.2,0,0,0,3-1.8,23.58,23.58,0,0,0,3.06,1.8l.9-1.78A22.43,22.43,0,0,1,6.11,6.78,10.49,10.49,0,0,0,8.22,4Z"/></svg></span>{{ 'Langue'|trans }}</a><span class="c-primary-nav__arrow c-subnav__arrow o-arrow--down" data-action="click->langues#basculer"></span>
         <ul class="c-secondary-nav__subnav c-subnav" id="choix-langue">
             {% for code, nom in noms %}
-                <li class="c-subnav__list-item"><a class="c-subnav__link u-color--gray u-theme--link-hover--base" href="{{ path('langue', {code: code}) }}" lang="{{ code }}" hreflang="{{ code }}"{% if code == courante %} aria-current="true"{% endif %}>{{ nom }}</a></li>
+                <li class="c-secondary-nav__subnav__list-item c-subnav__list-item u-background-color--gray--light"><a href="{{ path('langue', {code: code}) }}" class="c-secondary-nav__subnav__link c-subnav__link u-color--gray u-theme--link-hover--base" lang="{{ code }}" hreflang="{{ code }}"{% if code == courante %} aria-current="true"{% endif %}>{{ nom }}</a></li>
             {% endfor %}
         </ul>
     </li>
@@ -27,7 +24,9 @@
 {% if dansUneListe %}
     {{ entree }}
 {% else %}
-    <nav {{ attributes.defaults({class: 'c-secondary-nav g-langues-seul', 'aria-label': 'Langue'|trans}) }}>
-        <ul class="c-secondary-nav__list">{{ entree }}</ul>
-    </nav>
+    <div {{ attributes.defaults({class: 'c-header__nav-secondary g-langues-seul'}) }}>
+        <nav class="c-secondary-nav" aria-label="{{ 'Langue'|trans }}">
+            <ul class="c-secondary-nav__list">{{ entree }}</ul>
+        </nav>
+    </div>
 {% endif %}

@@ -88,7 +88,7 @@ body.u-theme--dark{background:var(--g-page);color:var(--g-texte)}
 
 /* ---------- Corrections d'ALPS hors de ses composants ---------- */
 /* ALPS retire le soulignement et la couleur des liens. */
-main a:not(.o-button):not(.g-brand){color:var(--g-brun);text-decoration:underline}
+main a:not(.o-button):not(.g-brand):not(.c-secondary-nav__link):not(.c-subnav__link){color:var(--g-brun);text-decoration:underline}
 /* ALPS masque les cases à cocher natives sans les redessiner. */
 input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:var(--g-brun)}
 :focus-visible{outline:2px solid var(--g-orange);outline-offset:2px}
@@ -325,6 +325,9 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-choix:has(input:checked){border-color:var(--g-brun);background:var(--g-peche)}
 /* « E-mail » ne se coupe pas au trait d'union. */
 .g-choix__nom{white-space:nowrap}
+/* Le canal, puis son aide en dessous (« à camille@example.org »). */
+.g-choix__texte{display:flex;flex-direction:column;align-items:flex-start}
+.g-choix__texte .g-aide{margin:0;overflow-wrap:anywhere}
 @media (max-width:640px){.g-choix-trois{display:grid;grid-template-columns:repeat(3,1fr);gap:.375rem;width:100%;align-items:stretch}.g-choix-trois .g-choix{justify-content:center;text-align:center;font-size:.875rem;padding:.5rem .25rem;flex-direction:column}}
 
 /* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
@@ -610,28 +613,10 @@ body.body{background:var(--g-fond)}
   .g-planning__panneau .g-postes>div{grid-template-columns:minmax(6rem,40%) 1fr}
 }
 /* <twig:Langues> : choix de la langue (pages publiques, connexion). */
-.g-entete-public__droite{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
 .g-cadre__langues{align-self:flex-end;margin-bottom:-.75rem!important}
 /* Choix de la langue (Alps:ChoixDeLangue) : le sous-menu d'ALPS, ouvert aussi au clavier. */
-.g-langues-seul .c-secondary-nav__list,.g-entete-public__droite .c-secondary-nav__list{margin:0;padding:0}
-.g-langues{position:relative;z-index:5;display:flex;align-items:center}
-/* ALPS place les span du lien en position relative : le nom de la langue courante reste réservé aux lecteurs d'écran. */
-.g-langues .c-secondary-nav__link .g-sr{position:absolute;margin:0}
-.g-langues>.c-subnav__arrow{position:relative;top:-2px;left:0;margin-left:.5rem}
-.c-header__nav-secondary .g-langues>.c-subnav__arrow{margin-left:0}
-.g-langues>.c-secondary-nav__link{min-height:44px;display:flex;align-items:center}
-.g-langues.this-is-active>.c-secondary-nav__link{color:var(--g-brun)}
-.g-langues:focus-within .c-secondary-nav__subnav,.g-langues:hover .c-secondary-nav__subnav{display:flex;visibility:visible;opacity:1;z-index:9}
-.g-langues .c-subnav{left:auto;right:0;top:100%;padding-top:0}
-.g-langues .c-subnav__link[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:.25em}
-.g-langues .u-icon,.g-lien-icone .u-icon{display:inline-flex;width:.625rem;height:.625rem;margin:0 .375rem 0 0}
-.g-langues .u-icon svg,.g-lien-icone .u-icon svg{position:static;width:.625rem;height:.625rem}
-.g-langues .c-subnav__link{text-decoration:none!important}
-.g-langues .c-subnav__link:hover,.g-langues .c-subnav__link[aria-current]{text-decoration:underline!important}
-.g-langues .u-icon path,.g-lien-icone .u-icon path{fill:currentColor}
+.g-langues-seul .c-secondary-nav__list{margin:0;padding:0}
 /* En-tête public : « Langue » et « Admin » sur une ligne, comme les liens du compte des pages d'administration. */
-.g-entete-public__droite .c-secondary-nav__list{display:flex;align-items:center;flex-wrap:wrap;gap:0 .5rem}
-.g-langues>.c-subnav__arrow{cursor:pointer}
 /*
  * Page d'accueil sur les 6 colonnes de contenu : chaque bloc commence et finit sur un filet, avec la même
  * gouttière que les cartes (2 × gouttière, le filet au milieu). Le téléphone et les étapes en 3 + 3, puis
@@ -657,4 +642,10 @@ body.body{background:var(--g-fond)}
   .g-demo>.g-tel{grid-column:1/span 2}
   .g-demo>.g-demo__etapes{grid-column:3/span 4}
 }
-.g-lien-icone{display:flex;align-items:center;min-height:44px}
+
+/* Choix de langue : ALPS ouvre le sous-menu au survol ; le contrôleur langues l'ouvre aussi au clic et au clavier. */
+.g-langues.this-is-active .c-secondary-nav__subnav,.g-langues:focus-within .c-secondary-nav__subnav{display:flex;visibility:visible;opacity:1}
+.g-langues .c-subnav__link[aria-current]{font-weight:700}
+/* En-tête public et pages de connexion : la navigation secondaire d'ALPS, à sa place dans la page plutôt qu'en haut à droite d'un en-tête. */
+.g-entete-public .c-header__nav-secondary{position:static;order:0;width:auto;margin:0 0 0 auto}
+.c-header__nav-secondary.g-langues-seul{position:static;order:0;width:auto;margin:0}
