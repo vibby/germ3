@@ -2,7 +2,7 @@
 
 namespace App\Messagerie\Canaux;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Messagerie\Modeles\EtatDuCanal;
 use App\Messagerie\Modeles\ModeleDeMessage;
 use Symfony\Contracts\Translation\TranslatableInterface;
@@ -12,7 +12,7 @@ final class CanalEmail implements CanalDeMessages
 {
     public function code(): string
     {
-        return Personne::CANAL_EMAIL;
+        return \App\Entity\Person::CHANNEL_EMAIL;
     }
 
     public function libelle(): string

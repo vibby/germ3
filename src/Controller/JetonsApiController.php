@@ -2,9 +2,9 @@
 
 namespace App\Controller;
 
-use App\Entity\JetonApi;
-use App\Entity\Personne;
-use App\Repository\JetonApiRepository;
+use App\Entity\ApiToken;
+use App\Entity\Person;
+use App\Repository\ApiTokenRepository;
 use App\Security\Responsable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -25,7 +25,7 @@ final class JetonsApiController extends AbstractController
     public const DUREES = [30 => '30 jours', 90 => '3 mois', 365 => '1 an'];
 
     public function __construct(
-        private readonly JetonApiRepository $jetons,
+        private readonly \App\Repository\ApiTokenRepository $jetons,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
     ) {
@@ -49,9 +49,9 @@ final class JetonsApiController extends AbstractController
                 default => null,
             };
             if (null === $erreur) {
-                $nouveau = JetonApi::PREFIXE.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
+                $nouveau = \App\Entity\ApiToken::PREFIX.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
                 $maintenant = $this->horloge->now();
-                $this->em->persist(new JetonApi($personne, $saisie['nom'], $nouveau, $maintenant, $maintenant->modify(sprintf('+%d days', $saisie['duree'])), $saisie['ecriture']));
+                $this->em->persist(new \App\Entity\ApiToken($personne, $saisie['nom'], $nouveau, $maintenant, $maintenant->modify(sprintf('+%d days', $saisie['duree'])), $saisie['ecriture']));
                 $this->em->flush();
                 $saisie = ['nom' => '', 'duree' => 90, 'ecriture' => false];
             }
@@ -73,12 +73,12 @@ final class JetonsApiController extends AbstractController
     }
 
     #[Route('/jetons-api/{id}/revoquer', name: 'jeton_api_revoquer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function revoquer(JetonApi $jeton, Request $request): Response
+    public function revoquer(\App\Entity\ApiToken $jeton, Request $request): Response
     {
-        if ($jeton->getPersonne() !== $this->titulaire() || !$this->isCsrfTokenValid('revoquer_jeton_'.$jeton->getId(), (string) $request->request->get('_token'))) {
+        if ($jeton->getPerson() !== $this->titulaire() || !$this->isCsrfTokenValid('revoquer_jeton_'.$jeton->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $this->addFlash('succes', t('The token “%nom%” is revoked: it no longer gives access to the API.', ['%nom%' => $jeton->getNom()]));
+        $this->addFlash('succes', t('The token “%nom%” is revoked: it no longer gives access to the API.', ['%nom%' => $jeton->getName()]));
         $this->em->remove($jeton);
         $this->em->flush();
 
@@ -86,10 +86,10 @@ final class JetonsApiController extends AbstractController
     }
 
     /** La fiche du responsable connecté ; null pour le compte de secours. */
-    private function titulaire(): ?Personne
+    private function titulaire(): ?\App\Entity\Person
     {
         $utilisateur = $this->getUser();
 
-        return $utilisateur instanceof Responsable ? $this->em->find(Personne::class, $utilisateur->getId()) : null;
+        return $utilisateur instanceof Responsable ? $this->em->find(\App\Entity\Person::class, $utilisateur->getId()) : null;
     }
 }

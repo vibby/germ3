@@ -2,13 +2,13 @@
 
 namespace App\Controller;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Entity\MessageWhatsapp;
-use App\Repository\MessageWhatsappRepository;
-use App\Repository\PersonneRepository;
+use App\Entity\SentMessage;
+use App\Repository\SentMessageRepository;
+use App\Repository\PersonRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,31 +26,31 @@ final class SuiviDisponibilitesController extends AbstractController
     }
 
     #[Route('', name: 'suivi_disponibilites', methods: ['GET'])]
-    public function suivi(string $periode, PersonneRepository $personnes, MessageWhatsappRepository $messages, Request $request): Response
+    public function suivi(string $periode, \App\Repository\PersonRepository $personnes, \App\Repository\SentMessageRepository $messages, Request $request): Response
     {
         $periode = self::periode($periode);
         $reponses = $this->disponibilites->reponsesDu($periode);
-        $liste = $personnes->findBy([], ['nom' => 'ASC']);
+        $liste = $personnes->findBy([], ['name' => 'ASC']);
         // Le dernier envoi WhatsApp du lien, par personne.
         $envois = [];
-        foreach ($messages->findBy(['sujet' => MessageWhatsapp::SUJET_DISPONIBILITES, 'date' => $periode->debut()], ['id' => 'ASC']) as $message) {
-            $envois[$message->getPersonne()->getId()] = $message;
+        foreach ($messages->findBy(['subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $periode->debut()], ['id' => 'ASC']) as $message) {
+            $envois[$message->getPerson()->getId()] = $message;
         }
         $samedis = [];
         foreach ($periode->samedis() as $samedi) {
-            $libres = array_filter($liste, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estDisponible($samedi) ?? true);
-            $incertains = array_filter($libres, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estIncertain($samedi) ?? false);
+            $libres = array_filter($liste, fn (\App\Entity\Person $p) => ($reponses[$p->getId()] ?? null)?->isAvailable($samedi) ?? true);
+            $incertains = array_filter($libres, fn (\App\Entity\Person $p) => ($reponses[$p->getId()] ?? null)?->isUncertain($samedi) ?? false);
             $samedis[] = ['libelle' => Synchroniseur::dateLisible($samedi, $request->getLocale()), 'libres' => \count($libres) - \count($incertains), 'incertains' => \count($incertains)];
         }
 
         return $this->render('disponibilites/suivi.html.twig', [
             'periode' => $periode,
-            'personnes' => array_map(fn (Personne $p) => [
+            'personnes' => array_map(fn (\App\Entity\Person $p) => [
                 'personne' => $p,
                 'reponse' => $reponses[$p->getId()] ?? null,
                 'envoi' => $envois[$p->getId()] ?? null,
-                'indisponible' => array_map(static fn (string $d) => Synchroniseur::dateLisible($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getIndisponible() ?? []),
-                'incertain' => array_map(static fn (string $d) => Synchroniseur::dateLisible($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getIncertain() ?? []),
+                'indisponible' => array_map(static fn (string $d) => Synchroniseur::dateLisible($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getUnavailable() ?? []),
+                'incertain' => array_map(static fn (string $d) => Synchroniseur::dateLisible($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getUncertain() ?? []),
             ], $liste),
             'samedis' => $samedis,
             'total' => \count($liste),
@@ -59,14 +59,14 @@ final class SuiviDisponibilitesController extends AbstractController
     }
 
     #[Route('/{id}/lien', name: 'suivi_disponibilites_lien', methods: ['POST'])]
-    public function creerLien(string $periode, Personne $personne, Request $request): Response
+    public function creerLien(string $periode, \App\Entity\Person $personne, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $jeton = $this->disponibilites->creerLien($personne, self::periode($periode));
         $this->addFlash('succes', t('Personal link for %nom%, to send them (it won’t be shown again): %lien%', [
-            '%nom%' => $personne->getNomComplet(),
+            '%nom%' => $personne->getFullName(),
             '%lien%' => $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
         ]));
 
@@ -74,13 +74,13 @@ final class SuiviDisponibilitesController extends AbstractController
     }
 
     #[Route('/{id}/revoquer', name: 'suivi_disponibilites_revoquer', methods: ['POST'])]
-    public function revoquer(string $periode, Personne $personne, Request $request): Response
+    public function revoquer(string $periode, \App\Entity\Person $personne, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $n = $this->disponibilites->revoquer($personne, self::periode($periode));
-        $this->addFlash('succes', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $personne->getNomComplet()]));
+        $this->addFlash('succes', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $personne->getFullName()]));
 
         return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
     }

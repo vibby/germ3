@@ -3,11 +3,11 @@
 namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
-use App\Entity\MessageWhatsapp;
+use App\Entity\SentMessage;
 use App\Messagerie\Repondeur;
 use App\Messagerie\Reponse;
 use App\Planning\Synchronisation\Synchroniseur;
-use App\Repository\MessageWhatsappRepository;
+use App\Repository\SentMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +28,7 @@ final class ReponseController extends AbstractController
     private const ESSAIS = 30;
 
     public function __construct(
-        private readonly MessageWhatsappRepository $messages,
+        private readonly \App\Repository\SentMessageRepository $messages,
         private readonly Repondeur $repondeur,
         private readonly EntityManagerInterface $em,
         private readonly Coordonnees $coordonnees,
@@ -51,21 +51,21 @@ final class ReponseController extends AbstractController
             return self::proteger($this->render('reponse/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
-        $personne = $message->getPersonne();
+        $personne = $message->getPerson();
         $this->langue->suivre($request, $personne);
         $date = Synchroniseur::dateLisible($message->getDate()->format('Y-m-d'));
         $passe = $this->repondeur->estPasse($message, $reponse);
         $resultat = null;
         if ($request->isMethod('POST') && !$passe) {
-            $resultat = $this->repondeur->appliquer($message, $reponse, \App\Entity\Personne::CANAL_EMAIL);
+            $resultat = $this->repondeur->appliquer($message, $reponse, \App\Entity\Person::CHANNEL_EMAIL);
             $this->em->flush();
         }
 
         return self::proteger($this->render('reponse/page.html.twig', [
             'introuvable' => false,
             'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getPrenom(),
-            'question' => $message->getTexte(),
+            'prenom' => $personne->getFirstName(),
+            'question' => $message->getText(),
             'reponse' => Reponse::libelle($reponse),
             'passe' => $passe,
             'date' => $date,

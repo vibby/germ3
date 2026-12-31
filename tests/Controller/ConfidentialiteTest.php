@@ -2,9 +2,9 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\MessageRecu;
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
+use App\Entity\Person;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -118,22 +118,22 @@ final class ConfidentialiteTest extends WebTestCase
 
     public function testLaTacheHoraireEffaceLesMessagesDePlusDUnAn(): void
     {
-        $personne = new Personne('Iris');
+        $personne = new \App\Entity\Person('Iris');
         $this->em->persist($personne);
-        $this->em->persist(new MessageWhatsapp($personne, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
-        $this->em->persist(new MessageRecu('ancien', null, null, null, '', 'vieux', new \DateTimeImmutable('-13 months')));
-        $this->em->persist(new MessageRecu('recent', $personne, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
+        $this->em->persist(new \App\Entity\SentMessage($personne, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
+        $this->em->persist(new \App\Entity\ReceivedMessage('ancien', null, null, null, '', 'vieux', new \DateTimeImmutable('-13 months')));
+        $this->em->persist(new \App\Entity\ReceivedMessage('recent', $personne, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
         $this->em->flush();
 
         $this->lancer();
-        self::assertSame(['recent'], array_map(fn (MessageRecu $m) => $m->getIdentifiant(), $this->em->getRepository(MessageRecu::class)->findAll()));
-        self::assertSame(1, $this->em->getRepository(MessageWhatsapp::class)->count([]));
+        self::assertSame(['recent'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getExternalId(), $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findAll()));
+        self::assertSame(1, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
 
         self::mockTime('+13 months');
         $this->lancer();
-        self::assertSame(0, $this->em->getRepository(MessageRecu::class)->count([]));
-        self::assertSame(0, $this->em->getRepository(MessageWhatsapp::class)->count([]));
-        self::assertSame(1, $this->em->getRepository(Personne::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\ReceivedMessage::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(\App\Entity\Person::class)->count([]));
     }
 
     private function lancer(): void

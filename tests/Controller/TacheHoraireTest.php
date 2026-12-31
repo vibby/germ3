@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\CompteGoogle;
-use App\Entity\Trimestre;
+use App\Entity\GoogleAccount;
+use App\Entity\Quarter;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -64,8 +64,8 @@ final class TacheHoraireTest extends WebTestCase
 
     public function testUneErreurEstNoteeSansFaireEchouerLaTache(): void
     {
-        $this->em->persist(new CompteGoogle('jeton'));
-        $this->em->persist(new Trimestre('Janvier – mars 2027', 'sheet-introuvable'));
+        $this->em->persist(new \App\Entity\GoogleAccount('jeton'));
+        $this->em->persist(new \App\Entity\Quarter('Janvier – mars 2027', 'sheet-introuvable'));
         $this->em->flush();
 
         $this->lancer();
@@ -76,7 +76,7 @@ final class TacheHoraireTest extends WebTestCase
 
     public function testGoogleNonConnecteEstSignale(): void
     {
-        $this->em->persist(new Trimestre('Janvier – mars 2027', 'sheet'));
+        $this->em->persist(new \App\Entity\Quarter('Janvier – mars 2027', 'sheet'));
         $this->em->flush();
 
         $this->lancer();

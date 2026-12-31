@@ -9,7 +9,7 @@ use App\Planning\Cycle\CycleTrimestre;
 use App\Whatsapp\Rappels;
 use App\Whatsapp\Remplacements;
 use App\Planning\Synchronisation\Synchroniseur;
-use App\Repository\TrimestreRepository;
+use App\Repository\QuarterRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -24,7 +24,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class SynchroniserCommand extends Command
 {
     public function __construct(
-        private readonly TrimestreRepository $trimestres,
+        private readonly \App\Repository\QuarterRepository $trimestres,
         private readonly Synchroniseur $synchroniseur,
         private readonly Purge $purge,
         private readonly AutorisationGoogle $google,
@@ -50,15 +50,15 @@ final class SynchroniserCommand extends Command
             }
         } else {
             foreach ($this->trimestres->findAll() as $trimestre) {
-                $samedis = $trimestre->getSamedis();
+                $samedis = $trimestre->getSaturdays();
                 // Un trimestre terminé depuis plus d'une semaine n'est plus relu.
                 if ([] !== $samedis && end($samedis) < $ilYAUneSemaine) {
                     continue;
                 }
                 try {
-                    $io->writeln($trimestre->getLibelle().' : '.TrimestreController::resume($this->synchroniseur->tirer($trimestre))->enFrancais());
+                    $io->writeln($trimestre->getLabel().' : '.TrimestreController::resume($this->synchroniseur->tirer($trimestre))->enFrancais());
                 } catch (\Throwable $e) {
-                    $erreurs[] = $trimestre->getLibelle().' : '.$e->getMessage();
+                    $erreurs[] = $trimestre->getLabel().' : '.$e->getMessage();
                     $io->error(end($erreurs));
                 }
             }

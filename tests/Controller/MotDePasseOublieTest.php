@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Tests\Support\BaseVide;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -29,11 +29,11 @@ final class MotDePasseOublieTest extends WebTestCase
         $this->viderLaBase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
 
-        $iris = new Personne('IRIS');
+        $iris = new \App\Entity\Person('IRIS');
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
-        $iris->definirMotDePasse(password_hash('ancien mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
-        $marc = new Personne('MARC');
+        $iris->setPassword(password_hash('ancien mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $marc = new \App\Entity\Person('MARC');
         $marc->setEmail('marc@example.org');
         $this->em->persist($iris);
         $this->em->persist($marc);
@@ -132,7 +132,7 @@ final class MotDePasseOublieTest extends WebTestCase
     {
         $this->demander('iris@example.org');
         $lien = $this->lienRecu();
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(false);
         $this->em->flush();
         $this->client->request('GET', $lien);

@@ -2,8 +2,8 @@
 
 namespace App\Agenda;
 
-use App\Entity\Affectation;
-use App\Entity\Personne;
+use App\Entity\Assignment;
+use App\Entity\Person;
 use App\Planning\Statut;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -35,45 +35,45 @@ final class Agenda
     ) {
     }
 
-    public function jeton(Personne $personne): string
+    public function jeton(\App\Entity\Person $personne): string
     {
-        $signature = hash_hmac('sha256', sprintf('agenda:%d:%d', $personne->getId(), $personne->getAgendaVersion()), $this->secret, true);
+        $signature = hash_hmac('sha256', sprintf('agenda:%d:%d', $personne->getId(), $personne->getCalendarVersion()), $this->secret, true);
 
         return rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
     }
 
     /** L'adresse https du flux. */
-    public function adresse(Personne $personne): string
+    public function adresse(\App\Entity\Person $personne): string
     {
         return $this->urls->generate('agenda', ['id' => $personne->getId(), 'jeton' => $this->jeton($personne)], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     /** Pour l'iPhone, le Mac et Outlook : le lien ouvre l'abonnement. */
-    public function adresseWebcal(Personne $personne): string
+    public function adresseWebcal(\App\Entity\Person $personne): string
     {
         return (string) preg_replace('#^https?://#', 'webcal://', $this->adresse($personne));
     }
 
-    public function adresseGoogle(Personne $personne): string
+    public function adresseGoogle(\App\Entity\Person $personne): string
     {
         return 'https://calendar.google.com/calendar/render?cid='.rawurlencode($this->adresseWebcal($personne));
     }
 
     /** @return array{https: string, webcal: string, google: string} */
-    public function liens(Personne $personne): array
+    public function liens(\App\Entity\Person $personne): array
     {
         return ['https' => $this->adresse($personne), 'webcal' => $this->adresseWebcal($personne), 'google' => $this->adresseGoogle($personne)];
     }
 
-    public function trouver(int $id, string $jeton): ?Personne
+    public function trouver(int $id, string $jeton): ?\App\Entity\Person
     {
-        $personne = $this->em->find(Personne::class, $id);
+        $personne = $this->em->find(\App\Entity\Person::class, $id);
 
         return null !== $personne && hash_equals($this->jeton($personne), $jeton) ? $personne : null;
     }
 
     /** Le flux iCal (RFC 5545) des services de la personne. */
-    public function ics(Personne $personne): string
+    public function ics(\App\Entity\Person $personne): string
     {
         $maintenant = $this->horloge->now()->setTimezone(new \DateTimeZone('UTC'));
         $lignes = [
@@ -90,14 +90,14 @@ final class Agenda
         ];
         $hote = (string) parse_url($this->urls->generate('presentation', [], UrlGeneratorInterface::ABSOLUTE_URL), \PHP_URL_HOST);
         foreach ($this->services($personne) as $service) {
-            $evenement = $service->getPoste()->getEvenement();
+            $evenement = $service->getDuty()->getEvent();
             $date = $service->getDate();
-            $heure = $evenement->getHeure();
+            $heure = $evenement->getTime();
             $evt = [
                 'BEGIN:VEVENT',
                 sprintf('UID:service-%d@%s', $service->getId(), $hote),
                 'DTSTAMP:'.$maintenant->format('Ymd\THis\Z'),
-                'LAST-MODIFIED:'.$service->getModifieeLe()->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z'),
+                'LAST-MODIFIED:'.$service->getModifiedAt()->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z'),
             ];
             if (null !== $heure && 1 === preg_match('/^(\d{1,2}):(\d{2})$/', $heure, $hm)) {
                 $debut = new \DateTimeImmutable($date->format('Y-m-d').' '.sprintf('%02d:%02d', $hm[1], $hm[2]), new \DateTimeZone(self::FUSEAU));
@@ -108,10 +108,10 @@ final class Agenda
                 $evt[] = 'DTEND;VALUE=DATE:'.$date->modify('+1 day')->format('Ymd');
                 $evt[] = 'TRANSP:TRANSPARENT';
             }
-            $confirme = Statut::Confirme === $service->getStatut();
-            $evt[] = 'SUMMARY:'.self::texte(sprintf('%s · %s', $service->getPoste()->getLibelle(), $evenement->getLibelle()));
-            $evt[] = 'LOCATION:'.self::texte($evenement->getLieu()->getNom());
-            $evt[] = 'DESCRIPTION:'.self::texte(sprintf("%s : %s.\nTu ne peux pas venir ? Dis-le à l’assistant du planning, ou sur ta page de services.", $service->getPoste()->getLibelle(), $confirme ? 'confirmé' : 'pas encore confirmé'));
+            $confirme = Statut::Confirme === $service->getStatus();
+            $evt[] = 'SUMMARY:'.self::texte(sprintf('%s · %s', $service->getDuty()->getLabel(), $evenement->getLabel()));
+            $evt[] = 'LOCATION:'.self::texte($evenement->getVenue()->getName());
+            $evt[] = 'DESCRIPTION:'.self::texte(sprintf("%s : %s.\nTu ne peux pas venir ? Dis-le à l’assistant du planning, ou sur ta page de services.", $service->getDuty()->getLabel(), $confirme ? 'confirmé' : 'pas encore confirmé'));
             $evt[] = 'STATUS:'.($confirme ? 'CONFIRMED' : 'TENTATIVE');
             $evt[] = 'END:VEVENT';
             array_push($lignes, ...$evt);
@@ -121,20 +121,20 @@ final class Agenda
         return implode("\r\n", array_map(self::plier(...), $lignes))."\r\n";
     }
 
-    /** @return list<Affectation> sauf ceux dont la personne s'est désistée */
-    private function services(Personne $personne): array
+    /** @return list<\App\Entity\Assignment> sauf ceux dont la personne s'est désistée */
+    private function services(\App\Entity\Person $personne): array
     {
         $depuis = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone(self::FUSEAU))->modify(self::DEPUIS)->format('Y-m-d'));
 
         return $this->em->createQueryBuilder()
             ->select('a', 'p', 'e', 'l')
-            ->from(Affectation::class, 'a')
-            ->join('a.poste', 'p')
-            ->join('p.evenement', 'e')
-            ->join('e.lieu', 'l')
-            ->where('a.personne = :personne')
+            ->from(\App\Entity\Assignment::class, 'a')
+            ->join('a.duty', 'p')
+            ->join('p.event', 'e')
+            ->join('e.venue', 'l')
+            ->where('a.person = :personne')
             ->andWhere('a.date >= :depuis')
-            ->andWhere('a.statut != :refuse')
+            ->andWhere('a.status != :refuse')
             ->setParameter('personne', $personne)
             ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
             ->setParameter('refuse', Statut::Refuse)

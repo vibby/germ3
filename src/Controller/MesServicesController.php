@@ -4,7 +4,7 @@ namespace App\Controller;
 
 use App\Agenda\Agenda;
 use App\Confidentialite\Coordonnees;
-use App\Entity\Affectation;
+use App\Entity\Assignment;
 use App\Messagerie\EspacePersonnel;
 use App\Planning\Synchronisation\Synchroniseur;
 use Doctrine\ORM\EntityManagerInterface;
@@ -47,18 +47,18 @@ final class MesServicesController extends AbstractController
 
             return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
-        $personne = $lien->getPersonne();
+        $personne = $lien->getPerson();
         $this->langue->suivre($request, $personne);
 
         if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
-            $personne->renouvelerAgenda();
+            $personne->renewCalendar();
             $this->em->flush();
             $this->addFlash('succes', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
 
             return self::proteger($this->redirectToRoute('mes_services', ['jeton' => $jeton, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
         }
         if ($request->isMethod('POST')) {
-            $place = $this->em->find(Affectation::class, $request->request->getInt('service'));
+            $place = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
             $resultat = null === $place ? 'This service no longer exists.' : $this->espace->seDireIndisponible($personne, $place);
             $this->addFlash('succes', $resultat);
 
@@ -67,11 +67,11 @@ final class MesServicesController extends AbstractController
 
         return self::proteger($this->render('mes_services/page.html.twig', [
             'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getPrenom(),
+            'prenom' => $personne->getFirstName(),
             'agenda' => $this->agenda->liens($personne),
-            'services' => array_map(static fn (Affectation $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->espace->prochainsServices($personne)),
+            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->espace->prochainsServices($personne)),
             'jeton' => $jeton,
-            'expire_le' => $lien->getExpireLe(),
+            'expire_le' => $lien->getExpiresAt(),
         ]));
     }
 

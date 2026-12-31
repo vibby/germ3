@@ -14,11 +14,11 @@
                 {% for d in demandes %}
                     {% set demande = d.demande %}
                     <li class="g-liste__item" data-demande>
-                        <p class="g-coupe"><strong>{{ demande.nom }}</strong> <span class="u-color--gray">({{ demande.email }}, le {{ demande.creeLe|date('d/m/Y', 'Europe/Paris') }})</span></p>
+                        <p class="g-coupe"><strong>{{ demande.name }}</strong> <span class="u-color--gray">({{ demande.email }}, le {{ demande.createdAt|date('d/m/Y', 'Europe/Paris') }})</span></p>
                         <twig:Formulaire :action="path('demande_valider', {id: demande.id})" jeton="demande_inscription">
-                            <select name="personne" aria-label="{{ '%nom%’s record'|trans({'%nom%': demande.nom}) }}">
-                                <option value="0">{{ 'New record: %nom%'|trans({'%nom%': demande.nom|upper}) }}</option>
-                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>{{ 'It’s %nom%'|trans({'%nom%': p.nomComplet}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
+                            <select name="personne" aria-label="{{ '%nom%’s record'|trans({'%nom%': demande.name}) }}">
+                                <option value="0">{{ 'New record: %nom%'|trans({'%nom%': demande.name|upper}) }}</option>
+                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>{{ 'It’s %nom%'|trans({'%nom%': p.fullName}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
                             <twig:Alps:Bouton variante="secondaire" petit>{{ 'Confirm'|trans }}</twig:Alps:Bouton>
                         </twig:Formulaire>
@@ -46,7 +46,7 @@
                 <twig:Champ libelle="Role">
                     <select name="role" id="champ-role">
                         <option value="">{{ 'All roles'|trans }}</option>
-                        {% for r in roles %}<option value="{{ r.id }}" {{ filtre.role is same as(r) ? 'selected' }}>{{ r.libelle }}</option>{% endfor %}
+                        {% for r in roles %}<option value="{{ r.id }}" {{ filtre.role is same as(r) ? 'selected' }}>{{ r.label }}</option>{% endfor %}
                     </select>
                 </twig:Champ>
                 <twig:Alps:Bouton variante="secondaire" petit>{{ 'Filter'|trans }}</twig:Alps:Bouton>
@@ -87,10 +87,10 @@
                     <tbody>
                         {% for p in personnes %}
                             <tr>
-                                <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nomComplet }}</a>{% if not p.estIdentifiee %} <twig:Pastille ton="attente" :title="'First name and surname to complete'|trans">{{ 'to complete'|trans }}</twig:Pastille>{% elseif p.nom|lower != p.prenom|lower %} <span class="u-color--gray">({{ p.nom }})</span>{% endif %}{% if p.estAdmin %} <twig:Pastille ton="accent">{{ 'admin'|trans }}</twig:Pastille>{% endif %}</th>
-                                <td data-label="{{ 'Place'|trans }}">{{ p.lieu ? p.lieu.nom : lieu_par_defaut }}</td>
-                                <td data-label="{{ 'Roles'|trans }}"><span class="g-ligne g-ligne--serree">{% for r in p.roles %}<twig:Pastille>{{ r.libelle }}</twig:Pastille>{% else %}<span class="u-color--gray">{{ 'No role'|trans }}</span>{% endfor %}</span></td>
-                                <td data-label="{{ 'Phone'|trans }}">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">{{ 'WhatsApp'|trans }}<span class="g-sr"> : {{ 'write to %nom%'|trans({'%nom%': p.nomComplet}) }}</span></a>{% if not p.accordWhatsappLe %} <twig:Pastille ton="attention">{{ 'no consent'|trans }}</twig:Pastille>{% endif %}{% endif %}</td>
+                                <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.fullName }}</a>{% if not p.isIdentified %} <twig:Pastille ton="attente" :title="'First name and surname to complete'|trans">{{ 'to complete'|trans }}</twig:Pastille>{% elseif p.name|lower != p.firstName|lower %} <span class="u-color--gray">({{ p.name }})</span>{% endif %}{% if p.isAdmin %} <twig:Pastille ton="accent">{{ 'admin'|trans }}</twig:Pastille>{% endif %}</th>
+                                <td data-label="{{ 'Place'|trans }}">{{ p.venue ? p.venue.name : lieu_par_defaut }}</td>
+                                <td data-label="{{ 'Roles'|trans }}"><span class="g-ligne g-ligne--serree">{% for r in p.roles %}<twig:Pastille>{{ r.label }}</twig:Pastille>{% else %}<span class="u-color--gray">{{ 'No role'|trans }}</span>{% endfor %}</span></td>
+                                <td data-label="{{ 'Phone'|trans }}">{% if p.phone %}<span class="u-no-wrap">{{ p.readablePhone }}</span> <a href="{{ p.whatsappAddress }}" target="_blank" rel="noopener noreferrer">{{ 'WhatsApp'|trans }}<span class="g-sr"> : {{ 'write to %nom%'|trans({'%nom%': p.fullName}) }}</span></a>{% if not p.whatsappConsentAt %} <twig:Pastille ton="attention">{{ 'no consent'|trans }}</twig:Pastille>{% endif %}{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

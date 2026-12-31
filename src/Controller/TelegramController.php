@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Langue\Traduisible;
 use App\Telegram\ClientTelegram;
 use App\Telegram\ReceptionTelegram;
@@ -78,7 +78,7 @@ final class TelegramController extends AbstractController
 
     /** Nouveau lien d'inscription au bot, à transmettre à la personne. */
     #[Route('/personnes/{id}/telegram', name: 'personne_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function lien(Personne $personne, Request $request, EntityManagerInterface $em, ClockInterface $horloge): Response
+    public function lien(\App\Entity\Person $personne, Request $request, EntityManagerInterface $em, ClockInterface $horloge): Response
     {
         if (!$this->isCsrfTokenValid('personne_telegram', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -86,13 +86,13 @@ final class TelegramController extends AbstractController
         if (!$this->reglages->estConfigure()) {
             $this->addFlash('erreur', 'First link a Telegram bot in the settings.');
         } elseif ($request->request->getBoolean('delier')) {
-            $personne->delierTelegram();
+            $personne->unlinkTelegram();
             $em->flush();
-            $this->addFlash('succes', t('Telegram is no longer linked to %nom%.', ['%nom%' => $personne->getNomComplet()]));
+            $this->addFlash('succes', t('Telegram is no longer linked to %nom%.', ['%nom%' => $personne->getFullName()]));
         } else {
-            $jeton = $personne->creerJetonTelegram($horloge->now());
+            $jeton = $personne->createTelegramToken($horloge->now());
             $em->flush();
-            $this->addFlash('info', t('Telegram link for %nom%, to pass on (valid 30 days): %lien%', ['%nom%' => $personne->getNomComplet(), '%lien%' => $this->reglages->lienDeDemarrage($jeton)]));
+            $this->addFlash('info', t('Telegram link for %nom%, to pass on (valid 30 days): %lien%', ['%nom%' => $personne->getFullName(), '%lien%' => $this->reglages->lienDeDemarrage($jeton)]));
         }
 
         return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);

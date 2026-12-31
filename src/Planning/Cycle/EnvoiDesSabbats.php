@@ -2,9 +2,9 @@
 
 namespace App\Planning\Cycle;
 
-use App\Entity\Alerte;
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
+use App\Entity\Alert;
+use App\Entity\SentMessage;
+use App\Entity\Person;
 use App\Messagerie\Messagerie;
 use App\Messagerie\Modeles\Modeles;
 use App\Messagerie\Reponse;
@@ -13,8 +13,8 @@ use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Repository\AffectationRepository;
-use App\Repository\MessageWhatsappRepository;
+use App\Repository\AssignmentRepository;
+use App\Repository\SentMessageRepository;
 use App\Whatsapp\EnvoiRefuse;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -35,8 +35,8 @@ final class EnvoiDesSabbats implements EtapeDuCycle
 
     public function __construct(
         private readonly GenerateurTrimestre $generateur,
-        private readonly AffectationRepository $affectations,
-        private readonly MessageWhatsappRepository $envoyes,
+        private readonly \App\Repository\AssignmentRepository $affectations,
+        private readonly \App\Repository\SentMessageRepository $envoyes,
         private readonly Disponibilites $disponibilites,
         private readonly Messagerie $messagerie,
         private readonly EntityManagerInterface $em,
@@ -68,14 +68,14 @@ final class EnvoiDesSabbats implements EtapeDuCycle
                 continue;
             }
             $parametres = [self::prenom($personne), mb_strtolower($periode->libelle()), implode(', ', $services)];
-            $message = (new MessageWhatsapp($personne, $debut, $this->modeles->remplir('services', $parametres), $this->horloge->now()))
-                ->pourSujet(MessageWhatsapp::SUJET_SERVICES);
+            $message = (new \App\Entity\SentMessage($personne, $debut, $this->modeles->remplir('services', $parametres), $this->horloge->now()))
+                ->forSubject(\App\Entity\SentMessage::SUBJECT_SERVICES);
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {
                 $this->messagerie->envoyer($message, self::MODELE, $parametres, $jeton, [Reponse::TOUT_EST_BON]);
-                $parCanal[$personne->getCanal()] = ($parCanal[$personne->getCanal()] ?? 0) + 1;
+                $parCanal[$personne->getChannel()] = ($parCanal[$personne->getChannel()] ?? 0) + 1;
             } catch (EnvoiRefuse $e) {
-                $message->echoue($e->getMessage());
+                $message->failed($e->getMessage());
                 $this->disponibilites->revoquer($personne, $periode);
                 $echecs[self::prenom($personne)] = $e->getMessage();
             }
@@ -106,7 +106,7 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         }
         if ([] !== $aPrevenir) {
             $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
-            $this->em->persist(new Alerte($trimestre, sprintf('Services de %s : %s. Depuis leur fiche, invitez-les à choisir comment recevoir les messages.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
+            $this->em->persist(new \App\Entity\Alert($trimestre, sprintf('Services de %s : %s. Depuis leur fiche, invitez-les à choisir comment recevoir les messages.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
             $this->em->flush();
         }
 
@@ -116,22 +116,22 @@ final class EnvoiDesSabbats implements EtapeDuCycle
     /**
      * Les services à venir de chacun, par date : « samedi 2 janv. (sonorisation) ».
      *
-     * @return array<int, array{personne: Personne, services: list<string>}>
+     * @return array<int, array{personne: \App\Entity\Person, services: list<string>}>
      */
-    private function services(\App\Entity\Trimestre $trimestre): array
+    private function services(\App\Entity\Quarter $trimestre): array
     {
         $aujourdhui = $this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
         $parPersonne = $postes = [];
-        foreach ($this->affectations->findBy(['trimestre' => $trimestre], ['date' => 'ASC']) as $place) {
-            $personne = $place->getPersonne();
+        foreach ($this->affectations->findBy(['quarter' => $trimestre], ['date' => 'ASC']) as $place) {
+            $personne = $place->getPerson();
             $date = $place->getDate()->format('Y-m-d');
-            if (null === $personne || $date < $aujourdhui || Statut::Refuse === $place->getStatut()) {
+            if (null === $personne || $date < $aujourdhui || Statut::Refuse === $place->getStatus()) {
                 continue;
             }
             $parPersonne[$personne->getId()] = $personne;
-            $postes[$personne->getId()][$date][$place->getPoste()->getOrdre().'-'.$place->getPoste()->getId()] = mb_strtolower($place->getPoste()->getLibelle());
+            $postes[$personne->getId()][$date][$place->getDuty()->getRank().'-'.$place->getDuty()->getId()] = mb_strtolower($place->getDuty()->getLabel());
         }
-        uasort($parPersonne, fn (Personne $a, Personne $b) => $a->getNom() <=> $b->getNom());
+        uasort($parPersonne, fn (\App\Entity\Person $a, \App\Entity\Person $b) => $a->getName() <=> $b->getName());
 
         $services = [];
         foreach ($parPersonne as $id => $personne) {
@@ -147,10 +147,10 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         return $services;
     }
 
-    private function dejaEnvoye(Personne $personne, \DateTimeImmutable $debut): bool
+    private function dejaEnvoye(\App\Entity\Person $personne, \DateTimeImmutable $debut): bool
     {
-        foreach ($this->envoyes->findBy(['personne' => $personne, 'sujet' => MessageWhatsapp::SUJET_SERVICES, 'date' => $debut]) as $message) {
-            if (null !== $message->getIdentifiant()) {
+        foreach ($this->envoyes->findBy(['person' => $personne, 'subject' => \App\Entity\SentMessage::SUBJECT_SERVICES, 'date' => $debut]) as $message) {
+            if (null !== $message->getExternalId()) {
                 return true;
             }
         }
@@ -158,8 +158,8 @@ final class EnvoiDesSabbats implements EtapeDuCycle
         return false;
     }
 
-    private static function prenom(Personne $personne): string
+    private static function prenom(\App\Entity\Person $personne): string
     {
-        return $personne->getPrenom();
+        return $personne->getFirstName();
     }
 }

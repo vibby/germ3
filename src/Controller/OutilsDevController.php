@@ -3,15 +3,15 @@
 namespace App\Controller;
 
 use App\Demo\DonneesDeDemo;
-use App\Entity\Affectation;
-use App\Entity\Alerte;
-use App\Entity\CelluleSynchronisee;
-use App\Entity\DemandeInscription;
-use App\Entity\Departement;
-use App\Entity\MessageRecu;
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\Alert;
+use App\Entity\SyncedCell;
+use App\Entity\SignupRequest;
+use App\Entity\Department;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
+use App\Entity\Person;
+use App\Entity\Quarter;
 use App\Langue\Phrases;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +28,7 @@ use function Symfony\Component\Translation\t;
 final class OutilsDevController extends AbstractController
 {
     /** Dans l'ordre où on peut les supprimer. Les postes, les réglages et le compte Google restent. */
-    private const A_VIDER = [MessageRecu::class, MessageWhatsapp::class, Affectation::class, CelluleSynchronisee::class, Alerte::class, Trimestre::class, DemandeInscription::class, Personne::class, Departement::class];
+    private const A_VIDER = [\App\Entity\ReceivedMessage::class, \App\Entity\SentMessage::class, \App\Entity\Assignment::class, \App\Entity\SyncedCell::class, \App\Entity\Alert::class, \App\Entity\Quarter::class, \App\Entity\SignupRequest::class, \App\Entity\Person::class, \App\Entity\Department::class];
 
     public function __construct(
         #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] private readonly bool $actifs,

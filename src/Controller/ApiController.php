@@ -3,17 +3,17 @@
 namespace App\Controller;
 
 use App\Api\Sortie;
-use App\Entity\Affectation;
-use App\Entity\Departement;
-use App\Entity\Evenement;
-use App\Entity\Lieu;
-use App\Entity\Personne;
-use App\Entity\Poste;
+use App\Entity\Assignment;
+use App\Entity\Department;
+use App\Entity\Event;
+use App\Entity\Venue;
+use App\Entity\Person;
+use App\Entity\Duty;
 use App\Entity\Role;
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Planning\Statut;
-use App\Repository\PersonneRepository;
-use App\Repository\PosteRepository;
+use App\Repository\PersonRepository;
+use App\Repository\DutyRepository;
 use App\Security\Perimetre;
 use App\Security\Responsable;
 use Doctrine\DBAL\Types\Types;
@@ -42,8 +42,8 @@ final class ApiController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Perimetre $perimetre,
-        private readonly PosteRepository $postes,
-        private readonly PersonneRepository $personnes,
+        private readonly \App\Repository\DutyRepository $postes,
+        private readonly \App\Repository\PersonRepository $personnes,
         private readonly ClockInterface $horloge,
     ) {
     }
@@ -65,9 +65,9 @@ final class ApiController extends AbstractController
 
         return self::donnees([
             'id' => $personne->getId(),
-            'nom_complet' => $personne->getNomComplet(),
+            'nom_complet' => $personne->getFullName(),
             'super_admin' => $this->perimetre->estSuperAdmin(),
-            'departement' => Sortie::departement($personne->getDepartement()),
+            'departement' => Sortie::departement($personne->getDepartment()),
         ]);
     }
 
@@ -76,13 +76,13 @@ final class ApiController extends AbstractController
     public function mesServices(): JsonResponse
     {
         $affectations = $this->em->createQueryBuilder()
-            ->select('a', 'p', 'e', 'l')->from(Affectation::class, 'a')
-            ->join('a.poste', 'p')->join('p.evenement', 'e')->join('e.lieu', 'l')
-            ->where('a.personne = :personne')->andWhere('a.date >= :aujourdhui')->andWhere('a.statut != :refuse')
+            ->select('a', 'p', 'e', 'l')->from(\App\Entity\Assignment::class, 'a')
+            ->join('a.duty', 'p')->join('p.event', 'e')->join('e.venue', 'l')
+            ->where('a.person = :personne')->andWhere('a.date >= :aujourdhui')->andWhere('a.status != :refuse')
             ->setParameter('personne', $this->titulaire())
             ->setParameter('aujourdhui', new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')), Types::DATE_IMMUTABLE)
             ->setParameter('refuse', Statut::Refuse)
-            ->orderBy('a.date')->addOrderBy('e.ordre')->addOrderBy('p.ordre')
+            ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')
             ->getQuery()->getResult();
 
         return self::donnees(array_map(Sortie::affectation(...), $affectations));
@@ -91,13 +91,13 @@ final class ApiController extends AbstractController
     #[Route('/trimestres', name: 'api_trimestres')]
     public function trimestres(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::trimestre(...), $this->em->getRepository(Trimestre::class)->findBy([], ['id' => 'DESC'])));
+        return self::donnees(array_map(Sortie::trimestre(...), $this->em->getRepository(\App\Entity\Quarter::class)->findBy([], ['id' => 'DESC'])));
     }
 
     #[Route('/trimestres/{id}', name: 'api_trimestre', requirements: ['id' => '\d+'])]
     public function trimestre(int $id): JsonResponse
     {
-        return self::donnees(Sortie::trimestre($this->trouver(Trimestre::class, $id)));
+        return self::donnees(Sortie::trimestre($this->trouver(\App\Entity\Quarter::class, $id)));
     }
 
     /**
@@ -109,22 +109,22 @@ final class ApiController extends AbstractController
     {
         $idTrimestre = $this->entier($request, 'trimestre');
         $trimestre = null === $idTrimestre
-            ? $this->em->getRepository(Trimestre::class)->findOneBy([], ['id' => 'DESC'])
-            : $this->trouver(Trimestre::class, $idTrimestre);
+            ? $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([], ['id' => 'DESC'])
+            : $this->trouver(\App\Entity\Quarter::class, $idTrimestre);
         if (null === $trimestre) {
             return self::donnees(['trimestre' => null, 'affectations' => []]);
         }
         $postes = $this->perimetre->postes($this->postes->enOrdre());
         $idPoste = $this->entier($request, 'poste');
         if (null !== $idPoste) {
-            $postes = array_values(array_filter($postes, fn (Poste $p) => $p->getId() === $idPoste));
+            $postes = array_values(array_filter($postes, fn (\App\Entity\Duty $p) => $p->getId() === $idPoste));
         }
         $requete = $this->em->createQueryBuilder()
-            ->select('a', 'p', 'e', 'l', 'pe')->from(Affectation::class, 'a')
-            ->join('a.poste', 'p')->join('p.evenement', 'e')->join('e.lieu', 'l')->leftJoin('a.personne', 'pe')
-            ->where('a.trimestre = :trimestre')->andWhere('a.poste IN (:postes)')
+            ->select('a', 'p', 'e', 'l', 'pe')->from(\App\Entity\Assignment::class, 'a')
+            ->join('a.duty', 'p')->join('p.event', 'e')->join('e.venue', 'l')->leftJoin('a.person', 'pe')
+            ->where('a.quarter = :trimestre')->andWhere('a.duty IN (:postes)')
             ->setParameter('trimestre', $trimestre)->setParameter('postes', [] === $postes ? [0] : $postes)
-            ->orderBy('a.date')->addOrderBy('e.ordre')->addOrderBy('p.ordre')->addOrderBy('a.position');
+            ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')->addOrderBy('a.position');
         foreach (['depuis' => '>=', 'jusqua' => '<='] as $parametre => $comparaison) {
             if (null !== $date = $this->date($request, $parametre)) {
                 $requete->andWhere("a.date $comparaison :$parametre")->setParameter($parametre, $date, Types::DATE_IMMUTABLE);
@@ -146,7 +146,7 @@ final class ApiController extends AbstractController
     #[Route('/postes/{id}', name: 'api_poste', requirements: ['id' => '\d+'])]
     public function poste(int $id): JsonResponse
     {
-        $poste = $this->trouver(Poste::class, $id);
+        $poste = $this->trouver(\App\Entity\Duty::class, $id);
         if (!$this->perimetre->couvre($poste)) {
             throw $this->createAccessDeniedException();
         }
@@ -157,25 +157,25 @@ final class ApiController extends AbstractController
     #[Route('/roles', name: 'api_roles')]
     public function roles(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::role(...), $this->em->getRepository(Role::class)->findBy([], ['libelle' => 'ASC'])));
+        return self::donnees(array_map(Sortie::role(...), $this->em->getRepository(Role::class)->findBy([], ['label' => 'ASC'])));
     }
 
     #[Route('/evenements', name: 'api_evenements')]
     public function evenements(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::evenement(...), $this->em->getRepository(Evenement::class)->findBy([], ['ordre' => 'ASC'])));
+        return self::donnees(array_map(Sortie::evenement(...), $this->em->getRepository(\App\Entity\Event::class)->findBy([], ['rank' => 'ASC'])));
     }
 
     #[Route('/lieux', name: 'api_lieux')]
     public function lieux(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::lieu(...), $this->em->getRepository(Lieu::class)->findBy([], ['ordre' => 'ASC'])));
+        return self::donnees(array_map(Sortie::lieu(...), $this->em->getRepository(\App\Entity\Venue::class)->findBy([], ['rank' => 'ASC'])));
     }
 
     #[Route('/departements', name: 'api_departements')]
     public function departements(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::departement(...), $this->em->getRepository(Departement::class)->findBy([], ['nom' => 'ASC'])));
+        return self::donnees(array_map(Sortie::departement(...), $this->em->getRepository(\App\Entity\Department::class)->findBy([], ['name' => 'ASC'])));
     }
 
     /**
@@ -194,7 +194,7 @@ final class ApiController extends AbstractController
         $champs = $this->champs($request);
 
         return new JsonResponse([
-            'donnees' => array_map(fn (Personne $p) => Sortie::personne($p, $champs), $resultat['personnes']),
+            'donnees' => array_map(fn (\App\Entity\Person $p) => Sortie::personne($p, $champs), $resultat['personnes']),
             'pagination' => ['page' => $page, 'par_page' => self::PAR_PAGE, 'total' => $resultat['total'], 'pages' => max(1, (int) ceil($resultat['total'] / self::PAR_PAGE))],
         ]);
     }
@@ -204,7 +204,7 @@ final class ApiController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
 
-        return self::donnees(Sortie::personne($this->trouver(Personne::class, $id), $this->champs($request)));
+        return self::donnees(Sortie::personne($this->trouver(\App\Entity\Person::class, $id), $this->champs($request)));
     }
 
     private static function donnees(mixed $donnees): JsonResponse
@@ -224,11 +224,11 @@ final class ApiController extends AbstractController
         return $this->em->find($classe, $id) ?? throw new NotFoundHttpException('Introuvable.');
     }
 
-    private function titulaire(): Personne
+    private function titulaire(): \App\Entity\Person
     {
         $utilisateur = $this->getUser();
 
-        return $utilisateur instanceof Responsable ? $this->trouver(Personne::class, $utilisateur->getId()) : throw $this->createAccessDeniedException();
+        return $utilisateur instanceof Responsable ? $this->trouver(\App\Entity\Person::class, $utilisateur->getId()) : throw $this->createAccessDeniedException();
     }
 
     private function entier(Request $request, string $nom): ?int

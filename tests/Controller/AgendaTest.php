@@ -3,10 +3,10 @@
 namespace App\Tests\Controller;
 
 use App\Agenda\Agenda;
-use App\Entity\Affectation;
-use App\Entity\Personne;
-use App\Entity\Poste;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\Person;
+use App\Entity\Duty;
+use App\Entity\Quarter;
 use App\Messagerie\EspacePersonnel;
 use App\Planning\Statut;
 use App\Tests\Support\BaseVide;
@@ -24,7 +24,7 @@ final class AgendaTest extends WebTestCase
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private Personne $iris;
+    private \App\Entity\Person $iris;
 
     protected function setUp(): void
     {
@@ -36,23 +36,23 @@ final class AgendaTest extends WebTestCase
         static::getContainer()->get('cache.rate_limiter')->clear();
         self::mockTime('2027-01-10 12:00');
 
-        $this->iris = new Personne('IRIS');
-        $this->iris->setTelephone('+33639980001');
+        $this->iris = new \App\Entity\Person('IRIS');
+        $this->iris->setPhone('+33639980001');
         $this->em->persist($this->iris);
-        $postes = $this->em->getRepository(Poste::class)->findBy([], ['id' => 'ASC']);
+        $postes = $this->em->getRepository(\App\Entity\Duty::class)->findBy([], ['id' => 'ASC']);
         $avecHeure = $postes[0];
-        $evenement = $avecHeure->getEvenement();
-        $evenement->modifier('Culte du samedi matin', $evenement->getLieu(), 0, '10:30', $evenement->getOrdre());
-        $programme = new \App\Entity\Evenement('Programme, sans heure', $evenement->getLieu(), 0, null, 99);
+        $evenement = $avecHeure->getEvent();
+        $evenement->update('Culte du samedi matin', $evenement->getVenue(), 0, '10:30', $evenement->getRank());
+        $programme = new \App\Entity\Event('Programme, sans heure', $evenement->getVenue(), 0, null, 99);
         $this->em->persist($programme);
-        $sansHeure = new Poste($programme, 'programme-test', $avecHeure->getRole(), 'Programme test');
+        $sansHeure = new \App\Entity\Duty($programme, 'programme-test', $avecHeure->getRole(), 'Programme test');
         $this->em->persist($sansHeure);
-        $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');
-        $trimestre->setSamedis(['2026-10-03', '2027-01-16', '2027-01-23', '2027-07-03']);
+        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $trimestre->setSaturdays(['2026-10-03', '2027-01-16', '2027-01-23', '2027-07-03']);
         $this->em->persist($trimestre);
         foreach ([['2026-10-03', $avecHeure, Statut::Confirme], ['2027-01-16', $avecHeure, Statut::Confirme], ['2027-01-23', $sansHeure, Statut::Planifie], ['2027-07-03', $avecHeure, Statut::Refuse]] as [$jour, $poste, $statut]) {
-            $place = new Affectation($trimestre, new \DateTimeImmutable($jour), $poste, 0);
-            $place->placer($this->iris, 'IRIS', Affectation::PAR_SHEET, $statut);
+            $place = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($jour), $poste, 0);
+            $place->assign($this->iris, 'IRIS', \App\Entity\Assignment::BY_SHEET, $statut);
             $this->em->persist($place);
         }
         $this->em->flush();
@@ -96,7 +96,7 @@ final class AgendaTest extends WebTestCase
         $this->client->request('GET', preg_replace('#/[A-Za-z0-9_-]{43}\.ics$#', '/'.str_repeat('a', 43).'.ics', $adresse));
         self::assertResponseStatusCodeSame(404);
         // Le jeton d'une personne ne vaut pas pour une autre.
-        $autre = new Personne('JULES');
+        $autre = new \App\Entity\Person('JULES');
         $this->em->persist($autre);
         $this->em->flush();
         $this->client->request('GET', str_replace('/agenda/'.$this->iris->getId().'/', '/agenda/'.$autre->getId().'/', $adresse));
@@ -104,8 +104,8 @@ final class AgendaTest extends WebTestCase
 
         // Après une requête, Doctrine repart d'un gestionnaire neuf : on relit la personne.
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $iris = $em->find(Personne::class, $this->iris->getId());
-        $iris->renouvelerAgenda();
+        $iris = $em->find(\App\Entity\Person::class, $this->iris->getId());
+        $iris->renewCalendar();
         $em->flush();
         $this->client->request('GET', $adresse);
         self::assertResponseStatusCodeSame(404);

@@ -2,13 +2,13 @@
 
 namespace App\Planning\Trimestre;
 
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Google\SheetsClient;
 use App\Langue\Echec;
 use App\Planning\Grille\GrilleLue;
 use App\Planning\Grille\LecteurGrille;
 use App\Planning\Synchronisation\Synchroniseur;
-use App\Repository\TrimestreRepository;
+use App\Repository\QuarterRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 use function Symfony\Component\Translation\t;
@@ -29,20 +29,20 @@ final class GenerateurTrimestre
         private readonly SheetsClient $sheets,
         private readonly LecteurGrille $lecteur,
         private readonly Synchroniseur $synchroniseur,
-        private readonly TrimestreRepository $trimestres,
+        private readonly \App\Repository\QuarterRepository $trimestres,
         private readonly EntityManagerInterface $em,
         private readonly Departements $departements,
     ) {
     }
 
-    public function periodeSuivante(Trimestre $source): ?PeriodeTrimestre
+    public function periodeSuivante(\App\Entity\Quarter $source): ?PeriodeTrimestre
     {
-        $samedis = $source->getSamedis();
+        $samedis = $source->getSaturdays();
 
         return [] === $samedis ? null : PeriodeTrimestre::contenant($samedis[intdiv(\count($samedis), 2)])->suivant();
     }
 
-    public function dejaGenere(Trimestre $source): ?Trimestre
+    public function dejaGenere(\App\Entity\Quarter $source): ?\App\Entity\Quarter
     {
         $periode = $this->periodeSuivante($source);
 
@@ -61,12 +61,12 @@ final class GenerateurTrimestre
         return $periode;
     }
 
-    public function trimestreDe(PeriodeTrimestre $periode): ?Trimestre
+    public function trimestreDe(PeriodeTrimestre $periode): ?\App\Entity\Quarter
     {
         // Repéré par ses dates : le nom donné à un trimestre est libre.
         $premierSamedi = $periode->samedis()[0];
         foreach ($this->trimestres->findAll() as $t) {
-            if (\in_array($premierSamedi, $t->getSamedis(), true) || $t->getLibelle() === $periode->libelle()) {
+            if (\in_array($premierSamedi, $t->getSaturdays(), true) || $t->getLabel() === $periode->libelle()) {
                 return $t;
             }
         }
@@ -74,9 +74,9 @@ final class GenerateurTrimestre
         return null;
     }
 
-    public function generer(Trimestre $source): Trimestre
+    public function generer(\App\Entity\Quarter $source): \App\Entity\Quarter
     {
-        if (!$source->estRelie()) {
+        if (!$source->isLinked()) {
             throw new \RuntimeException('This quarter is no longer linked to a Google Sheet: create the next one as a blank Google Sheet from the Quarters page.');
         }
         $periode = $this->periodeSuivante($source) ?? throw new \RuntimeException('First synchronise this quarter: its dates are not known yet.');
@@ -147,7 +147,7 @@ final class GenerateurTrimestre
      * Crée un Google Sheet sans partir d'un trimestre existant, avec la mise en
      * page habituelle (voir ModeleVierge) et une grille vide.
      */
-    public function genererVierge(PeriodeTrimestre $periode): Trimestre
+    public function genererVierge(PeriodeTrimestre $periode): \App\Entity\Quarter
     {
         if (null !== $this->trimestreDe($periode)) {
             throw Echec::traduisible('The quarter “%trimestre%” already exists.', ['%trimestre%' => $periode->libelle()]);
@@ -160,9 +160,9 @@ final class GenerateurTrimestre
         return $this->relier($periode, $nouveau['id']);
     }
 
-    private function relier(PeriodeTrimestre $periode, string $spreadsheetId): Trimestre
+    private function relier(PeriodeTrimestre $periode, string $spreadsheetId): \App\Entity\Quarter
     {
-        $trimestre = new Trimestre($periode->libelle(), $spreadsheetId);
+        $trimestre = new \App\Entity\Quarter($periode->libelle(), $spreadsheetId);
         $this->em->persist($trimestre);
         $this->em->flush();
         $this->synchroniseur->tirer($trimestre);

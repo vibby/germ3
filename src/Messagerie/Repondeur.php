@@ -2,11 +2,11 @@
 
 namespace App\Messagerie;
 
-use App\Entity\MessageRecu;
-use App\Entity\MessageWhatsapp;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Planning\Statut;
-use App\Repository\AffectationRepository;
+use App\Repository\AssignmentRepository;
 use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
 use Psr\Clock\ClockInterface;
@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 final class Repondeur
 {
     public function __construct(
-        private readonly AffectationRepository $affectations,
+        private readonly \App\Repository\AssignmentRepository $affectations,
         private readonly Reponses $reponses,
         private readonly Remplacements $remplacements,
         private readonly ClockInterface $horloge,
@@ -27,18 +27,18 @@ final class Repondeur
     }
 
     /** @return list<string> les réponses que ce message propose */
-    public function possibles(MessageWhatsapp $message): array
+    public function possibles(\App\Entity\SentMessage $message): array
     {
         return match (true) {
-            null !== $message->getDemande() => [Reponse::REMPLACE],
-            MessageWhatsapp::SUJET_SERVICES === $message->getSujet() => [Reponse::TOUT_EST_BON],
-            $message->estUnRappel() => [Reponse::CONFIRME, Reponse::PLUS_DISPONIBLE],
+            null !== $message->getRequest() => [Reponse::REMPLACE],
+            \App\Entity\SentMessage::SUBJECT_SERVICES === $message->getSubject() => [Reponse::TOUT_EST_BON],
+            $message->isReminder() => [Reponse::CONFIRME, Reponse::PLUS_DISPONIBLE],
             default => [],
         };
     }
 
     /** Le samedi du message est passé : plus rien à répondre (sauf « tout est bon », qui vaut pour la suite). */
-    public function estPasse(MessageWhatsapp $message, string $reponse): bool
+    public function estPasse(\App\Entity\SentMessage $message, string $reponse): bool
     {
         $aujourdhui = new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
 
@@ -52,15 +52,15 @@ final class Repondeur
      *
      * @return string le mot de remerciement, à montrer à la personne
      */
-    public function appliquer(MessageWhatsapp $message, string $reponse, string $canal): string
+    public function appliquer(\App\Entity\SentMessage $message, string $reponse, string $canal): string
     {
         // Gardée comme un message de la personne : elle se lit dans Messages et dans sa fiche.
-        $recu = MessageRecu::reponseParBouton($canal, $message->getPersonne(), Reponse::libelle($reponse), $this->horloge->now());
+        $recu = \App\Entity\ReceivedMessage::buttonReply($canal, $message->getPerson(), Reponse::libelle($reponse), $this->horloge->now());
         if (Reponse::REMPLACE !== $reponse) {
-            $recu->comprendre(Reponse::PLUS_DISPONIBLE === $reponse ? Statut::Refuse : Statut::Confirme, $message->getDate());
+            $recu->understand(Reponse::PLUS_DISPONIBLE === $reponse ? Statut::Refuse : Statut::Confirme, $message->getDate());
         }
         $this->em->persist($recu);
-        $par = \App\Entity\Personne::CANAL_TELEGRAM === $canal ? 'réponse Telegram' : 'réponse par e-mail';
+        $par = \App\Entity\Person::CHANNEL_TELEGRAM === $canal ? 'réponse Telegram' : 'réponse par e-mail';
 
         if (Reponse::REMPLACE === $reponse) {
             return $this->remplacements->accepter($message, $par);
@@ -70,7 +70,7 @@ final class Repondeur
 
             return [] === $places ? 'Merci ! Il n’y avait rien de plus à confirmer.' : sprintf('Merci ! %d service(s) confirmé(s).', \count($places));
         }
-        $places = $this->affectations->findBy(['personne' => $message->getPersonne(), 'date' => $message->getDate()]);
+        $places = $this->affectations->findBy(['person' => $message->getPerson(), 'date' => $message->getDate()]);
         if ([] === $places) {
             return 'Tu n’es plus au planning ce jour-là. Merci quand même !';
         }

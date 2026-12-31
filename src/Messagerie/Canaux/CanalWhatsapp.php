@@ -2,7 +2,7 @@
 
 namespace App\Messagerie\Canaux;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Langue\Phrases;
 use App\Langue\Traduisible;
 use App\Messagerie\Modeles\EtatDuCanal;
@@ -37,7 +37,7 @@ final class CanalWhatsapp implements CanalDeMessages
 
     public function code(): string
     {
-        return Personne::CANAL_WHATSAPP;
+        return \App\Entity\Person::CHANNEL_WHATSAPP;
     }
 
     public function libelle(): string

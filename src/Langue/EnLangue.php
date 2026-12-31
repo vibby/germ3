@@ -2,7 +2,7 @@
 
 namespace App\Langue;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
@@ -15,9 +15,9 @@ final class EnLangue
     {
     }
 
-    public static function de(?Personne $personne): string
+    public static function de(?\App\Entity\Person $personne): string
     {
-        return $personne?->getLangue() ?? Langues::PAR_DEFAUT;
+        return $personne?->getLanguage() ?? Langues::PAR_DEFAUT;
     }
 
     /**

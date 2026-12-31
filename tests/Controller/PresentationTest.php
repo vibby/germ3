@@ -70,10 +70,10 @@ final class PresentationTest extends WebTestCase
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
         $this->viderLaBase($em);
-        $personne = new \App\Entity\Personne('Camille');
+        $personne = new \App\Entity\Person('Camille');
         $personne->setAdmin(true);
         $personne->setEmail('camille@example.test');
-        $personne->definirMotDePasse(password_hash('mot de passe de camille', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $personne->setPassword(password_hash('mot de passe de camille', \PASSWORD_BCRYPT, ['cost' => 4]));
         $em->persist($personne);
         $em->flush();
         $client->loginUser(\App\Security\Responsable::de($personne), 'main');

@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Fill proposal" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}" />
+    <twig:EnTete titre="Fill proposal" :retour="{texte: trimestre.label, href: path('accueil', {trimestre: trimestre.id})}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     {% if choix is empty %}
@@ -20,18 +20,18 @@
                         <h2 id="p-{{ date }}" class="g-proposition__date">{{ dates[date]|capitalize }}</h2>
                         {% set evenement = null %}
                         {% for r in postes|filter(r => parPoste[r.id] is defined or deja[date][r.id] is defined) %}
-                            {% if r.evenement is not same as(evenement) %}
-                                {% set evenement = r.evenement %}
-                                <h3 class="g-proposition__evenement">{{ evenement.libelle }}</h3>
+                            {% if r.event is not same as(evenement) %}
+                                {% set evenement = r.event %}
+                                <h3 class="g-proposition__evenement">{{ evenement.label }}</h3>
                             {% endif %}
                             <div class="g-proposition__poste">
-                                <span class="g-proposition__libelle">{{ r.libelle }}</span>
+                                <span class="g-proposition__libelle">{{ r.label }}</span>
                                 <div class="g-proposition__places">
                                     {% for nom in deja[date][r.id] ?? [] %}<span class="g-chip">{{ nom|title }}</span>{% endfor %}
                                     {% for propose in parPoste[r.id] ?? [] %}
-                                        <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.libelle }}, {{ dates[date] }}" class="{{ propose is null ? 'is-vide' }}">
+                                        <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.label }}, {{ dates[date] }}" class="{{ propose is null ? 'is-vide' }}">
                                             <option value="">{{ 'Leave empty'|trans }}</option>
-                                            {% for p in personnes|filter(p => p.peutTenir(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
+                                            {% for p in personnes|filter(p => p.canHold(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.name|title }}</option>{% endfor %}
                                         </select>
                                     {% endfor %}
                                 </div>
@@ -43,7 +43,7 @@
             <twig:Section id="total" titre="Services in the quarter" largeur="pleine" intro="With this proposal, counting what is already on the schedule.">
                 <p class="g-ligne g-ligne--serree">{% for nom, n in total %}<twig:Pastille>{{ nom|title }} · {{ n }}</twig:Pastille>{% endfor %}</p>
             </twig:Section>
-            <twig:Actions class="g-actions--collant"><twig:Alps:Bouton>{{ (trimestre.estRelie ? 'Write to the Google Sheet' : 'Save the schedule')|trans }}</twig:Alps:Bouton></twig:Actions>
+            <twig:Actions class="g-actions--collant"><twig:Alps:Bouton>{{ (trimestre.isLinked ? 'Write to the Google Sheet' : 'Save the schedule')|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>
     {% endif %}
 </div>

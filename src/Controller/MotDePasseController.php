@@ -66,8 +66,8 @@ final class MotDePasseController extends AbstractController
         }
 
         return self::proteger($this->render('mot_de_passe/nouveau.html.twig', [
-            'prenom' => $trouve->getPersonne()->getPrenom(),
-            'email' => $trouve->getPersonne()->getEmail(),
+            'prenom' => $trouve->getPerson()->getFirstName(),
+            'email' => $trouve->getPerson()->getEmail(),
             'erreur' => $erreur,
             'minimum' => PersonneController::MOT_DE_PASSE_MIN,
         ], new Response(status: null === $erreur ? 200 : 422)));

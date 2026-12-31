@@ -2,9 +2,9 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
-use App\Entity\Trimestre;
+use App\Entity\SentMessage;
+use App\Entity\Person;
+use App\Entity\Quarter;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
@@ -39,15 +39,15 @@ final class WhatsappTest extends WebTestCase
         $this->connaitreLesBenevoles($this->em);
         $this->whatsapp = $c->get(FauxWhatsapp::class);
         $c->get(FauxSheets::class)->fichiers['sheet-de-test-0000000000'] = FauxSheets::planning();
-        $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');
+        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
         $this->em->persist($trimestre);
         $this->em->flush();
         $c->get(Synchroniseur::class)->tirer($trimestre);
         // Le 16 : Iris et Hugo à la sono, Gaspard au diaporama, Félix à la vidéo.
         foreach (['IRIS' => '+33639980001', 'HUGO' => '+33639980002', 'GASPARD' => '+33639980003'] as $nom => $numero) {
-            $personne = $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
-            $personne->setTelephone($numero);
-            $personne->donnerAccordWhatsapp('GASPARD' !== $nom);
+            $personne = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $nom]);
+            $personne->setPhone($numero);
+            $personne->giveWhatsappConsent('GASPARD' !== $nom);
         }
         $this->em->flush();
         $this->adresse = '/rappels/'.$trimestre->getId().'/2027-01-16';
@@ -75,8 +75,8 @@ final class WhatsappTest extends WebTestCase
         self::assertSame(0, $rappels->envoyerLesDus()['envoyes']);
 
         // Hugo s'est désisté : à J-3, seule Iris est rappelée.
-        foreach ($this->em->getRepository(\App\Entity\Affectation::class)->findBy(['personne' => $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'HUGO'])]) as $place) {
-            $place->setStatut(\App\Planning\Statut::Refuse);
+        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['person' => $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'HUGO'])]) as $place) {
+            $place->setStatus(\App\Planning\Statut::Refuse);
         }
         $this->em->flush();
         self::mockTime('2027-01-13 22:00');
@@ -153,7 +153,7 @@ final class WhatsappTest extends WebTestCase
         self::assertSelectorTextContains('.is-succes', '1 rappel(s) envoyé(s)');
         self::assertSelectorTextContains('.is-erreur', 'HUGO : Refusé par WhatsApp');
         self::assertSame([['+33639980001', 'rappel_planning', 'fr', ['Iris', 'samedi 16 janv.', 'sonorisation']]], $this->whatsapp->messages);
-        self::assertSame(2, $this->em->getRepository(MessageWhatsapp::class)->count([]));
+        self::assertSame(2, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
 
         // Un double envoi du formulaire ne réécrit pas à Iris ; Hugo, refusé, est réessayé.
         $this->whatsapp->refuse = null;

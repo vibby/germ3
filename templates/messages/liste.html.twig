@@ -14,9 +14,9 @@
             <ul class="g-liste">
                 {% for inconnu in inconnus %}
                     {% set m = inconnu.message %}
-                    {% set qui = m.nomProfil ?: (m.numero ?: 'this sender'|trans) %}
+                    {% set qui = m.profileName ?: (m.phone ?: 'this sender'|trans) %}
                     <li class="g-liste__item" data-inconnu>
-                        <p class="g-coupe"><strong>« {{ qui }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length > 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
+                        <p class="g-coupe"><strong>« {{ qui }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.phone ? m.phone ~ ' : ' : '' }}{{ m.text|length > 80 ? m.text|slice(0, 80) ~ '…' : m.text }})</span></p>
                         <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
                             <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="{{ '%qui%’s name in the schedule'|trans({'%qui%': qui}) }}" autocomplete="off">
                             <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
@@ -27,7 +27,7 @@
                                 <span class="u-color--gray">{{ 'or'|trans }}</span>
                                 <select name="personne" required aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': qui}) }}">
                                     <option value="">{{ 'Choose a person'|trans }}</option>
-                                    {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nomComplet }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
+                                    {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.fullName }}{{ p.phone ? ' (' ~ p.readablePhone ~ ')' }}</option>{% endfor %}
                                 </select>
                                 <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">{{ 'Link'|trans }}</twig:Alps:Bouton>
                             </twig:Formulaire>
@@ -45,13 +45,13 @@
             {% for m in messages %}
                 <article class="g-message">
                     <header class="g-ligne g-ligne--serree">
-                        <strong>{{ m.personne ? m.personne.nomComplet : (m.nomProfil ?: 'Unknown'|trans) }}</strong>
-                        {% if m.canal == 'telegram' %}<twig:Pastille>{{ 'Telegram'|trans }}</twig:Pastille>{% elseif m.canal == 'email' %}<twig:Pastille>{{ 'link in an e-mail'|trans }}</twig:Pastille>{% elseif m.canal == 'web' %}<twig:Pastille>{{ '“My services” page'|trans }}</twig:Pastille>{% endif %}
-                        {% if not m.personne %}<twig:Pastille ton="attention">{{ 'not in People'|trans }}</twig:Pastille>{% endif %}
-                        {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': m.reponse.libelle|trans, '%date%': m.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
-                        <span class="g-aide">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
+                        <strong>{{ m.person ? m.person.fullName : (m.profileName ?: 'Unknown'|trans) }}</strong>
+                        {% if m.channel == 'telegram' %}<twig:Pastille>{{ 'Telegram'|trans }}</twig:Pastille>{% elseif m.channel == 'email' %}<twig:Pastille>{{ 'link in an e-mail'|trans }}</twig:Pastille>{% elseif m.channel == 'web' %}<twig:Pastille>{{ '“My services” page'|trans }}</twig:Pastille>{% endif %}
+                        {% if not m.person %}<twig:Pastille ton="attention">{{ 'not in People'|trans }}</twig:Pastille>{% endif %}
+                        {% if m.reply %}<twig:Pastille :ton="m.reply.value == 'confirme' ? 'ok' : (m.reply.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': m.reply.libelle|trans, '%date%': m.day|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
+                        <span class="g-aide">{{ m.phone ? m.phone ~ ' · ' : '' }}{{ m.sentAt|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
                     </header>
-                    <p class="g-message__texte">{{ m.texte }}</p>
+                    <p class="g-message__texte">{{ m.text }}</p>
                 </article>
             {% endfor %}
         </div>

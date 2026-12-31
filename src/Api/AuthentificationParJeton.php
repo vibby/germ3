@@ -2,7 +2,7 @@
 
 namespace App\Api;
 
-use App\Repository\JetonApiRepository;
+use App\Repository\ApiTokenRepository;
 use App\Security\Responsable;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -30,7 +30,7 @@ final class AuthentificationParJeton extends AbstractAuthenticator implements Au
     public const ECRITURE = '_jeton_api_ecriture';
 
     public function __construct(
-        private readonly JetonApiRepository $jetons,
+        private readonly \App\Repository\ApiTokenRepository $jetons,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly RateLimiterFactory $apiLimiter,
@@ -50,21 +50,21 @@ final class AuthentificationParJeton extends AbstractAuthenticator implements Au
         }
         $jeton = $this->jetons->parJeton($m[1]);
         $maintenant = $this->horloge->now();
-        if (null === $jeton || !$jeton->estValable($maintenant)) {
+        if (null === $jeton || !$jeton->isValid($maintenant)) {
             throw new CustomUserMessageAuthenticationException('Jeton inconnu, révoqué ou expiré.');
         }
-        $personne = $jeton->getPersonne();
-        if (!$personne->peutSeConnecter()) {
+        $personne = $jeton->getPerson();
+        if (!$personne->canLogIn()) {
             throw new CustomUserMessageAuthenticationException('Le titulaire de ce jeton n’est plus responsable.');
         }
         if (!$this->apiLimiter->create('jeton-'.$jeton->getId())->consume()->isAccepted()) {
             throw new TropDeRequetes();
         }
         // Lu par les routes d'écriture (ApiEcritureController).
-        $request->attributes->set(self::ECRITURE, $jeton->peutEcrire());
+        $request->attributes->set(self::ECRITURE, $jeton->canWrite());
         // Le dernier usage, à la minute près : pas une écriture par requête.
-        if (null === $jeton->getUtiliseLe() || $jeton->getUtiliseLe() < $maintenant->modify('-1 minute')) {
-            $jeton->utiliser($maintenant);
+        if (null === $jeton->getUsedAt() || $jeton->getUsedAt() < $maintenant->modify('-1 minute')) {
+            $jeton->use($maintenant);
             $this->em->flush();
         }
 

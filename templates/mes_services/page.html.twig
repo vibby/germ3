@@ -17,21 +17,21 @@
             <ul class="g-liste">
                 {% for ligne in services %}
                     {% set s = ligne.place %}
-                    {% set evenement = s.poste.evenement %}
+                    {% set evenement = s.duty.event %}
                     <li class="g-liste__item" data-service>
                         <p class="g-coupe">
-                            <strong>{{ ligne.date|capitalize }}</strong>{% if evenement.heure %} à {{ evenement.heure }}{% endif %}<br>
-                            {{ s.poste.libelle }} · {{ evenement.libelle }}, {{ evenement.lieu.nom }}
+                            <strong>{{ ligne.date|capitalize }}</strong>{% if evenement.time %} à {{ evenement.time }}{% endif %}<br>
+                            {{ s.duty.label }} · {{ evenement.label }}, {{ evenement.venue.name }}
                         </p>
                         <div class="g-ligne">
-                            {% if s.statut.value == 'refuse' %}
+                            {% if s.status.value == 'refuse' %}
                                 <span><twig:Pastille ton="attention">{{ 'You said you were unavailable'|trans }}</twig:Pastille></span>
                             {% else %}
                                 <form method="post">
                                     <input type="hidden" name="service" value="{{ s.id }}">
                                     <twig:Alps:Bouton variante="secondaire" petit>{{ 'I can’t'|trans }}</twig:Alps:Bouton>
                                 </form>
-                                {% if s.statut.value == 'confirme' %}<span><twig:Pastille ton="ok">{{ 'Confirmed'|trans }}</twig:Pastille></span>{% endif %}
+                                {% if s.status.value == 'confirme' %}<span><twig:Pastille ton="ok">{{ 'Confirmed'|trans }}</twig:Pastille></span>{% endif %}
                             {% endif %}
                         </div>
                     </li>

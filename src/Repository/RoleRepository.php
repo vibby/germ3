@@ -18,14 +18,14 @@ class RoleRepository extends ServiceEntityRepository
     /** @return list<Role> par ordre alphabétique */
     public function enOrdre(): array
     {
-        return $this->findBy([], ['libelle' => 'ASC']);
+        return $this->findBy([], ['label' => 'ASC']);
     }
 
     /** Le rôle de ce nom, sans tenir compte des accents ni des majuscules. */
     public function nomme(string $libelle): ?Role
     {
         foreach ($this->findAll() as $role) {
-            if (Texte::libelle($role->getLibelle()) === Texte::libelle($libelle)) {
+            if (Texte::libelle($role->getLabel()) === Texte::libelle($libelle)) {
                 return $role;
             }
         }

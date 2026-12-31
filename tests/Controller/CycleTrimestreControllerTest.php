@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Planning\Cycle\CycleTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\BaseVide;
@@ -47,7 +47,7 @@ final class CycleTrimestreControllerTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', $periode->libelle());
         self::assertSame('faite', $crawler->filter('tr[data-etape="sheet"]')->attr('data-etat'));
-        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Trimestre::class)->count([]));
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
         self::assertCount(0, $crawler->filter('tr[data-etape="sheet"] button'));
     }
 

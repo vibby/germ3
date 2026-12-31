@@ -2,14 +2,14 @@
 
 namespace App\Controller;
 
-use App\Entity\MessageRecu;
-use App\Entity\Trimestre;
+use App\Entity\ReceivedMessage;
+use App\Entity\Quarter;
 use App\Langue\Phrases;
 use App\Langue\Traduisible;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Telephone;
-use App\Repository\MessageRecuRepository;
-use App\Repository\PersonneRepository;
+use App\Repository\ReceivedMessageRepository;
+use App\Repository\PersonRepository;
 use App\Whatsapp\ClientWhatsapp;
 use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\ExpediteursInconnus;
@@ -33,9 +33,9 @@ final class WhatsappController extends AbstractController
 
     /** Aperçu des rappels d'un samedi, puis envoi à ceux qu'on a cochés. */
     #[Route('/rappels/{id}/{date}', name: 'rappels', requirements: ['id' => '\d+', 'date' => '\d{4}-\d{2}-\d{2}'], methods: ['GET', 'POST'])]
-    public function rappels(Trimestre $trimestre, string $date, Request $request, Rappels $rappels, ClockInterface $horloge): Response
+    public function rappels(\App\Entity\Quarter $trimestre, string $date, Request $request, Rappels $rappels, ClockInterface $horloge): Response
     {
-        if (!\in_array($date, $trimestre->getSamedis(), true)) {
+        if (!\in_array($date, $trimestre->getSaturdays(), true)) {
             throw $this->createNotFoundException();
         }
         $passe = $date < $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
@@ -77,14 +77,14 @@ final class WhatsappController extends AbstractController
 
     /** Les derniers messages reçus. */
     #[Route('/messages', name: 'messages', methods: ['GET'])]
-    public function messages(MessageRecuRepository $recus, ExpediteursInconnus $inconnus, PersonneRepository $personnes): Response
+    public function messages(\App\Repository\ReceivedMessageRepository $recus, ExpediteursInconnus $inconnus, \App\Repository\PersonRepository $personnes): Response
     {
-        $messages = $recus->findBy([], ['envoyeLe' => 'DESC', 'id' => 'DESC'], self::MESSAGES_MAX);
+        $messages = $recus->findBy([], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MESSAGES_MAX);
 
         return $this->render('messages/liste.html.twig', [
             'messages' => $messages,
             'inconnus' => $inconnus->parmi($messages),
-            'personnes' => $personnes->findBy([], ['nom' => 'ASC']),
+            'personnes' => $personnes->findBy([], ['name' => 'ASC']),
             'max' => self::MESSAGES_MAX,
             'whatsapp' => $this->reglages,
         ]);
@@ -92,7 +92,7 @@ final class WhatsappController extends AbstractController
 
     /** Qui a écrit ce message ? Une nouvelle personne, ou quelqu'un de déjà connu. */
     #[Route('/messages/{id}/identifier', name: 'message_identifier', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function identifier(MessageRecu $message, Request $request, ExpediteursInconnus $inconnus, PersonneRepository $personnes): Response
+    public function identifier(\App\Entity\ReceivedMessage $message, Request $request, ExpediteursInconnus $inconnus, \App\Repository\PersonRepository $personnes): Response
     {
         if (!$this->isCsrfTokenValid('message_identifier', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -100,12 +100,12 @@ final class WhatsappController extends AbstractController
         try {
             if ('creer' === $request->request->get('action')) {
                 $personne = $inconnus->creer($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
-                $this->addFlash('succes', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $personne->getNom()]));
+                $this->addFlash('succes', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $personne->getName()]));
             } else {
                 $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
                 $ancien = $inconnus->associer($message, $personne);
                 $this->addFlash('succes', new Phrases(
-                    t('This sender is now recognised as %nom%.', ['%nom%' => $personne->getNom()]),
+                    t('This sender is now recognised as %nom%.', ['%nom%' => $personne->getName()]),
                     null === $ancien ? null : t('Their number replaces %numero% in their record.', ['%numero%' => $ancien]),
                 ));
             }

@@ -3,7 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Invitation;
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,17 +31,17 @@ final class InvitationTest extends WebTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
 
-        $iris = new Personne('IRIS');
+        $iris = new \App\Entity\Person('IRIS');
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
-        $iris->definirMotDePasse(password_hash('mot de passe d’iris', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $iris->setPassword(password_hash('mot de passe d’iris', \PASSWORD_BCRYPT, ['cost' => 4]));
         $this->em->persist($iris);
-        $this->em->persist(new Personne('MARC'));
+        $this->em->persist(new \App\Entity\Person('MARC'));
         $this->em->flush();
     }
 
     /** @return ?string chemin du lien reçu par e-mail */
-    private function inviter(string $email, ?string $fiche = null, ?\App\Entity\Departement $departement = null): ?string
+    private function inviter(string $email, ?string $fiche = null, ?\App\Entity\Department $departement = null): ?string
     {
         self::connecter($this->client);
         $crawler = $this->client->request('GET', '/personnes/responsables');
@@ -50,7 +50,7 @@ final class InvitationTest extends WebTestCase
             $form['departement']->select((string) $departement->getId());
         }
         if (null !== $fiche) {
-            $form['personne']->select((string) $this->em->getRepository(Personne::class)->findOneBy(['nom' => $fiche])->getId());
+            $form['personne']->select((string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $fiche])->getId());
         }
         $this->client->submit($form);
         self::assertResponseRedirects('/personnes/responsables#inviter');
@@ -63,8 +63,8 @@ final class InvitationTest extends WebTestCase
 
     public function testLInvitationPartDansLaLangueDeLaFiche(): void
     {
-        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
-        $marc->setLangue('es');
+        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        $marc->setLanguage('es');
         $this->em->flush();
 
         // Le responsable lit l'interface en anglais : l'e-mail part tout de même en espagnol.
@@ -114,9 +114,9 @@ final class InvitationTest extends WebTestCase
     public function testInviterDepuisLaFiche(): void
     {
         self::connecter($this->client);
-        $son = new \App\Entity\Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
-        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
+        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
         $marc->setEmail('marc@example.org');
         $this->em->flush();
         $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
@@ -151,34 +151,34 @@ final class InvitationTest extends WebTestCase
         $this->creer($lien, ['nom_de_famille' => 'Perrin']);
         self::assertResponseRedirects('/connexion?identifiant=marc@example.org');
         $this->em->clear();
-        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
-        self::assertTrue($marc->peutSeConnecter());
-        self::assertTrue($marc->estSuperAdmin(), 'Aucun département choisi cette fois.');
-        self::assertSame('Marc Perrin', $marc->getNomComplet());
+        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        self::assertTrue($marc->canLogIn());
+        self::assertTrue($marc->isSuperAdmin(), 'Aucun département choisi cette fois.');
+        self::assertSame('Marc Perrin', $marc->getFullName());
     }
 
     public function testUnResponsableInviteDansUnDepartement(): void
     {
-        $son = new \App\Entity\Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
         $this->em->flush();
         $lien = $this->inviter('zoe@example.org', null, $son);
         self::assertSelectorTextContains('[data-invitation]', 'département Son');
         $this->creer($lien, ['prenom' => 'Zoé', 'nom_de_famille' => 'Test']);
         $this->em->clear();
-        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org']);
-        self::assertSame('Son', $zoe->getDepartement()?->getNom());
-        self::assertFalse($zoe->estSuperAdmin());
+        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        self::assertSame('Son', $zoe->getDepartment()?->getName());
+        self::assertFalse($zoe->isSuperAdmin());
         $this->seConnecter('zoe@example.org');
         $this->client->request('GET', '/personnes');
         self::assertResponseStatusCodeSame(403);
 
         // Supprimer le département annule une invitation en attente : elle ne donne pas un compte super admin.
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->createQuery('UPDATE '.Personne::class.' p SET p.departement = NULL')->execute();
-        $son = $em->getRepository(\App\Entity\Departement::class)->findOneBy(['nom' => 'Son']);
+        $em->createQuery('UPDATE '.\App\Entity\Person::class.' p SET p.department = NULL')->execute();
+        $son = $em->getRepository(\App\Entity\Department::class)->findOneBy(['name' => 'Son']);
         $lien = $this->inviter('yann@example.org', null, $son);
-        $em->createQuery('DELETE FROM '.\App\Entity\Departement::class.' d')->execute();
+        $em->createQuery('DELETE FROM '.\App\Entity\Department::class.' d')->execute();
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', $lien);
         self::assertResponseStatusCodeSame(404);
@@ -198,10 +198,10 @@ final class InvitationTest extends WebTestCase
 
         $this->creer($lien, ['prenom' => 'Zoé', 'nom_de_famille' => 'Fontaine']);
         self::assertResponseRedirects('/connexion?identifiant=zoe@example.org');
-        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org']);
-        self::assertSame('ZOÉ', $zoe->getNom());
-        self::assertSame('Zoé Fontaine', $zoe->getNomComplet());
-        self::assertTrue($zoe->estAdmin());
+        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        self::assertSame('ZOÉ', $zoe->getName());
+        self::assertSame('Zoé Fontaine', $zoe->getFullName());
+        self::assertTrue($zoe->isAdmin());
 
         $this->seConnecter('zoe@example.org');
         self::assertResponseRedirects();
@@ -215,8 +215,8 @@ final class InvitationTest extends WebTestCase
 
     public function testInviterPourUneFicheExistante(): void
     {
-        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
-        $marc->identifier('Marc', 'Perrin');
+        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        $marc->identify('Marc', 'Perrin');
         $this->em->flush();
         $lien = $this->inviter('marc@example.org', 'MARC');
         self::assertEmailTextBodyContains($this->email, 'Bonjour Marc');
@@ -226,7 +226,7 @@ final class InvitationTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input[name=prenom], input[name=nom_de_famille]'), 'Le nom est déjà connu.');
         $this->creer($lien, []);
         self::assertResponseRedirects('/connexion?identifiant=marc@example.org');
-        self::assertCount(2, $this->em->getRepository(Personne::class)->findAll());
+        self::assertCount(2, $this->em->getRepository(\App\Entity\Person::class)->findAll());
         $this->seConnecter('marc@example.org');
         self::assertResponseRedirects();
         self::assertStringNotContainsString('/connexion', (string) $this->client->getResponse()->headers->get('Location'));

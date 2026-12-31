@@ -2,10 +2,10 @@
 
 namespace App\Messagerie;
 
-use App\Entity\Affectation;
-use App\Entity\LienPersonnel;
-use App\Entity\MessageRecu;
-use App\Entity\Personne;
+use App\Entity\Assignment;
+use App\Entity\PersonalLink;
+use App\Entity\ReceivedMessage;
+use App\Entity\Person;
 use App\Messagerie\Modeles\Modeles;
 use App\Planning\Statut;
 use App\Whatsapp\Reponses;
@@ -44,7 +44,7 @@ final class EspacePersonnel
      *
      * @return array{texte: string, liens: list<array{texte: string, adresse: string}>}|null
      */
-    public function reponse(Personne $personne): ?array
+    public function reponse(\App\Entity\Person $personne): ?array
     {
         if (null === $personne->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$personne->getId())->consume()->isAccepted()) {
             return null;
@@ -63,21 +63,21 @@ final class EspacePersonnel
         return implode("\n", $lignes);
     }
 
-    public function trouver(string $jeton): ?LienPersonnel
+    public function trouver(string $jeton): ?\App\Entity\PersonalLink
     {
-        $lien = '' === $jeton ? null : $this->em->getRepository(LienPersonnel::class)->findOneBy(['empreinte' => hash('sha256', $jeton)]);
+        $lien = '' === $jeton ? null : $this->em->getRepository(\App\Entity\PersonalLink::class)->findOneBy(['fingerprint' => hash('sha256', $jeton)]);
 
-        return null !== $lien && $lien->estValable($this->horloge->now()) ? $lien : null;
+        return null !== $lien && $lien->isValid($this->horloge->now()) ? $lien : null;
     }
 
-    /** @return list<Affectation> à partir d'aujourd'hui, dans l'ordre */
-    public function prochainsServices(Personne $personne): array
+    /** @return list<\App\Entity\Assignment> à partir d'aujourd'hui, dans l'ordre */
+    public function prochainsServices(\App\Entity\Person $personne): array
     {
         return $this->em->createQueryBuilder()
             ->select('a', 'p')
-            ->from(Affectation::class, 'a')
-            ->join('a.poste', 'p')
-            ->where('a.personne = :personne')
+            ->from(\App\Entity\Assignment::class, 'a')
+            ->join('a.duty', 'p')
+            ->where('a.person = :personne')
             ->andWhere('a.date >= :aujourdhui')
             ->setParameter('personne', $personne)
             ->setParameter('aujourdhui', $this->aujourdhui(), Types::DATE_IMMUTABLE)
@@ -87,16 +87,16 @@ final class EspacePersonnel
     }
 
     /** @return string ce qui est montré à la personne */
-    public function seDireIndisponible(Personne $personne, Affectation $place): string
+    public function seDireIndisponible(\App\Entity\Person $personne, \App\Entity\Assignment $place): string
     {
-        if ($place->getPersonne() !== $personne || $place->getDate() < $this->aujourdhui()) {
+        if ($place->getPerson() !== $personne || $place->getDate() < $this->aujourdhui()) {
             return 'Ce service n’est plus le tien.';
         }
-        if (Statut::Refuse === $place->getStatut()) {
+        if (Statut::Refuse === $place->getStatus()) {
             return 'C’était déjà noté.';
         }
-        $recu = MessageRecu::reponseParBouton(self::CANAL_PAGE, $personne, sprintf('Indisponible pour %s', mb_strtolower($place->getPoste()->getLibelle())), $this->horloge->now());
-        $recu->comprendre(Statut::Refuse, $place->getDate());
+        $recu = \App\Entity\ReceivedMessage::buttonReply(self::CANAL_PAGE, $personne, sprintf('Indisponible pour %s', mb_strtolower($place->getDuty()->getLabel())), $this->horloge->now());
+        $recu->understand(Statut::Refuse, $place->getDate());
         $this->em->persist($recu);
         $this->reponses->appliquer([$place], Statut::Refuse);
         $this->em->flush();
@@ -107,8 +107,8 @@ final class EspacePersonnel
     public function effacerLesAnciens(): int
     {
         return $this->em->createQueryBuilder()
-            ->delete(LienPersonnel::class, 'l')
-            ->where('l.expireLe < :maintenant')
+            ->delete(\App\Entity\PersonalLink::class, 'l')
+            ->where('l.expiresAt < :maintenant')
             ->setParameter('maintenant', $this->horloge->now(), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }

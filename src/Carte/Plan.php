@@ -2,7 +2,7 @@
 
 namespace App\Carte;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -23,26 +23,26 @@ final class Plan
     }
 
     /**
-     * @param list<Personne> $personnes
+     * @param list<\App\Entity\Person> $personnes
      *
-     * @return array{points: list<array<string, mixed>>, sans_position: list<Personne>, sans_adresse: int, eglise: ?array{adresse: string, lat: float, lon: float}, tuiles: string}
+     * @return array{points: list<array<string, mixed>>, sans_position: list<\App\Entity\Person>, sans_adresse: int, eglise: ?array{adresse: string, lat: float, lon: float}, tuiles: string}
      */
     public function de(array $personnes): array
     {
         $points = $sansPosition = [];
         $sansAdresse = 0;
         foreach ($personnes as $p) {
-            if ($p->aDesCoordonnees()) {
+            if ($p->hasCoordinates()) {
                 $points[] = [
                     'id' => $p->getId(),
-                    'nom' => $p->getNomComplet(),
-                    'adresse' => $p->getAdresse(),
-                    'roles' => array_map(fn ($r) => $r->getLibelle(), $p->getRoles()),
+                    'nom' => $p->getFullName(),
+                    'adresse' => $p->getAddress(),
+                    'roles' => array_map(fn ($r) => $r->getLabel(), $p->getRoles()),
                     'lat' => $p->getLatitude(),
                     'lon' => $p->getLongitude(),
                     'fiche' => $this->urls->generate('personne_modifier', ['id' => $p->getId()]),
                 ];
-            } elseif (null !== $p->getAdresse()) {
+            } elseif (null !== $p->getAddress()) {
                 $sansPosition[] = $p;
             } else {
                 ++$sansAdresse;

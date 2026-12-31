@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
+use App\Entity\SentMessage;
+use App\Entity\Person;
 use App\Messagerie\Modeles\Modeles;
 use App\Reglages\Reglages;
 use App\Telegram\ReglagesTelegram;
@@ -225,11 +225,11 @@ final class MessagesTest extends WebTestCase
         self::assertNull(Modeles::erreurDeTexte($this->modeles->modele('remplacement'), Remplacements::TEXTE));
     }
 
-    private static function personne(): Personne
+    private static function personne(): \App\Entity\Person
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $personne = new Personne('IRIS');
-        $personne->setTelephone('+33600000001');
+        $personne = new \App\Entity\Person('IRIS');
+        $personne->setPhone('+33600000001');
         $em->persist($personne);
         $em->flush();
 

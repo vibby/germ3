@@ -2,14 +2,14 @@
 
 namespace App\Controller;
 
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Langue\Phrases;
 use App\Langue\Traduisible;
 use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\Synchroniseur;
-use App\Repository\AffectationRepository;
-use App\Repository\PersonneRepository;
-use App\Repository\PosteRepository;
+use App\Repository\AssignmentRepository;
+use App\Repository\PersonRepository;
+use App\Repository\DutyRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,12 +22,12 @@ use function Symfony\Component\Translation\t;
 final class RemplissageController extends AbstractController
 {
     #[Route('/remplissage/{id}', name: 'remplissage', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function remplir(Trimestre $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, PosteRepository $postes, PersonneRepository $personnes, AffectationRepository $affectations, ClockInterface $horloge, \App\Security\Perimetre $perimetre): Response
+    public function remplir(\App\Entity\Quarter $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, \App\Repository\DutyRepository $postes, \App\Repository\PersonRepository $personnes, \App\Repository\AssignmentRepository $affectations, ClockInterface $horloge, \App\Security\Perimetre $perimetre): Response
     {
         $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         // Un responsable de département ne propose et n'écrit que ses postes.
         $listePostes = $perimetre->postes($postes->enOrdre());
-        $listePersonnes = $personnes->findBy([], ['nom' => 'ASC']);
+        $listePersonnes = $personnes->findBy([], ['name' => 'ASC']);
         $erreur = null;
 
         if ($request->isMethod('POST')) {
@@ -44,7 +44,7 @@ final class RemplissageController extends AbstractController
                 foreach ($listePostes as $poste) {
                     for ($i = 0; $i < ($parPoste[$poste->getId()] ?? 0); ++$i) {
                         $personne = $parId[(int) ($saisie[$date][$poste->getId()][$i] ?? 0)] ?? null;
-                        $personne = $personne?->peutTenir($poste) ? $personne : null;
+                        $personne = $personne?->canHold($poste) ? $personne : null;
                         $choix[$date][$poste->getId()][] = $personne;
                         if (null !== $personne) {
                             $aEcrire[$date][$poste->getId()][] = $personne;
@@ -55,7 +55,7 @@ final class RemplissageController extends AbstractController
             try {
                 $resultat = $synchroniseur->remplir($trimestre, $aEcrire);
                 $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', new Phrases(
-                    $trimestre->estRelie() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $resultat['ecrites']]),
+                    $trimestre->isLinked() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $resultat['ecrites']]),
                     $resultat['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $resultat['ignorees']]) : null,
                 ));
 
@@ -76,10 +76,10 @@ final class RemplissageController extends AbstractController
         }
 
         $dejaPlaces = $total = [];
-        foreach ($affectations->findBy(['trimestre' => $trimestre], ['position' => 'ASC']) as $a) {
-            $dejaPlaces[$a->getDate()->format('Y-m-d')][$a->getPoste()->getId()][] = $a->getPersonne()?->getNom() ?? $a->getNomDansLeSheet();
-            if (null !== $a->getPersonne()) {
-                $total[$a->getPersonne()->getNom()] = ($total[$a->getPersonne()->getNom()] ?? 0) + 1;
+        foreach ($affectations->findBy(['quarter' => $trimestre], ['position' => 'ASC']) as $a) {
+            $dejaPlaces[$a->getDate()->format('Y-m-d')][$a->getDuty()->getId()][] = $a->getPerson()?->getName() ?? $a->getNameInSheet();
+            if (null !== $a->getPerson()) {
+                $total[$a->getPerson()->getName()] = ($total[$a->getPerson()->getName()] ?? 0) + 1;
             }
         }
         $manque = 0;
@@ -88,7 +88,7 @@ final class RemplissageController extends AbstractController
                 if (null === $personne) {
                     ++$manque;
                 } else {
-                    $total[$personne->getNom()] = ($total[$personne->getNom()] ?? 0) + 1;
+                    $total[$personne->getName()] = ($total[$personne->getName()] ?? 0) + 1;
                 }
             }
         }

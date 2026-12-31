@@ -12,7 +12,7 @@
         {% if erreur %}
             <twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>
         {% elseif enregistre %}
-            <twig:Alerte id="merci" type="succes">{{ 'Saved, thank you! You will receive the messages by %canal%.'|trans({'%canal%': 'email' == personne.canal ? canaux[personne.canal]|trans|lower : canaux[personne.canal]|trans}) }} {% if expire_le %}{{ 'You can come back to this page to change your choices until %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alerte>
+            <twig:Alerte id="merci" type="succes">{{ 'Saved, thank you! You will receive the messages by %canal%.'|trans({'%canal%': 'email' == personne.channel ? canaux[personne.channel]|trans|lower : canaux[personne.channel]|trans}) }} {% if expire_le %}{{ 'You can come back to this page to change your choices until %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alerte>
         {% endif %}
 
         {% if lien_telegram %}
@@ -21,7 +21,7 @@
                 <twig:Actions><twig:Alps:Bouton id="ouvrir-telegram" :href="lien_telegram" rel="noreferrer">{{ 'Open Telegram'|trans }}</twig:Alps:Bouton></twig:Actions>
                 <p class="g-aide">{{ 'No Telegram on this device? Open this page on your phone.'|trans }}</p>
             </twig:Section>
-        {% elseif personne.recoitParTelegram and personne.telegramChat %}
+        {% elseif personne.receivesByTelegram and personne.telegramChat %}
             <twig:Alerte type="succes">{{ 'The Telegram bot is linked.'|trans }}</twig:Alerte>
         {% endif %}
 

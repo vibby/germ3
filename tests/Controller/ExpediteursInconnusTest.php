@@ -2,11 +2,11 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Affectation;
-use App\Entity\MessageRecu;
-use App\Entity\Personne;
-use App\Entity\Poste;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\ReceivedMessage;
+use App\Entity\Person;
+use App\Entity\Duty;
+use App\Entity\Quarter;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,38 +27,38 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
-        $iris = new Personne('IRIS');
-        $iris->setTelephone('+33639980001');
+        $iris = new \App\Entity\Person('IRIS');
+        $iris->setPhone('+33639980001');
         $this->em->persist($iris);
-        $this->em->persist(new Personne('HUGO'));
+        $this->em->persist(new \App\Entity\Person('HUGO'));
         $this->em->flush();
     }
 
     private function recevoir(string $id, ?string $numero, string $profil, string $expediteur, string $jour = '2027-01-10'): void
     {
-        $this->em->persist(new MessageRecu($id, null, $numero, $expediteur, $profil, 'Bonjour '.$id, new \DateTimeImmutable($jour)));
+        $this->em->persist(new \App\Entity\ReceivedMessage($id, null, $numero, $expediteur, $profil, 'Bonjour '.$id, new \DateTimeImmutable($jour)));
         $this->em->flush();
     }
 
-    private function personne(string $nom): ?Personne
+    private function personne(string $nom): ?\App\Entity\Person
     {
         $this->em->clear();
 
-        return $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
+        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $nom]);
     }
 
     private function sansPersonne(): int
     {
-        return $this->em->getRepository(MessageRecu::class)->count(['personne' => null]);
+        return $this->em->getRepository(\App\Entity\ReceivedMessage::class)->count(['person' => null]);
     }
 
     public function testCreerLaPersonne(): void
     {
-        $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');
+        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
         $this->em->persist($trimestre);
-        $poste = $this->em->getRepository(Poste::class)->findOneBy([], ['id' => 'ASC']);
-        $place = new Affectation($trimestre, new \DateTimeImmutable('2027-01-16'), $poste, 0);
-        $place->placer(null, 'ZOÉ', Affectation::PAR_SHEET);
+        $poste = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $place = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable('2027-01-16'), $poste, 0);
+        $place->assign(null, 'ZOÉ', \App\Entity\Assignment::BY_SHEET);
         $this->em->persist($place);
         $this->recevoir('1', '+33639980009', 'Zoé Martin', 'FR.9');
         $this->recevoir('2', '+33639980009', 'Zoé Martin', 'FR.9', '2027-01-11');
@@ -73,8 +73,8 @@ final class ExpediteursInconnusTest extends WebTestCase
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
 
         $zoe = $this->personne('ZOÉ');
-        self::assertSame('+33639980009', $zoe->getTelephone());
-        self::assertNull($zoe->getAccordWhatsappLe(), 'Écrire ne vaut pas accord.');
+        self::assertSame('+33639980009', $zoe->getPhone());
+        self::assertNull($zoe->getWhatsappConsentAt(), 'Écrire ne vaut pas accord.');
         self::assertCount(1, $zoe->getRoles());
         self::assertSame(0, $this->sansPersonne());
 
@@ -95,7 +95,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         self::assertSame(1, $this->sansPersonne());
 
         $this->client->submitForm('Créer', ['nom' => 'Hugo B.', 'accord_whatsapp' => true]);
-        self::assertNotNull($this->personne('HUGO B.')->getAccordWhatsappLe());
+        self::assertNotNull($this->personne('HUGO B.')->getWhatsappConsentAt());
     }
 
     public function testAssocierAUnePersonneConnue(): void
@@ -109,14 +109,14 @@ final class ExpediteursInconnusTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'reconnu comme HUGO');
         self::assertSelectorTextNotContains('.is-succes', 'remplace');
-        self::assertSame('+33639980008', $this->personne('HUGO')->getTelephone());
+        self::assertSame('+33639980008', $this->personne('HUGO')->getPhone());
 
         // Iris a changé de numéro : l'ancien est annoncé.
         $iris = (string) $this->personne('IRIS')->getId();
         $this->client->submit($crawler->selectButton('Associer')->form(['personne' => $iris]));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'remplace le 06 39 98 00 01');
-        self::assertSame('+33639980007', $this->personne('IRIS')->getTelephone());
+        self::assertSame('+33639980007', $this->personne('IRIS')->getPhone());
         self::assertSame(0, $this->sansPersonne());
     }
 
@@ -127,7 +127,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->client->request('GET', '/messages');
         $this->client->submitForm('Associer', ['personne' => $iris]);
 
-        self::assertSame('+33639980001', $this->personne('IRIS')->getTelephone());
+        self::assertSame('+33639980001', $this->personne('IRIS')->getPhone());
         self::assertSame(0, $this->sansPersonne());
     }
 }

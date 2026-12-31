@@ -6,18 +6,18 @@
 {% block meta %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endblock %}
 
 {% macro chip(a) %}
-    {% if a is not null and a.estUneNote %}
-        <span class="g-chip is-note"><span>{{ a.nomDansLeSheet }}</span><span class="g-sr"> {{ ': text from the Google Sheet, not a person'|trans }}</span></span>
+    {% if a is not null and a.isNote %}
+        <span class="g-chip is-note"><span>{{ a.nameInSheet }}</span><span class="g-sr"> {{ ': text from the Google Sheet, not a person'|trans }}</span></span>
     {% elseif a is null %}
         <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>{{ 'Unfilled'|trans }}</span></span>
-    {% elseif a.personne is null %}
-        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>{{ a.nomDansLeSheet|title }}</span><span class="g-sr"> {{ ': unknown name'|trans }}</span></span>
-    {% elseif a.statut.value == 'confirme' %}
-        <span class="g-chip is-ok {{ a.modifieePar == 'agent' ? 'is-replaced' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>{{ a.personne.nom|title }}</span><span class="g-sr"> {{ ': confirmed'|trans }}</span></span>
-    {% elseif a.statut.value == 'refuse' %}
-        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>{{ '%nom% (withdrew)'|trans({'%nom%': a.personne.nom|title}) }}</span></span>
+    {% elseif a.person is null %}
+        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg><span>{{ a.nameInSheet|title }}</span><span class="g-sr"> {{ ': unknown name'|trans }}</span></span>
+    {% elseif a.status.value == 'confirme' %}
+        <span class="g-chip is-ok {{ a.modifiedBy == 'agent' ? 'is-replaced' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>{{ a.person.name|title }}</span><span class="g-sr"> {{ ': confirmed'|trans }}</span></span>
+    {% elseif a.status.value == 'refuse' %}
+        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>{{ '%nom% (withdrew)'|trans({'%nom%': a.person.name|title}) }}</span></span>
     {% else %}
-        <span class="g-chip is-wait"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{{ a.personne.nom|title }}</span><span class="g-sr"> {{ ': no reply'|trans }}</span></span>
+        <span class="g-chip is-wait"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{{ a.person.name|title }}</span><span class="g-sr"> {{ ': no reply'|trans }}</span></span>
     {% endif %}
 {% endmacro %}
 
@@ -30,21 +30,21 @@
             <twig:block name="action">{% if super %}<twig:Alps:Bouton :href="path('trimestres')">{{ 'Link a Google Sheet'|trans }}</twig:Alps:Bouton>{% endif %}</twig:block>
         </twig:Vide>
     {% else %}
-        <twig:EnTete :surtitre="departement ? 'Department %nom% · its positions only'|trans({'%nom%': departement.nom}) : 'Technical team · services and events of the week'" :titre="trimestre.libelle"
-            :intro="not trimestre.estRelie ? 'Unlinked from its Google Sheet: this schedule now lives only in germ.' : (trimestre.derniereSynchro ? 'Synchronised with the Google Sheet on %date%.'|trans({'%date%': trimestre.derniereSynchro|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'Never synchronised')">
+        <twig:EnTete :surtitre="departement ? 'Department %nom% · its positions only'|trans({'%nom%': departement.name}) : 'Technical team · services and events of the week'" :titre="trimestre.label"
+            :intro="not trimestre.isLinked ? 'Unlinked from its Google Sheet: this schedule now lives only in germ.' : (trimestre.lastSync ? 'Synchronised with the Google Sheet on %date%.'|trans({'%date%': trimestre.lastSync|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'Never synchronised')">
             <twig:block name="actions">
-                {% if trimestre.estRelie %}<twig:Alps:Bouton variante="secondaire" :href="trimestre.adresse" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Bouton>{% endif %}
+                {% if trimestre.isLinked %}<twig:Alps:Bouton variante="secondaire" :href="trimestre.url" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Bouton>{% endif %}
                 {% if a_remplir %}<twig:Alps:Bouton variante="secondaire" :href="path('remplissage', {id: trimestre.id})">{{ 'Suggest a fill'|trans }}</twig:Alps:Bouton>{% endif %}
-                {% if trimestre.estRelie and super %}
+                {% if trimestre.isLinked and super %}
                     <twig:Formulaire :action="path('trimestre_synchroniser', {id: trimestre.id})" jeton="synchroniser"><twig:Alps:Bouton>{{ 'Synchronise'|trans }}</twig:Alps:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:block>
         </twig:EnTete>
 
-        {% if super and (suivant_existe or (suivant_proche and trimestre.estRelie)) %}
+        {% if super and (suivant_existe or (suivant_proche and trimestre.isLinked)) %}
             <twig:Alerte class="g-ligne u-flex--justify-between">
                 {% if suivant_existe %}
-                    <span>{{ 'Next quarter:'|trans }} <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.libelle }}</a></span>
+                    <span>{{ 'Next quarter:'|trans }} <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.label }}</a></span>
                 {% else %}
                     <span>{{ 'The Google Sheet “%trimestre%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%trimestre%': suivant.libelle}) }}</span>
                     <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Alps:Bouton variante="secondaire">{{ 'Prepare %trimestre%'|trans({'%trimestre%': suivant.libelle|lower}) }}</twig:Alps:Bouton></twig:Formulaire>
@@ -69,7 +69,7 @@
                                         <span class="u-color--gray">{{ 'or it’s'|trans }}</span>
                                         <select name="personne" aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': inconnu.nom}) }}">
                                             <option value="">{{ 'Choose a person'|trans }}</option>
-                                            {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
+                                            {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.name|title }}</option>{% endfor %}
                                         </select>
                                         <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">{{ 'Link'|trans }}</twig:Alps:Bouton>
                                     {% endif %}
@@ -83,7 +83,7 @@
                     {% endfor %}
                     {% for m in manquants %}
                         <li class="g-liste__item g-liste__item--ligne">
-                            <span>{{ '<strong>%nom%</strong> does not have the role %role%'|trans({'%nom%': m.personne.nomComplet|e, '%role%': m.poste.libelle|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                            <span>{{ '<strong>%nom%</strong> does not have the role %role%'|trans({'%nom%': m.personne.fullName|e, '%role%': m.poste.label|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
                             <twig:Formulaire :action="path('personne_poste_manquant', {id: m.personne.id})" jeton="poste_manquant">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="poste" value="{{ m.poste.id }}">
@@ -124,7 +124,7 @@
                     <summary data-action="click->semaine-choisie#choisir">
                         <span class="g-semaine__date">{{ ligne.semaine }}</span>
                         <span class="g-semaine__points" aria-hidden="true">
-                            {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.libelle }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is not null and a.estUneNote ? 'is-note' : (a is null or a.personne is null or a.statut.value == 'refuse' ? 'is-empty' : (a.statut.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
+                            {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.label }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is not null and a.isNote ? 'is-note' : (a is null or a.person is null or a.status.value == 'refuse' ? 'is-empty' : (a.status.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
                         </span>
                         <span class="g-semaine__compte">
                             {{ '{1} %count% confirmed of %places%|[0,Inf[ %count% confirmed of %places%'|trans({'%count%': ligne.compte.confirme, '%places%': ligne.compte.places}) }}{% if ligne.compte.attente %} · {{ '%nombre% no reply'|trans({'%nombre%': ligne.compte.attente}) }}{% endif %}{% if ligne.compte.vide %} · <strong class="u-color--error">{{ '%nombre% to fill'|trans({'%nombre%': ligne.compte.vide}) }}</strong>{% endif %}
@@ -133,10 +133,10 @@
                     <div class="g-semaine__detail">
                         {% for e in ligne.evenements %}
                             <section class="g-evenement">
-                                <h3 class="g-evenement__titre">{{ e.evenement.libelle }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.heure ? ', ' ~ e.evenement.heure|replace({':': ' h '}) }}</span></h3>
+                                <h3 class="g-evenement__titre">{{ e.evenement.label }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.time ? ', ' ~ e.evenement.time|replace({':': ' h '}) }}</span></h3>
                                 <dl class="g-postes">
                                     {% for p in e.postes %}
-                                        <div><dt>{{ p.poste.libelle }}</dt><dd>{% for a in p.places %}{{ _self.chip(a) }} {% endfor %}</dd></div>
+                                        <div><dt>{{ p.poste.label }}</dt><dd>{% for a in p.places %}{{ _self.chip(a) }} {% endfor %}</dd></div>
                                     {% endfor %}
                                 </dl>
                             </section>
@@ -154,11 +154,11 @@
         </div>
 
         {% if super %}<div class="g-etroit">
-            {% if trimestre.estRelie %}
+            {% if trimestre.isLinked %}
                 <twig:Accordeon id="delier" titre="Unlink this schedule from its Google Sheet">
                     <p>{{ 'The schedule stays in germ, as it is now, with reminders and replacements. But germ will no longer read the file or write anything to it: changes made afterwards in the Google Sheet will be ignored. The file is not deleted. You can then link this schedule to another Google Sheet.'|trans }}</p>
                     <twig:Formulaire :action="path('trimestre_delier', {id: trimestre.id})" :jeton="'delier_' ~ trimestre.id">
-                        <twig:Alps:Bouton variante="danger" :confirmer="'Unlink %trimestre% from its Google Sheet?'|trans({'%trimestre%': trimestre.libelle|lower})">{{ 'Unlink %trimestre%'|trans({'%trimestre%': trimestre.libelle|lower}) }}</twig:Alps:Bouton>
+                        <twig:Alps:Bouton variante="danger" :confirmer="'Unlink %trimestre% from its Google Sheet?'|trans({'%trimestre%': trimestre.label|lower})">{{ 'Unlink %trimestre%'|trans({'%trimestre%': trimestre.label|lower}) }}</twig:Alps:Bouton>
                     </twig:Formulaire>
                 </twig:Accordeon>
             {% else %}

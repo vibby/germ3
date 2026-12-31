@@ -2,13 +2,13 @@
 
 namespace App\Whatsapp;
 
-use App\Entity\MessageRecu;
+use App\Entity\ReceivedMessage;
 use App\Messagerie\EspacePersonnel;
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
-use App\Repository\MessageRecuRepository;
-use App\Repository\MessageWhatsappRepository;
-use App\Repository\PersonneRepository;
+use App\Entity\SentMessage;
+use App\Entity\Person;
+use App\Repository\ReceivedMessageRepository;
+use App\Repository\SentMessageRepository;
+use App\Repository\PersonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -24,9 +24,9 @@ final class Reception
     ];
 
     public function __construct(
-        private readonly MessageRecuRepository $recus,
-        private readonly MessageWhatsappRepository $envoyes,
-        private readonly PersonneRepository $personnes,
+        private readonly \App\Repository\ReceivedMessageRepository $recus,
+        private readonly \App\Repository\SentMessageRepository $envoyes,
+        private readonly \App\Repository\PersonRepository $personnes,
         private readonly Reponses $reponses,
         private readonly EntityManagerInterface $em,
         private readonly ClientWhatsapp $client,
@@ -37,7 +37,7 @@ final class Reception
     }
 
     /** Message d'une demande de remplacement auquel répond le message en cours. */
-    private ?MessageWhatsapp $demandeCitee = null;
+    private ?\App\Entity\SentMessage $demandeCitee = null;
 
     /** @param array<mixed> $notification */
     public function enregistrer(array $notification): void
@@ -50,7 +50,7 @@ final class Reception
                 }
                 foreach (self::liste($valeur, 'messages') as $message) {
                     $id = self::texteOuNull($message['id'] ?? null);
-                    if (null === $id || null !== $this->recus->findOneBy(['identifiant' => $id])) {
+                    if (null === $id || null !== $this->recus->findOneBy(['externalId' => $id])) {
                         continue;
                     }
                     $recu = $this->message($id, $message, self::liste($valeur, 'contacts'));
@@ -81,7 +81,7 @@ final class Reception
      * @param array<mixed>       $message
      * @param list<array<mixed>> $contacts
      */
-    private function message(string $id, array $message, array $contacts): MessageRecu
+    private function message(string $id, array $message, array $contacts): \App\Entity\ReceivedMessage
     {
         $brut = $message['from'] ?? null;
         $numero = \is_string($brut) && preg_match('/^\d{5,15}$/', $brut) ? '+'.$brut : null;
@@ -99,17 +99,17 @@ final class Reception
 
         // Le rappel cité dit qui répond, même si un numéro est partagé ou absent.
         $cite = self::texteOuNull($message['context']['id'] ?? null);
-        $rappel = null === $cite ? null : $this->envoyes->findOneBy(['identifiant' => $cite]);
-        $personne = $rappel?->getPersonne() ?? $this->personne($numero, $expediteur);
+        $rappel = null === $cite ? null : $this->envoyes->findOneBy(['externalId' => $cite]);
+        $personne = $rappel?->getPerson() ?? $this->personne($numero, $expediteur);
         // Réponse au message des services du trimestre : « Tout est bon » confirme ses places.
-        $services = MessageWhatsapp::SUJET_SERVICES === $rappel?->getSujet() ? $rappel : null;
+        $services = \App\Entity\SentMessage::SUBJECT_SERVICES === $rappel?->getSubject() ? $rappel : null;
         // Réponse à un message qui n'est pas un rappel (lien des disponibilités) : rien à confirmer.
-        if (null !== $rappel?->getSujet()) {
+        if (null !== $rappel?->getSubject()) {
             $rappel = $cite = null;
         }
 
-        $recu = new MessageRecu($id, $personne, $numero, $expediteur, $nom, self::contenu($message), $date);
-        $this->demandeCitee = null !== $rappel?->getDemande() ? $rappel : null;
+        $recu = new \App\Entity\ReceivedMessage($id, $personne, $numero, $expediteur, $nom, self::contenu($message), $date);
+        $this->demandeCitee = null !== $rappel?->getRequest() ? $rappel : null;
         if (null !== $services) {
             $this->reponses->toutEstBon($recu, $services);
         } elseif (null === $this->demandeCitee) {
@@ -124,17 +124,17 @@ final class Reception
      * bot ne sait pas répondre, il envoie le message générique avec les liens
      * vers les réglages et les prochains services.
      */
-    private function envoyerLesLiens(MessageRecu $recu): void
+    private function envoyerLesLiens(\App\Entity\ReceivedMessage $recu): void
     {
-        $personne = $recu->getPersonne();
-        if (null === $personne || null === $recu->getNumero() || null !== $recu->getReponse() || Reponses::estUneReponseCourte($recu->getTexte())) {
+        $personne = $recu->getPerson();
+        if (null === $personne || null === $recu->getPhone() || null !== $recu->getReply() || Reponses::estUneReponseCourte($recu->getText())) {
             return;
         }
         try {
             $reponse = $this->espace->reponse($personne);
             if (null !== $reponse) {
                 // Réponse dans les 24 heures qui suivent son message : un texte libre est permis.
-                $this->client->envoyerTexte($recu->getNumero(), EspacePersonnel::enTexte($reponse));
+                $this->client->envoyerTexte($recu->getPhone(), EspacePersonnel::enTexte($reponse));
             }
         } catch (\Throwable $e) {
             $this->logger->warning('Liens personnels non envoyés par WhatsApp : {erreur}', ['erreur' => $e->getMessage()]);
@@ -142,13 +142,13 @@ final class Reception
     }
 
     /** Par son numéro ou, s'il manque, d'après ses messages précédents. */
-    private function personne(?string $numero, ?string $expediteur): ?Personne
+    private function personne(?string $numero, ?string $expediteur): ?\App\Entity\Person
     {
-        $personne = null === $numero ? null : $this->personnes->findOneBy(['telephone' => $numero]);
+        $personne = null === $numero ? null : $this->personnes->findOneBy(['phone' => $numero]);
         if (null === $personne && null === $numero && null !== $expediteur) {
-            foreach ($this->recus->findBy(['expediteur' => $expediteur], ['id' => 'DESC']) as $precedent) {
-                if (null !== $precedent->getPersonne()) {
-                    return $precedent->getPersonne();
+            foreach ($this->recus->findBy(['sender' => $expediteur], ['id' => 'DESC']) as $precedent) {
+                if (null !== $precedent->getPerson()) {
+                    return $precedent->getPerson();
                 }
             }
         }
@@ -180,14 +180,14 @@ final class Reception
     private function suivre(array $statut): void
     {
         $id = self::texteOuNull($statut['id'] ?? null);
-        $envoye = null === $id ? null : $this->envoyes->findOneBy(['identifiant' => $id]);
+        $envoye = null === $id ? null : $this->envoyes->findOneBy(['externalId' => $id]);
         if (null === $envoye || !\is_string($statut['status'] ?? null)) {
             return;
         }
         $erreur = self::liste($statut, 'errors')[0] ?? [];
         $detail = $erreur['error_data']['details'] ?? $erreur['title'] ?? null;
         $code = $erreur['code'] ?? null;
-        $envoye->suivre($statut['status'], sprintf(
+        $envoye->track($statut['status'], sprintf(
             'Non remis : %s (code %s).',
             \is_string($detail) ? rtrim($detail, '.') : 'raison inconnue',
             \is_scalar($code) ? $code : '?',

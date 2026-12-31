@@ -3,7 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\Controller\PersonneController;
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Entity\Role;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
@@ -36,18 +36,18 @@ final class ListePersonnesTest extends WebTestCase
 
     private function role(string $libelle): Role
     {
-        return $this->em->getRepository(Role::class)->findOneBy(['libelle' => $libelle]);
+        return $this->em->getRepository(Role::class)->findOneBy(['label' => $libelle]);
     }
 
     public function testFiltrerParNomEtParRole(): void
     {
         $sono = $this->role('Sonorisation');
-        $zoe = new Personne('ZOÉ');
+        $zoe = new \App\Entity\Person('ZOÉ');
         $zoe->setAlias(['ZOZO']);
         $zoe->setRoles([$sono]);
         $this->em->persist($zoe);
-        $this->em->persist(new Personne('NOAH'));
-        $lea = new Personne('LÉA');
+        $this->em->persist(new \App\Entity\Person('NOAH'));
+        $lea = new \App\Entity\Person('LÉA');
         $lea->setRoles([$sono]);
         $this->em->persist($lea);
         $this->em->flush();
@@ -81,7 +81,7 @@ final class ListePersonnesTest extends WebTestCase
     {
         $nombre = PersonneController::PAR_PAGE + 3;
         for ($i = 1; $i <= $nombre; ++$i) {
-            $this->em->persist(new Personne(sprintf('ANNE%02d', $i)));
+            $this->em->persist(new \App\Entity\Person(sprintf('ANNE%02d', $i)));
         }
         $this->em->flush();
 

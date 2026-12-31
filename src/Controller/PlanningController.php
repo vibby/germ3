@@ -2,19 +2,19 @@
 
 namespace App\Controller;
 
-use App\Entity\Alerte;
-use App\Entity\Trimestre;
+use App\Entity\Alert;
+use App\Entity\Quarter;
 use App\Planning\Remplissage\Proposition;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\NomsInconnus;
 use App\Planning\Synchronisation\PostesManquants;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
-use App\Repository\AffectationRepository;
-use App\Repository\AlerteRepository;
-use App\Repository\PersonneRepository;
-use App\Repository\PosteRepository;
-use App\Repository\TrimestreRepository;
+use App\Repository\AssignmentRepository;
+use App\Repository\AlertRepository;
+use App\Repository\PersonRepository;
+use App\Repository\DutyRepository;
+use App\Repository\QuarterRepository;
 use App\Security\Perimetre;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -27,7 +27,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class PlanningController extends AbstractController
 {
     #[Route('/planning', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes, \App\Google\AutorisationGoogle $google, Perimetre $perimetre, TranslatorInterface $traducteur): Response
+    public function accueil(Request $request, \App\Repository\QuarterRepository $trimestres, \App\Repository\AssignmentRepository $affectations, \App\Repository\AlertRepository $alertes, \App\Repository\DutyRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, \App\Repository\PersonRepository $personnes, \App\Google\AutorisationGoogle $google, Perimetre $perimetre, TranslatorInterface $traducteur): Response
     {
         $super = $perimetre->estSuperAdmin();
         $trimestre = $request->query->has('trimestre')
@@ -41,11 +41,11 @@ final class PlanningController extends AbstractController
         if (null !== $trimestre) {
             $places = [];
             $listePostes = $perimetre->postes($postes->enOrdre());
-            foreach ($affectations->findBy(['trimestre' => $trimestre]) as $a) {
-                $places[$a->getDate()->format('Y-m-d')][$a->getPoste()->getCle()][$a->getPosition()] = $a;
+            foreach ($affectations->findBy(['quarter' => $trimestre]) as $a) {
+                $places[$a->getDate()->format('Y-m-d')][$a->getDuty()->getKey()][$a->getPosition()] = $a;
             }
             $ouverte = false;
-            foreach ($trimestre->getSamedis() as $date) {
+            foreach ($trimestre->getSaturdays() as $date) {
                 // Les semaines finies (vendredi qui suit leur samedi passé) ne sont pas affichées.
                 if ($date < $aujourdhui->modify('-6 days')->format('Y-m-d')) {
                     ++$passees;
@@ -55,21 +55,21 @@ final class PlanningController extends AbstractController
                 $evenements = [];
                 $compte = ['places' => 0, 'confirme' => 0, 'attente' => 0, 'vide' => 0];
                 foreach ($listePostes as $poste) {
-                    $evenement = $poste->getEvenement();
-                    $jour = $poste->dateDuSamedi($date);
+                    $evenement = $poste->getEvent();
+                    $jour = $poste->dateForSaturday($date);
                     $evenements[$evenement->getId()] ??= ['evenement' => $evenement, 'date' => Synchroniseur::dateLisible($jour, $request->getLocale()), 'postes' => []];
                     $cases = [];
                     for ($p = 0; $p < $poste->getPlaces(); ++$p) {
-                        $a = $places[$jour][$poste->getCle()][$p] ?? null;
+                        $a = $places[$jour][$poste->getKey()][$p] ?? null;
                         $cases[] = $a;
                         // Une note (« Baptême »…) n'est pas une place à tenir.
-                        if (true === $a?->estUneNote()) {
+                        if (true === $a?->isNote()) {
                             continue;
                         }
                         ++$compte['places'];
                         match (true) {
-                            null === $a?->getPersonne() || Statut::Refuse === $a->getStatut() => ++$compte['vide'],
-                            Statut::Confirme === $a->getStatut() => ++$compte['confirme'],
+                            null === $a?->getPerson() || Statut::Refuse === $a->getStatus() => ++$compte['vide'],
+                            Statut::Confirme === $a->getStatus() => ++$compte['confirme'],
                             default => ++$compte['attente'],
                         };
                     }
@@ -99,34 +99,34 @@ final class PlanningController extends AbstractController
             'suivant_proche' => $suivant?->estProche($aujourdhui) ?? false,
             'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
             'lignes' => $lignes,
-            'selecteur_pret' => null !== $trimestre && !$trimestre->estRelie() && $google->selecteurPret(),
+            'selecteur_pret' => null !== $trimestre && !$trimestre->isLinked() && $google->selecteurPret(),
             'passees' => $passees,
             // Reconnaître un nom, donner un rôle : des fiches de personnes, donc pour un super admin.
             'inconnus' => null === $trimestre || !$super ? [] : $inconnus->du($trimestre),
             'manquants' => null === $trimestre || !$super ? [] : $manquants->du($trimestre),
             'a_remplir' => null !== $trimestre && self::resteARemplir($proposition->placesLibres($trimestre, $aujourdhui), $listePostes),
-            'personnes' => $super ? $personnes->findBy([], ['nom' => 'ASC']) : [],
-            'alertes' => null === $trimestre ? [] : $perimetre->alertes($alertes->findBy(['trimestre' => $trimestre, 'traiteeLe' => null], ['id' => 'DESC'])),
+            'personnes' => $super ? $personnes->findBy([], ['name' => 'ASC']) : [],
+            'alertes' => null === $trimestre ? [] : $perimetre->alertes($alertes->findBy(['quarter' => $trimestre, 'handledAt' => null], ['id' => 'DESC'])),
             'super' => $super,
             'departement' => $perimetre->departement(),
         ]);
     }
 
     #[Route('/alertes/{id}/traiter', name: 'alerte_traiter', methods: ['POST'])]
-    public function traiterAlerte(Alerte $alerte, Request $request, EntityManagerInterface $em, Perimetre $perimetre): Response
+    public function traiterAlerte(\App\Entity\Alert $alerte, Request $request, EntityManagerInterface $em, Perimetre $perimetre): Response
     {
         if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token')) || [] === $perimetre->alertes([$alerte])) {
             throw $this->createAccessDeniedException();
         }
-        $alerte->traiter();
+        $alerte->handle();
         $em->flush();
 
-        return $this->redirectToRoute('accueil', ['trimestre' => $alerte->getTrimestre()?->getId()]);
+        return $this->redirectToRoute('accueil', ['trimestre' => $alerte->getQuarter()?->getId()]);
     }
 
     /**
      * @param array<string, array<int, int>> $libres  date => id du poste => places libres
-     * @param list<\App\Entity\Poste>       $postes
+     * @param list<\App\Entity\Duty>       $postes
      */
     private static function resteARemplir(array $libres, array $postes): bool
     {

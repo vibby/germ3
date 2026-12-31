@@ -2,13 +2,13 @@
 
 namespace App\Telegram;
 
-use App\Entity\MessageRecu;
-use App\Entity\Personne;
-use App\Repository\MessageRecuRepository;
+use App\Entity\ReceivedMessage;
+use App\Entity\Person;
+use App\Repository\ReceivedMessageRepository;
 use App\Messagerie\Repondeur;
 use App\Messagerie\Reponse;
-use App\Repository\MessageWhatsappRepository;
-use App\Repository\PersonneRepository;
+use App\Repository\SentMessageRepository;
+use App\Repository\PersonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -26,9 +26,9 @@ final class ReceptionTelegram
     public const INCONNU = 'Je ne sais pas encore qui tu es : ouvre le lien Telegram reçu de ton responsable de planning.';
 
     public function __construct(
-        private readonly PersonneRepository $personnes,
-        private readonly MessageWhatsappRepository $messages,
-        private readonly MessageRecuRepository $recus,
+        private readonly \App\Repository\PersonRepository $personnes,
+        private readonly \App\Repository\SentMessageRepository $messages,
+        private readonly \App\Repository\ReceivedMessageRepository $recus,
         private readonly Repondeur $repondeur,
         private readonly ClientTelegram $client,
         private readonly EntityManagerInterface $em,
@@ -62,7 +62,7 @@ final class ReceptionTelegram
             $this->demarrer($chat, $m[1] ?? '');
         } elseif (1 === preg_match('#^/stop(?:@\w+)?$#', $texte)) {
             foreach ($this->personnes->findBy(['telegramChat' => $chat]) as $personne) {
-                $personne->delierTelegram();
+                $personne->unlinkTelegram();
             }
             $this->em->flush();
             $this->ecrire($chat, 'C’est noté : tu ne recevras plus les messages du planning ici. Préviens ton responsable pour les recevoir autrement.');
@@ -82,12 +82,12 @@ final class ReceptionTelegram
         }
         // Telegram renvoie la notification s'il n'a pas eu de réponse à temps.
         $identifiant = sprintf('telegram:%s:%s', $chat, self::identifiant($message['message_id'] ?? null) ?? bin2hex(random_bytes(8)));
-        if (null !== $this->recus->findOneBy(['identifiant' => $identifiant])) {
+        if (null !== $this->recus->findOneBy(['externalId' => $identifiant])) {
             return;
         }
         $nom = trim(implode(' ', array_filter([$message['from']['first_name'] ?? null, $message['from']['last_name'] ?? null], 'is_string')));
         $envoyeLe = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->horloge->now();
-        $this->em->persist(MessageRecu::parTelegram($identifiant, $personne, mb_substr($nom, 0, 255), $texte, $envoyeLe));
+        $this->em->persist(\App\Entity\ReceivedMessage::byTelegram($identifiant, $personne, mb_substr($nom, 0, 255), $texte, $envoyeLe));
         $this->em->flush();
         // Le bot ne sait pas répondre : il donne les liens vers les réglages et les prochains services.
         $reponse = $this->espace->reponse($personne);
@@ -99,8 +99,8 @@ final class ReceptionTelegram
     private function demarrer(string $chat, string $jeton): void
     {
         $maintenant = $this->horloge->now();
-        $personne = '' === $jeton ? null : $this->personnes->findOneBy(['telegramJeton' => hash('sha256', $jeton)]);
-        if (null === $personne || !$personne->jetonTelegramValable($jeton, $maintenant)) {
+        $personne = '' === $jeton ? null : $this->personnes->findOneBy(['telegramToken' => hash('sha256', $jeton)]);
+        if (null === $personne || !$personne->telegramTokenValid($jeton, $maintenant)) {
             $deja = $this->personnes->findOneBy(['telegramChat' => $chat]);
             $this->ecrire($chat, null !== $deja
                 ? sprintf('Bonjour %s ! Tu reçois déjà ici les messages du planning.', self::prenom($deja))
@@ -108,8 +108,8 @@ final class ReceptionTelegram
 
             return;
         }
-        $personne->relierTelegram($chat, $maintenant);
-        $personne->choisirCanal(Personne::CANAL_TELEGRAM);
+        $personne->linkTelegram($chat, $maintenant);
+        $personne->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $this->ecrire($chat, sprintf('Bonjour %s, c’est Onésime, l’assistant du planning. C’est noté : tu recevras ici les rappels et les messages du planning. Écris /stop pour ne plus les recevoir.', self::prenom($personne)));
     }
@@ -125,7 +125,7 @@ final class ReceptionTelegram
         }
         $message = null === $bouton ? null : $this->messages->parJetonDeReponse($bouton[0]);
         // Le bouton doit venir de la conversation de la personne à qui le message a été envoyé.
-        if (null === $message || $message->getPersonne()->getTelegramChat() !== $chat
+        if (null === $message || $message->getPerson()->getTelegramChat() !== $chat
             || !\in_array($bouton[1], $this->repondeur->possibles($message), true)) {
             $this->client->accuserLeClic($id, 'Ce bouton ne marche plus.');
 
@@ -137,7 +137,7 @@ final class ReceptionTelegram
             return;
         }
 
-        $merci = $this->repondeur->appliquer($message, $bouton[1], Personne::CANAL_TELEGRAM);
+        $merci = $this->repondeur->appliquer($message, $bouton[1], \App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $this->client->accuserLeClic($id, Reponse::libelle($bouton[1]));
         $this->ecrire($chat, $merci);
@@ -161,8 +161,8 @@ final class ReceptionTelegram
         return \is_int($valeur) || (\is_string($valeur) && '' !== $valeur) ? (string) $valeur : null;
     }
 
-    private static function prenom(Personne $personne): string
+    private static function prenom(\App\Entity\Person $personne): string
     {
-        return $personne->getPrenom();
+        return $personne->getFirstName();
     }
 }

@@ -2,16 +2,16 @@
 
 namespace App\Whatsapp;
 
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
-use App\Entity\Trimestre;
+use App\Entity\SentMessage;
+use App\Entity\Person;
+use App\Entity\Quarter;
 use App\Messagerie\Messagerie;
 use App\Messagerie\Modeles\Modeles;
 use App\Messagerie\Reponse;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
-use App\Repository\AffectationRepository;
-use App\Repository\MessageWhatsappRepository;
+use App\Repository\AssignmentRepository;
+use App\Repository\SentMessageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -36,8 +36,8 @@ final class Rappels
     public const HEURE_FIN = 20;
 
     public function __construct(
-        private readonly AffectationRepository $affectations,
-        private readonly MessageWhatsappRepository $messages,
+        private readonly \App\Repository\AssignmentRepository $affectations,
+        private readonly \App\Repository\SentMessageRepository $messages,
         private readonly Messagerie $messagerie,
         private readonly ReglagesWhatsapp $reglages,
         private readonly EntityManagerInterface $em,
@@ -64,14 +64,14 @@ final class Rappels
         $aujourdhui = new \DateTimeImmutable($maintenant->format('Y-m-d'));
 
         $jours = $this->affectations->createQueryBuilder('a')
-            ->select('IDENTITY(a.trimestre) AS trimestre, a.date AS jour')->distinct()
-            ->where('a.personne IS NOT NULL AND a.date >= :debut AND a.date <= :fin')
+            ->select('IDENTITY(a.quarter) AS trimestre, a.date AS jour')->distinct()
+            ->where('a.person IS NOT NULL AND a.date >= :debut AND a.date <= :fin')
             ->setParameter('debut', $aujourdhui, Types::DATE_IMMUTABLE)
             ->setParameter('fin', $aujourdhui->modify(sprintf('+%d days', max(self::ECHEANCES))), Types::DATE_IMMUTABLE)
             ->orderBy('a.date')
             ->getQuery()->getResult();
         foreach ($jours as ['trimestre' => $id, 'jour' => $jour]) {
-            $trimestre = $this->em->find(Trimestre::class, $id);
+            $trimestre = $this->em->find(\App\Entity\Quarter::class, $id);
             $date = $jour->format('Y-m-d');
             $echeance = $this->echeance($jour, $aujourdhui);
             $rappels = $this->preparer($trimestre, $date);
@@ -108,12 +108,12 @@ final class Rappels
     }
 
     /** Pas de rappel réussi depuis le début de l'échéance, ni d'échec dans les dernières 24 heures. */
-    private function estDu(Personne $personne, \DateTimeImmutable $jour, \DateTimeImmutable $echeance, \DateTimeImmutable $maintenant): bool
+    private function estDu(\App\Entity\Person $personne, \DateTimeImmutable $jour, \DateTimeImmutable $echeance, \DateTimeImmutable $maintenant): bool
     {
         $debut = new \DateTimeImmutable($echeance->format('Y-m-d'), new \DateTimeZone('Europe/Paris'));
-        foreach ($this->messages->findBy(['personne' => $personne, 'date' => $jour, 'sujet' => null, 'demande' => null]) as $message) {
-            $reussi = null === $message->getErreur();
-            if (($reussi && $message->getCreeLe() >= $debut) || (!$reussi && $message->getCreeLe() > $maintenant->modify('-1 day'))) {
+        foreach ($this->messages->findBy(['person' => $personne, 'date' => $jour, 'subject' => null, 'request' => null]) as $message) {
+            $reussi = null === $message->getError();
+            if (($reussi && $message->getCreatedAt() >= $debut) || (!$reussi && $message->getCreatedAt() > $maintenant->modify('-1 day'))) {
                 return false;
             }
         }
@@ -124,34 +124,34 @@ final class Rappels
     /**
      * Un rappel par personne, même si elle tient plusieurs postes.
      *
-     * @return array<int, array{personne: Personne, parametres: list<string>, texte: string, empechement: ?string, statut: Statut, dernier: ?MessageWhatsapp, echec: ?string}>
+     * @return array<int, array{personne: \App\Entity\Person, parametres: list<string>, texte: string, empechement: ?string, statut: Statut, dernier: ?\App\Entity\SentMessage, echec: ?string}>
      */
-    public function preparer(Trimestre $trimestre, string $date): array
+    public function preparer(\App\Entity\Quarter $trimestre, string $date): array
     {
         $jour = new \DateTimeImmutable($date);
         $postes = $personnes = $statuts = [];
-        foreach ($this->affectations->findBy(['trimestre' => $trimestre, 'date' => $jour]) as $a) {
-            if (null !== $p = $a->getPersonne()) {
+        foreach ($this->affectations->findBy(['quarter' => $trimestre, 'date' => $jour]) as $a) {
+            if (null !== $p = $a->getPerson()) {
                 $personnes[$p->getId()] = $p;
-                $statuts[$p->getId()][$a->getStatut()->value] = $a->getStatut();
-                $postes[$p->getId()][$a->getPoste()->getOrdre().'-'.$a->getPoste()->getId()] = mb_strtolower($a->getPoste()->getLibelle());
+                $statuts[$p->getId()][$a->getStatus()->value] = $a->getStatus();
+                $postes[$p->getId()][$a->getDuty()->getRank().'-'.$a->getDuty()->getId()] = mb_strtolower($a->getDuty()->getLabel());
             }
         }
-        uasort($personnes, fn (Personne $a, Personne $b) => $a->getNom() <=> $b->getNom());
+        uasort($personnes, fn (\App\Entity\Person $a, \App\Entity\Person $b) => $a->getName() <=> $b->getName());
 
         $rappels = [];
         foreach ($personnes as $id => $personne) {
             ksort($postes[$id], \SORT_NATURAL);
-            $parametres = [$personne->getPrenom(), Synchroniseur::dateLisible($date), implode(' et ', array_unique($postes[$id]))];
-            $plusRecent = $this->messages->findOneBy(['personne' => $personne, 'date' => $jour], ['id' => 'DESC']);
+            $parametres = [$personne->getFirstName(), Synchroniseur::dateLisible($date), implode(' et ', array_unique($postes[$id]))];
+            $plusRecent = $this->messages->findOneBy(['person' => $personne, 'date' => $jour], ['id' => 'DESC']);
             $rappels[$id] = [
                 'personne' => $personne,
                 'parametres' => $parametres,
                 'texte' => $this->texte($parametres),
                 'empechement' => $this->messagerie->empechement($personne),
                 'statut' => 1 === \count($statuts[$id]) ? reset($statuts[$id]) : Statut::Planifie,
-                'dernier' => $this->messages->findOneBy(['personne' => $personne, 'date' => $jour, 'erreur' => null], ['id' => 'DESC']),
-                'echec' => $plusRecent?->getErreur(),
+                'dernier' => $this->messages->findOneBy(['person' => $personne, 'date' => $jour, 'error' => null], ['id' => 'DESC']),
+                'echec' => $plusRecent?->getError(),
             ];
         }
 
@@ -164,7 +164,7 @@ final class Rappels
      *
      * @return array{envoyes: int, erreurs: list<string>}
      */
-    public function envoyer(Trimestre $trimestre, string $date, array $choisis): array
+    public function envoyer(\App\Entity\Quarter $trimestre, string $date, array $choisis): array
     {
         $envoyes = 0;
         $erreurs = [];
@@ -172,13 +172,13 @@ final class Rappels
             if (!isset($choisis[$id]) || null !== $rappel['empechement'] || ($rappel['dernier']?->getId() ?? 0) !== $choisis[$id]) {
                 continue;
             }
-            $message = new MessageWhatsapp($rappel['personne'], new \DateTimeImmutable($date), $rappel['texte'], $this->horloge->now());
+            $message = new \App\Entity\SentMessage($rappel['personne'], new \DateTimeImmutable($date), $rappel['texte'], $this->horloge->now());
             try {
                 $this->messagerie->envoyer($message, $this->reglages->modele(), $rappel['parametres'], null, [Reponse::CONFIRME, Reponse::PLUS_DISPONIBLE]);
                 ++$envoyes;
             } catch (EnvoiRefuse $e) {
-                $message->echoue($e->getMessage());
-                $erreurs[] = sprintf('%s : %s', $rappel['personne']->getNom(), $e->getMessage());
+                $message->failed($e->getMessage());
+                $erreurs[] = sprintf('%s : %s', $rappel['personne']->getName(), $e->getMessage());
             }
             // Enregistré tout de suite : un arrêt en route ne fait pas oublier ce qui est parti.
             $this->em->persist($message);

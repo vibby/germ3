@@ -2,7 +2,7 @@
 
 namespace App\Messagerie\Canaux;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Messagerie\Modeles\EtatDuCanal;
 use App\Messagerie\Modeles\ModeleDeMessage;
 use App\Telegram\ReglagesTelegram;
@@ -19,7 +19,7 @@ final class CanalTelegram implements CanalDeMessages
 
     public function code(): string
     {
-        return Personne::CANAL_TELEGRAM;
+        return \App\Entity\Person::CHANNEL_TELEGRAM;
     }
 
     public function libelle(): string

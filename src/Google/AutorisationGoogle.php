@@ -2,9 +2,9 @@
 
 namespace App\Google;
 
-use App\Entity\CompteGoogle;
+use App\Entity\GoogleAccount;
 use App\Reglages\Reglages;
-use App\Repository\CompteGoogleRepository;
+use App\Repository\GoogleAccountRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -29,7 +29,7 @@ final class AutorisationGoogle
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly CacheInterface $cache,
-        private readonly CompteGoogleRepository $comptes,
+        private readonly \App\Repository\GoogleAccountRepository $comptes,
         private readonly EntityManagerInterface $em,
         private readonly Reglages $reglages,
         #[Autowire('%env(GOOGLE_CLIENT_ID)%')] private readonly string $clientIdParDefaut,
@@ -144,7 +144,7 @@ final class AutorisationGoogle
         }
 
         $this->deconnecter();
-        $this->em->persist(new CompteGoogle($reponse['refresh_token']));
+        $this->em->persist(new \App\Entity\GoogleAccount($reponse['refresh_token']));
         $this->em->flush();
         $this->cache->delete('google_jeton_acces');
     }
@@ -156,7 +156,7 @@ final class AutorisationGoogle
             $compte = $this->compte() ?? throw new \RuntimeException('The Google account is not connected.');
             $reponse = $this->jeton([
                 'grant_type' => 'refresh_token',
-                'refresh_token' => $compte->getJetonDeRenouvellement(),
+                'refresh_token' => $compte->getRefreshToken(),
             ]);
             $item->expiresAfter(min(3000, (int) ($reponse['expires_in'] ?? 3600) - 300));
 
@@ -164,9 +164,9 @@ final class AutorisationGoogle
         });
     }
 
-    private function compte(): ?CompteGoogle
+    private function compte(): ?\App\Entity\GoogleAccount
     {
-        return $this->comptes->findOneBy([], ['connecteLe' => 'DESC']);
+        return $this->comptes->findOneBy([], ['connectedAt' => 'DESC']);
     }
 
     /** @return array<string, mixed> */

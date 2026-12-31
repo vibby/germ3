@@ -4,7 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Invitation;
 use App\Langue\Traduisible;
-use App\Repository\PersonneRepository;
+use App\Repository\PersonRepository;
 use App\Security\Invitations;
 use App\Security\Responsable;
 use Psr\Log\LoggerInterface;
@@ -24,7 +24,7 @@ final class InvitationController extends AbstractController
     }
 
     #[Route('/personnes/inviter', name: 'invitation_envoyer', methods: ['POST'])]
-    public function envoyer(Request $request, PersonneRepository $personnes, LoggerInterface $logger, \App\Repository\DepartementRepository $departements): Response
+    public function envoyer(Request $request, \App\Repository\PersonRepository $personnes, LoggerInterface $logger, \App\Repository\DepartmentRepository $departements): Response
     {
         if (!$this->isCsrfTokenValid('invitation', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -60,13 +60,13 @@ final class InvitationController extends AbstractController
 
     /** La page des responsables : ceux du groupe admin, l'invitation d'un nouveau, les invitations en attente. */
     #[Route('/personnes/responsables', name: 'responsables', methods: ['GET'])]
-    public function responsables(PersonneRepository $personnes, \App\Repository\DepartementRepository $departements): Response
+    public function responsables(\App\Repository\PersonRepository $personnes, \App\Repository\DepartmentRepository $departements): Response
     {
-        $toutes = $personnes->findBy([], ['nom' => 'ASC']);
+        $toutes = $personnes->findBy([], ['name' => 'ASC']);
 
         return $this->render('personnes/responsables.html.twig', [
-            'responsables' => array_values(array_filter($toutes, fn ($p) => $p->estAdmin())),
-            'sans_compte' => array_values(array_filter($toutes, fn ($p) => !$p->peutSeConnecter())),
+            'responsables' => array_values(array_filter($toutes, fn ($p) => $p->isAdmin())),
+            'sans_compte' => array_values(array_filter($toutes, fn ($p) => !$p->canLogIn())),
             'departements' => $departements->enOrdre(),
             'invitations' => $this->invitations->enAttente(),
         ]);
@@ -78,7 +78,7 @@ final class InvitationController extends AbstractController
      * rien), ses invitations en attente sont annulées. Sa fiche reste.
      */
     #[Route('/personnes/{id}/declasser', name: 'personne_declasser', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function declasser(\App\Entity\Personne $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
+    public function declasser(\App\Entity\Person $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         // Garde-fou d'abord : il ne fait que refuser.
         if (Responsable::estSoiMeme($this->getUser(), $personne)) {
@@ -92,18 +92,18 @@ final class InvitationController extends AbstractController
         foreach ($this->invitations->enAttentePour($personne) as $invitation) {
             $this->invitations->annuler($invitation);
         }
-        if ($personne->estAdmin()) {
+        if ($personne->isAdmin()) {
             $personne->setAdmin(false);
-            $personne->setDepartement(null);
+            $personne->setDepartment(null);
             $em->flush();
-            $this->addFlash('succes', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $personne->getNomComplet()]));
+            $this->addFlash('succes', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $personne->getFullName()]));
         }
 
         return $this->retour($request, $personne);
     }
 
     /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Responsables. */
-    private function retour(Request $request, ?\App\Entity\Personne $personne): Response
+    private function retour(Request $request, ?\App\Entity\Person $personne): Response
     {
         return $request->request->getBoolean('depuis_la_fiche') && null !== $personne
             ? $this->redirectToRoute('personne_modifier', ['id' => $personne->getId(), '_fragment' => 'acces'])
@@ -119,7 +119,7 @@ final class InvitationController extends AbstractController
         $this->invitations->annuler($invitation);
         $this->addFlash('succes', t('The link sent to %email% no longer works.', ['%email%' => $invitation->getEmail()]));
 
-        return $this->retour($request, $invitation->getPersonne());
+        return $this->retour($request, $invitation->getPerson());
     }
 
     #[Route('/invitation/{jeton}', name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
@@ -160,14 +160,14 @@ final class InvitationController extends AbstractController
 
         return self::proteger($this->render('invitation/compte.html.twig', [
             'invitation' => $invitation,
-            'prenom' => $invitation->getPersonne()?->getPrenom(),
+            'prenom' => $invitation->getPerson()?->getFirstName(),
             // Le prénom et le nom ne sont demandés que s'ils manquent.
-            'identifiee' => true === $invitation->getPersonne()?->estIdentifiee(),
+            'identifiee' => true === $invitation->getPerson()?->isIdentified(),
             'saisie' => [
-                'prenom' => '' !== $prenom ? $prenom : ($invitation->getPersonne()?->getPrenom() ?? ''),
+                'prenom' => '' !== $prenom ? $prenom : ($invitation->getPerson()?->getFirstName() ?? ''),
                 'nom_de_famille' => $famille,
             ],
-            'adresse' => $adresse ?? \App\Carte\Localisation::deLaFiche($invitation->getPersonne()),
+            'adresse' => $adresse ?? \App\Carte\Localisation::deLaFiche($invitation->getPerson()),
             'probleme_adresse' => $probleme ?? null,
             'erreur' => $erreur,
             'minimum' => PersonneController::MOT_DE_PASSE_MIN,

@@ -2,7 +2,7 @@
 
 namespace App\Carte;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Translation\TranslatableMessage;
 
@@ -84,9 +84,9 @@ final class Localisation
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
-    public static function deLaFiche(?Personne $personne): array
+    public static function deLaFiche(?\App\Entity\Person $personne): array
     {
-        return ['rue' => $personne?->getRue() ?? '', 'code_postal' => $personne?->getCodePostal() ?? '', 'commune' => $personne?->getCommune() ?? ''];
+        return ['rue' => $personne?->getStreet() ?? '', 'code_postal' => $personne?->getPostcode() ?? '', 'commune' => $personne?->getTown() ?? ''];
     }
 
     /**
@@ -117,40 +117,40 @@ final class Localisation
      *
      * @return array{0: string, 1: string|TranslatableMessage}|null un message (type, texte) pour l'administration
      */
-    public function situer(Personne $personne, array $saisie, ?array $gps = null, bool $avecGps = false): ?array
+    public function situer(\App\Entity\Person $personne, array $saisie, ?array $gps = null, bool $avecGps = false): ?array
     {
-        $avant = [$personne->getAdresse(), $personne->getLatitude(), $personne->getLongitude()];
-        $personne->domicilier($saisie['rue'], $saisie['code_postal'], $saisie['commune']);
-        $nouvelleAdresse = $personne->getAdresse() !== $avant[0];
+        $avant = [$personne->getAddress(), $personne->getLatitude(), $personne->getLongitude()];
+        $personne->setAddress($saisie['rue'], $saisie['code_postal'], $saisie['commune']);
+        $nouvelleAdresse = $personne->getAddress() !== $avant[0];
         if (null !== $gps) {
             $inchangees = null !== $avant[1] && round($gps[0], 6) === $avant[1] && round($gps[1], 6) === $avant[2];
             if (!$inchangees || !$nouvelleAdresse) {
-                $personne->placer($gps[0], $gps[1]);
+                $personne->locate($gps[0], $gps[1]);
 
                 return null;
             }
             // L'adresse a changé (ou disparu), pas les coordonnées affichées : elles ne valent plus.
         }
-        if (null === $personne->getAdresse()) {
-            $personne->placer(null, null);
+        if (null === $personne->getAddress()) {
+            $personne->locate(null, null);
 
             return null;
         }
         // Sans champs GPS dans le formulaire, des coordonnées déjà connues restent tant que l'adresse ne change pas.
-        if (!$nouvelleAdresse && ($personne->aDesCoordonnees() && (!$avecGps || null !== $gps))) {
+        if (!$nouvelleAdresse && ($personne->hasCoordinates() && (!$avecGps || null !== $gps))) {
             return null;
         }
         try {
-            $trouve = $this->geocodeur->trouver($personne->getAdresse());
+            $trouve = $this->geocodeur->trouver($personne->getAddress());
         } catch (\RuntimeException) {
             $trouve = false;
         }
         if (\is_array($trouve)) {
-            $personne->placer($trouve['latitude'], $trouve['longitude']);
+            $personne->locate($trouve['latitude'], $trouve['longitude']);
 
             return ['succes', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $trouve['libelle']])];
         }
-        $personne->placer(null, null);
+        $personne->locate(null, null);
 
         return ['attention', false === $trouve
             ? 'The geocoding service does not respond: the GPS coordinates were not found. Save the record again later, or enter them.'

@@ -118,7 +118,7 @@ final class CycleTrimestre
             try {
                 $resultat['faites'][] = $periode->libelle().' : '.$this->lancer($etape['code'], $periode);
             } catch (\Throwable $e) {
-                $resultat['erreurs'][] = $periode->libelle().', '.mb_strtolower($etape['libelle']).' : '.$e->getMessage();
+                $resultat['erreurs'][] = $periode->libelle().', '.mb_strtolower(\App\Langue\Traduisible::francais($etape['libelle'])).' : '.$e->getMessage();
                 break;
             }
         }

@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Entity\ReponseDisponibilites;
+use App\Entity\AvailabilityResponse;
 use App\Confidentialite\Coordonnees;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Synchronisation\Synchroniseur;
@@ -46,20 +46,20 @@ final class DisponibilitesController extends AbstractController
             return $this->proteger($this->render('disponibilites/introuvable.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
-        [$annee, $numero] = explode('-T', $lien->getPeriode());
+        [$annee, $numero] = explode('-T', $lien->getPeriod());
         $periode = new PeriodeTrimestre((int) $annee, (int) $numero);
-        $personne = $lien->getPersonne();
+        $personne = $lien->getPerson();
         $this->langue->suivre($request, $personne);
 
         if ($request->isMethod('POST')) {
             // Un samedi sans choix reste disponible.
             $choix = $request->request->all('reponse');
-            $etat = fn (string $samedi) => \is_string($choix[$samedi] ?? null) ? $choix[$samedi] : ReponseDisponibilites::DISPONIBLE;
+            $etat = fn (string $samedi) => \is_string($choix[$samedi] ?? null) ? $choix[$samedi] : \App\Entity\AvailabilityResponse::AVAILABLE;
             $this->disponibilites->repondre(
                 $personne,
                 $periode,
-                array_values(array_filter($periode->samedis(), fn ($s) => !\in_array($etat($s), [ReponseDisponibilites::INDISPONIBLE, ReponseDisponibilites::INCERTAIN], true))),
-                array_values(array_filter($periode->samedis(), fn ($s) => ReponseDisponibilites::INCERTAIN === $etat($s))),
+                array_values(array_filter($periode->samedis(), fn ($s) => !\in_array($etat($s), [\App\Entity\AvailabilityResponse::UNAVAILABLE, \App\Entity\AvailabilityResponse::UNCERTAIN], true))),
+                array_values(array_filter($periode->samedis(), fn ($s) => \App\Entity\AvailabilityResponse::UNCERTAIN === $etat($s))),
             );
             // Déjà placée un samedi devenu indisponible : la place est proposée à d'autres.
             $this->reponses->desisterLesIndisponibles($personne, $periode);
@@ -71,15 +71,15 @@ final class DisponibilitesController extends AbstractController
 
         return $this->proteger($this->render('disponibilites/page.html.twig', [
             'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getPrenom(),
+            'prenom' => $personne->getFirstName(),
             'periode' => $periode,
             'reponse' => $reponse,
             'enregistre' => $request->query->has('enregistre'),
-            'expire_le' => $lien->getExpireLe()->modify('-1 day'),
+            'expire_le' => $lien->getExpiresAt()->modify('-1 day'),
             'samedis' => array_map(fn (string $samedi) => [
                 'date' => $samedi,
                 'libelle' => ucfirst(Synchroniseur::dateLisible($samedi, $request->getLocale())),
-                'etat' => $reponse?->etat($samedi) ?? ReponseDisponibilites::DISPONIBLE,
+                'etat' => $reponse?->state($samedi) ?? \App\Entity\AvailabilityResponse::AVAILABLE,
             ], $periode->samedis()),
         ]));
     }

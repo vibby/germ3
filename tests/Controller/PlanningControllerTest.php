@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
@@ -115,7 +115,7 @@ final class PlanningControllerTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
-        $zoe = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']);
+        $zoe = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ']);
         self::assertCount(0, $zoe->getRoles());
     }
 
@@ -139,7 +139,7 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', '« KARLL » est maintenant reconnu comme KARL');
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
 
-        $karl = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'KARL']);
+        $karl = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'KARL']);
         self::assertSame(['KARLL'], $karl->getAlias());
         self::assertCount(2, $karl->getRoles());
 
@@ -165,7 +165,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'Copie', 'adresse' => 'https://docs.google.com/spreadsheets/d/copie-du-sheet-00000000/edit']));
         $client->followRedirect();
         self::assertSelectorTextContains('.is-erreur', 'Ce Google Sheet n’est pas relié : ses dates (dont le samedi 2 janv.) sont déjà celles du trimestre « T1 »');
-        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Trimestre::class)->count([]));
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
     }
 
     public function testGarderCommeTexteCeQuiNEstPasUnePersonne(): void
@@ -184,7 +184,7 @@ final class PlanningControllerTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', '« REUNION » est gardé comme texte');
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
-        self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'REUNION']));
+        self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'REUNION']));
         self::assertSame(['REUNION'], $crawler->filter('.g-chip.is-note > span:first-child')->each(fn ($c) => $c->text()));
 
         // Il reste un texte aux imports suivants, même quand sa case change.
@@ -209,7 +209,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FauxSheets::class);
-        $gaspard = fn () => static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'GASPARD']);
+        $gaspard = fn () => static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'GASPARD']);
         $synchroniser = function () use ($client) {
             $client->submit($client->request('GET', '/planning')->selectButton('Synchroniser')->form());
 
@@ -239,7 +239,7 @@ final class PlanningControllerTest extends WebTestCase
         $formulaire['avec_postes']->untick();
         $client->submit($formulaire);
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
-        $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertCount(1, $iris->getRoles());
     }
 

@@ -3,7 +3,7 @@
 namespace App\Command;
 
 use App\Demo\DonneesDeDemo;
-use App\Entity\Personne;
+use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
@@ -35,7 +35,7 @@ final class DemoCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        if ($input->getOption('si-vide') && $this->em->getRepository(Personne::class)->count([]) > 0) {
+        if ($input->getOption('si-vide') && $this->em->getRepository(\App\Entity\Person::class)->count([]) > 0) {
             return Command::SUCCESS;
         }
         if ($this->demo->sontChargees()) {

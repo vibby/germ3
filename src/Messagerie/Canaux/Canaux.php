@@ -2,7 +2,7 @@
 
 namespace App\Messagerie\Canaux;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /** Tous les canaux de messages, dans l'ordre de Personne::CANAUX. */
@@ -17,7 +17,7 @@ final class Canaux
         foreach ($canaux as $canal) {
             $this->canaux[$canal->code()] = $canal;
         }
-        $ordre = array_flip(array_keys(Personne::CANAUX));
+        $ordre = array_flip(array_keys(\App\Entity\Person::CHANNELS));
         uksort($this->canaux, static fn (string $a, string $b) => ($ordre[$a] ?? \PHP_INT_MAX) <=> ($ordre[$b] ?? \PHP_INT_MAX) ?: strcmp($a, $b));
     }
 

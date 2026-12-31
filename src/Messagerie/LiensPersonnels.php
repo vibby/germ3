@@ -2,8 +2,8 @@
 
 namespace App\Messagerie;
 
-use App\Entity\LienPersonnel;
-use App\Entity\Personne;
+use App\Entity\PersonalLink;
+use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -23,11 +23,11 @@ final class LiensPersonnels
     }
 
     /** @return list<array{texte: string, adresse: string}> */
-    public function creer(Personne $personne): array
+    public function creer(\App\Entity\Person $personne): array
     {
         $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $maintenant = $this->horloge->now();
-        $this->em->persist(new LienPersonnel($personne, hash('sha256', $jeton), $maintenant, $maintenant->modify(EspacePersonnel::DUREE)));
+        $this->em->persist(new \App\Entity\PersonalLink($personne, hash('sha256', $jeton), $maintenant, $maintenant->modify(EspacePersonnel::DUREE)));
         $this->em->flush();
 
         return [

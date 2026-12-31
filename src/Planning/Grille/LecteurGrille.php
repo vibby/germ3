@@ -2,8 +2,8 @@
 
 namespace App\Planning\Grille;
 
-use App\Entity\Evenement;
-use App\Entity\Poste;
+use App\Entity\Event;
+use App\Entity\Duty;
 
 /**
  * Lit la grille d'un Sheet trimestriel : un samedi par colonne, un poste par
@@ -29,16 +29,16 @@ final class LecteurGrille
     /**
      * @param list<list<mixed>> $valeurs lignes du Sheet, telles que les renvoie l'API
      *                                   (valueRenderOption=UNFORMATTED_VALUE, dates en numéros de série)
-     * @param list<Poste>        $postes   postes dont on lit la ligne
+     * @param list<\App\Entity\Duty>        $postes   postes dont on lit la ligne
      */
     public function lire(array $valeurs, array $postes): GrilleLue
     {
         [$ligneDates, $colonnes] = $this->trouverLesDates($valeurs);
 
-        /** @var array<int, Evenement> $evenements */
+        /** @var array<int, \App\Entity\Event> $evenements */
         $evenements = [];
         foreach ($postes as $poste) {
-            $evenements[spl_object_id($poste->getEvenement())] = $poste->getEvenement();
+            $evenements[spl_object_id($poste->getEvent())] = $poste->getEvent();
         }
 
         $lignes = [];
@@ -52,7 +52,7 @@ final class LecteurGrille
                 continue;
             }
             $norme = Texte::libelle($libelle);
-            $ouvre = array_values(array_filter($evenements, fn (Evenement $e) => $e->ouvreSaSection($norme)));
+            $ouvre = array_values(array_filter($evenements, fn (\App\Entity\Event $e) => $e->opensItsSection($norme)));
             if ([] !== $ouvre) {
                 $section = $ouvre[0];
             } elseif (null === $section && 1 === preg_match(self::FIN_CULTE, $norme)) {
@@ -62,13 +62,13 @@ final class LecteurGrille
                 $lignesCulte[] = $l;
             }
             foreach ($postes as $poste) {
-                $dansSaSection = null === $poste->getEvenement()->getSection()
+                $dansSaSection = null === $poste->getEvent()->getSection()
                     ? null === $section
-                    : $section instanceof Evenement && $section->memeSectionQue($poste->getEvenement());
-                if ($dansSaSection && $poste->correspondA($norme)) {
+                    : $section instanceof \App\Entity\Event && $section->sameSectionAs($poste->getEvent());
+                if ($dansSaSection && $poste->matches($norme)) {
                     // Bloc « EN SEMAINE », « MERCREDI » : la ligne du libellé porte les dates
                     // de l'événement, les noms sont sur la ligne d'en dessous.
-                    $lignes[$poste->getCle()] ??= $this->porteDesDates($valeurs[$l], $colonnes) ? $l + 1 : $l;
+                    $lignes[$poste->getKey()] ??= $this->porteDesDates($valeurs[$l], $colonnes) ? $l + 1 : $l;
                 }
             }
         }

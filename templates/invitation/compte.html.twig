@@ -1,7 +1,7 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
 {% block title %}{{ 'Create your account'|trans }} · germ{% endblock %}
 {% block contenu %}
-    <twig:EnTete titre="Create your account" :intro="(prenom ? 'Hello %prenom%, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.' : 'Hello, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.')|trans({'%prenom%': prenom, '%qui%': invitation.invitePar, '%email%': invitation.email})" />
+    <twig:EnTete titre="Create your account" :intro="(prenom ? 'Hello %prenom%, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.' : 'Hello, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.')|trans({'%prenom%': prenom, '%qui%': invitation.invitedBy, '%email%': invitation.email})" />
     {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
     <form method="post" class="g-section g-pile">
         <input type="hidden" name="_token" value="{{ csrf_token('invitation_compte') }}">
@@ -17,5 +17,5 @@
         {{ include('personnes/_adresse.html.twig', {saisie: adresse, probleme: probleme_adresse, aide: 'Facultative. Elle vous place sur la carte des personnes du planning.'}) }}
         <twig:Actions><twig:Alps:Bouton>{{ 'Create my account'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
-    <p class="g-aide">{{ 'This link is for you alone: it works once, until %date%.'|trans({'%date%': invitation.expireLe|date('d/m/Y H:i', 'Europe/Paris')}) }}</p>
+    <p class="g-aide">{{ 'This link is for you alone: it works once, until %date%.'|trans({'%date%': invitation.expiresAt|date('d/m/Y H:i', 'Europe/Paris')}) }}</p>
 {% endblock %}

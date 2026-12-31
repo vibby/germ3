@@ -7,18 +7,18 @@ use App\Api\Conflit;
 use App\Api\SaisieInvalide;
 use App\Api\Sortie;
 use App\Carte\Localisation;
-use App\Entity\Affectation;
-use App\Entity\Lieu;
-use App\Entity\Personne;
-use App\Entity\Poste;
+use App\Entity\Assignment;
+use App\Entity\Venue;
+use App\Entity\Person;
+use App\Entity\Duty;
 use App\Entity\Role;
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Personnes\NomDuPlanning;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Telephone;
-use App\Repository\DemandeRemplacementRepository;
-use App\Repository\PersonneRepository;
+use App\Repository\ReplacementRequestRepository;
+use App\Repository\PersonRepository;
 use App\Security\Perimetre;
 use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
@@ -47,8 +47,8 @@ final class ApiEcritureController extends AbstractController
         private readonly Synchroniseur $synchroniseur,
         private readonly Reponses $reponses,
         private readonly Remplacements $remplacements,
-        private readonly DemandeRemplacementRepository $demandes,
-        private readonly PersonneRepository $personnes,
+        private readonly \App\Repository\ReplacementRequestRepository $demandes,
+        private readonly \App\Repository\PersonRepository $personnes,
         private readonly NomDuPlanning $nomDuPlanning,
         private readonly Localisation $localisation,
     ) {
@@ -67,25 +67,25 @@ final class ApiEcritureController extends AbstractController
         $poste = $this->poste($corps);
         $personne = $this->personneDuCorps($corps, 'personne_id');
         $date = $this->date($corps, 'date');
-        $samedi = $poste->samediDe($date);
+        $samedi = $poste->saturdayOf($date);
         $trimestre = null;
-        foreach ($this->em->getRepository(Trimestre::class)->findAll() as $t) {
-            if (\in_array($samedi, $t->getSamedis(), true)) {
+        foreach ($this->em->getRepository(\App\Entity\Quarter::class)->findAll() as $t) {
+            if (\in_array($samedi, $t->getSaturdays(), true)) {
                 $trimestre = $t;
             }
         }
         // Le jour de l'événement du poste : son samedi est bien un samedi, d'un trimestre connu.
         if (null === $trimestre || '6' !== (new \DateTimeImmutable($samedi))->format('N')) {
-            throw SaisieInvalide::champ('date', sprintf('Le poste « %s » n’a pas lieu le %s dans un trimestre de germ.', $poste->getLibelle(), $date));
+            throw SaisieInvalide::champ('date', sprintf('Le poste « %s » n’a pas lieu le %s dans un trimestre de germ.', $poste->getLabel(), $date));
         }
-        if (!$personne->peutTenir($poste)) {
-            throw SaisieInvalide::champ('personne_id', sprintf('%s n’a pas le rôle « %s » dans ce lieu.', $personne->getNomComplet(), $poste->getLibelle()));
+        if (!$personne->canHold($poste)) {
+            throw SaisieInvalide::champ('personne_id', sprintf('%s n’a pas le rôle « %s » dans ce lieu.', $personne->getFullName(), $poste->getLabel()));
         }
         $resultat = $this->synchroniseur->remplir($trimestre, [$date => [$poste->getId() => [$personne]]]);
         if (0 === $resultat['ecrites']) {
             throw new Conflit('Rien n’est écrit : plus de place libre, la personne y est déjà, ou la case a été modifiée dans le Google Sheet entre-temps.');
         }
-        $affectation = $this->em->getRepository(Affectation::class)->findOneBy(['trimestre' => $trimestre, 'date' => new \DateTimeImmutable($date), 'poste' => $poste, 'personne' => $personne], ['id' => 'DESC']);
+        $affectation = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['quarter' => $trimestre, 'date' => new \DateTimeImmutable($date), 'duty' => $poste, 'person' => $personne], ['id' => 'DESC']);
 
         return new JsonResponse(['donnees' => Sortie::affectation($affectation)], Response::HTTP_CREATED);
     }
@@ -125,11 +125,11 @@ final class ApiEcritureController extends AbstractController
         if (null === $statut) {
             throw SaisieInvalide::champ('statut', 'Indiquez « statut » : planifie, confirme ou refuse.');
         }
-        if (null === $place->getPersonne()) {
+        if (null === $place->getPerson()) {
             throw new Conflit('Personne n’est placé ici : rien à confirmer ni à désister.');
         }
         if (Statut::Planifie === $statut) {
-            $place->setStatut($statut);
+            $place->setStatus($statut);
         } else {
             $this->reponses->appliquer([$place], $statut);
         }
@@ -170,7 +170,7 @@ final class ApiEcritureController extends AbstractController
     {
         $this->exigerLEcriture($request);
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
-        $personne = $this->em->find(Personne::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
+        $personne = $this->em->find(\App\Entity\Person::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
         $corps = $this->corps($request);
         $connus = ['prenom', 'nom_de_famille', 'telephone', 'accord_whatsapp', 'email', 'canal', 'roles', 'lieu_id', 'adresse'];
         if ([] !== $inconnus = array_diff(array_keys($corps), $connus)) {
@@ -194,8 +194,8 @@ final class ApiEcritureController extends AbstractController
             return $valeur;
         };
 
-        $prenom = $texte('prenom', 100) ?? $personne->getPrenomSaisi();
-        $famille = $texte('nom_de_famille', 100) ?? $personne->getNomDeFamille();
+        $prenom = $texte('prenom', 100) ?? $personne->getEnteredFirstName();
+        $famille = $texte('nom_de_famille', 100) ?? $personne->getLastName();
         if (\array_key_exists('prenom', $corps) || \array_key_exists('nom_de_famille', $corps)) {
             if ('' === (string) $prenom) {
                 $erreurs['prenom'] = 'Le prénom est obligatoire.';
@@ -204,7 +204,7 @@ final class ApiEcritureController extends AbstractController
                 $erreurs['nom_de_famille'] = 'Le nom de famille est obligatoire.';
             }
         }
-        $telephone = $personne->getTelephone();
+        $telephone = $personne->getPhone();
         if (null !== $saisi = $texte('telephone', 30)) {
             $telephone = '' === $saisi ? null : Telephone::normaliser($saisi);
             if ('' !== $saisi && null === $telephone) {
@@ -217,19 +217,19 @@ final class ApiEcritureController extends AbstractController
             if (null !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
                 $erreurs['email'] = 'This e-mail address is not valid.';
             } elseif (null !== $email && null !== ($autre = $this->personnes->findOneBy(['email' => $email])) && $autre !== $personne) {
-                $erreurs['email'] = sprintf('Cette adresse e-mail est déjà celle de %s.', $autre->getNomComplet());
-            } elseif (null === $email && $personne->estAdmin()) {
+                $erreurs['email'] = sprintf('Cette adresse e-mail est déjà celle de %s.', $autre->getFullName());
+            } elseif (null === $email && $personne->isAdmin()) {
                 $erreurs['email'] = 'Un responsable garde son adresse e-mail : elle sert à se connecter.';
             }
         }
-        $canal = $personne->getCanal();
+        $canal = $personne->getChannel();
         if (\array_key_exists('canal', $corps)) {
             $canal = (string) $corps['canal'];
-            if (!isset(Personne::CANAUX[$canal])) {
-                $erreurs['canal'] = 'Canal inconnu : '.implode(', ', array_keys(Personne::CANAUX)).'.';
+            if (!isset(\App\Entity\Person::CHANNELS[$canal])) {
+                $erreurs['canal'] = 'Canal inconnu : '.implode(', ', array_keys(\App\Entity\Person::CHANNELS)).'.';
             }
         }
-        if (Personne::CANAL_EMAIL === $canal && null === $email) {
+        if (\App\Entity\Person::CHANNEL_EMAIL === $canal && null === $email) {
             $erreurs['canal'] = 'Une adresse e-mail est nécessaire pour recevoir les messages par e-mail.';
         }
         $accord = \array_key_exists('accord_whatsapp', $corps) ? $corps['accord_whatsapp'] : null;
@@ -248,9 +248,9 @@ final class ApiEcritureController extends AbstractController
                 }
             }
         }
-        $lieu = $personne->getLieu();
+        $lieu = $personne->getVenue();
         if (\array_key_exists('lieu_id', $corps)) {
-            $lieu = null === $corps['lieu_id'] ? null : (\is_int($corps['lieu_id']) ? $this->em->find(Lieu::class, $corps['lieu_id']) : null);
+            $lieu = null === $corps['lieu_id'] ? null : (\is_int($corps['lieu_id']) ? $this->em->find(\App\Entity\Venue::class, $corps['lieu_id']) : null);
             if (null !== $corps['lieu_id'] && null === $lieu) {
                 $erreurs['lieu_id'] = 'Ce lieu n’existe pas.';
             }
@@ -268,7 +268,7 @@ final class ApiEcritureController extends AbstractController
                 }
             }
         }
-        $nom = $personne->getNom();
+        $nom = $personne->getName();
         if ([] === $erreurs && null !== $prenom && null !== $famille && '' !== $prenom && '' !== $famille) {
             $nom = $this->nomDuPlanning->pour($prenom, $famille, $personne);
             if (null !== $refus = $this->personnes->refusDuNom($nom, $personne)) {
@@ -279,25 +279,25 @@ final class ApiEcritureController extends AbstractController
             throw new SaisieInvalide($erreurs);
         }
 
-        if ($nom !== $personne->getNom()) {
-            $personne->renommer($nom);
+        if ($nom !== $personne->getName()) {
+            $personne->rename($nom);
         }
         if (null !== $prenom && null !== $famille && '' !== $prenom && '' !== $famille) {
-            $personne->identifier($prenom, $famille);
+            $personne->identify($prenom, $famille);
         }
-        if ($telephone !== $personne->getTelephone()) {
+        if ($telephone !== $personne->getPhone()) {
             // Un nouveau numéro demande un nouvel accord, sauf s'il est donné avec.
-            $personne->setTelephone($telephone);
-            $personne->donnerAccordWhatsapp(true === $accord);
+            $personne->setPhone($telephone);
+            $personne->giveWhatsappConsent(true === $accord);
         } elseif (null !== $accord) {
-            $personne->donnerAccordWhatsapp($accord);
+            $personne->giveWhatsappConsent($accord);
         }
         $personne->setEmail($email);
-        $personne->choisirCanal($canal);
+        $personne->chooseChannel($canal);
         if (null !== $roles) {
             $personne->setRoles($roles);
         }
-        $personne->setLieu(null === $lieu || $lieu->estParDefaut() ? null : $lieu);
+        $personne->setVenue(null === $lieu || $lieu->isDefault() ? null : $lieu);
         if (null !== $adresse) {
             $this->localisation->situer($personne, $adresse);
         }
@@ -333,13 +333,13 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** Une place du planning, dans le périmètre du jeton, qui n'est pas une note. */
-    private function place(int $id): Affectation
+    private function place(int $id): \App\Entity\Assignment
     {
-        $place = $this->em->find(Affectation::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
-        if (!$this->perimetre->couvre($place->getPoste())) {
+        $place = $this->em->find(\App\Entity\Assignment::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
+        if (!$this->perimetre->couvre($place->getDuty())) {
             throw $this->createAccessDeniedException();
         }
-        if ($place->estUneNote()) {
+        if ($place->isNote()) {
             throw new Conflit('Cette case contient une note du Google Sheet, pas une personne : corrigez-la dans le Sheet.');
         }
 
@@ -347,12 +347,12 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** @param array<string, mixed> $corps */
-    private function poste(array $corps): Poste
+    private function poste(array $corps): \App\Entity\Duty
     {
         if (!\is_int($corps['poste_id'] ?? null)) {
             throw SaisieInvalide::champ('poste_id', 'L’identifiant du poste (un nombre) est obligatoire.');
         }
-        $poste = $this->em->find(Poste::class, $corps['poste_id']) ?? throw SaisieInvalide::champ('poste_id', 'Ce poste n’existe pas.');
+        $poste = $this->em->find(\App\Entity\Duty::class, $corps['poste_id']) ?? throw SaisieInvalide::champ('poste_id', 'Ce poste n’existe pas.');
         if (!$this->perimetre->couvre($poste)) {
             throw $this->createAccessDeniedException();
         }
@@ -361,13 +361,13 @@ final class ApiEcritureController extends AbstractController
     }
 
     /** @param array<string, mixed> $corps */
-    private function personneDuCorps(array $corps, string $champ): Personne
+    private function personneDuCorps(array $corps, string $champ): \App\Entity\Person
     {
         if (!\is_int($corps[$champ] ?? null)) {
             throw SaisieInvalide::champ($champ, 'L’identifiant de la personne (un nombre) est obligatoire.');
         }
 
-        return $this->em->find(Personne::class, $corps[$champ]) ?? throw SaisieInvalide::champ($champ, 'Cette personne n’existe pas.');
+        return $this->em->find(\App\Entity\Person::class, $corps[$champ]) ?? throw SaisieInvalide::champ($champ, 'Cette personne n’existe pas.');
     }
 
     /** @param array<string, mixed> $corps */

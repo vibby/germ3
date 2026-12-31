@@ -2,7 +2,7 @@
 
 namespace App\Tests\Support;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
 
@@ -29,7 +29,7 @@ trait BaseVide
     {
         foreach (['ALINE', 'BRUNO', 'CÉCILE', 'DORIAN', 'FÉLIX', 'GASPARD', 'HUGO', 'IRIS', 'JULES', 'KARL', 'LÉA', 'LOUIS', 'ARTHUR'] as $nom) {
             if (!\in_array($nom, $sauf, true)) {
-                $em->persist(new Personne($nom));
+                $em->persist(new \App\Entity\Person($nom));
             }
         }
         $em->flush();

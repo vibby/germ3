@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% set titre = poste ? poste.libelle : 'Add a position'|trans %}
+{% set titre = poste ? poste.label : 'Add a position'|trans %}
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
@@ -13,18 +13,18 @@
         <twig:Section>
             <twig:Champ libelle="Event" nom="evenement">
                 <select name="evenement" id="champ-evenement" required>
-                    {% for e in evenements %}<option value="{{ e.id }}" {{ saisie.evenement == e.id ? 'selected' }}>{{ e.libelle }} · {{ e.lieu.nom }}</option>{% endfor %}
+                    {% for e in evenements %}<option value="{{ e.id }}" {{ saisie.evenement == e.id ? 'selected' }}>{{ e.label }} · {{ e.venue.name }}</option>{% endfor %}
                 </select>
             </twig:Champ>
             <twig:Champ libelle="Role" nom="libelle" :valeur="saisie.libelle" requis maxlength="100" :placeholder="'Chantres'|trans" list="roles" autocomplete="off"
                 aide="What one must know how to do. A role already used by another position (for example “Prise de parole” at Nord Loire and Les Brouzils): the same people are proposed there, each in their own place. A new name creates a new role." />
-            <datalist id="roles">{% for r in roles %}<option value="{{ r.libelle }}">{% endfor %}</datalist>
+            <datalist id="roles">{% for r in roles %}<option value="{{ r.label }}">{% endfor %}</datalist>
             <twig:Champ libelle="Label of its row in the Google Sheet (column B)" nom="libelle_sheet" :valeur="saisie.libelle_sheet" requis maxlength="100" :placeholder="'CHANTRES'|trans"
                 aide="Accents, capitals and line breaks do not count. A star at the end accepts any continuation: DIAPORAMA* matches “DIAPORAMAS PROD. VIDÉO”. Positions with the same label share the cell: the names go to them in schedule order." />
             <twig:Champ libelle="Department" nom="departement" aide="Its coordinators fill this position in the schedule. Without a department, only super admins (coordinators without a department) fill it.">
                 <select name="departement" id="champ-departement">
                     <option value="0">{{ 'None'|trans }}</option>
-                    {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
+                    {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
                 </select>
             </twig:Champ>
             <div class="g-champs">

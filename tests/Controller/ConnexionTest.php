@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,8 +27,8 @@ final class ConnexionTest extends WebTestCase
         $this->viderLaBase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
         foreach (['IRIS', 'MARC'] as $nom) {
-            $personne = new Personne($nom);
-            $personne->identifier(mb_convert_case($nom, \MB_CASE_TITLE), 'Test');
+            $personne = new \App\Entity\Person($nom);
+            $personne->identify(mb_convert_case($nom, \MB_CASE_TITLE), 'Test');
             $this->em->persist($personne);
         }
         $this->em->flush();
@@ -43,7 +43,7 @@ final class ConnexionTest extends WebTestCase
     /** Un admin ouvre la fiche d'Iris et l'enregistre. */
     private function fiche(array $champs): void
     {
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         $formulaire = $crawler->selectButton('Enregistrer')->form();
         $this->client->submit($formulaire, $champs);
@@ -52,10 +52,10 @@ final class ConnexionTest extends WebTestCase
     /** Iris a un compte, comme après avoir suivi son invitation. */
     private function irisAdmin(): void
     {
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
-        $iris->definirMotDePasse(static::getContainer()->get('security.password_hasher_factory')->getPasswordHasher(\App\Security\Responsable::class)->hash(self::MOT_DE_PASSE));
+        $iris->setPassword(static::getContainer()->get('security.password_hasher_factory')->getPasswordHasher(\App\Security\Responsable::class)->hash(self::MOT_DE_PASSE));
         $this->em->flush();
     }
 
@@ -63,21 +63,21 @@ final class ConnexionTest extends WebTestCase
     {
         self::connecter($this->client);
         // La fiche ne fait pas entrer au groupe admin, et ne donne pas de mot de passe : c'est l'invitation.
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="mot_de_passe"], input[name="admin"]'));
         self::assertSelectorTextContains('section[aria-labelledby="acces"]', 'Inviter comme responsable');
         $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'prenom' => 'Iris', 'nom_de_famille' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
         $this->em->clear();
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        self::assertFalse($iris->estAdmin(), 'Une saisie forgée ne fait pas entrer au groupe.');
-        self::assertNull($iris->getMotDePasse());
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        self::assertFalse($iris->isAdmin(), 'Une saisie forgée ne fait pas entrer au groupe.');
+        self::assertNull($iris->getPassword());
 
         $this->irisAdmin();
         $this->client->request('GET', '/personnes');
         self::assertSelectorTextContains('tbody', 'admin');
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        self::assertNotSame(self::MOT_DE_PASSE, $iris->getMotDePasse(), 'Seule l’empreinte est gardée.');
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        self::assertNotSame(self::MOT_DE_PASSE, $iris->getPassword(), 'Seule l’empreinte est gardée.');
         // Sa fiche n'offre plus l'invitation, mais permet de la déclasser.
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="admin"]'));
@@ -87,7 +87,7 @@ final class ConnexionTest extends WebTestCase
         $this->fiche([]);
         self::assertResponseRedirects('/personnes');
         $this->em->clear();
-        self::assertTrue($this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS'])->estAdmin());
+        self::assertTrue($this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->isAdmin());
 
         $this->client->request('GET', '/deconnexion');
         $this->client->request('GET', '/planning');
@@ -115,19 +115,19 @@ final class ConnexionTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         // Iris ne peut pas se déclasser elle-même (garde-fou) : sa fiche ne le propose pas.
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertSelectorNotExists('form#declasser');
         // Un autre super admin la déclasse : sa session à elle ne vaut plus rien.
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(false);
-        $iris->setDepartement(null);
+        $iris->setDepartment(null);
         $this->em->flush();
         $this->em->clear();
         $this->client->request('GET', '/personnes');
         self::assertResponseRedirects('/connexion');
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        self::assertNull($iris->getMotDePasse(), 'Le mot de passe est effacé.');
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        self::assertNull($iris->getPassword(), 'Le mot de passe est effacé.');
         self::assertSame('iris@example.org', $iris->getEmail());
     }
 
@@ -136,8 +136,8 @@ final class ConnexionTest extends WebTestCase
         $this->irisAdmin();
         $this->seConnecter('iris@example.org', self::MOT_DE_PASSE);
 
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        $iris->definirMotDePasse(password_hash('autre mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris->setPassword(password_hash('autre mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
         $this->em->flush();
         $this->client->request('GET', '/personnes');
         self::assertResponseRedirects('/connexion');
@@ -145,9 +145,9 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnePersonneHorsDuGroupeNePeutPasSeConnecter(): void
     {
-        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
+        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
         $marc->setEmail('marc@example.org');
-        $marc->definirMotDePasse(password_hash(self::MOT_DE_PASSE, \PASSWORD_BCRYPT, ['cost' => 4]));
+        $marc->setPassword(password_hash(self::MOT_DE_PASSE, \PASSWORD_BCRYPT, ['cost' => 4]));
         $this->em->flush();
 
         $this->seConnecter('marc@example.org', self::MOT_DE_PASSE);
@@ -157,7 +157,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testDeuxPersonnesNePartagentPasUnEmail(): void
     {
-        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
+        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
         $marc->setEmail('marc@example.org');
         $this->em->flush();
         self::connecter($this->client);

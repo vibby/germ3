@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Departement;
-use App\Entity\Personne;
+use App\Entity\Department;
+use App\Entity\Person;
 use App\Security\Invitations;
 use App\Security\Responsable;
 use App\Tests\Support\BaseVide;
@@ -29,13 +29,13 @@ final class ResponsablesTest extends WebTestCase
         $this->viderLaBase($this->em);
     }
 
-    private function responsable(string $nom, ?Departement $departement = null): Personne
+    private function responsable(string $nom, ?\App\Entity\Department $departement = null): \App\Entity\Person
     {
-        $p = new Personne($nom);
+        $p = new \App\Entity\Person($nom);
         $p->setAdmin(true);
         $p->setEmail(mb_strtolower($nom).'@example.org');
-        $p->definirMotDePasse('empreinte-de-test');
-        $p->setDepartement($departement);
+        $p->setPassword('empreinte-de-test');
+        $p->setDepartment($departement);
         $this->em->persist($p);
         $this->em->flush();
 
@@ -44,11 +44,11 @@ final class ResponsablesTest extends WebTestCase
 
     public function testLaPageListeLesResponsablesEtInvite(): void
     {
-        $son = new Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
         $this->responsable('PAULINE', $son);
         $this->responsable('MARC');
-        $this->em->persist(new Personne('ZOÉ'));
+        $this->em->persist(new \App\Entity\Person('ZOÉ'));
         $this->em->flush();
 
         $crawler = $this->client->request('GET', '/personnes');
@@ -57,12 +57,12 @@ final class ResponsablesTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-responsable] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(preg_replace('/\s+/', ' ', $s->text())))));
         // On invite pour une fiche sans compte.
-        self::assertSame(['', (string) $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="personne"] option')->each(fn ($o) => $o->attr('value')));
+        self::assertSame(['', (string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="personne"] option')->each(fn ($o) => $o->attr('value')));
     }
 
     public function testDeclasserEnSimpleMembre(): void
     {
-        $son = new Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
         $pauline = $this->responsable('PAULINE', $son);
         // Sans mot de passe : elle n'a pas encore suivi son invitation.
@@ -81,16 +81,16 @@ final class ResponsablesTest extends WebTestCase
         self::assertSelectorNotExists('[data-invitation]');
 
         $this->em->clear();
-        $pauline = $this->em->find(Personne::class, $pauline->getId());
-        self::assertFalse($pauline->estAdmin());
-        self::assertNull($pauline->getDepartement());
-        self::assertNull($pauline->getMotDePasse());
+        $pauline = $this->em->find(\App\Entity\Person::class, $pauline->getId());
+        self::assertFalse($pauline->isAdmin());
+        self::assertNull($pauline->getDepartment());
+        self::assertNull($pauline->getPassword());
         self::assertSame('pauline@example.org', $pauline->getEmail(), 'La fiche reste, e-mail compris.');
     }
 
     public function testDeclasserDemandeUnJetonEtUnSuperAdmin(): void
     {
-        $son = new Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
         $pauline = $this->responsable('PAULINE', $son);
         $marc = $this->responsable('MARC', $son);
@@ -105,16 +105,16 @@ final class ResponsablesTest extends WebTestCase
         $this->client->request('GET', '/personnes/responsables');
         self::assertResponseStatusCodeSame(403);
         $this->em->clear();
-        self::assertTrue($this->em->find(Personne::class, $marc->getId())->estAdmin());
+        self::assertTrue($this->em->find(\App\Entity\Person::class, $marc->getId())->isAdmin());
     }
 
     public function testUnSuperAdminNeSeDeclassePasLuiMeme(): void
     {
-        $son = new Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
         $marc = $this->responsable('MARC');
         $this->responsable('PAULINE', $son);
-        $zoe = new Personne('ZOÉ');
+        $zoe = new \App\Entity\Person('ZOÉ');
         $this->em->persist($zoe);
         $this->em->flush();
         $this->client->loginUser(Responsable::de($marc), 'main');
@@ -157,10 +157,10 @@ final class ResponsablesTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas vous inviter vous-même');
 
         $this->em->clear();
-        $marc = $this->em->find(Personne::class, $marc->getId());
-        self::assertTrue($marc->estAdmin());
-        self::assertNull($marc->getDepartement(), 'Toujours super admin.');
-        self::assertNotNull($marc->getMotDePasse());
+        $marc = $this->em->find(\App\Entity\Person::class, $marc->getId());
+        self::assertTrue($marc->isAdmin());
+        self::assertNull($marc->getDepartment(), 'Toujours super admin.');
+        self::assertNotNull($marc->getPassword());
         self::assertSame([], static::getContainer()->get(Invitations::class)->enAttentePour($marc));
     }
 }

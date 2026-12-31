@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Google\AutorisationGoogle;
 use App\Langue\Phrases;
 use App\Langue\Traduisible;
@@ -11,7 +11,7 @@ use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Planning\Synchronisation\Rapport;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
-use App\Repository\TrimestreRepository;
+use App\Repository\QuarterRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -24,7 +24,7 @@ use function Symfony\Component\Translation\t;
 final class TrimestreController extends AbstractController
 {
     public function __construct(
-        private readonly TrimestreRepository $trimestres,
+        private readonly \App\Repository\QuarterRepository $trimestres,
         private readonly Synchroniseur $synchroniseur,
         private readonly EntityManagerInterface $em,
     ) {
@@ -42,7 +42,7 @@ final class TrimestreController extends AbstractController
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
             'prochain' => $prochain,
-            'modele' => null !== $precedent && $precedent->estRelie() ? $precedent : null,
+            'modele' => null !== $precedent && $precedent->isLinked() ? $precedent : null,
             'google_configure' => $google->estConfiguree(),
             'google_connecte' => $google->estConnectee(),
             'selecteur_pret' => $google->selecteurPret(),
@@ -62,7 +62,7 @@ final class TrimestreController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $libelle = trim((string) $request->request->get('libelle'));
-        $id = Trimestre::identifiantDepuisAdresse((string) $request->request->get('adresse'));
+        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('adresse'));
         if ('' === $libelle || null === $id) {
             $this->addFlash('erreur', 'Enter a name and choose the Google Sheet in Google Drive.');
 
@@ -74,7 +74,7 @@ final class TrimestreController extends AbstractController
             return $this->redirectToRoute('trimestres');
         }
 
-        $trimestre = new Trimestre($libelle, $id);
+        $trimestre = new \App\Entity\Quarter($libelle, $id);
         $this->em->persist($trimestre);
         $this->em->flush();
         try {
@@ -150,17 +150,17 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres/{id}/delier', name: 'trimestre_delier', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function delier(Trimestre $trimestre, Request $request): Response
+    public function delier(\App\Entity\Quarter $trimestre, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('delier_'.$trimestre->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        if ($trimestre->estRelie()) {
-            $trimestre->delier();
+        if ($trimestre->isLinked()) {
+            $trimestre->unlink();
             // Les copies des cellules ne servaient qu'à comparer avec le Sheet.
-            $this->em->createQuery('DELETE FROM App\Entity\CelluleSynchronisee c WHERE c.trimestre = :t')->setParameter('t', $trimestre)->execute();
+            $this->em->createQuery('DELETE FROM App\Entity\SyncedCell c WHERE c.quarter = :t')->setParameter('t', $trimestre)->execute();
             $this->em->flush();
-            $this->addFlash('succes', t('%trimestre% is unlinked from its Google Sheet: the schedule stays in germ, and nothing more is read from or written to the file, which is not deleted.', ['%trimestre%' => $trimestre->getLibelle()]));
+            $this->addFlash('succes', t('%trimestre% is unlinked from its Google Sheet: the schedule stays in germ, and nothing more is read from or written to the file, which is not deleted.', ['%trimestre%' => $trimestre->getLabel()]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
@@ -171,15 +171,15 @@ final class TrimestreController extends AbstractController
      * est lu entièrement et devient la source du planning.
      */
     #[Route('/trimestres/{id}/relier', name: 'trimestre_relier', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function relier(Trimestre $trimestre, Request $request): Response
+    public function relier(\App\Entity\Quarter $trimestre, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('relier_'.$trimestre->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $id = Trimestre::identifiantDepuisAdresse((string) $request->request->get('adresse'));
+        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('adresse'));
         $retour = $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
-        if ($trimestre->estRelie() || null === $id) {
-            $this->addFlash('erreur', $trimestre->estRelie() ? 'This quarter is already linked: unlink it first.' : 'Choose the Google Sheet in Google Drive.');
+        if ($trimestre->isLinked() || null === $id) {
+            $this->addFlash('erreur', $trimestre->isLinked() ? 'This quarter is already linked: unlink it first.' : 'Choose the Google Sheet in Google Drive.');
 
             return $retour;
         }
@@ -189,34 +189,34 @@ final class TrimestreController extends AbstractController
             return $retour;
         }
 
-        $trimestre->relier($id);
+        $trimestre->link($id);
         $this->em->flush();
         try {
             $rapport = $this->synchroniseur->tirer($trimestre);
         } catch (\Throwable $e) {
             // Rien n'a été repris du fichier : le trimestre reste délié.
             $this->em->clear();
-            $this->trimestres->find($trimestre->getId())->delier();
+            $this->trimestres->find($trimestre->getId())->unlink();
             $this->em->flush();
             $this->addFlash('erreur', $e instanceof \DomainException ? t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Traduisible::de($e)]) : t('This Google Sheet is not linked: reading it failed, %erreur%', ['%erreur%' => Traduisible::de($e)]));
 
             return $retour;
         }
         // Les places de samedis que le nouveau fichier n'a pas disparaissent : pas de rappel pour elles.
-        $samedis = $trimestre->getSamedis();
-        foreach ($this->em->getRepository(\App\Entity\Affectation::class)->findBy(['trimestre' => $trimestre]) as $place) {
-            if (!\in_array($place->getPoste()->samediDe($place->getDate()->format('Y-m-d')), $samedis, true)) {
+        $samedis = $trimestre->getSaturdays();
+        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['quarter' => $trimestre]) as $place) {
+            if (!\in_array($place->getDuty()->saturdayOf($place->getDate()->format('Y-m-d')), $samedis, true)) {
                 $this->em->remove($place);
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', new Phrases(t('%trimestre% is linked to the new Google Sheet.', ['%trimestre%' => $trimestre->getLibelle()]), self::resume($rapport)));
+        $this->addFlash('succes', new Phrases(t('%trimestre% is linked to the new Google Sheet.', ['%trimestre%' => $trimestre->getLabel()]), self::resume($rapport)));
 
         return $retour;
     }
 
     #[Route('/trimestres/{id}/synchroniser', name: 'trimestre_synchroniser', methods: ['POST'])]
-    public function synchroniser(Trimestre $trimestre, Request $request): Response
+    public function synchroniser(\App\Entity\Quarter $trimestre, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('synchroniser', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -226,7 +226,7 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres/{id}/suivant', name: 'trimestre_suivant', methods: ['POST'])]
-    public function genererLeSuivant(Trimestre $trimestre, Request $request, GenerateurTrimestre $generateur): Response
+    public function genererLeSuivant(\App\Entity\Quarter $trimestre, Request $request, GenerateurTrimestre $generateur): Response
     {
         if (!$this->isCsrfTokenValid('suivant', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -242,17 +242,17 @@ final class TrimestreController extends AbstractController
         return $this->annoncerLeNouveau($nouveau);
     }
 
-    private function annoncerLeNouveau(Trimestre $nouveau): Response
+    private function annoncerLeNouveau(\App\Entity\Quarter $nouveau): Response
     {
         $this->addFlash('succes', t(
             'The Google Sheet “%trimestre%” is ready, at the root of your Google Drive. File it with the others and share it with the coordinators.',
-            ['%trimestre%' => $nouveau->getLibelle()],
+            ['%trimestre%' => $nouveau->getLabel()],
         ));
 
         return $this->redirectToRoute('accueil', ['trimestre' => $nouveau->getId()]);
     }
 
-    private function synchroniserEtRevenir(Trimestre $trimestre): Response
+    private function synchroniserEtRevenir(\App\Entity\Quarter $trimestre): Response
     {
         try {
             $this->addFlash('succes', self::resume($this->synchroniseur->tirer($trimestre)));

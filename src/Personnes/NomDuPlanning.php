@@ -2,9 +2,9 @@
 
 namespace App\Personnes;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Planning\Grille\Texte;
-use App\Repository\PersonneRepository;
+use App\Repository\PersonRepository;
 
 /**
  * Le nom d'une personne dans le planning (et dans le Google Sheet), tiré de
@@ -15,12 +15,12 @@ use App\Repository\PersonneRepository;
  */
 final class NomDuPlanning
 {
-    public function __construct(private readonly PersonneRepository $personnes)
+    public function __construct(private readonly \App\Repository\PersonRepository $personnes)
     {
     }
 
-    /** @return string le nom à donner ; s'il est refusé, PersonneRepository::refusDuNom dira pourquoi */
-    public function pour(string $prenom, string $nomDeFamille, ?Personne $personne = null): string
+    /** @return string le nom à donner ; s'il est refusé, PersonRepository::refusDuNom dira pourquoi */
+    public function pour(string $prenom, string $nomDeFamille, ?\App\Entity\Person $personne = null): string
     {
         $prenom = Texte::nom($prenom);
         $famille = Texte::nom($nomDeFamille);
@@ -29,8 +29,8 @@ final class NomDuPlanning
             '' === $famille ? '' : $prenom.' '.mb_substr($famille, 0, 1).'.',
             trim($prenom.' '.$famille),
         ])));
-        if (null !== $personne && \in_array($personne->getNom(), $candidats, true) && null === $this->personnes->refusDuNom($personne->getNom(), $personne)) {
-            return $personne->getNom();
+        if (null !== $personne && \in_array($personne->getName(), $candidats, true) && null === $this->personnes->refusDuNom($personne->getName(), $personne)) {
+            return $personne->getName();
         }
         foreach ($candidats as $candidat) {
             if (null === $this->personnes->refusDuNom($candidat, $personne)) {

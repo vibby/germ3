@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Entity;
+
+use App\Repository\QuarterRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+/** Un trimestre = un fichier Google Sheet. */
+#[ORM\Entity(repositoryClass: \App\Repository\QuarterRepository::class)]
+#[ORM\Table(name: 'trimestre')]
+class Quarter
+{
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    private ?int $id = null;
+
+    #[ORM\Column(name: 'libelle', length: 100)]
+    private string $label;
+
+    /** Null une fois le trimestre délié de son Google Sheet : le planning ne vit plus que dans germ. */
+    #[ORM\Column(name: 'spreadsheet_id', length: 100, unique: true, nullable: true)]
+    private ?string $spreadsheetId;
+
+    /** date (Y-m-d) => programmes particuliers. @var array<string, list<string>> */
+    #[ORM\Column(name: 'programmes', type: Types::JSON)]
+    private array $programs = [];
+
+    /** Samedis lus dans le Sheet. @var list<string> */
+    #[ORM\Column(name: 'samedis', type: Types::JSON)]
+    private array $saturdays = [];
+
+    #[ORM\Column(name: 'derniere_synchro', nullable: true)]
+    private ?\DateTimeImmutable $lastSync = null;
+
+    public function __construct(string $libelle, string $spreadsheetId)
+    {
+        $this->label = $libelle;
+        $this->spreadsheetId = $spreadsheetId;
+    }
+
+    /** Accepte l'adresse complète du Sheet ou son seul identifiant. */
+    public static function idFromUrl(string $adresse): ?string
+    {
+        $adresse = trim($adresse);
+        if (preg_match('#/spreadsheets/d/([A-Za-z0-9_-]{20,})#', $adresse, $m)) {
+            return $m[1];
+        }
+
+        return preg_match('/^[A-Za-z0-9_-]{20,}$/', $adresse) ? $adresse : null;
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getLabel(): string
+    {
+        return $this->label;
+    }
+
+    /** @throws \LogicException trimestre délié */
+    public function getSpreadsheetId(): string
+    {
+        return $this->spreadsheetId ?? throw new \LogicException(sprintf('Le trimestre %s n’est plus relié à un Google Sheet.', $this->label));
+    }
+
+    public function isLinked(): bool
+    {
+        return null !== $this->spreadsheetId;
+    }
+
+    /** Le planning reste dans germ ; plus rien n'est lu ni écrit dans le Google Sheet. */
+    /** Relie un trimestre délié à un autre Google Sheet. */
+    public function link(string $spreadsheetId): void
+    {
+        $this->spreadsheetId = $spreadsheetId;
+    }
+
+    public function unlink(): void
+    {
+        $this->spreadsheetId = null;
+    }
+
+    public function getUrl(): ?string
+    {
+        return null === $this->spreadsheetId ? null : 'https://docs.google.com/spreadsheets/d/'.$this->spreadsheetId.'/edit';
+    }
+
+    /** @return array<string, list<string>> */
+    public function getPrograms(): array
+    {
+        return $this->programs;
+    }
+
+    public function setPrograms(array $programmes): void
+    {
+        $this->programs = $programmes;
+    }
+
+    /** @return list<string> */
+    public function getSaturdays(): array
+    {
+        return $this->saturdays;
+    }
+
+    public function setSaturdays(array $samedis): void
+    {
+        $this->saturdays = array_values($samedis);
+    }
+
+    public function getLastSync(): ?\DateTimeImmutable
+    {
+        return $this->lastSync;
+    }
+
+    public function setLastSync(\DateTimeImmutable $date): void
+    {
+        $this->lastSync = $date;
+    }
+}

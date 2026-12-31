@@ -2,16 +2,16 @@
 
 namespace App\Planning\Cycle;
 
-use App\Entity\Alerte;
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
+use App\Entity\Alert;
+use App\Entity\SentMessage;
+use App\Entity\Person;
 use App\Messagerie\Messagerie;
 use App\Messagerie\Modeles\Modeles;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Repository\MessageWhatsappRepository;
-use App\Repository\PersonneRepository;
+use App\Repository\SentMessageRepository;
+use App\Repository\PersonRepository;
 use App\Whatsapp\EnvoiRefuse;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -29,8 +29,8 @@ final class EnvoiDesLiens implements EtapeDuCycle
     public const BOUTON = 'Mes disponibilités';
 
     public function __construct(
-        private readonly PersonneRepository $personnes,
-        private readonly MessageWhatsappRepository $envoyes,
+        private readonly \App\Repository\PersonRepository $personnes,
+        private readonly \App\Repository\SentMessageRepository $envoyes,
         private readonly Disponibilites $disponibilites,
         private readonly Messagerie $messagerie,
         private readonly EntityManagerInterface $em,
@@ -50,7 +50,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
         $deja = 0;
         $parCanal = [];
         $injoignables = $echecs = [];
-        foreach ($this->personnes->findBy([], ['nom' => 'ASC']) as $personne) {
+        foreach ($this->personnes->findBy([], ['name' => 'ASC']) as $personne) {
             if ([] === $personne->getRoles()) {
                 continue;
             }
@@ -63,14 +63,14 @@ final class EnvoiDesLiens implements EtapeDuCycle
                 continue;
             }
             $parametres = [self::prenom($personne), mb_strtolower($periode->libelle())];
-            $message = (new MessageWhatsapp($personne, $debut, $this->modeles->remplir('disponibilites', $parametres)))
-                ->pourSujet(MessageWhatsapp::SUJET_DISPONIBILITES);
+            $message = (new \App\Entity\SentMessage($personne, $debut, $this->modeles->remplir('disponibilites', $parametres)))
+                ->forSubject(\App\Entity\SentMessage::SUBJECT_AVAILABILITY);
             $jeton = $this->disponibilites->creerLien($personne, $periode);
             try {
                 $this->messagerie->envoyer($message, self::MODELE, $parametres, $jeton, []);
-                $parCanal[$personne->getCanal()] = ($parCanal[$personne->getCanal()] ?? 0) + 1;
+                $parCanal[$personne->getChannel()] = ($parCanal[$personne->getChannel()] ?? 0) + 1;
             } catch (EnvoiRefuse $e) {
-                $message->echoue($e->getMessage());
+                $message->failed($e->getMessage());
                 // Le lien n'est parti nulle part : il ne doit pas traîner.
                 $this->disponibilites->revoquer($personne, $periode);
                 $echecs[self::prenom($personne)] = $e->getMessage();
@@ -102,17 +102,17 @@ final class EnvoiDesLiens implements EtapeDuCycle
         }
         if ([] !== $aPrevenir) {
             $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
-            $this->em->persist(new Alerte($this->generateur->trimestreDe($periode), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités, ou invitez-les depuis leur fiche à choisir comment recevoir les messages.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
+            $this->em->persist(new \App\Entity\Alert($this->generateur->trimestreDe($periode), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités, ou invitez-les depuis leur fiche à choisir comment recevoir les messages.', mb_strtolower($periode->libelle()), implode(' ; ', $aPrevenir))));
             $this->em->flush();
         }
 
         return $resume;
     }
 
-    private function dejaEnvoye(Personne $personne, \DateTimeImmutable $debut): bool
+    private function dejaEnvoye(\App\Entity\Person $personne, \DateTimeImmutable $debut): bool
     {
-        foreach ($this->envoyes->findBy(['personne' => $personne, 'sujet' => MessageWhatsapp::SUJET_DISPONIBILITES, 'date' => $debut]) as $message) {
-            if (null !== $message->getIdentifiant()) {
+        foreach ($this->envoyes->findBy(['person' => $personne, 'subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $debut]) as $message) {
+            if (null !== $message->getExternalId()) {
                 return true;
             }
         }
@@ -120,8 +120,8 @@ final class EnvoiDesLiens implements EtapeDuCycle
         return false;
     }
 
-    private static function prenom(Personne $personne): string
+    private static function prenom(\App\Entity\Person $personne): string
     {
-        return $personne->getPrenom();
+        return $personne->getFirstName();
     }
 }

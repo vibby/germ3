@@ -17,10 +17,10 @@
                 <tbody>
                     {% for r in postes %}
                         <tr>
-                            <th scope="row"><a href="{{ path('poste_modifier', {id: r.id}) }}">{{ r.libelle }}</a></th>
-                            <td data-label="{{ 'Event'|trans }}">{{ r.evenement.libelle }} · {{ r.evenement.lieu.nom }}</td>
-                            <td data-label="{{ 'Department'|trans }}">{% if r.departement %}{{ r.departement.nom }}{% else %}<span class="u-color--gray">{{ 'none'|trans }}</span>{% endif %}</td>
-                            <td data-label="{{ 'Sheet row'|trans }}"><code>{{ r.libelleSheet }}</code></td>
+                            <th scope="row"><a href="{{ path('poste_modifier', {id: r.id}) }}">{{ r.label }}</a></th>
+                            <td data-label="{{ 'Event'|trans }}">{{ r.event.label }} · {{ r.event.venue.name }}</td>
+                            <td data-label="{{ 'Department'|trans }}">{% if r.department %}{{ r.department.name }}{% else %}<span class="u-color--gray">{{ 'none'|trans }}</span>{% endif %}</td>
+                            <td data-label="{{ 'Sheet row'|trans }}"><code>{{ r.sheetLabel }}</code></td>
                             <td data-label="{{ 'People per week'|trans }}">{{ r.places }}</td>
                             <td data-label="{{ 'People with this role'|trans }}">{% set n = nombre[r.role.id] ?? 0 %}{% if n == 0 %}<twig:Pastille ton="vide">0</twig:Pastille>{% else %}{{ n }}{% endif %}</td>
                         </tr>
@@ -37,21 +37,21 @@
                     <thead><tr><th scope="col">{{ 'Department'|trans }}</th><th scope="col">{{ 'Positions'|trans }}</th><th scope="col">{{ 'Coordinators'|trans }}</th><th scope="col">{{ '<span class="g-sr">Actions</span>'|trans|raw }}</th></tr></thead>
                     <tbody>
                         {% for d in departements %}
-                            {% set siens = postes|filter(p => p.departement is same as(d)) %}
+                            {% set siens = postes|filter(p => p.department is same as(d)) %}
                             {% set chefs = responsables[d.id] ?? [] %}
                             <tr data-departement="{{ d.id }}">
                                 <th scope="row">
                                     <form method="post" action="{{ path('departement_renommer', {id: d.id}) }}" class="g-saisie-courte">
                                         <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
-                                        <input type="text" name="nom" value="{{ d.nom }}" required maxlength="{{ departement_max }}" aria-label="{{ 'Name of the department %nom%'|trans({'%nom%': d.nom}) }}">
+                                        <input type="text" name="nom" value="{{ d.name }}" required maxlength="{{ departement_max }}" aria-label="{{ 'Name of the department %nom%'|trans({'%nom%': d.name}) }}">
                                         <twig:Alps:Bouton variante="secondaire" petit>{{ 'Rename'|trans }}</twig:Alps:Bouton>
                                     </form>
                                 </th>
-                                <td data-label="{{ 'Positions'|trans }}">{% if siens is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{{ siens|map(p => p.libelle)|join(', ') }}{% endif %}</td>
-                                <td data-label="{{ 'Coordinators'|trans }}">{% if chefs is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.nomComplet }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
+                                <td data-label="{{ 'Positions'|trans }}">{% if siens is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{{ siens|map(p => p.label)|join(', ') }}{% endif %}</td>
+                                <td data-label="{{ 'Coordinators'|trans }}">{% if chefs is empty %}<twig:Pastille ton="vide">{{ 'none'|trans }}</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.fullName }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
                                 <td data-label="{{ 'Actions'|trans }}">
                                     <twig:Formulaire :action="path('departement_supprimer', {id: d.id})" jeton="departement">
-                                        <twig:Alps:Bouton variante="danger" petit :confirmer="'Delete the department %nom%? Its positions will no longer have a department.'|trans({'%nom%': d.nom})">{{ 'Delete'|trans }}</twig:Alps:Bouton>
+                                        <twig:Alps:Bouton variante="danger" petit :confirmer="'Delete the department %nom%? Its positions will no longer have a department.'|trans({'%nom%': d.name})">{{ 'Delete'|trans }}</twig:Alps:Bouton>
                                     </twig:Formulaire>
                                 </td>
                             </tr>
@@ -76,11 +76,11 @@
                     {% set jours = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
                     {% for e in evenements %}
                         <tr>
-                            <th scope="row">{{ e.libelle }}</th>
-                            <td data-label="{{ 'Place'|trans }}">{{ e.lieu.nom }}</td>
-                            <td data-label="{{ 'Day'|trans }}">{{ jours[e.decalage % 7]|trans }}{% if e.heure %} · {{ e.heure|replace({':': ' h '}) }}{% endif %}</td>
+                            <th scope="row">{{ e.label }}</th>
+                            <td data-label="{{ 'Place'|trans }}">{{ e.venue.name }}</td>
+                            <td data-label="{{ 'Day'|trans }}">{{ jours[e.dayOffset % 7]|trans }}{% if e.time %} · {{ e.time|replace({':': ' h '}) }}{% endif %}</td>
                             <td data-label="{{ 'Sheet section'|trans }}">{{ e.section ?? 'top of the Sheet, with the service'|trans }}</td>
-                            <td data-label="{{ 'Positions'|trans }}">{{ postes|filter(p => p.evenement is same as(e))|length }} · <a href="{{ path('poste_nouveau', {evenement: e.id}) }}">{{ 'add'|trans }}</a></td>
+                            <td data-label="{{ 'Positions'|trans }}">{{ postes|filter(p => p.event is same as(e))|length }} · <a href="{{ path('poste_nouveau', {evenement: e.id}) }}">{{ 'add'|trans }}</a></td>
                         </tr>
                     {% endfor %}
                 </tbody>

@@ -2,8 +2,8 @@
 
 namespace App\Security;
 
-use App\Entity\Personne;
-use App\Repository\PersonneRepository;
+use App\Entity\Person;
+use App\Repository\PersonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\Exception\UserNotFoundException;
@@ -21,7 +21,7 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 final class ResponsableProvider implements UserProviderInterface, PasswordUpgraderInterface
 {
     public function __construct(
-        private readonly PersonneRepository $personnes,
+        private readonly \App\Repository\PersonRepository $personnes,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -52,15 +52,15 @@ final class ResponsableProvider implements UserProviderInterface, PasswordUpgrad
     public function upgradePassword(PasswordAuthenticatedUserInterface $user, string $newHashedPassword): void
     {
         if ($user instanceof Responsable) {
-            $this->personne($user->getUserIdentifier())->definirMotDePasse($newHashedPassword);
+            $this->personne($user->getUserIdentifier())->setPassword($newHashedPassword);
             $this->em->flush();
         }
     }
 
-    private function personne(string $email): Personne
+    private function personne(string $email): \App\Entity\Person
     {
         $personne = $this->personnes->findOneBy(['email' => mb_strtolower(trim($email))]);
-        if (null === $personne || !$personne->peutSeConnecter()) {
+        if (null === $personne || !$personne->canLogIn()) {
             throw new UserNotFoundException();
         }
 

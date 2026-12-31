@@ -2,7 +2,7 @@
 
 namespace App\Messagerie\Modeles;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Messagerie\EspacePersonnel;
 use App\Planning\Cycle\EnvoiDesLiens;
 use App\Planning\Cycle\EnvoiDesSabbats;
@@ -76,7 +76,7 @@ final class Modeles
                 'reponse_libre', 'Reply to a written message', 'When a person writes to the assistant, at most once an hour.',
                 'The person’s message stays in Messages. Their two personal links are added after the text.',
                 EspacePersonnel::TEXTE, [], [], [], false,
-                null, '', [Personne::CANAL_WHATSAPP, Personne::CANAL_TELEGRAM],
+                null, '', [\App\Entity\Person::CHANNEL_WHATSAPP, \App\Entity\Person::CHANNEL_TELEGRAM],
                 ['Tes prochains services : https://…/mes-services/…', 'Modifier tes paramètres : https://…/mon-compte/…'],
             ),
             default => throw new \InvalidArgumentException(sprintf('Message inconnu : %s.', $code)),

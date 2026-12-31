@@ -8,12 +8,12 @@
  */
 
 use App\Confidentialite\Coordonnees;
-use App\Entity\Affectation;
-use App\Entity\LienDisponibilites;
-use App\Entity\LienPersonnel;
-use App\Entity\Personne;
-use App\Entity\Poste;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\AvailabilityLink;
+use App\Entity\PersonalLink;
+use App\Entity\Person;
+use App\Entity\Duty;
+use App\Entity\Quarter;
 use App\Planning\Statut;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\PostesDeDepart;
@@ -36,30 +36,30 @@ array_map($em->persist(...), PostesDeDepart::tous());
 $em->flush();
 
 $postes = [];
-foreach ($em->getRepository(Poste::class)->findAll() as $poste) {
-    $postes[$poste->getCle()] = $poste;
+foreach ($em->getRepository(\App\Entity\Duty::class)->findAll() as $poste) {
+    $postes[$poste->getKey()] = $poste;
 }
 $gens = [];
 foreach (['CAMILLE', 'NOAH', 'LÉA'] as $nom) {
-    $personne = new Personne($nom);
+    $personne = new \App\Entity\Person($nom);
     $personne->setRoles([$postes['sonorisation']->getRole(), $postes['diaporama']->getRole()]);
     $em->persist($personne);
     $gens[$nom] = $personne;
 }
 $gens['CAMILLE']->setEmail('camille@example.org');
-$gens['CAMILLE']->choisirCanal('email');
+$gens['CAMILLE']->chooseChannel('email');
 
 // Le trimestre qui suit celui d'aujourd'hui : ses samedis sont à venir.
 $aujourdhui = new DateTimeImmutable('today');
 $numero = intdiv((int) $aujourdhui->format('n') - 1, 3) + 1;
 $periode = 4 === $numero ? new PeriodeTrimestre((int) $aujourdhui->format('Y') + 1, 1) : new PeriodeTrimestre((int) $aujourdhui->format('Y'), $numero + 1);
-$trimestre = new Trimestre($periode->libelle(), 'e2e-e2e-e2e-e2e-e2e');
-$trimestre->setSamedis($periode->samedis());
+$trimestre = new \App\Entity\Quarter($periode->libelle(), 'e2e-e2e-e2e-e2e-e2e');
+$trimestre->setSaturdays($periode->samedis());
 $em->persist($trimestre);
 [$premier, $deuxieme] = $periode->samedis();
 foreach ([[$premier, 'sonorisation', Statut::Confirme], [$deuxieme, 'diaporama', Statut::Planifie]] as [$samedi, $cle, $statut]) {
-    $affectation = new Affectation($trimestre, new DateTimeImmutable($samedi), $postes[$cle], 0);
-    $affectation->placer($gens['CAMILLE'], 'CAMILLE', Affectation::PAR_SHEET, $statut);
+    $affectation = new \App\Entity\Assignment($trimestre, new DateTimeImmutable($samedi), $postes[$cle], 0);
+    $affectation->assign($gens['CAMILLE'], 'CAMILLE', \App\Entity\Assignment::BY_SHEET, $statut);
     $em->persist($affectation);
 }
 $em->flush();
@@ -71,11 +71,11 @@ $reglages = new App\Reglages\Reglages($em, $conteneur->getParameter('kernel.secr
 (new App\Whatsapp\ReglagesWhatsapp($reglages))->enregistrer('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
 
 $jeton = static fn (): string => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-$jetons = ['inscription' => $gens['CAMILLE']->inviterAChoisir(new DateTimeImmutable())];
+$jetons = ['inscription' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];
 $jetons['disponibilites'] = $jeton();
-$em->persist(new LienDisponibilites($gens['CAMILLE'], $periode->code(), hash('sha256', $jetons['disponibilites']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
+$em->persist(new \App\Entity\AvailabilityLink($gens['CAMILLE'], $periode->code(), hash('sha256', $jetons['disponibilites']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
 $jetons['services'] = $jeton();
-$em->persist(new LienPersonnel($gens['CAMILLE'], hash('sha256', $jetons['services']), new DateTimeImmutable(), new DateTimeImmutable('+30 days')));
+$em->persist(new \App\Entity\PersonalLink($gens['CAMILLE'], hash('sha256', $jetons['services']), new DateTimeImmutable(), new DateTimeImmutable('+30 days')));
 $em->flush();
 
 // Les limites de débit (inscriptions par heure…) repartent de zéro.

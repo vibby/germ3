@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxCommunes;
@@ -27,27 +27,27 @@ final class CompletionAdresseTest extends WebTestCase
         $this->viderLaBase($this->em);
     }
 
-    private function enregistrer(Personne $personne, array $champs): void
+    private function enregistrer(\App\Entity\Person $personne, array $champs): void
     {
         $crawler = $this->client->request('GET', '/personnes/'.$personne->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $champs);
     }
 
-    private function zoe(): Personne
+    private function zoe(): \App\Entity\Person
     {
-        $zoe = new Personne('ZOÉ');
-        $zoe->identifier(mb_convert_case($zoe->getNom(), \MB_CASE_TITLE), 'Test');
+        $zoe = new \App\Entity\Person('ZOÉ');
+        $zoe->identify(mb_convert_case($zoe->getName(), \MB_CASE_TITLE), 'Test');
         $this->em->persist($zoe);
         $this->em->flush();
 
         return $zoe;
     }
 
-    private function relire(Personne $personne): Personne
+    private function relire(\App\Entity\Person $personne): \App\Entity\Person
     {
         $this->em->clear();
 
-        return $this->em->find(Personne::class, $personne->getId());
+        return $this->em->find(\App\Entity\Person::class, $personne->getId());
     }
 
     public function testUnSeulCodePostalOuUneSeuleCommuneSeComplete(): void
@@ -56,11 +56,11 @@ final class CompletionAdresseTest extends WebTestCase
         $this->enregistrer($zoe, ['rue' => '', 'code_postal' => '', 'commune' => 'st herblain']);
         self::assertResponseRedirects();
         $zoe = $this->relire($zoe);
-        self::assertSame(['44800', 'Saint-Herblain'], [$zoe->getCodePostal(), $zoe->getCommune()]);
+        self::assertSame(['44800', 'Saint-Herblain'], [$zoe->getPostcode(), $zoe->getTown()]);
 
         $this->enregistrer($zoe, ['rue' => '', 'code_postal' => '44300', 'commune' => '']);
         self::assertResponseRedirects();
-        self::assertSame(['44300', 'Nantes'], [$this->relire($zoe)->getCodePostal(), $this->relire($zoe)->getCommune()]);
+        self::assertSame(['44300', 'Nantes'], [$this->relire($zoe)->getPostcode(), $this->relire($zoe)->getTown()]);
     }
 
     public function testPlusieursPossibilitesDemandentDePreciser(): void
@@ -79,7 +79,7 @@ final class CompletionAdresseTest extends WebTestCase
             self::assertSelectorTextContains('#champ-'.$champ.'-erreur', $message);
             self::assertSelectorExists('#champ-'.$champ.'[aria-invalid="true"]');
         }
-        self::assertNull($this->relire($zoe)->getAdresse());
+        self::assertNull($this->relire($zoe)->getAddress());
     }
 
     public function testUnServiceEnPanneOuUnCodeEtrangerNeBloquentPas(): void
@@ -88,7 +88,7 @@ final class CompletionAdresseTest extends WebTestCase
         static::getContainer()->get(FauxCommunes::class)->enPanne = true;
         $this->enregistrer($zoe, ['rue' => '', 'code_postal' => '', 'commune' => 'Nantes']);
         self::assertResponseRedirects();
-        self::assertSame('Nantes', $this->relire($zoe)->getCommune());
+        self::assertSame('Nantes', $this->relire($zoe)->getTown());
 
         $this->enregistrer($zoe, ['rue' => '', 'code_postal' => 'SW1A 1AA', 'commune' => '']);
         self::assertResponseRedirects();
@@ -98,7 +98,7 @@ final class CompletionAdresseTest extends WebTestCase
     {
         $zoe = $this->zoe();
         $maintenant = new \DateTimeImmutable();
-        $this->em->persist(new \App\Entity\LienPersonnel($zoe, hash('sha256', 'jeton-de-test-commune'), $maintenant, $maintenant->modify('+1 day')));
+        $this->em->persist(new \App\Entity\PersonalLink($zoe, hash('sha256', 'jeton-de-test-commune'), $maintenant, $maintenant->modify('+1 day')));
         $this->em->flush();
         $jeton = '/mon-compte/jeton-de-test-commune';
         $formulaire = $this->client->request('GET', $jeton)->selectButton('Enregistrer mes choix')->form();
@@ -111,6 +111,6 @@ final class CompletionAdresseTest extends WebTestCase
         $formulaire['canal']->select('email');
         $this->client->submit($formulaire, ['code_postal' => '44800', 'commune' => '']);
         self::assertResponseRedirects();
-        self::assertSame('Saint-Herblain', $this->relire($zoe)->getCommune());
+        self::assertSame('Saint-Herblain', $this->relire($zoe)->getTown());
     }
 }

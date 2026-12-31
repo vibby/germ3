@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\DemandeInscription;
-use App\Entity\Personne;
+use App\Entity\SignupRequest;
+use App\Entity\Person;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -24,7 +24,7 @@ final class RejoindreTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
-        foreach ($this->em->getRepository(DemandeInscription::class)->findAll() as $d) {
+        foreach ($this->em->getRepository(\App\Entity\SignupRequest::class)->findAll() as $d) {
             $this->em->remove($d);
         }
         $this->em->flush();
@@ -38,12 +38,12 @@ final class RejoindreTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['prenom' => $prenom, 'nom_de_famille' => $nomDeFamille, 'email' => $email, 'site_web' => $siteWeb]));
     }
 
-    /** @return list<DemandeInscription> */
+    /** @return list<\App\Entity\SignupRequest> */
     private function demandes(): array
     {
         $this->em->clear();
 
-        return $this->em->getRepository(DemandeInscription::class)->findAll();
+        return $this->em->getRepository(\App\Entity\SignupRequest::class)->findAll();
     }
 
     public function testUnBenevoleDemandePuisUnAdminValide(): void
@@ -79,10 +79,10 @@ final class RejoindreTest extends WebTestCase
         self::assertSame('zoe@example.org', $courriel->getTo()[0]->getAddress());
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Demande validée : Zoé Garnier a reçu l’e-mail', implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
-        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']);
+        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ']);
         self::assertSame('zoe@example.org', $zoe->getEmail());
-        self::assertSame('Zoé Garnier', $zoe->getNomComplet());
-        self::assertNotNull($zoe->getInviteeLe());
+        self::assertSame('Zoé Garnier', $zoe->getFullName());
+        self::assertNotNull($zoe->getInvitedAt());
         self::assertSame([], $this->demandes());
     }
 
@@ -92,7 +92,7 @@ final class RejoindreTest extends WebTestCase
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
         $crawler = $this->client->request('GET', '/');
         $this->client->submit($crawler->selectButton('Send my request')->form(['prenom' => 'Zoé', 'nom_de_famille' => 'Garnier', 'email' => 'zoe@example.org']));
-        self::assertSame('en', $this->demandes()[0]->getLangue());
+        self::assertSame('en', $this->demandes()[0]->getLanguage());
 
         self::connecter($this->client);
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'de'));
@@ -114,12 +114,12 @@ final class RejoindreTest extends WebTestCase
         $crawler = $this->client->request('GET', $lien[0]);
         self::assertSame('pt', $crawler->filter('html')->attr('lang'));
         $this->em->clear();
-        self::assertSame('pt', $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org'])->getLangue());
+        self::assertSame('pt', $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org'])->getLanguage());
     }
 
     public function testRattacherAUneFicheExistanteOuRefuser(): void
     {
-        $karl = new Personne('KARL');
+        $karl = new \App\Entity\Person('KARL');
         $this->em->persist($karl);
         $this->em->flush();
         $this->demander('Karl', 'karl@example.org');
@@ -135,10 +135,10 @@ final class RejoindreTest extends WebTestCase
         $this->client->submit($formulaire);
         self::assertSame('karl@example.org', self::getMailerMessages()[0]->getTo()[0]->getAddress());
         $this->em->clear();
-        $karl = $this->em->getRepository(Personne::class)->find($karl->getId());
+        $karl = $this->em->getRepository(\App\Entity\Person::class)->find($karl->getId());
         self::assertSame('karl@example.org', $karl->getEmail());
-        self::assertSame('Karl Test', $karl->getNomComplet(), 'la fiche à compléter prend le prénom et le nom de la demande');
-        self::assertCount(1, $this->em->getRepository(Personne::class)->findAll());
+        self::assertSame('Karl Test', $karl->getFullName(), 'la fiche à compléter prend le prénom et le nom de la demande');
+        self::assertCount(1, $this->em->getRepository(\App\Entity\Person::class)->findAll());
 
         $crawler = $this->client->request('GET', '/personnes');
         $this->client->submit($crawler->filter('[data-demande]')->selectButton('Refuser')->form());

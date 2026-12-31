@@ -2,8 +2,8 @@
 
 namespace App\Confidentialite;
 
-use App\Entity\MessageRecu;
-use App\Entity\MessageWhatsapp;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
 use App\Planning\Disponibilites\Disponibilites;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -31,7 +31,7 @@ final class Purge
     {
         $limite = $this->horloge->now()->modify(self::DUREE);
         $effaces = 0;
-        foreach ([MessageRecu::class => 'envoyeLe', MessageWhatsapp::class => 'creeLe'] as $classe => $date) {
+        foreach ([\App\Entity\ReceivedMessage::class => 'sentAt', \App\Entity\SentMessage::class => 'createdAt'] as $classe => $date) {
             $effaces += $this->em->createQueryBuilder()
                 ->delete($classe, 'm')
                 ->where('m.'.$date.' < :limite')

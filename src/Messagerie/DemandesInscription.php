@@ -2,11 +2,11 @@
 
 namespace App\Messagerie;
 
-use App\Entity\DemandeInscription;
-use App\Entity\Personne;
+use App\Entity\SignupRequest;
+use App\Entity\Person;
 use App\Langue\Refus;
 use App\Planning\Grille\Texte;
-use App\Repository\PersonneRepository;
+use App\Repository\PersonRepository;
 use App\Whatsapp\EnvoiRefuse;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,7 +25,7 @@ final class DemandesInscription
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly PersonneRepository $personnes,
+        private readonly \App\Repository\PersonRepository $personnes,
         private readonly Inscriptions $inscriptions,
         private readonly ClockInterface $horloge,
         private readonly \App\Personnes\NomDuPlanning $nomDuPlanning,
@@ -52,66 +52,66 @@ final class DemandesInscription
             return;
         }
         $propre = static fn (string $t) => trim((string) preg_replace('/\s+/u', ' ', $t));
-        $this->em->persist(new DemandeInscription($propre($prenom), $propre($nomDeFamille), $email, $this->horloge->now(), $langue));
+        $this->em->persist(new \App\Entity\SignupRequest($propre($prenom), $propre($nomDeFamille), $email, $this->horloge->now(), $langue));
         $this->em->flush();
     }
 
-    /** @return list<DemandeInscription> les plus anciennes d'abord */
+    /** @return list<\App\Entity\SignupRequest> les plus anciennes d'abord */
     public function enAttente(): array
     {
-        return $this->depot()->findBy([], ['creeLe' => 'ASC', 'id' => 'ASC']);
+        return $this->depot()->findBy([], ['createdAt' => 'ASC', 'id' => 'ASC']);
     }
 
     /** La fiche qui a sans doute ce nom, pour la proposer à l'admin. */
-    public function ficheProbable(DemandeInscription $demande): ?Personne
+    public function ficheProbable(\App\Entity\SignupRequest $demande): ?\App\Entity\Person
     {
-        $prenom = $demande->getPrenom();
-        $famille = (string) $demande->getNomDeFamille();
+        $prenom = $demande->getFirstName();
+        $famille = (string) $demande->getLastName();
         // Le nom du planning est souvent le prénom, ou le prénom et l'initiale.
-        $noms = null === $prenom ? [$demande->getNom()] : [$demande->getNom(), $prenom.' '.mb_substr($famille, 0, 1).'.', $prenom];
+        $noms = null === $prenom ? [$demande->getName()] : [$demande->getName(), $prenom.' '.mb_substr($famille, 0, 1).'.', $prenom];
         foreach ($noms as $nom) {
             foreach ($this->personnes->findAll() as $personne) {
-                if ($personne->repondA($nom)) {
+                if ($personne->answersTo($nom)) {
                     return $personne;
                 }
             }
         }
 
-        return $this->personnes->laPlusProche($prenom ?? $demande->getNom());
+        return $this->personnes->laPlusProche($prenom ?? $demande->getName());
     }
 
     /**
      * Rattache l'adresse à une fiche existante, ou crée la fiche, puis envoie
      * l'invitation à choisir ses messages. La demande est effacée.
      *
-     * @return Personne la fiche
+     * @return \App\Entity\Person la fiche
      *
      * @throws \InvalidArgumentException nom ou adresse refusés ; rien n'est changé
      * @throws EnvoiRefuse                l'e-mail n'est pas parti ; la fiche est enregistrée
      */
-    public function valider(DemandeInscription $demande, ?Personne $fiche, string $invitePar): Personne
+    public function valider(\App\Entity\SignupRequest $demande, ?\App\Entity\Person $fiche, string $invitePar): \App\Entity\Person
     {
         $titulaire = $this->personnes->findOneBy(['email' => $demande->getEmail()]);
         if (null !== $titulaire && $titulaire !== $fiche) {
-            throw Refus::traduisible('The address %email% already belongs to %nom%.', ['%email%' => $demande->getEmail(), '%nom%' => $titulaire->getNomComplet()]);
+            throw Refus::traduisible('The address %email% already belongs to %nom%.', ['%email%' => $demande->getEmail(), '%nom%' => $titulaire->getFullName()]);
         }
         if (null === $fiche) {
-            $nom = null === $demande->getPrenom() ? $demande->getNom() : $this->nomDuPlanning->pour($demande->getPrenom(), (string) $demande->getNomDeFamille());
+            $nom = null === $demande->getFirstName() ? $demande->getName() : $this->nomDuPlanning->pour($demande->getFirstName(), (string) $demande->getLastName());
             if (null !== $refus = $this->personnes->refusDuNom($nom)) {
                 throw Refus::traduisible('%refus% Choose the existing record, or create the person by hand.', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
             }
-            $fiche = new Personne($nom);
+            $fiche = new \App\Entity\Person($nom);
             $this->em->persist($fiche);
         } elseif (null !== $fiche->getEmail() && $fiche->getEmail() !== $demande->getEmail()) {
-            throw Refus::traduisible('%nom% already has another e-mail address (%email%): change it in their record if it is really them.', ['%nom%' => $fiche->getNomComplet(), '%email%' => $fiche->getEmail()]);
+            throw Refus::traduisible('%nom% already has another e-mail address (%email%): change it in their record if it is really them.', ['%nom%' => $fiche->getFullName(), '%email%' => $fiche->getEmail()]);
         }
         $fiche->setEmail($demande->getEmail());
-        if (null === $fiche->getLangue()) {
-            $fiche->setLangue($demande->getLangue());
+        if (null === $fiche->getLanguage()) {
+            $fiche->setLanguage($demande->getLanguage());
         }
         // Une fiche déjà complétée garde le prénom et le nom choisis par les responsables.
-        if (null !== $demande->getPrenom() && !$fiche->estIdentifiee()) {
-            $fiche->identifier($demande->getPrenom(), (string) $demande->getNomDeFamille());
+        if (null !== $demande->getFirstName() && !$fiche->isIdentified()) {
+            $fiche->identify($demande->getFirstName(), (string) $demande->getLastName());
         }
         $this->em->remove($demande);
         $this->em->flush();
@@ -120,7 +120,7 @@ final class DemandesInscription
         return $fiche;
     }
 
-    public function refuser(DemandeInscription $demande): void
+    public function refuser(\App\Entity\SignupRequest $demande): void
     {
         $this->em->remove($demande);
         $this->em->flush();
@@ -129,15 +129,15 @@ final class DemandesInscription
     public function effacerLesAnciennes(): int
     {
         return $this->em->createQueryBuilder()
-            ->delete(DemandeInscription::class, 'd')
-            ->where('d.creeLe < :limite')
+            ->delete(\App\Entity\SignupRequest::class, 'd')
+            ->where('d.createdAt < :limite')
             ->setParameter('limite', $this->horloge->now()->modify(self::DUREE), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }
 
-    /** @return \Doctrine\ORM\EntityRepository<DemandeInscription> */
+    /** @return \Doctrine\ORM\EntityRepository<\App\Entity\SignupRequest> */
     private function depot(): \Doctrine\ORM\EntityRepository
     {
-        return $this->em->getRepository(DemandeInscription::class);
+        return $this->em->getRepository(\App\Entity\SignupRequest::class);
     }
 }

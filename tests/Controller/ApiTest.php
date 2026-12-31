@@ -3,8 +3,8 @@
 namespace App\Tests\Controller;
 
 use App\Demo\DonneesDeDemo;
-use App\Entity\JetonApi;
-use App\Entity\Personne;
+use App\Entity\ApiToken;
+use App\Entity\Person;
 use App\Security\Responsable;
 use App\Tests\Support\BaseVide;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,14 +29,14 @@ final class ApiTest extends WebTestCase
         static::getContainer()->get(DonneesDeDemo::class)->charger(false);
         // Les deux responsables de la démo, avec un mot de passe (sans quoi ils ne sont plus responsables).
         foreach ([DonneesDeDemo::SUPER_ADMIN, DonneesDeDemo::RESPONSABLE] as $email) {
-            $this->personne($email)->definirMotDePasse('empreinte-de-test');
+            $this->personne($email)->setPassword('empreinte-de-test');
         }
         $this->em->flush();
     }
 
-    private function personne(string $email): Personne
+    private function personne(string $email): \App\Entity\Person
     {
-        return $this->em->getRepository(Personne::class)->findOneBy(['email' => $email]);
+        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => $email]);
     }
 
     /** Crée un jeton depuis la page des jetons, connecté comme cette personne, et le rend. */
@@ -67,8 +67,8 @@ final class ApiTest extends WebTestCase
     {
         $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
         // Seule l'empreinte est gardée.
-        self::assertNull($this->em->getRepository(JetonApi::class)->findOneBy(['empreinte' => $jeton]));
-        self::assertSame(substr($jeton, -4), $this->em->getRepository(JetonApi::class)->findOneBy([])->getFin());
+        self::assertNull($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy(['fingerprint' => $jeton]));
+        self::assertSame(substr($jeton, -4), $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->getEnding());
 
         self::assertSame(['id' => $this->personne(DonneesDeDemo::SUPER_ADMIN)->getId(), 'nom_complet' => 'Alex Bertin', 'super_admin' => true, 'departement' => null], $this->lire('/moi', $jeton)['donnees']);
 
@@ -89,7 +89,7 @@ final class ApiTest extends WebTestCase
         }
         self::assertSame(400, $this->lire('/planning?depuis=demain', $jeton)['erreur']['code']);
 
-        self::assertCount($this->em->getRepository(\App\Entity\Poste::class)->count([]), $this->lire('/postes', $jeton)['donnees']);
+        self::assertCount($this->em->getRepository(\App\Entity\Duty::class)->count([]), $this->lire('/postes', $jeton)['donnees']);
         self::assertNotEmpty($this->lire('/roles', $jeton)['donnees']);
         self::assertNotEmpty($this->lire('/evenements', $jeton)['donnees']);
         self::assertCount(3, $this->lire('/lieux', $jeton)['donnees']);
@@ -118,8 +118,8 @@ final class ApiTest extends WebTestCase
     public function testUnResponsableDeDepartementNeLitQueSesPostes(): void
     {
         // Un poste hors de son département.
-        $evenement = $this->em->getRepository(\App\Entity\Evenement::class)->findOneBy([]);
-        $this->em->persist(new \App\Entity\Poste($evenement, 'accueil', 'Accueil', 'ACCUEIL'));
+        $evenement = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
+        $this->em->persist(new \App\Entity\Duty($evenement, 'accueil', 'Accueil', 'ACCUEIL'));
         $this->em->flush();
         $jeton = $this->jeton(DonneesDeDemo::RESPONSABLE);
         $moi = $this->lire('/moi', $jeton)['donnees'];
@@ -134,7 +134,7 @@ final class ApiTest extends WebTestCase
         foreach ($this->lire('/planning', $jeton)['donnees']['affectations'] as $a) {
             self::assertContains($a['poste_id'], $sesPostes);
         }
-        $musique = $this->em->getRepository(\App\Entity\Poste::class)->findOneBy(['cle' => 'accueil']);
+        $musique = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'accueil']);
         self::assertSame(403, $this->lire('/postes/'.$musique->getId(), $jeton)['erreur']['code']);
         self::assertSame([], $this->lire('/planning?poste='.$musique->getId(), $jeton)['donnees']['affectations']);
         self::assertSame(403, $this->lire('/personnes', $jeton)['erreur']['code']);
@@ -163,19 +163,19 @@ final class ApiTest extends WebTestCase
 
         // Déclassé, son jeton ne sert plus.
         $alex = $this->personne(DonneesDeDemo::SUPER_ADMIN);
-        $alex->definirMotDePasse(null);
+        $alex->setPassword(null);
         $this->em->flush();
         self::assertStringContainsString('plus responsable', $this->lire('/moi', $jeton)['erreur']['message']);
         $alex = $this->personne(DonneesDeDemo::SUPER_ADMIN);
-        $alex->definirMotDePasse('empreinte-de-test');
+        $alex->setPassword('empreinte-de-test');
         $this->em->flush();
         $reponse = $this->lire('/moi', $jeton);
         self::assertResponseIsSuccessful(json_encode($reponse));
 
         // Expiré.
         $this->em->clear();
-        $enBase = $this->em->getRepository(JetonApi::class)->findOneBy([]);
-        (new \ReflectionProperty(JetonApi::class, 'expireLe'))->setValue($enBase, new \DateTimeImmutable('-1 minute'));
+        $enBase = $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([]);
+        (new \ReflectionProperty(\App\Entity\ApiToken::class, 'expiresAt'))->setValue($enBase, new \DateTimeImmutable('-1 minute'));
         $this->em->flush();
         self::assertStringContainsString('expiré', $this->lire('/moi', $jeton)['erreur']['message']);
 
@@ -216,12 +216,12 @@ final class ApiTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => ' ']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-erreur', 'Donnez un nom au jeton');
-        self::assertSame(0, $this->em->getRepository(JetonApi::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\ApiToken::class)->count([]));
 
         // Un jeton en écriture, si la case est cochée.
         $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => 'Outil', 'ecriture' => true]));
         self::assertResponseIsSuccessful();
-        self::assertTrue($this->em->getRepository(JetonApi::class)->findOneBy([])->peutEcrire());
+        self::assertTrue($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->canWrite());
         self::assertSelectorTextContains('[data-jeton]', 'lecture et écriture');
         // Son lien de compte mène à ses jetons.
         self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');

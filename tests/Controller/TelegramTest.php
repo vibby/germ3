@@ -2,10 +2,10 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Affectation;
-use App\Entity\Personne;
-use App\Entity\Poste;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\Person;
+use App\Entity\Duty;
+use App\Entity\Quarter;
 use App\Messagerie\Reponse;
 use App\Planning\Statut;
 use App\Planning\Synchronisation\Synchroniseur;
@@ -39,7 +39,7 @@ final class TelegramTest extends WebTestCase
     private EntityManagerInterface $em;
     private FauxTelegram $telegram;
     private FauxWhatsapp $whatsapp;
-    private Trimestre $trimestre;
+    private \App\Entity\Quarter $trimestre;
 
     protected function setUp(): void
     {
@@ -55,13 +55,13 @@ final class TelegramTest extends WebTestCase
         $this->whatsapp->messages = $this->whatsapp->textes = [];
         $c->get(ReglagesWhatsapp::class)->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
 
-        $sono = $this->em->getRepository(Poste::class)->findOneBy(['cle' => 'sonorisation']);
+        $sono = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
         foreach (['IRIS' => '+33639980001', 'JULES' => '+33639980002', 'KARL' => '+33639980003'] as $nom => $telephone) {
-            $personne = new Personne($nom);
-        $personne->identifier(mb_convert_case($personne->getNom(), \MB_CASE_TITLE), 'Test');
+            $personne = new \App\Entity\Person($nom);
+        $personne->identify(mb_convert_case($personne->getName(), \MB_CASE_TITLE), 'Test');
             $personne->setRoles([$sono->getRole()]);
-            $personne->setTelephone($telephone);
-            $personne->donnerAccordWhatsapp(true);
+            $personne->setPhone($telephone);
+            $personne->giveWhatsappConsent(true);
             $this->em->persist($personne);
         }
         $this->em->flush();
@@ -70,11 +70,11 @@ final class TelegramTest extends WebTestCase
         $c->get(Synchroniseur::class)->tirer($this->trimestre);
     }
 
-    private function personne(string $nom): Personne
+    private function personne(string $nom): \App\Entity\Person
     {
         $this->em->clear();
 
-        return $this->em->getRepository(Personne::class)->findOneBy(['nom' => $nom]);
+        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $nom]);
     }
 
     private function relierLeBot(): void
@@ -142,7 +142,7 @@ final class TelegramTest extends WebTestCase
         $this->inscrireIris();
         $iris = $this->personne('IRIS');
         self::assertSame(self::CHAT_IRIS, $iris->getTelegramChat());
-        self::assertTrue($iris->recoitParTelegram());
+        self::assertTrue($iris->receivesByTelegram());
         self::assertStringStartsWith('Bonjour Iris, c’est Onésime', end($this->telegram->messages)[1]);
 
         // Le lien ne resert pas ; un autre texte n'est pas lu.
@@ -198,8 +198,8 @@ final class TelegramTest extends WebTestCase
 
         $this->cliquer(self::CHAT_IRIS, $boutons[1]['reponse']);
         $this->em->clear();
-        $place = $this->em->getRepository(Affectation::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
-        self::assertSame(Statut::Refuse, $place->getStatut());
+        $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
+        self::assertSame(Statut::Refuse, $place->getStatus());
         self::assertStringContainsString('ta place est libérée', end($this->telegram->messages)[1]);
         $demandes = array_filter($this->whatsapp->messages, fn ($m) => Remplacements::MODELE === $m[1]);
         self::assertSame(['+33639980002', '+33639980003'], array_values(array_column($demandes, 0)));
@@ -241,8 +241,8 @@ final class TelegramTest extends WebTestCase
     public function testLaPersonneChoisitWhatsappElleMeme(): void
     {
         $karl = $this->personne('KARL');
-        $karl->setTelephone(null);
-        $karl->donnerAccordWhatsapp(false);
+        $karl->setPhone(null);
+        $karl->giveWhatsappConsent(false);
         $this->em->flush();
         $lien = $this->inviter('KARL', 'karl@example.org');
 
@@ -264,9 +264,9 @@ final class TelegramTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'Tu recevras les messages par WhatsApp');
         $karl = $this->personne('KARL');
-        self::assertSame('+33639980007', $karl->getTelephone());
-        self::assertNotNull($karl->getAccordWhatsappLe());
-        self::assertNotNull($karl->getInscriteLe());
+        self::assertSame('+33639980007', $karl->getPhone());
+        self::assertNotNull($karl->getWhatsappConsentAt());
+        self::assertNotNull($karl->getSignedUpAt());
 
         $this->client->request('GET', '/personnes/'.$karl->getId());
         self::assertSelectorTextContains('#etat-inscription', 'A fait ses choix le');
@@ -283,7 +283,7 @@ final class TelegramTest extends WebTestCase
         $crawler = $this->client->request('GET', $lien);
         $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'telegram', 'telephone' => '']));
         $crawler = $this->client->followRedirect();
-        self::assertTrue($this->personne('JULES')->recoitParTelegram());
+        self::assertTrue($this->personne('JULES')->receivesByTelegram());
         self::assertSelectorTextContains('[aria-labelledby="etape-telegram"]', 'Ouvrir Telegram');
 
         $adresse = $crawler->filter('#ouvrir-telegram')->attr('href');
@@ -309,7 +309,7 @@ final class TelegramTest extends WebTestCase
     {
         $this->relierLeBot();
         $iris = $this->personne('IRIS');
-        $iris->choisirCanal(Personne::CANAL_TELEGRAM);
+        $iris->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $prepare = static::getContainer()->get(Rappels::class)->preparer($this->trimestre, self::SAMEDI);
         self::assertSame('n’a pas encore ouvert le bot Telegram', $prepare[$iris->getId()]['empechement']);

@@ -2,10 +2,10 @@
 
 namespace App\Controller;
 
-use App\Entity\Departement;
-use App\Entity\Personne;
-use App\Entity\Poste;
-use App\Repository\DepartementRepository;
+use App\Entity\Department;
+use App\Entity\Person;
+use App\Entity\Duty;
+use App\Repository\DepartmentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -23,7 +23,7 @@ use function Symfony\Component\Translation\t;
 final class DepartementController extends AbstractController
 {
     public function __construct(
-        private readonly DepartementRepository $departements,
+        private readonly \App\Repository\DepartmentRepository $departements,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -36,37 +36,37 @@ final class DepartementController extends AbstractController
         if (null !== ($erreur = $this->erreur($nom, null))) {
             return $this->retour('erreur', $erreur);
         }
-        $this->em->persist(new Departement($nom));
+        $this->em->persist(new \App\Entity\Department($nom));
         $this->em->flush();
 
         return $this->retour('succes', t('The department “%nom%” is created. Attach positions to it, then coordinators from their record.', ['%nom%' => $nom]));
     }
 
     #[Route('/{id}', name: 'departement_renommer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function renommer(Departement $departement, Request $request): Response
+    public function renommer(\App\Entity\Department $departement, Request $request): Response
     {
         $this->verifier($request);
         $nom = self::nom($request);
         if (null !== ($erreur = $this->erreur($nom, $departement))) {
             return $this->retour('erreur', $erreur);
         }
-        $departement->renommer($nom);
+        $departement->rename($nom);
         $this->em->flush();
 
         return $this->retour('succes', t('The department is now called “%nom%”.', ['%nom%' => $nom]));
     }
 
     #[Route('/{id}/supprimer', name: 'departement_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function supprimer(Departement $departement, Request $request): Response
+    public function supprimer(\App\Entity\Department $departement, Request $request): Response
     {
         $this->verifier($request);
         // Sans département, un responsable deviendrait super admin : on ne le fait pas en silence.
-        $responsables = $this->em->getRepository(Personne::class)->count(['departement' => $departement]);
+        $responsables = $this->em->getRepository(\App\Entity\Person::class)->count(['department' => $departement]);
         if ($responsables > 0) {
-            return $this->retour('erreur', t('The department “%nom%” still has %n% coordinator(s). First change their department, or remove them from the admin group, from their record.', ['%nom%' => $departement->getNom(), '%n%' => $responsables]));
+            return $this->retour('erreur', t('The department “%nom%” still has %n% coordinator(s). First change their department, or remove them from the admin group, from their record.', ['%nom%' => $departement->getName(), '%n%' => $responsables]));
         }
-        $nom = $departement->getNom();
-        $this->em->createQuery('UPDATE '.Poste::class.' p SET p.departement = NULL WHERE p.departement = :d')->execute(['d' => $departement]);
+        $nom = $departement->getName();
+        $this->em->createQuery('UPDATE '.\App\Entity\Duty::class.' p SET p.department = NULL WHERE p.department = :d')->execute(['d' => $departement]);
         $this->em->remove($departement);
         $this->em->flush();
 
@@ -85,11 +85,11 @@ final class DepartementController extends AbstractController
         return trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom')));
     }
 
-    private function erreur(string $nom, ?Departement $departement): string|TranslatableInterface|null
+    private function erreur(string $nom, ?\App\Entity\Department $departement): string|TranslatableInterface|null
     {
         return match (true) {
             '' === $nom => 'Enter the department name.',
-            mb_strlen($nom) > Departement::LONGUEUR_MAX => t('A department name is at most %n% characters.', ['%n%' => Departement::LONGUEUR_MAX]),
+            mb_strlen($nom) > \App\Entity\Department::MAX_LENGTH => t('A department name is at most %n% characters.', ['%n%' => \App\Entity\Department::MAX_LENGTH]),
             null !== $this->departements->nomme($nom, $departement) => t('The department “%nom%” already exists.', ['%nom%' => $nom]),
             default => null,
         };

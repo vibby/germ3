@@ -2,13 +2,13 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Affectation;
-use App\Entity\Alerte;
-use App\Entity\MessageRecu;
-use App\Entity\MessageWhatsapp;
-use App\Entity\Personne;
-use App\Entity\Poste;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\Alert;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
+use App\Entity\Person;
+use App\Entity\Duty;
+use App\Entity\Quarter;
 use App\Planning\Statut;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
@@ -38,8 +38,8 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
-        $iris = new Personne('IRIS');
-        $iris->setTelephone('+33639980001');
+        $iris = new \App\Entity\Person('IRIS');
+        $iris->setPhone('+33639980001');
         $this->em->persist($iris);
         $this->em->flush();
         static::getContainer()->get('cache.rate_limiter')->clear();
@@ -74,12 +74,12 @@ final class WebhookWhatsappTest extends WebTestCase
         ];
     }
 
-    /** @return list<MessageRecu> */
+    /** @return list<\App\Entity\ReceivedMessage> */
     private function recus(): array
     {
         $this->em->clear();
 
-        return $this->em->getRepository(MessageRecu::class)->findBy([], ['id' => 'ASC']);
+        return $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findBy([], ['id' => 'ASC']);
     }
 
     public function testVerificationDeLAdresse(): void
@@ -116,9 +116,9 @@ final class WebhookWhatsappTest extends WebTestCase
 
         $recus = $this->recus();
         self::assertCount(1, $recus);
-        self::assertSame('IRIS', $recus[0]->getPersonne()->getNom());
-        self::assertSame('Je ne peux pas samedi 😕', $recus[0]->getTexte());
-        self::assertSame(1798131600, $recus[0]->getEnvoyeLe()->getTimestamp());
+        self::assertSame('IRIS', $recus[0]->getPerson()->getName());
+        self::assertSame('Je ne peux pas samedi 😕', $recus[0]->getText());
+        self::assertSame(1798131600, $recus[0]->getSentAt()->getTimestamp());
 
         $this->client->request('GET', '/messages');
         self::assertResponseRedirects('/connexion');
@@ -156,9 +156,9 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->notifier(self::texte('wamid.3', 'Encore moi', null));
 
         [$inconnu, , $sansNumero] = $this->recus();
-        self::assertNull($inconnu->getPersonne());
-        self::assertNull($sansNumero->getNumero());
-        self::assertSame('IRIS', $sansNumero->getPersonne()->getNom());
+        self::assertNull($inconnu->getPerson());
+        self::assertNull($sansNumero->getPhone());
+        self::assertSame('IRIS', $sansNumero->getPerson()->getName());
 
         self::connecter($this->client);
         $this->client->request('GET', '/messages');
@@ -177,7 +177,7 @@ final class WebhookWhatsappTest extends WebTestCase
             ['type' => 'text'],
             'n’importe quoi',
         ]]);
-        self::assertSame(['Je confirme', 'Non', '[image] Regarde', '[message non lisible ici]'], array_map(fn (MessageRecu $m) => $m->getTexte(), $this->recus()));
+        self::assertSame(['Je confirme', 'Non', '[image] Regarde', '[message non lisible ici]'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getText(), $this->recus()));
 
         self::assertSame(200, $this->notifier(['messages' => 'non', 'statuses' => [['id' => ['a'], 'status' => 3]]]));
     }
@@ -185,10 +185,10 @@ final class WebhookWhatsappTest extends WebTestCase
     public function testSuitLaRemiseDesRappels(): void
     {
         $this->configurer();
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         foreach (['wamid.A', 'wamid.B'] as $id) {
-            $message = new MessageWhatsapp($iris, new \DateTimeImmutable('2027-01-16'), 'Bonjour');
-            $message->envoye($id);
+            $message = new \App\Entity\SentMessage($iris, new \DateTimeImmutable('2027-01-16'), 'Bonjour');
+            $message->sent($id);
             $this->em->persist($message);
         }
         $this->em->flush();
@@ -202,9 +202,9 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSame(200, $statut('wamid.inconnu', 'sent'));
 
         $this->em->clear();
-        $depot = $this->em->getRepository(MessageWhatsapp::class);
-        self::assertSame('lu', $depot->findOneBy(['identifiant' => 'wamid.A'])->getEtatLisible());
-        self::assertSame('Non remis : Message undeliverable (code 131026).', $depot->findOneBy(['identifiant' => 'wamid.B'])->getErreur());
+        $depot = $this->em->getRepository(\App\Entity\SentMessage::class);
+        self::assertSame('lu', $depot->findOneBy(['externalId' => 'wamid.A'])->getReadableState());
+        self::assertSame('Non remis : Message undeliverable (code 131026).', $depot->findOneBy(['externalId' => 'wamid.B'])->getError());
     }
 
     /** Iris est à la première place du premier poste, et a reçu un rappel, chacun de ces samedis. */
@@ -212,17 +212,17 @@ final class WebhookWhatsappTest extends WebTestCase
     {
         $this->configurer();
         self::mockTime('2027-01-10 12:00');
-        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        $poste = $this->em->getRepository(Poste::class)->findOneBy([], ['id' => 'ASC']);
-        $trimestre = new Trimestre('T1', 'sheet-de-test-0000000000');
-        $trimestre->setSamedis($jours);
+        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $poste = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $trimestre->setSaturdays($jours);
         $this->em->persist($trimestre);
         foreach ($jours as $jour) {
-            $place = new Affectation($trimestre, new \DateTimeImmutable($jour), $poste, 0);
-            $place->placer($iris, 'IRIS', Affectation::PAR_SHEET);
+            $place = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($jour), $poste, 0);
+            $place->assign($iris, 'IRIS', \App\Entity\Assignment::BY_SHEET);
             $this->em->persist($place);
-            $rappel = new MessageWhatsapp($iris, new \DateTimeImmutable($jour), 'Bonjour');
-            $rappel->envoye('rappel-'.$jour);
+            $rappel = new \App\Entity\SentMessage($iris, new \DateTimeImmutable($jour), 'Bonjour');
+            $rappel->sent('rappel-'.$jour);
             $this->em->persist($rappel);
         }
         $this->em->flush();
@@ -242,13 +242,13 @@ final class WebhookWhatsappTest extends WebTestCase
     {
         $this->em->clear();
 
-        return $this->em->getRepository(Affectation::class)->findOneBy(['date' => new \DateTimeImmutable($jour)])->getStatut();
+        return $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($jour)])->getStatus();
     }
 
     /** @return list<string> */
     private function alertes(): array
     {
-        return array_map(fn (Alerte $a) => $a->getMessage(), $this->em->getRepository(Alerte::class)->findBy([], ['id' => 'ASC']));
+        return array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $this->em->getRepository(\App\Entity\Alert::class)->findBy([], ['id' => 'ASC']));
     }
 
     public function testLesBoutonsChangentLeStatutDuBonSamedi(): void
@@ -273,7 +273,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
-        $trimestre = $this->em->getRepository(Trimestre::class)->findOneBy([]);
+        $trimestre = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
         $this->client->request('GET', '/rappels/'.$trimestre->getId().'/2027-01-23');
         self::assertSelectorTextContains('form', 'Désisté');
     }
@@ -316,8 +316,8 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->repondre('3', 'Je confirme', 'rappel-2027-01-16');
         self::assertSame(Statut::Planifie, $this->statut('2027-01-16'), 'Samedi passé.');
 
-        $hugo = new Personne('HUGO');
-        $hugo->setTelephone('+33639980001');
+        $hugo = new \App\Entity\Person('HUGO');
+        $hugo->setPhone('+33639980001');
         $this->em->persist($hugo);
         $this->em->flush();
         $this->repondre('4', 'Oui');
@@ -357,15 +357,15 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSame(Statut::Refuse, $this->statut('2027-01-16'));
         self::assertSame(Statut::Planifie, $this->statut('2027-01-23'));
         self::assertNotEmpty($this->alertes());
-        $reponse = array_values(array_filter($this->recus(), fn (MessageRecu $m) => 'web' === $m->getCanal()));
+        $reponse = array_values(array_filter($this->recus(), fn (\App\Entity\ReceivedMessage $m) => 'web' === $m->getChannel()));
         self::assertCount(1, $reponse);
-        self::assertSame(Statut::Refuse, $reponse[0]->getReponse());
+        self::assertSame(Statut::Refuse, $reponse[0]->getReply());
 
         // Un service d'une autre personne ne peut pas être libéré par ce lien.
-        $autre = new Personne('JULES');
+        $autre = new \App\Entity\Person('JULES');
         $this->em->persist($autre);
-        $place = $this->em->getRepository(Affectation::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
-        $place->placer($autre, 'JULES', Affectation::PAR_SHEET);
+        $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
+        $place->assign($autre, 'JULES', \App\Entity\Assignment::BY_SHEET);
         $this->em->flush();
         $this->client->request('POST', $services[1], ['service' => $place->getId()]);
         $this->client->followRedirect();
@@ -380,7 +380,7 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'C’est enregistré');
         $this->em->clear();
-        self::assertSame('+33639980005', $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS'])->getTelephone());
+        self::assertSame('+33639980005', $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->getPhone());
 
         // Un lien inventé, ou trop vieux, ne marche pas.
         $this->client->request('GET', '/mes-services/'.str_repeat('a', 43));

@@ -2,10 +2,10 @@
 
 namespace App\Security;
 
-use App\Entity\JetonMotDePasse;
-use App\Entity\Personne;
-use App\Repository\JetonMotDePasseRepository;
-use App\Repository\PersonneRepository;
+use App\Entity\PasswordResetToken;
+use App\Entity\Person;
+use App\Repository\PasswordResetTokenRepository;
+use App\Repository\PersonRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -26,8 +26,8 @@ final class MotDePasseOublie
     public const DUREE = '+1 hour';
 
     public function __construct(
-        private readonly PersonneRepository $personnes,
-        private readonly JetonMotDePasseRepository $jetons,
+        private readonly \App\Repository\PersonRepository $personnes,
+        private readonly \App\Repository\PasswordResetTokenRepository $jetons,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly MailerInterface $mailer,
@@ -49,19 +49,19 @@ final class MotDePasseOublie
     {
         $email = mb_strtolower(trim($email));
         $personne = '' === $email ? null : $this->personnes->findOneBy(['email' => $email]);
-        if (null === $personne || !$personne->estAdmin()
+        if (null === $personne || !$personne->isAdmin()
             || !$this->motDePasseOublieLimiter->create($email)->consume()->isAccepted()) {
             return;
         }
 
         $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $maintenant = $this->horloge->now();
-        $this->em->persist(new JetonMotDePasse($personne, self::empreinte($jeton), $maintenant, $maintenant->modify(self::DUREE)));
+        $this->em->persist(new \App\Entity\PasswordResetToken($personne, self::empreinte($jeton), $maintenant, $maintenant->modify(self::DUREE)));
         $this->em->flush();
 
         $lien = $this->urls->generate('mot_de_passe_nouveau', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL);
         // Dans la langue de la page où la personne l'a demandé.
-        $variables = ['prenom' => $personne->getPrenom(), 'lien' => $lien, 'langue' => $this->traducteur->getLocale()];
+        $variables = ['prenom' => $personne->getFirstName(), 'lien' => $lien, 'langue' => $this->traducteur->getLocale()];
         $this->mailer->send((new Email())
             ->to($email)
             ->subject($this->traducteur->trans('germ: choose a new password'))
@@ -70,21 +70,21 @@ final class MotDePasseOublie
     }
 
     /** La personne du lien, s'il est encore valable. */
-    public function trouver(string $jeton): ?JetonMotDePasse
+    public function trouver(string $jeton): ?\App\Entity\PasswordResetToken
     {
-        $trouve = $this->jetons->findOneBy(['empreinte' => self::empreinte($jeton)]);
+        $trouve = $this->jetons->findOneBy(['fingerprint' => self::empreinte($jeton)]);
 
-        return null !== $trouve && $trouve->estValable($this->horloge->now()) && $trouve->getPersonne()->estAdmin() ? $trouve : null;
+        return null !== $trouve && $trouve->isValid($this->horloge->now()) && $trouve->getPerson()->isAdmin() ? $trouve : null;
     }
 
     /** Enregistre le nouveau mot de passe ; ce lien et les autres liens de la personne ne servent plus. */
-    public function changer(JetonMotDePasse $jeton, string $motDePasse): Personne
+    public function changer(\App\Entity\PasswordResetToken $jeton, string $motDePasse): \App\Entity\Person
     {
-        $personne = $jeton->getPersonne();
-        $personne->definirMotDePasse($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));
+        $personne = $jeton->getPerson();
+        $personne->setPassword($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));
         $maintenant = $this->horloge->now();
-        foreach ($this->jetons->findBy(['personne' => $personne]) as $autre) {
-            $autre->utiliser($maintenant);
+        foreach ($this->jetons->findBy(['person' => $personne]) as $autre) {
+            $autre->use($maintenant);
         }
         $this->em->flush();
 
@@ -95,8 +95,8 @@ final class MotDePasseOublie
     public function effacerLesAnciens(): int
     {
         return $this->em->createQueryBuilder()
-            ->delete(JetonMotDePasse::class, 'j')
-            ->where('j.expireLe < :limite')
+            ->delete(\App\Entity\PasswordResetToken::class, 'j')
+            ->where('j.expiresAt < :limite')
             ->setParameter('limite', $this->horloge->now()->modify('-1 day'), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }

@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Personne;
-use App\Entity\ReponseDisponibilites;
+use App\Entity\Person;
+use App\Entity\AvailabilityResponse;
 use App\Planning\Disponibilites\Disponibilites;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Tests\Support\BaseVide;
@@ -21,7 +21,7 @@ final class DisponibilitesTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private PeriodeTrimestre $periode;
-    private Personne $iris;
+    private \App\Entity\Person $iris;
 
     protected function setUp(): void
     {
@@ -32,9 +32,9 @@ final class DisponibilitesTest extends WebTestCase
         $this->viderLaBase($this->em);
         static::getContainer()->get('cache.app')->clear();
         $this->periode = PeriodeTrimestre::prochainApres(new \DateTimeImmutable());
-        $this->iris = new Personne('IRIS');
+        $this->iris = new \App\Entity\Person('IRIS');
         $this->em->persist($this->iris);
-        $this->em->persist(new Personne('MARC'));
+        $this->em->persist(new \App\Entity\Person('MARC'));
         $this->em->flush();
     }
 
@@ -89,7 +89,7 @@ final class DisponibilitesTest extends WebTestCase
         $disponibilites = static::getContainer()->get(Disponibilites::class);
         self::assertFalse($disponibilites->estDisponible($this->iris, $samedis[0]));
         self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[2]), 'Pas sûr : pas exclu.');
-        self::assertTrue($disponibilites->reponse($this->iris, $this->periode)->estIncertain($samedis[2]));
+        self::assertTrue($disponibilites->reponse($this->iris, $this->periode)->isUncertain($samedis[2]));
         self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[3]));
 
         // Côté responsables.
@@ -147,6 +147,6 @@ final class DisponibilitesTest extends WebTestCase
         $disponibilites->repondre($this->iris, $this->periode, []);
 
         self::assertSame(2, $disponibilites->effacerLesAnciennes());
-        self::assertSame(1, $this->em->getRepository(ReponseDisponibilites::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->count([]));
     }
 }

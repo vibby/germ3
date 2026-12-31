@@ -2,12 +2,12 @@
 
 namespace App\Planning\Cycle;
 
-use App\Entity\Alerte;
+use App\Entity\Alert;
 use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Repository\PosteRepository;
+use App\Repository\DutyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
@@ -22,7 +22,7 @@ final class RemplissageAutomatique implements EtapeDuCycle
         private readonly GenerateurTrimestre $generateur,
         private readonly Proposition $proposition,
         private readonly Synchroniseur $synchroniseur,
-        private readonly PosteRepository $postes,
+        private readonly \App\Repository\DutyRepository $postes,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
     ) {
@@ -44,7 +44,7 @@ final class RemplissageAutomatique implements EtapeDuCycle
         $aEcrire = $vides = [];
         $noms = [];
         foreach ($this->postes->enOrdre() as $poste) {
-            $noms[$poste->getId()] = $poste->getLibelle();
+            $noms[$poste->getId()] = $poste->getLabel();
         }
         foreach ($this->proposition->proposer($trimestre, $aujourdhui) as $date => $parPoste) {
             foreach ($parPoste as $idPoste => $personnes) {
@@ -59,13 +59,13 @@ final class RemplissageAutomatique implements EtapeDuCycle
         }
         $resultat = [] === $aEcrire ? ['ecrites' => 0, 'ignorees' => 0] : $this->synchroniseur->remplir($trimestre, $aEcrire);
 
-        $resume = sprintf('%d place(s) remplie(s) %s.', $resultat['ecrites'], $trimestre->estRelie() ? 'dans le Google Sheet' : 'dans le planning');
+        $resume = sprintf('%d place(s) remplie(s) %s.', $resultat['ecrites'], $trimestre->isLinked() ? 'dans le Google Sheet' : 'dans le planning');
         if ($resultat['ignorees'] > 0) {
             $resume .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $resultat['ignorees']);
         }
         if ([] !== $vides) {
             $resume .= sprintf(' %d place(s) sans personne disponible : %s.', \count($vides), implode(', ', $vides));
-            $this->em->persist(new Alerte($trimestre, 'Remplissage automatique : personne n’est disponible pour '.implode(', ', $vides).'.'));
+            $this->em->persist(new \App\Entity\Alert($trimestre, 'Remplissage automatique : personne n’est disponible pour '.implode(', ', $vides).'.'));
             $this->em->flush();
         }
 

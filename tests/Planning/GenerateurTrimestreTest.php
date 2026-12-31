@@ -2,9 +2,9 @@
 
 namespace App\Tests\Planning;
 
-use App\Entity\Affectation;
-use App\Entity\Alerte;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\Alert;
+use App\Entity\Quarter;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\GenerateurTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
@@ -22,7 +22,7 @@ final class GenerateurTrimestreTest extends KernelTestCase
     private EntityManagerInterface $em;
     private FauxSheets $sheets;
     private GenerateurTrimestre $generateur;
-    private Trimestre $source;
+    private \App\Entity\Quarter $source;
 
     protected function setUp(): void
     {
@@ -38,7 +38,7 @@ final class GenerateurTrimestreTest extends KernelTestCase
             ['startRowIndex' => 8, 'endRowIndex' => 10, 'startColumnIndex' => 3, 'endColumnIndex' => 4],
         ];
         $this->generateur = $c->get(GenerateurTrimestre::class);
-        $this->source = new Trimestre('T1 2027', self::ID);
+        $this->source = new \App\Entity\Quarter('T1 2027', self::ID);
         $this->em->persist($this->source);
         $this->em->flush();
         $c->get(Synchroniseur::class)->tirer($this->source);
@@ -69,11 +69,11 @@ final class GenerateurTrimestreTest extends KernelTestCase
     {
         $nouveau = $this->generateur->generer($this->source);
 
-        self::assertSame('Avril – juin 2027', $nouveau->getLibelle());
+        self::assertSame('Avril – juin 2027', $nouveau->getLabel());
         self::assertSame('PLANNING-2027-T2-AVRIL-MAI-JUIN', $this->sheets->noms[$nouveau->getSpreadsheetId()]);
-        self::assertCount(13, $nouveau->getSamedis());
-        self::assertSame('2027-04-03', $nouveau->getSamedis()[0]);
-        self::assertSame('2027-06-26', $nouveau->getSamedis()[12]);
+        self::assertCount(13, $nouveau->getSaturdays());
+        self::assertSame('2027-04-03', $nouveau->getSaturdays()[0]);
+        self::assertSame('2027-06-26', $nouveau->getSaturdays()[12]);
 
         $valeurs = $this->sheets->lire($nouveau->getSpreadsheetId());
         // Titre, responsables et libellés gardés.
@@ -94,12 +94,12 @@ final class GenerateurTrimestreTest extends KernelTestCase
         self::assertCount(1, $defaites);
         self::assertSame(8, $defaites[0]['startRowIndex']);
         // Rien d'importé : la grille est vide.
-        self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['trimestre' => $nouveau]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\Assignment::class)->count(['quarter' => $nouveau]));
     }
 
     public function testAjouteUneColonneQuandIlYAUnSamediDePlus(): void
     {
-        $source = new Trimestre('T2 2028', 'sheet-de-test-2028-0000000');
+        $source = new \App\Entity\Quarter('T2 2028', 'sheet-de-test-2028-0000000');
         $grille = FauxSheets::planning();
         // Trois samedis d'avril 2028 à la place de ceux de janvier 2027.
         $grille[3][2] = FauxSheets::serie('2028-04-01');
@@ -112,8 +112,8 @@ final class GenerateurTrimestreTest extends KernelTestCase
 
         $nouveau = $this->generateur->generer($source);
 
-        self::assertSame('Juillet – septembre 2028', $nouveau->getLibelle());
-        self::assertCount(14, $nouveau->getSamedis());
+        self::assertSame('Juillet – septembre 2028', $nouveau->getLabel());
+        self::assertCount(14, $nouveau->getSaturdays());
         $valeurs = $this->sheets->lire($nouveau->getSpreadsheetId());
         self::assertSame(FauxSheets::serie('2028-09-30'), $valeurs[3][15]);
         self::assertSame('SONORISATION', $valeurs[8][1]);
@@ -133,9 +133,9 @@ final class GenerateurTrimestreTest extends KernelTestCase
 
         $id = $nouveau->getSpreadsheetId();
         self::assertSame('PLANNING-2028-T3-JUILLET-AOUT-SEPTEMBRE', $this->sheets->noms[$id]);
-        self::assertSame((new PeriodeTrimestre(2028, 3))->samedis(), $nouveau->getSamedis());
+        self::assertSame((new PeriodeTrimestre(2028, 3))->samedis(), $nouveau->getSaturdays());
         self::assertSame('PLANNING JUILLET AOÛT SEPTEMBRE 2028', $this->sheets->lire($id)[1][1]);
-        self::assertSame(0, $this->em->getRepository(Affectation::class)->count(['trimestre' => $nouveau]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\Assignment::class)->count(['quarter' => $nouveau]));
         // La grille habituelle, avec les dates de la semaine.
         $valeurs = $this->sheets->lire($id);
         self::assertSame('ENTRETIEN', $valeurs[4][1]);
@@ -143,11 +143,11 @@ final class GenerateurTrimestreTest extends KernelTestCase
         self::assertSame(FauxSheets::serie('2028-07-02'), $valeurs[22][2]);
         self::assertSame(FauxSheets::serie('2028-07-05'), $valeurs[24][2]);
         // Les deux lignes de postes sont reconnues.
-        self::assertSame(0, $this->em->getRepository(Alerte::class)->count(['trimestre' => $nouveau]));
+        self::assertSame(0, $this->em->getRepository(\App\Entity\Alert::class)->count(['quarter' => $nouveau]));
 
         $suivant = $this->generateur->generer($nouveau);
-        self::assertSame('Octobre – décembre 2028', $suivant->getLibelle());
-        self::assertSame(0, $this->em->getRepository(Alerte::class)->count(['trimestre' => $suivant]));
+        self::assertSame('Octobre – décembre 2028', $suivant->getLabel());
+        self::assertSame(0, $this->em->getRepository(\App\Entity\Alert::class)->count(['quarter' => $suivant]));
         $valeurs = $this->sheets->lire($suivant->getSpreadsheetId());
         self::assertSame(FauxSheets::serie('2028-10-08'), $valeurs[22][2]);
         self::assertSame('Version', $valeurs[27][6]);
@@ -179,6 +179,6 @@ final class GenerateurTrimestreTest extends KernelTestCase
         $this->generateur->generer($this->source);
 
         $this->expectExceptionMessage('existe déjà');
-        $this->generateur->generer($this->em->find(Trimestre::class, $this->source->getId()));
+        $this->generateur->generer($this->em->find(\App\Entity\Quarter::class, $this->source->getId()));
     }
 }

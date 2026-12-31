@@ -2,9 +2,9 @@
 
 namespace App\Tests\Planning;
 
-use App\Entity\Evenement;
-use App\Entity\Lieu;
-use App\Entity\Poste;
+use App\Entity\Event;
+use App\Entity\Venue;
+use App\Entity\Duty;
 use App\Planning\Grille\GrilleLue;
 use App\Planning\Grille\LecteurGrille;
 use App\Tests\Support\FauxSheets;
@@ -33,17 +33,17 @@ final class LecteurGrilleTest extends TestCase
 
     public function testChaqueEvenementLitSaSectionDuSheet(): void
     {
-        $nantes = new Lieu('Nantes', 1, true);
-        $culte = new Evenement('Culte du samedi matin', $nantes);
-        $apresMidi = new Evenement('Samedi après-midi', $nantes, 0, null, 2, 'SABBAT APRÈS-MIDI');
-        $dimanche = new Evenement('Dimanche', $nantes, 1, null, 3, 'EN SEMAINE');
-        $mercredi = new Evenement('Mercredi soir', $nantes, 4, '19:30', 4, 'MERCREDI*');
+        $nantes = new \App\Entity\Venue('Nantes', 1, true);
+        $culte = new \App\Entity\Event('Culte du samedi matin', $nantes);
+        $apresMidi = new \App\Entity\Event('Samedi après-midi', $nantes, 0, null, 2, 'SABBAT APRÈS-MIDI');
+        $dimanche = new \App\Entity\Event('Dimanche', $nantes, 1, null, 3, 'EN SEMAINE');
+        $mercredi = new \App\Entity\Event('Mercredi soir', $nantes, 4, '19:30', 4, 'MERCREDI*');
         $postes = [
-            new Poste($culte, 'sonorisation', 'Sonorisation', 'SONORISATION'),
-            $sonoApresMidi = new Poste($apresMidi, 'sono_apres_midi', 'Sonorisation', 'SONORISATION'),
-            $repas = new Poste($apresMidi, 'repas', 'Programme', 'SABBAT APRÈS-MIDI'),
-            $semaine = new Poste($dimanche, 'dimanche', 'Activité', 'EN SEMAINE'),
-            new Poste($mercredi, 'mercredi', 'Réunion', 'MERCREDI*'),
+            new \App\Entity\Duty($culte, 'sonorisation', 'Sonorisation', 'SONORISATION'),
+            $sonoApresMidi = new \App\Entity\Duty($apresMidi, 'sono_apres_midi', 'Sonorisation', 'SONORISATION'),
+            $repas = new \App\Entity\Duty($apresMidi, 'repas', 'Programme', 'SABBAT APRÈS-MIDI'),
+            $semaine = new \App\Entity\Duty($dimanche, 'dimanche', 'Activité', 'EN SEMAINE'),
+            new \App\Entity\Duty($mercredi, 'mercredi', 'Réunion', 'MERCREDI*'),
         ];
 
         $grille = (new LecteurGrille())->lire(FauxSheets::planning(), $postes);
@@ -55,8 +55,8 @@ final class LecteurGrilleTest extends TestCase
         // Ligne « EN SEMAINE » : les dates du dimanche, et les noms dessous.
         self::assertSame('BAPTÊME', $grille->texte($semaine, '2027-01-02'));
         self::assertSame('C15', $grille->a1($semaine, '2027-01-02'));
-        self::assertSame('2027-01-03', $semaine->dateDuSamedi('2027-01-02'));
-        self::assertSame('2027-01-02', $semaine->samediDe('2027-01-03'));
+        self::assertSame('2027-01-03', $semaine->dateForSaturday('2027-01-02'));
+        self::assertSame('2027-01-02', $semaine->saturdayOf('2027-01-03'));
         // Les programmes ne sont lus que dans la section du culte.
         self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $grille->programmes);
     }

@@ -2,7 +2,7 @@
 
 namespace App\Langue;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Translation\LocaleSwitcher;
@@ -22,23 +22,23 @@ final class LangueDeLaPersonne
     ) {
     }
 
-    public function suivre(Request $request, Personne $personne): void
+    public function suivre(Request $request, \App\Entity\Person $personne): void
     {
         $choisie = $request->cookies->get(Langues::COOKIE);
         if (Langues::estProposee($choisie)) {
             $this->retenir($personne, $choisie);
-        } elseif (null !== $personne->getLangue()) {
-            $request->setLocale($personne->getLangue());
-            $this->locales->setLocale($personne->getLangue());
+        } elseif (null !== $personne->getLanguage()) {
+            $request->setLocale($personne->getLanguage());
+            $this->locales->setLocale($personne->getLanguage());
         } elseif ($request->isMethod('POST')) {
             $this->retenir($personne, $request->getLocale());
         }
     }
 
-    private function retenir(Personne $personne, string $langue): void
+    private function retenir(\App\Entity\Person $personne, string $langue): void
     {
-        if ($personne->getLangue() !== $langue) {
-            $personne->setLangue($langue);
+        if ($personne->getLanguage() !== $langue) {
+            $personne->setLanguage($langue);
             $this->em->flush();
         }
     }

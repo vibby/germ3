@@ -17,8 +17,8 @@
                 <ul class="g-liste">
                     {% for t in trimestres %}
                         <li class="g-liste__item g-liste__item--ligne">
-                            <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
-                            <twig:Pastille :ton="t.estRelie ? 'neutre' : 'attention'">{{ not t.estRelie ? 'unlinked from the Google Sheet'|trans : t.derniereSynchro ? 'synchronised on %date%'|trans({'%date%': t.derniereSynchro|date('d/m/Y', 'Europe/Paris')}) : 'never synchronised'|trans }}</twig:Pastille>
+                            <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.label }}</a>
+                            <twig:Pastille :ton="t.isLinked ? 'neutre' : 'attention'">{{ not t.isLinked ? 'unlinked from the Google Sheet'|trans : t.lastSync ? 'synchronised on %date%'|trans({'%date%': t.lastSync|date('d/m/Y', 'Europe/Paris')}) : 'never synchronised'|trans }}</twig:Pastille>
                         </li>
                     {% endfor %}
                 </ul>
@@ -87,12 +87,12 @@
         <twig:Section id="vierge" :titre="'Create the Google Sheet for %trimestre%'|trans({'%trimestre%': prochain.libelle|lower})">
             <p>{{ 'For %trimestre%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%lien%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%trimestre%': prochain.libelle|lower|e, '%lien%': path('parametres') ~ '#departements'})|raw }}</p>
             {% if modele %}
-                <p>{{ 'Or reuse'|trans }} <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.libelle }}</a>{{ ', the previous quarter: its layout and coordinators, with the new dates and an empty grid.'|trans }}</p>
+                <p>{{ 'Or reuse'|trans }} <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.label }}</a>{{ ', the previous quarter: its layout and coordinators, with the new dates and an empty grid.'|trans }}</p>
             {% endif %}
             <twig:Actions>
                 {% if modele %}
                     <twig:Formulaire :action="path('trimestre_suivant', {id: modele.id})" jeton="suivant">
-                        <twig:Alps:Bouton :disabled="not google_connecte">{{ 'Reuse %trimestre%'|trans({'%trimestre%': modele.libelle|lower}) }}</twig:Alps:Bouton>
+                        <twig:Alps:Bouton :disabled="not google_connecte">{{ 'Reuse %trimestre%'|trans({'%trimestre%': modele.label|lower}) }}</twig:Alps:Bouton>
                     </twig:Formulaire>
                 {% endif %}
                 <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">

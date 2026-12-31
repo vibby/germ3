@@ -2,7 +2,7 @@
 
 namespace App\Tests\Planning;
 
-use App\Entity\Trimestre;
+use App\Entity\Quarter;
 use App\Planning\Cycle\CycleTrimestre;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Trimestre\PeriodeTrimestre;
@@ -43,7 +43,7 @@ final class CycleTrimestreTest extends KernelTestCase
 
     private function trimestres(): int
     {
-        return $this->em->getRepository(Trimestre::class)->count([]);
+        return $this->em->getRepository(\App\Entity\Quarter::class)->count([]);
     }
 
     public function testLesDatesSeComptentDepuisLePremierJourDuTrimestre(): void
@@ -66,7 +66,7 @@ final class CycleTrimestreTest extends KernelTestCase
 
     public function testCreeLeSheetUneSeuleFois(): void
     {
-        $admin = new \App\Entity\Personne('Ada');
+        $admin = new \App\Entity\Person('Ada');
         $admin->setEmail('ada@example.org');
         $admin->setAdmin(true);
         $this->em->persist($admin);
@@ -79,7 +79,7 @@ final class CycleTrimestreTest extends KernelTestCase
         self::assertSame(1, $this->trimestres());
         self::assertSame('faite', $this->etats(new PeriodeTrimestre(2027, 2), '2027-01-02')['sheet']);
         // Les responsables sont prévenus, dans germ et par e-mail.
-        $alerte = $this->em->getRepository(\App\Entity\Alerte::class)->findOneBy([]);
+        $alerte = $this->em->getRepository(\App\Entity\Alert::class)->findOneBy([]);
         self::assertStringContainsString('rangez-le dans le bon dossier du Drive', $alerte->getMessage());
         self::assertStringContainsString('1 responsable(s) prévenu(s)', $resultat['faites'][0]);
         self::assertEmailCount(1);
@@ -91,7 +91,7 @@ final class CycleTrimestreTest extends KernelTestCase
 
     public function testCopieLeTrimestrePrecedentSIlEstRelie(): void
     {
-        $source = new Trimestre('T1 2027', 'sheet-de-test-0000000000');
+        $source = new \App\Entity\Quarter('T1 2027', 'sheet-de-test-0000000000');
         $this->sheets->fichiers[$source->getSpreadsheetId()] = FauxSheets::planning();
         $this->em->persist($source);
         $this->em->flush();

@@ -2,9 +2,9 @@
 
 namespace App\Messagerie;
 
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Langue\EnLangue;
-use App\Repository\PersonneRepository;
+use App\Repository\PersonRepository;
 use App\Telegram\ReglagesTelegram;
 use App\Whatsapp\EnvoiRefuse;
 use App\Whatsapp\ReglagesWhatsapp;
@@ -26,7 +26,7 @@ use Twig\Environment;
 final class Inscriptions
 {
     public function __construct(
-        private readonly PersonneRepository $personnes,
+        private readonly \App\Repository\PersonRepository $personnes,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
         private readonly MailerInterface $mailer,
@@ -44,15 +44,15 @@ final class Inscriptions
      *
      * @throws EnvoiRefuse
      */
-    public function inviter(Personne $personne, string $invitePar): void
+    public function inviter(\App\Entity\Person $personne, string $invitePar): void
     {
         if (null === $personne->getEmail()) {
             throw new EnvoiRefuse('First enter their e-mail address.');
         }
-        $jeton = $personne->inviterAChoisir($this->horloge->now());
+        $jeton = $personne->inviteToChoose($this->horloge->now());
         $this->em->flush();
         $variables = [
-            'prenom' => $personne->getPrenom(),
+            'prenom' => $personne->getFirstName(),
             'invite_par' => $invitePar,
             'lien' => $this->urls->generate('inscription', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
             'canaux' => array_values($this->canaux()),
@@ -70,19 +70,19 @@ final class Inscriptions
         }
     }
 
-    public function trouver(string $jeton): ?Personne
+    public function trouver(string $jeton): ?\App\Entity\Person
     {
-        $personne = '' === $jeton ? null : $this->personnes->findOneBy(['inscriptionJeton' => hash('sha256', $jeton)]);
+        $personne = '' === $jeton ? null : $this->personnes->findOneBy(['signupToken' => hash('sha256', $jeton)]);
 
-        return null !== $personne && $personne->inscriptionValable($this->horloge->now()) ? $personne : null;
+        return null !== $personne && $personne->signupValid($this->horloge->now()) ? $personne : null;
     }
 
     /** @return array<string, string> les canaux que germ peut utiliser aujourd'hui */
     public function canaux(): array
     {
-        return array_filter(Personne::CANAUX, fn (string $canal) => match ($canal) {
-            Personne::CANAL_WHATSAPP => $this->whatsapp->estConfigure(),
-            Personne::CANAL_TELEGRAM => $this->telegram->estConfigure(),
+        return array_filter(\App\Entity\Person::CHANNELS, fn (string $canal) => match ($canal) {
+            \App\Entity\Person::CHANNEL_WHATSAPP => $this->whatsapp->estConfigure(),
+            \App\Entity\Person::CHANNEL_TELEGRAM => $this->telegram->estConfigure(),
             default => true,
         }, \ARRAY_FILTER_USE_KEY);
     }

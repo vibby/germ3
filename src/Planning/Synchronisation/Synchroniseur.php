@@ -2,22 +2,22 @@
 
 namespace App\Planning\Synchronisation;
 
-use App\Entity\Affectation;
-use App\Entity\Alerte;
-use App\Entity\CelluleSynchronisee;
-use App\Entity\Personne;
-use App\Entity\Trimestre;
+use App\Entity\Assignment;
+use App\Entity\Alert;
+use App\Entity\SyncedCell;
+use App\Entity\Person;
+use App\Entity\Quarter;
 use App\Google\SheetsClient;
 use App\Langue\Impossible;
 use App\Planning\Grille\GrilleLue;
 use App\Planning\Grille\LecteurGrille;
 use App\Planning\Grille\Texte;
-use App\Entity\Poste;
+use App\Entity\Duty;
 use App\Planning\Statut;
-use App\Repository\AffectationRepository;
-use App\Repository\CelluleSynchroniseeRepository;
-use App\Repository\PersonneRepository;
-use App\Repository\PosteRepository;
+use App\Repository\AssignmentRepository;
+use App\Repository\SyncedCellRepository;
+use App\Repository\PersonRepository;
+use App\Repository\DutyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -38,59 +38,59 @@ final class Synchroniseur
         private readonly SheetsClient $sheets,
         private readonly LecteurGrille $lecteur,
         private readonly EntityManagerInterface $em,
-        private readonly CelluleSynchroniseeRepository $cellules,
-        private readonly AffectationRepository $affectations,
-        private readonly PersonneRepository $personnes,
-        private readonly PosteRepository $postes,
-        private readonly \App\Repository\TrimestreRepository $trimestres,
+        private readonly \App\Repository\SyncedCellRepository $cellules,
+        private readonly \App\Repository\AssignmentRepository $affectations,
+        private readonly \App\Repository\PersonRepository $personnes,
+        private readonly \App\Repository\DutyRepository $postes,
+        private readonly \App\Repository\QuarterRepository $trimestres,
         private readonly NotesConnues $notes,
     ) {
     }
 
     /** Sheet → base. Rien pour un trimestre délié. */
-    public function tirer(Trimestre $trimestre): Rapport
+    public function tirer(\App\Entity\Quarter $trimestre): Rapport
     {
         $rapport = new Rapport();
-        if (!$trimestre->estRelie()) {
+        if (!$trimestre->isLinked()) {
             return $rapport;
         }
         // Au premier import, et tant que la base ne connaît personne, chaque
         // personne reconnue reçoit le rôle qu'elle tient.
-        $rapport->premiereSynchro = null === $trimestre->getDerniereSynchro() || 0 === $this->personnes->count([]);
+        $rapport->premiereSynchro = null === $trimestre->getLastSync() || 0 === $this->personnes->count([]);
         $postes = $this->postes->enOrdre();
         $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $postes);
 
         // Deux Sheets sur les mêmes dates feraient deux plannings et des rappels en double.
         foreach ($this->trimestres->findAll() as $autre) {
-            $communs = array_intersect($grille->samedis(), $autre->getSamedis());
+            $communs = array_intersect($grille->samedis(), $autre->getSaturdays());
             if ($autre !== $trimestre && [] !== $communs) {
-                throw Impossible::traduisible('ses dates (dont le %date%) sont déjà celles du trimestre « %trimestre% ». Un seul Google Sheet par période.', ['%date%' => self::dateLisible(reset($communs)), '%trimestre%' => $autre->getLibelle()]);
+                throw Impossible::traduisible('ses dates (dont le %date%) sont déjà celles du trimestre « %trimestre% ». Un seul Google Sheet par période.', ['%date%' => self::dateLisible(reset($communs)), '%trimestre%' => $autre->getLabel()]);
             }
         }
-        $trimestre->setSamedis($grille->samedis());
-        $trimestre->setProgrammes($grille->programmes);
+        $trimestre->setSaturdays($grille->samedis());
+        $trimestre->setPrograms($grille->programmes);
 
         foreach ($postes as $poste) {
-            if (!isset($grille->lignes[$poste->getCle()])) {
-                $this->alerter($trimestre, $rapport, sprintf('La ligne « %s » est introuvable dans le Sheet.', $poste->getLibelle()));
+            if (!isset($grille->lignes[$poste->getKey()])) {
+                $this->alerter($trimestre, $rapport, sprintf('La ligne « %s » est introuvable dans le Sheet.', $poste->getLabel()));
                 continue;
             }
             // Un poste ajouté après coup est importé comme un nouveau trimestre.
-            $premierImport = $rapport->premiereSynchro || 0 === $this->cellules->count(['trimestre' => $trimestre, 'poste' => $poste]);
+            $premierImport = $rapport->premiereSynchro || 0 === $this->cellules->count(['quarter' => $trimestre, 'duty' => $poste]);
             foreach ($grille->samedis() as $date) {
                 ++$rapport->cellulesLues;
                 $texte = $grille->texte($poste, $date);
                 $copie = $this->copie($trimestre, $poste, $date);
-                if (null !== $copie && $copie->getValeur() === $texte) {
+                if (null !== $copie && $copie->getValue() === $texte) {
                     continue;
                 }
                 // La colonne est celle du samedi ; l'affectation a la date de l'événement.
-                $this->appliquer($trimestre, $poste, $poste->dateDuSamedi($date), $this->casesDuPoste($texte, $poste, $postes), $rapport, $premierImport);
-                ($copie ?? $this->nouvelleCopie($trimestre, $poste, $date))->setValeur($texte);
+                $this->appliquer($trimestre, $poste, $poste->dateForSaturday($date), $this->casesDuPoste($texte, $poste, $postes), $rapport, $premierImport);
+                ($copie ?? $this->nouvelleCopie($trimestre, $poste, $date))->setValue($texte);
             }
         }
 
-        $trimestre->setDerniereSynchro(new \DateTimeImmutable());
+        $trimestre->setLastSync(new \DateTimeImmutable());
         $this->em->flush();
 
         return $rapport;
@@ -103,16 +103,16 @@ final class Synchroniseur
      * depuis la dernière synchronisation : sa modification l'emporte, et la
      * base est remise à jour depuis le Sheet.
      */
-    public function remplacer(Affectation $affectation, Personne $remplacant, Statut $statut = Statut::Confirme): bool
+    public function remplacer(\App\Entity\Assignment $affectation, \App\Entity\Person $remplacant, Statut $statut = Statut::Confirme): bool
     {
-        $trimestre = $affectation->getTrimestre();
-        $poste = $affectation->getPoste();
+        $trimestre = $affectation->getQuarter();
+        $poste = $affectation->getDuty();
         $date = $affectation->getDate()->format('Y-m-d');
-        if (!$remplacant->aLePoste($poste)) {
-            throw Impossible::traduisible('%nom% n’a pas le rôle « %poste% ».', ['%nom%' => $remplacant->getNom(), '%poste%' => $poste->getLibelle()]);
+        if (!$remplacant->canTakeDuty($poste)) {
+            throw Impossible::traduisible('%nom% n’a pas le rôle « %poste% ».', ['%nom%' => $remplacant->getName(), '%poste%' => $poste->getLabel()]);
         }
-        if (!$trimestre->estRelie()) {
-            $affectation->placer($remplacant, $remplacant->getNom(), Affectation::PAR_AGENT, $statut);
+        if (!$trimestre->isLinked()) {
+            $affectation->assign($remplacant, $remplacant->getName(), \App\Entity\Assignment::BY_AGENT, $statut);
             $this->em->flush();
 
             return true;
@@ -120,18 +120,18 @@ final class Synchroniseur
 
         $postes = $this->postes->enOrdre();
         $grille = $this->lecteur->lire($this->sheets->lire($trimestre->getSpreadsheetId()), $postes);
-        $samedi = $poste->samediDe($date);
+        $samedi = $poste->saturdayOf($date);
         $texte = $grille->texte($poste, $samedi);
         $copie = $this->copie($trimestre, $poste, $samedi);
         $a1 = $grille->a1($poste, $samedi);
 
         $noms = array_map(fn (?string $n) => Texte::nom($n ?? ''), self::nomsDuPoste($texte, $poste, $postes));
-        $index = array_search(Texte::nom($affectation->getNomDansLeSheet()), $noms, true);
+        $index = array_search(Texte::nom($affectation->getNameInSheet()), $noms, true);
 
-        if (null === $a1 || null === $copie || $copie->getValeur() !== $texte || false === $index) {
-            $this->em->persist(new Alerte($trimestre, sprintf(
+        if (null === $a1 || null === $copie || $copie->getValue() !== $texte || false === $index) {
+            $this->em->persist(new \App\Entity\Alert($trimestre, sprintf(
                 'Le %s, %s : le Sheet a été modifié entre-temps, le remplacement de %s par %s n’a pas été écrit. La modification du Sheet est conservée.',
-                self::dateLisible($date), mb_strtolower($poste->getLibelle()), $affectation->getNomDansLeSheet(), $remplacant->getNom(),
+                self::dateLisible($date), mb_strtolower($poste->getLabel()), $affectation->getNameInSheet(), $remplacant->getName(),
             ), $poste));
             $this->em->flush();
             $this->tirer($trimestre);
@@ -140,15 +140,15 @@ final class Synchroniseur
         }
 
         $groupe = self::groupe($poste, $postes);
-        $lignes = Texte::parPlace($texte, array_sum(array_map(fn (Poste $r) => $r->getPlaces(), $groupe)));
-        $lignes[$index] = $remplacant->getNom();
+        $lignes = Texte::parPlace($texte, array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getPlaces(), $groupe)));
+        $lignes[$index] = $remplacant->getName();
         $nouveauTexte = Texte::joindre($lignes);
 
         $this->sheets->ecrire($trimestre->getSpreadsheetId(), $a1, $nouveauTexte);
         foreach ($groupe as $r) {
-            $this->copie($trimestre, $r, $samedi)?->setValeur($nouveauTexte);
+            $this->copie($trimestre, $r, $samedi)?->setValue($nouveauTexte);
         }
-        $affectation->placer($remplacant, $remplacant->getNom(), Affectation::PAR_AGENT, $statut);
+        $affectation->assign($remplacant, $remplacant->getName(), \App\Entity\Assignment::BY_AGENT, $statut);
         $this->em->flush();
 
         return true;
@@ -160,13 +160,13 @@ final class Synchroniseur
      * Relit d'abord le Sheet. Un nom déjà écrit n'est jamais remplacé : une
      * personne pour qui il ne reste plus de place est laissée de côté.
      *
-     * @param array<string, array<int, list<Personne>>> $choix date => identifiant de poste => personnes
+     * @param array<string, array<int, list<\App\Entity\Person>>> $choix date => identifiant de poste => personnes
      *
      * @return array{ecrites: int, ignorees: int}
      */
-    public function remplir(Trimestre $trimestre, array $choix): array
+    public function remplir(\App\Entity\Quarter $trimestre, array $choix): array
     {
-        if (!$trimestre->estRelie()) {
+        if (!$trimestre->isLinked()) {
             return $this->remplirDansLaBase($trimestre, $choix);
         }
         $this->tirer($trimestre);
@@ -177,15 +177,15 @@ final class Synchroniseur
         foreach ($choix as $date => $parPoste) {
             foreach ($postes as $poste) {
                 $groupe = self::groupe($poste, $postes);
-                $demandes = array_sum(array_map(fn (Poste $r) => \count($parPoste[$r->getId()] ?? []), $groupe));
+                $demandes = array_sum(array_map(fn (\App\Entity\Duty $r) => \count($parPoste[$r->getId()] ?? []), $groupe));
                 // Une case partagée est traitée une fois, avec son premier poste.
                 if ($groupe[0] !== $poste || 0 === $demandes) {
                     continue;
                 }
-                $samedi = $poste->samediDe($date);
+                $samedi = $poste->saturdayOf($date);
                 $a1 = $grille->a1($poste, $samedi);
                 $texte = $grille->texte($poste, $samedi);
-                if (null === $a1 || $this->copie($trimestre, $poste, $samedi)?->getValeur() !== $texte) {
+                if (null === $a1 || $this->copie($trimestre, $poste, $samedi)?->getValue() !== $texte) {
                     $ignorees += $demandes;
                     continue;
                 }
@@ -194,12 +194,12 @@ final class Synchroniseur
                 foreach ($groupe as $r) {
                     $noms = array_values(array_filter(self::nomsDuPoste($texte, $r, $postes), static fn (?string $n) => null !== $n));
                     foreach ($parPoste[$r->getId()] ?? [] as $personne) {
-                        if (\count($noms) >= $r->getPlaces() || \in_array($personne->getNom(), array_map([Texte::class, 'nom'], $noms), true)) {
+                        if (\count($noms) >= $r->getPlaces() || \in_array($personne->getName(), array_map([Texte::class, 'nom'], $noms), true)) {
                             ++$ignorees;
                             continue;
                         }
                         $ajouts[] = [$r, $date, \count(array_filter($noms, [Texte::class, 'estUnePersonne'])), $personne];
-                        $noms[] = $personne->getNom();
+                        $noms[] = $personne->getName();
                     }
                     array_push($case, ...array_pad($noms, $r->getPlaces(), null));
                 }
@@ -219,11 +219,11 @@ final class Synchroniseur
 
         $this->sheets->ecrirePlusieurs($trimestre->getSpreadsheetId(), $cellules);
         foreach ($copies as [$copie, $valeur]) {
-            $copie?->setValeur($valeur);
+            $copie?->setValue($valeur);
         }
         foreach ($nouvelles as [$poste, $date, $position, $personne]) {
-            $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $poste, $position);
-            $affectation->placer($personne, $personne->getNom(), Affectation::PAR_AGENT);
+            $affectation = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($date), $poste, $position);
+            $affectation->assign($personne, $personne->getName(), \App\Entity\Assignment::BY_AGENT);
             $this->em->persist($affectation);
         }
         $this->em->flush();
@@ -234,11 +234,11 @@ final class Synchroniseur
     /**
      * Trimestre délié : les places libres sont remplies dans la base seule.
      *
-     * @param array<string, array<int, list<Personne>>> $choix
+     * @param array<string, array<int, list<\App\Entity\Person>>> $choix
      *
      * @return array{ecrites: int, ignorees: int}
      */
-    private function remplirDansLaBase(Trimestre $trimestre, array $choix): array
+    private function remplirDansLaBase(\App\Entity\Quarter $trimestre, array $choix): array
     {
         $postes = [];
         foreach ($this->postes->enOrdre() as $poste) {
@@ -252,18 +252,18 @@ final class Synchroniseur
                     $ignorees += \count($personnes);
                     continue;
                 }
-                $places = $this->affectations->findBy(['trimestre' => $trimestre, 'date' => new \DateTimeImmutable($date), 'poste' => $poste]);
-                $noms = array_map(fn (Affectation $a) => Texte::nom($a->getNomDansLeSheet()), $places);
-                $position = [] === $places ? 0 : max(array_map(fn (Affectation $a) => $a->getPosition(), $places)) + 1;
+                $places = $this->affectations->findBy(['quarter' => $trimestre, 'date' => new \DateTimeImmutable($date), 'duty' => $poste]);
+                $noms = array_map(fn (\App\Entity\Assignment $a) => Texte::nom($a->getNameInSheet()), $places);
+                $position = [] === $places ? 0 : max(array_map(fn (\App\Entity\Assignment $a) => $a->getPosition(), $places)) + 1;
                 foreach ($personnes as $personne) {
-                    if (\count($noms) >= $poste->getPlaces() || \in_array($personne->getNom(), $noms, true)) {
+                    if (\count($noms) >= $poste->getPlaces() || \in_array($personne->getName(), $noms, true)) {
                         ++$ignorees;
                         continue;
                     }
-                    $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $poste, $position++);
-                    $affectation->placer($personne, $personne->getNom(), Affectation::PAR_AGENT);
+                    $affectation = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($date), $poste, $position++);
+                    $affectation->assign($personne, $personne->getName(), \App\Entity\Assignment::BY_AGENT);
                     $this->em->persist($affectation);
-                    $noms[] = $personne->getNom();
+                    $noms[] = $personne->getName();
                     ++$ecrites;
                 }
             }
@@ -295,11 +295,11 @@ final class Synchroniseur
      * même ligne, chacun prend ses places dans l'ordre d'affichage ; le dernier
      * prend aussi les noms en trop.
      *
-     * @param list<Poste> $postes dans l'ordre d'affichage
+     * @param list<\App\Entity\Duty> $postes dans l'ordre d'affichage
      *
      * @return array<int, ?string> rang dans la case => nom
      */
-    private static function nomsDuPoste(string $texte, Poste $poste, array $postes): array
+    private static function nomsDuPoste(string $texte, \App\Entity\Duty $poste, array $postes): array
     {
         $groupe = self::groupe($poste, $postes);
         $debut = 0;
@@ -309,7 +309,7 @@ final class Synchroniseur
             }
             $debut += $autre->getPlaces();
         }
-        $total = array_sum(array_map(fn (Poste $r) => $r->getPlaces(), $groupe));
+        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getPlaces(), $groupe));
 
         return \array_slice(Texte::parPlace($texte, $total), $debut, $poste === end($groupe) ? null : $poste->getPlaces(), true);
     }
@@ -320,14 +320,14 @@ final class Synchroniseur
      * écrite sur plusieurs lignes, devient une seule note pour chaque poste de
      * la ligne. Sinon, chaque morceau est une personne ou une note.
      *
-     * @param list<Poste> $postes
+     * @param list<\App\Entity\Duty> $postes
      *
      * @return array<int, array{string, bool}|null>
      */
-    private function casesDuPoste(string $texte, Poste $poste, array $postes): array
+    private function casesDuPoste(string $texte, \App\Entity\Duty $poste, array $postes): array
     {
         $groupe = self::groupe($poste, $postes);
-        $total = array_sum(array_map(fn (Poste $r) => $r->getPlaces(), $groupe));
+        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getPlaces(), $groupe));
         $morceaux = array_values(array_filter(Texte::parPlace($texte, $total), static fn (?string $m) => null !== $m));
         if (\count($morceaux) > $total && [] !== array_filter($morceaux, fn (string $m) => null === $this->trouverPersonne($m) && $this->notes->estUneNote($m))) {
             return [0 => [Texte::note($texte), true]];
@@ -337,24 +337,24 @@ final class Synchroniseur
     }
 
     /**
-     * @param list<Poste> $postes
+     * @param list<\App\Entity\Duty> $postes
      *
-     * @return list<Poste> les postes qui se partagent la même ligne
+     * @return list<\App\Entity\Duty> les postes qui se partagent la même ligne
      */
-    private static function groupe(Poste $poste, array $postes): array
+    private static function groupe(\App\Entity\Duty $poste, array $postes): array
     {
-        return array_values(array_filter($postes, fn (Poste $r) => $r->partageSaLigneAvec($poste)));
+        return array_values(array_filter($postes, fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($poste)));
     }
 
     /** @param array<int, array{string, bool}|null> $cases */
-    private function appliquer(Trimestre $trimestre, Poste $poste, string $date, array $cases, Rapport $rapport, bool $premierImport): void
+    private function appliquer(\App\Entity\Quarter $trimestre, \App\Entity\Duty $poste, string $date, array $cases, Rapport $rapport, bool $premierImport): void
     {
         // Une erreur de formule (« #REF! ») n'est ni une personne ni une note.
         $cases = array_values(array_filter($cases, static fn (?array $c) => null !== $c && !str_starts_with(trim($c[0]), '#')));
         $noms = array_map(static fn (array $c) => $c[1] ? Texte::note($c[0]) : Texte::nom($c[0]), $cases);
         $estNote = array_map(static fn (array $c) => $c[1], $cases);
         $existantes = $this->affectations->findBy(
-            ['trimestre' => $trimestre, 'poste' => $poste, 'date' => new \DateTimeImmutable($date)],
+            ['quarter' => $trimestre, 'duty' => $poste, 'date' => new \DateTimeImmutable($date)],
             ['position' => 'ASC'],
         );
         $parPosition = [];
@@ -366,12 +366,12 @@ final class Synchroniseur
         for ($p = 0; $p < $positions; ++$p) {
             $nom = $noms[$p] ?? null;
             $affectation = $parPosition[$p] ?? null;
-            $avant = $affectation?->getNomDansLeSheet();
+            $avant = $affectation?->getNameInSheet();
             if (null === $affectation && null === $nom) {
                 continue;
             }
             $note = $estNote[$p] ?? false;
-            if (null !== $affectation && null !== $nom && Texte::nom($avant) === Texte::nom($nom) && $affectation->estUneNote() === $note) {
+            if (null !== $affectation && null !== $nom && Texte::nom($avant) === Texte::nom($nom) && $affectation->isNote() === $note) {
                 continue;
             }
             if (!$premierImport) {
@@ -382,13 +382,13 @@ final class Synchroniseur
                 continue;
             }
             if (null === $affectation) {
-                $affectation = new Affectation($trimestre, new \DateTimeImmutable($date), $poste, $p);
+                $affectation = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($date), $poste, $p);
                 $this->em->persist($affectation);
             }
             if ($note) {
-                $affectation->noter($nom);
+                $affectation->setNote($nom);
             } else {
-                $affectation->placer($this->personne($nom, $poste, $trimestre, $date, $rapport, $premierImport), $nom, Affectation::PAR_SHEET);
+                $affectation->assign($this->personne($nom, $poste, $trimestre, $date, $rapport, $premierImport), $nom, \App\Entity\Assignment::BY_SHEET);
             }
         }
     }
@@ -399,7 +399,7 @@ final class Synchroniseur
      * chaque personne reconnue reçoit le rôle qu'elle tient ; ensuite, une
      * personne placée sans avoir le rôle est signalée.
      */
-    private function personne(string $nom, Poste $poste, Trimestre $trimestre, string $date, Rapport $rapport, bool $premierImport): ?Personne
+    private function personne(string $nom, \App\Entity\Duty $poste, \App\Entity\Quarter $trimestre, string $date, Rapport $rapport, bool $premierImport): ?\App\Entity\Person
     {
         // Le Sheet ne crée jamais de personne : il contient aussi des notes et des
         // horaires. Un nom inconnu va dans « À vérifier », à créer ou à écarter.
@@ -409,35 +409,35 @@ final class Synchroniseur
             // de l'associer, tant que la place n'a personne (voir NomsInconnus).
             $rapport->alertes[] = sprintf(
                 'Le %s, %s : « %s » ne correspond à personne de connu.',
-                self::dateLisible($date), mb_strtolower($poste->getLibelle()), $nom,
+                self::dateLisible($date), mb_strtolower($poste->getLabel()), $nom,
             );
 
             return null;
         }
         if ($premierImport) {
-            $personne->ajouterPoste($poste);
-        } elseif (!$personne->aLePoste($poste)) {
+            $personne->addDuty($poste);
+        } elseif (!$personne->canTakeDuty($poste)) {
             // Comme pour un nom inconnu, la page Planning propose quoi faire (voir PostesManquants).
             $rapport->alertes[] = sprintf(
                 'Le %s, %s : %s n’a pas ce rôle.',
-                self::dateLisible($date), mb_strtolower($poste->getLibelle()), $personne->getNom(),
+                self::dateLisible($date), mb_strtolower($poste->getLabel()), $personne->getName(),
             );
         }
-        $personne->ajouterAlias($nom);
+        $personne->addAlias($nom);
 
         return $personne;
     }
 
-    private function trouverPersonne(string $nom): ?Personne
+    private function trouverPersonne(string $nom): ?\App\Entity\Person
     {
         // Les personnes créées pendant cette synchronisation ne sont pas encore en base.
         foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entite) {
-            if ($entite instanceof Personne && $entite->repondA($nom)) {
+            if ($entite instanceof \App\Entity\Person && $entite->answersTo($nom)) {
                 return $entite;
             }
         }
         foreach ($this->personnes->findAll() as $p) {
-            if ($p->repondA($nom)) {
+            if ($p->answersTo($nom)) {
                 return $p;
             }
         }
@@ -445,29 +445,29 @@ final class Synchroniseur
         return null;
     }
 
-    private function copie(Trimestre $trimestre, Poste $poste, string $date): ?CelluleSynchronisee
+    private function copie(\App\Entity\Quarter $trimestre, \App\Entity\Duty $poste, string $date): ?\App\Entity\SyncedCell
     {
         foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entite) {
-            if ($entite instanceof CelluleSynchronisee && $entite->correspondA($trimestre, $poste, $date)) {
+            if ($entite instanceof \App\Entity\SyncedCell && $entite->matches($trimestre, $poste, $date)) {
                 return $entite;
             }
         }
 
-        return $this->cellules->findOneBy(['trimestre' => $trimestre, 'poste' => $poste, 'date' => new \DateTimeImmutable($date)]);
+        return $this->cellules->findOneBy(['quarter' => $trimestre, 'duty' => $poste, 'date' => new \DateTimeImmutable($date)]);
     }
 
-    private function nouvelleCopie(Trimestre $trimestre, Poste $poste, string $date): CelluleSynchronisee
+    private function nouvelleCopie(\App\Entity\Quarter $trimestre, \App\Entity\Duty $poste, string $date): \App\Entity\SyncedCell
     {
-        $copie = new CelluleSynchronisee($trimestre, $poste, new \DateTimeImmutable($date));
+        $copie = new \App\Entity\SyncedCell($trimestre, $poste, new \DateTimeImmutable($date));
         $this->em->persist($copie);
 
         return $copie;
     }
 
-    private function alerter(Trimestre $trimestre, Rapport $rapport, string $message): void
+    private function alerter(\App\Entity\Quarter $trimestre, Rapport $rapport, string $message): void
     {
         $rapport->alertes[] = $message;
-        $this->em->persist(new Alerte($trimestre, $message));
+        $this->em->persist(new \App\Entity\Alert($trimestre, $message));
     }
 
     /** « samedi 2 janv. » ; une autre langue de l'interface pour une page (les messages de l'assistant sont en français). */

@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\CompteGoogle;
+use App\Entity\GoogleAccount;
 use App\Google\AutorisationGoogle;
 use App\Reglages\Reglages;
 use App\Tests\Support\BaseVide;
@@ -72,7 +72,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
             'cle_api' => 'AIza-cle-de-test',
         ]));
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->persist(new CompteGoogle('jeton-de-renouvellement'));
+        $em->persist(new \App\Entity\GoogleAccount('jeton-de-renouvellement'));
         $em->flush();
         static::getContainer()->get('cache.app')->delete('google_jeton_acces');
         static::getContainer()->get('cache.app')->get('google_jeton_acces', fn () => 'jeton-d-acces-de-test');
@@ -116,13 +116,13 @@ final class GoogleIdentifiantsTest extends WebTestCase
     {
         $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->persist(new CompteGoogle('jeton-de-renouvellement'));
+        $em->persist(new \App\Entity\GoogleAccount('jeton-de-renouvellement'));
         $em->flush();
 
         $this->enregistrer('autre-client.apps.googleusercontent.com', '');
 
         self::assertSelectorTextContains('.g-flash', 'reconnectez le compte Google');
-        self::assertSame(0, $em->getRepository(CompteGoogle::class)->count([]));
+        self::assertSame(0, $em->getRepository(\App\Entity\GoogleAccount::class)->count([]));
     }
 
     public function testLaConnexionLaisseChoisirLeCompte(): void

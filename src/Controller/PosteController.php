@@ -3,16 +3,16 @@
 namespace App\Controller;
 
 use Symfony\Component\Translation\TranslatableMessage;
-use App\Entity\CelluleSynchronisee;
-use App\Entity\Evenement;
-use App\Entity\Poste;
+use App\Entity\SyncedCell;
+use App\Entity\Event;
+use App\Entity\Duty;
 use App\Langue\Phrases;
 use App\Planning\Grille\Texte;
-use App\Repository\EvenementRepository;
+use App\Repository\EventRepository;
 use App\Entity\Role;
-use App\Repository\PersonneRepository;
+use App\Repository\PersonRepository;
 use App\Repository\RoleRepository;
-use App\Repository\PosteRepository;
+use App\Repository\DutyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -27,16 +27,16 @@ final class PosteController extends AbstractController
     private const PLACES_MAX = 20;
 
     public function __construct(
-        private readonly PosteRepository $postes,
-        private readonly EvenementRepository $evenements,
+        private readonly \App\Repository\DutyRepository $postes,
+        private readonly \App\Repository\EventRepository $evenements,
         private readonly RoleRepository $roles,
-        private readonly \App\Repository\DepartementRepository $departements,
+        private readonly \App\Repository\DepartmentRepository $departements,
         private readonly EntityManagerInterface $em,
     ) {
     }
 
     #[Route('', name: 'postes', methods: ['GET'])]
-    public function liste(PersonneRepository $personnes): Response
+    public function liste(\App\Repository\PersonRepository $personnes): Response
     {
         $nombre = [];
         foreach ($personnes->findAll() as $personne) {
@@ -47,8 +47,8 @@ final class PosteController extends AbstractController
 
         $responsables = [];
         foreach ($personnes->findBy(['admin' => true]) as $personne) {
-            if (null !== $personne->getDepartement()) {
-                $responsables[$personne->getDepartement()->getId()][] = $personne;
+            if (null !== $personne->getDepartment()) {
+                $responsables[$personne->getDepartment()->getId()][] = $personne;
             }
         }
 
@@ -58,7 +58,7 @@ final class PosteController extends AbstractController
             'nombre' => $nombre,
             'departements' => $this->departements->enOrdre(),
             'responsables' => $responsables,
-            'departement_max' => \App\Entity\Departement::LONGUEUR_MAX,
+            'departement_max' => \App\Entity\Department::MAX_LENGTH,
         ]);
     }
 
@@ -69,18 +69,18 @@ final class PosteController extends AbstractController
     }
 
     #[Route('/{id}', name: 'poste_modifier', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function modifier(Poste $poste, Request $request): Response
+    public function modifier(\App\Entity\Duty $poste, Request $request): Response
     {
         return $this->formulaire($request, $poste);
     }
 
     #[Route('/{id}/supprimer', name: 'poste_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function supprimer(Poste $poste, Request $request): Response
+    public function supprimer(\App\Entity\Duty $poste, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('poste_supprimer', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $libelle = $poste->getLibelle();
+        $libelle = $poste->getLabel();
         $this->relireLaLigne($poste);
         $this->em->remove($poste);
         $this->em->flush();
@@ -90,17 +90,17 @@ final class PosteController extends AbstractController
         return $this->redirectToRoute('postes');
     }
 
-    private function formulaire(Request $request, ?Poste $poste): Response
+    private function formulaire(Request $request, ?\App\Entity\Duty $poste): Response
     {
         $existants = $this->postes->enOrdre();
         $evenements = $this->evenements->enOrdre();
         $saisie = [
-            'evenement' => $poste?->getEvenement()->getId() ?? $request->query->getInt('evenement', $evenements[0]?->getId() ?? 0),
-            'libelle' => $poste?->getLibelle() ?? '',
-            'libelle_sheet' => $poste?->getLibelleSheet() ?? '',
+            'evenement' => $poste?->getEvent()->getId() ?? $request->query->getInt('evenement', $evenements[0]?->getId() ?? 0),
+            'libelle' => $poste?->getLabel() ?? '',
+            'libelle_sheet' => $poste?->getSheetLabel() ?? '',
             'places' => $poste?->getPlaces() ?? 1,
-            'ordre' => $poste?->getOrdre() ?? ([] === $existants ? 1 : end($existants)->getOrdre() + 1),
-            'departement' => $poste?->getDepartement()?->getId() ?? $request->query->getInt('departement'),
+            'ordre' => $poste?->getRank() ?? ([] === $existants ? 1 : end($existants)->getRank() + 1),
+            'departement' => $poste?->getDepartment()?->getId() ?? $request->query->getInt('departement'),
         ];
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -135,9 +135,9 @@ final class PosteController extends AbstractController
 
     /**
      * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
-     * @param list<Poste>                                                                              $existants
+     * @param list<\App\Entity\Duty>                                                                              $existants
      */
-    private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): string|TranslatableMessage|null
+    private function erreur(?\App\Entity\Duty $poste, \App\Entity\Event $evenement, array $saisie, array $existants): string|TranslatableMessage|null
     {
         if ('' === $saisie['libelle'] || '' === rtrim($saisie['libelle_sheet'], '* ')) {
             return 'Enter the position’s role and the label of its row in the Sheet.';
@@ -153,11 +153,11 @@ final class PosteController extends AbstractController
         }
         // Même libellé : les postes se partagent la case. Des libellés différents qui
         // reconnaissent la même ligne seraient ambigus.
-        $candidat = new Poste($evenement, '', $saisie['libelle'], $saisie['libelle_sheet']);
-        $norme = fn (Poste $r) => Texte::libelle(rtrim($r->getLibelleSheet(), '* '));
+        $candidat = new \App\Entity\Duty($evenement, '', $saisie['libelle'], $saisie['libelle_sheet']);
+        $norme = fn (\App\Entity\Duty $r) => Texte::libelle(rtrim($r->getSheetLabel(), '* '));
         foreach ($existants as $autre) {
-            if ($autre !== $poste && !$autre->partageSaLigneAvec($candidat) && ($autre->correspondA($norme($candidat)) || $candidat->correspondA($norme($autre)))) {
-                return t('This Sheet row already belongs to the position “%poste%”. To share its cells, write the same label: %libelle%', ['%poste%' => $autre->getLibelle(), '%libelle%' => $autre->getLibelleSheet()]);
+            if ($autre !== $poste && !$autre->sharesItsRowWith($candidat) && ($autre->matches($norme($candidat)) || $candidat->matches($norme($autre)))) {
+                return t('This Sheet row already belongs to the position “%poste%”. To share its cells, write the same label: %libelle%', ['%poste%' => $autre->getLabel(), '%libelle%' => $autre->getSheetLabel()]);
             }
         }
 
@@ -166,40 +166,40 @@ final class PosteController extends AbstractController
 
     /**
      * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
-     * @param list<Poste>                                                                              $existants
+     * @param list<\App\Entity\Duty>                                                                              $existants
      */
-    private function enregistrer(?Poste $poste, Evenement $evenement, array $saisie, array $existants): Response
+    private function enregistrer(?\App\Entity\Duty $poste, \App\Entity\Event $evenement, array $saisie, array $existants): Response
     {
-        $relire = null === $poste || $poste->getEvenement() !== $evenement || $poste->getLibelleSheet() !== $saisie['libelle_sheet'] || $poste->getPlaces() !== $saisie['places'] || $poste->getOrdre() !== $saisie['ordre'];
+        $relire = null === $poste || $poste->getEvent() !== $evenement || $poste->getSheetLabel() !== $saisie['libelle_sheet'] || $poste->getPlaces() !== $saisie['places'] || $poste->getRank() !== $saisie['ordre'];
         $role = $this->roles->nomme($saisie['libelle']);
         if (null === $role && null !== $poste && 1 === $this->postes->count(['role' => $poste->getRole()])) {
             // Un nouveau nom pour un rôle que seul ce poste utilise : on le renomme, les personnes le gardent.
             $role = $poste->getRole();
-            $role->renommer($saisie['libelle']);
+            $role->rename($saisie['libelle']);
         }
         $role ??= new Role($saisie['libelle']);
         if (null === $poste) {
-            $poste = new Poste($evenement, $this->cle($saisie['libelle'], $existants), $role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+            $poste = new \App\Entity\Duty($evenement, $this->cle($saisie['libelle'], $existants), $role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
             $this->em->persist($poste);
         } else {
             if ($relire) {
                 $this->relireLaLigne($poste);
             }
-            if ($poste->getEvenement() !== $evenement) {
+            if ($poste->getEvent() !== $evenement) {
                 // Les dates changent avec l'événement : le planning du poste est relu du Sheet.
-                $this->em->createQuery('DELETE FROM '.\App\Entity\Affectation::class.' a WHERE a.poste = :poste')->execute(['poste' => $poste]);
-                $poste->deplacer($evenement);
+                $this->em->createQuery('DELETE FROM '.\App\Entity\Assignment::class.' a WHERE a.duty = :poste')->execute(['poste' => $poste]);
+                $poste->move($evenement);
             }
-            $poste->modifier($role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
+            $poste->update($role, $saisie['libelle_sheet'], $saisie['places'], $saisie['ordre']);
         }
         // Un département inconnu (supprimé entre-temps) : aucun.
-        $poste->setDepartement(0 === $saisie['departement'] ? null : $this->departements->find($saisie['departement']));
+        $poste->setDepartment(0 === $saisie['departement'] ? null : $this->departements->find($saisie['departement']));
         if ($relire) {
             $this->relireLaLigne($poste);
         }
         $this->em->flush();
         $this->oublierLesRolesSansPoste();
-        $this->addFlash('succes', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $poste->getLibelle()]), $relire ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
+        $this->addFlash('succes', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $poste->getLabel()]), $relire ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
 
         return $this->redirectToRoute('postes');
     }
@@ -208,25 +208,25 @@ final class PosteController extends AbstractController
      * Sans copie de ses cellules, une ligne est relue en entier à la prochaine
      * synchronisation, pour tous les postes qui se la partagent.
      */
-    private function relireLaLigne(Poste $poste): void
+    private function relireLaLigne(\App\Entity\Duty $poste): void
     {
-        $groupe = array_filter($this->postes->findAll(), fn (Poste $r) => $r->partageSaLigneAvec($poste));
+        $groupe = array_filter($this->postes->findAll(), fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($poste));
         if ([] !== $groupe) {
-            $this->em->createQuery('DELETE FROM '.CelluleSynchronisee::class.' c WHERE c.poste IN (:postes)')->execute(['postes' => array_values($groupe)]);
+            $this->em->createQuery('DELETE FROM '.\App\Entity\SyncedCell::class.' c WHERE c.duty IN (:postes)')->execute(['postes' => array_values($groupe)]);
         }
     }
 
     /** Un rôle qui ne sert plus à aucun poste disparaît, et des fiches des personnes. */
     private function oublierLesRolesSansPoste(): void
     {
-        $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.Poste::class.' p)')->execute();
+        $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.\App\Entity\Duty::class.' p)')->execute();
     }
 
-    /** @param list<Poste> $existants */
+    /** @param list<\App\Entity\Duty> $existants */
     private function cle(string $libelle, array $existants): string
     {
         $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Texte::sansAccents($libelle))), 0, 50), '_') ?: 'poste';
-        $prises = array_map(fn (Poste $r) => $r->getCle(), $existants);
+        $prises = array_map(fn (\App\Entity\Duty $r) => $r->getKey(), $existants);
         for ($cle = $base, $n = 2; \in_array($cle, $prises, true); ++$n) {
             $cle = $base.'_'.$n;
         }

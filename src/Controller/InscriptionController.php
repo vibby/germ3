@@ -3,7 +3,7 @@
 namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
-use App\Entity\Personne;
+use App\Entity\Person;
 use App\Messagerie\EspacePersonnel;
 use App\Messagerie\Inscriptions;
 use App\Planning\Telephone;
@@ -52,7 +52,7 @@ final class InscriptionController extends AbstractController
             return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
-        return $this->reglages($personne, $request, 'inscription', $jeton, $personne->getInscriptionExpireLe(), false);
+        return $this->reglages($personne, $request, 'inscription', $jeton, $personne->getSignupExpiresAt(), false);
     }
 
     /** Les mêmes réglages, ouverts par le lien que le bot envoie à qui lui écrit. */
@@ -70,17 +70,17 @@ final class InscriptionController extends AbstractController
             return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
 
-        return $this->reglages($lien->getPersonne(), $request, 'mon_compte', $jeton, $lien->getExpireLe(), true);
+        return $this->reglages($lien->getPerson(), $request, 'mon_compte', $jeton, $lien->getExpiresAt(), true);
     }
 
-    private function reglages(Personne $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
+    private function reglages(\App\Entity\Person $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
     {
         $this->langue->suivre($request, $personne);
         $canaux = $this->inscriptions->canaux();
         $saisie = [
-            'canal' => isset($canaux[$personne->getCanal()]) ? $personne->getCanal() : array_key_first($canaux),
-            'telephone' => $personne->getTelephoneLisible() ?? '',
-            'accord_whatsapp' => null !== $personne->getAccordWhatsappLe(),
+            'canal' => isset($canaux[$personne->getChannel()]) ? $personne->getChannel() : array_key_first($canaux),
+            'telephone' => $personne->getReadablePhone() ?? '',
+            'accord_whatsapp' => null !== $personne->getWhatsappConsentAt(),
             ...\App\Carte\Localisation::deLaFiche($personne),
         ];
         $erreur = null;
@@ -92,7 +92,7 @@ final class InscriptionController extends AbstractController
                 ...\App\Carte\Localisation::saisie($request),
             ];
             $telephone = Telephone::normaliser($saisie['telephone']);
-            $whatsapp = Personne::CANAL_WHATSAPP === $saisie['canal'];
+            $whatsapp = \App\Entity\Person::CHANNEL_WHATSAPP === $saisie['canal'];
             $erreur = match (true) {
                 !isset($canaux[$saisie['canal']]) => 'Choose how to receive the messages.',
                 $whatsapp && '' === $saisie['telephone'] => 'For WhatsApp, enter your phone number.',
@@ -103,15 +103,15 @@ final class InscriptionController extends AbstractController
             $probleme = null === $erreur ? $this->localisation->completer($saisie, true) : null;
             $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($saisie, true);
             if (null === $erreur) {
-                $personne->choisirCanal($saisie['canal']);
-                $personne->setTelephone($telephone);
+                $personne->chooseChannel($saisie['canal']);
+                $personne->setPhone($telephone);
                 // Sans WhatsApp proposé, la case n'est pas affichée : l'accord déjà donné reste.
-                if (isset($canaux[Personne::CANAL_WHATSAPP])) {
-                    $personne->donnerAccordWhatsapp($saisie['accord_whatsapp'] && null !== $telephone);
+                if (isset($canaux[\App\Entity\Person::CHANNEL_WHATSAPP])) {
+                    $personne->giveWhatsappConsent($saisie['accord_whatsapp'] && null !== $telephone);
                 }
                 // Une adresse introuvable n'empêche pas d'enregistrer : les responsables le verront sur la carte.
                 $this->localisation->situer($personne, $saisie);
-                $personne->noterInscription($this->horloge->now());
+                $personne->recordSignup($this->horloge->now());
                 $this->em->flush();
 
                 return self::proteger($this->redirectToRoute($route, ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
@@ -120,14 +120,14 @@ final class InscriptionController extends AbstractController
 
         // Le lien vers le bot est refait à chaque affichage : seul le dernier marche.
         $lienTelegram = null;
-        if (Personne::CANAL_TELEGRAM === $personne->getCanal() && null === $personne->getTelegramChat() && $this->telegram->estConfigure()) {
-            $lienTelegram = $this->telegram->lienDeDemarrage($personne->creerJetonTelegram($this->horloge->now()));
+        if (\App\Entity\Person::CHANNEL_TELEGRAM === $personne->getChannel() && null === $personne->getTelegramChat() && $this->telegram->estConfigure()) {
+            $lienTelegram = $this->telegram->lienDeDemarrage($personne->createTelegramToken($this->horloge->now()));
             $this->em->flush();
         }
 
         return self::proteger($this->render('inscription/page.html.twig', [
             'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getPrenom(),
+            'prenom' => $personne->getFirstName(),
             'personne' => $personne,
             'canaux' => $canaux,
             'saisie' => $saisie,

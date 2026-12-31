@@ -10,6 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  * à usage unique, valable 24 heures. Seule son empreinte est gardée.
  */
 #[ORM\Entity(repositoryClass: InvitationRepository::class)]
+#[ORM\Table(name: 'invitation')]
 class Invitation
 {
     #[ORM\Id]
@@ -17,42 +18,42 @@ class Invitation
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 180)]
+    #[ORM\Column(name: 'email', length: 180)]
     private string $email;
 
     /** La fiche à laquelle rattacher le compte ; sinon, une fiche est créée. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
-    private ?Personne $personne;
+    #[ORM\JoinColumn(name: 'personne_id', nullable: true, onDelete: 'CASCADE')]
+    private ?\App\Entity\Person $person;
 
-    #[ORM\Column(length: 100)]
-    private string $invitePar;
+    #[ORM\Column(name: 'invite_par', length: 100)]
+    private string $invitedBy;
 
     /** Le département du futur responsable ; null : super admin. Supprimer le département annule l'invitation. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(onDelete: 'CASCADE')]
-    private ?Departement $departement = null;
+    #[ORM\JoinColumn(name: 'departement_id', onDelete: 'CASCADE')]
+    private ?\App\Entity\Department $department = null;
 
-    #[ORM\Column(length: 64, unique: true)]
-    private string $empreinte;
+    #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
+    private string $fingerprint;
 
-    #[ORM\Column]
-    private \DateTimeImmutable $creeLe;
+    #[ORM\Column(name: 'cree_le')]
+    private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column]
-    private \DateTimeImmutable $expireLe;
+    #[ORM\Column(name: 'expire_le')]
+    private \DateTimeImmutable $expiresAt;
 
-    #[ORM\Column(nullable: true)]
-    private ?\DateTimeImmutable $utiliseLe = null;
+    #[ORM\Column(name: 'utilise_le', nullable: true)]
+    private ?\DateTimeImmutable $usedAt = null;
 
-    public function __construct(string $email, ?Personne $personne, string $invitePar, string $empreinte, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe)
+    public function __construct(string $email, ?\App\Entity\Person $personne, string $invitePar, string $empreinte, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe)
     {
         $this->email = $email;
-        $this->personne = $personne;
-        $this->invitePar = $invitePar;
-        $this->empreinte = $empreinte;
-        $this->creeLe = $creeLe;
-        $this->expireLe = $expireLe;
+        $this->person = $personne;
+        $this->invitedBy = $invitePar;
+        $this->fingerprint = $empreinte;
+        $this->createdAt = $creeLe;
+        $this->expiresAt = $expireLe;
     }
 
     public function getId(): ?int
@@ -60,14 +61,14 @@ class Invitation
         return $this->id;
     }
 
-    public function getDepartement(): ?Departement
+    public function getDepartment(): ?\App\Entity\Department
     {
-        return $this->departement;
+        return $this->department;
     }
 
-    public function setDepartement(?Departement $departement): void
+    public function setDepartment(?\App\Entity\Department $departement): void
     {
-        $this->departement = $departement;
+        $this->department = $departement;
     }
 
     public function getEmail(): string
@@ -75,33 +76,33 @@ class Invitation
         return $this->email;
     }
 
-    public function getPersonne(): ?Personne
+    public function getPerson(): ?\App\Entity\Person
     {
-        return $this->personne;
+        return $this->person;
     }
 
-    public function getInvitePar(): string
+    public function getInvitedBy(): string
     {
-        return $this->invitePar;
+        return $this->invitedBy;
     }
 
-    public function getCreeLe(): \DateTimeImmutable
+    public function getCreatedAt(): \DateTimeImmutable
     {
-        return $this->creeLe;
+        return $this->createdAt;
     }
 
-    public function getExpireLe(): \DateTimeImmutable
+    public function getExpiresAt(): \DateTimeImmutable
     {
-        return $this->expireLe;
+        return $this->expiresAt;
     }
 
-    public function estValable(\DateTimeImmutable $maintenant): bool
+    public function isValid(\DateTimeImmutable $maintenant): bool
     {
-        return null === $this->utiliseLe && $maintenant < $this->expireLe;
+        return null === $this->usedAt && $maintenant < $this->expiresAt;
     }
 
-    public function utiliser(\DateTimeImmutable $le): void
+    public function use(\DateTimeImmutable $le): void
     {
-        $this->utiliseLe ??= $le;
+        $this->usedAt ??= $le;
     }
 }

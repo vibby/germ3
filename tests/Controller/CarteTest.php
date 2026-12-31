@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Departement;
-use App\Entity\Personne;
+use App\Entity\Department;
+use App\Entity\Person;
 use App\Security\Responsable;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
@@ -31,27 +31,27 @@ final class CarteTest extends WebTestCase
         $this->geocodeur = static::getContainer()->get(FauxGeocodeur::class);
     }
 
-    private function fiche(string $nom = 'ZOÉ'): Personne
+    private function fiche(string $nom = 'ZOÉ'): \App\Entity\Person
     {
-        $personne = new Personne($nom);
-        $personne->identifier(mb_convert_case($personne->getNom(), \MB_CASE_TITLE), 'Test');
+        $personne = new \App\Entity\Person($nom);
+        $personne->identify(mb_convert_case($personne->getName(), \MB_CASE_TITLE), 'Test');
         $this->em->persist($personne);
         $this->em->flush();
 
         return $personne;
     }
 
-    private function enregistrer(Personne $personne, array $champs): void
+    private function enregistrer(\App\Entity\Person $personne, array $champs): void
     {
         $crawler = $this->client->request('GET', '/personnes/'.$personne->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $champs);
     }
 
-    private function relire(Personne $personne): Personne
+    private function relire(\App\Entity\Person $personne): \App\Entity\Person
     {
         $this->em->clear();
 
-        return $this->em->find(Personne::class, $personne->getId());
+        return $this->em->find(\App\Entity\Person::class, $personne->getId());
     }
 
     public function testLAdresseDonneLesCoordonnees(): void
@@ -63,8 +63,8 @@ final class CarteTest extends WebTestCase
         self::assertSelectorTextContains('.g-flashes, main', 'Coordonnées GPS trouvées');
 
         $zoe = $this->relire($zoe);
-        self::assertSame(['2 place Royale', '44000', 'Nantes'], [$zoe->getRue(), $zoe->getCodePostal(), $zoe->getCommune()]);
-        self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAdresse());
+        self::assertSame(['2 place Royale', '44000', 'Nantes'], [$zoe->getStreet(), $zoe->getPostcode(), $zoe->getTown()]);
+        self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAddress());
         self::assertSame([47.214, -1.559], [$zoe->getLatitude(), $zoe->getLongitude()]);
         // Seule l'adresse part au géocodeur, jamais le nom.
         self::assertSame(['2 place Royale, 44000 Nantes'], $this->geocodeur->demandes);
@@ -81,8 +81,8 @@ final class CarteTest extends WebTestCase
         // Sans adresse, plus de coordonnées.
         $this->enregistrer($zoe, ['rue' => '', 'code_postal' => '', 'commune' => '']);
         $zoe = $this->relire($zoe);
-        self::assertNull($zoe->getAdresse());
-        self::assertFalse($zoe->aDesCoordonnees());
+        self::assertNull($zoe->getAddress());
+        self::assertFalse($zoe->hasCoordinates());
     }
 
     public function testDesCoordonneesSaisiesLEmportent(): void
@@ -109,7 +109,7 @@ final class CarteTest extends WebTestCase
             self::assertResponseStatusCodeSame(422);
             self::assertSelectorExists('.g-alerte, [role="alert"]');
         }
-        self::assertFalse($this->relire($zoe)->aDesCoordonnees());
+        self::assertFalse($this->relire($zoe)->hasCoordinates());
     }
 
     public function testUneAdresseIntrouvableOuUnServiceEnPanne(): void
@@ -119,14 +119,14 @@ final class CarteTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'Cette adresse n’a pas été trouvée');
         $zoe = $this->relire($zoe);
-        self::assertSame('Rue inventée, 44999 Nulle-part', $zoe->getAdresse());
-        self::assertFalse($zoe->aDesCoordonnees());
+        self::assertSame('Rue inventée, 44999 Nulle-part', $zoe->getAddress());
+        self::assertFalse($zoe->hasCoordinates());
 
         $this->geocodeur->enPanne = true;
         $this->enregistrer($zoe, ['rue' => '2 place Royale', 'code_postal' => '44000', 'commune' => 'Nantes']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('main', 'ne répond pas');
-        self::assertSame('2 place Royale, 44000 Nantes', $this->relire($zoe)->getAdresse());
+        self::assertSame('2 place Royale, 44000 Nantes', $this->relire($zoe)->getAddress());
 
         // La carte signale l'adresse sans position.
         $this->client->request('GET', '/personnes?vue=carte');
@@ -136,8 +136,8 @@ final class CarteTest extends WebTestCase
     public function testLaCarteMontreLesPersonnesPlacees(): void
     {
         $zoe = $this->fiche();
-        $zoe->domicilier('2 place Royale', '44000', 'Nantes');
-        $zoe->placer(47.214, -1.559);
+        $zoe->setAddress('2 place Royale', '44000', 'Nantes');
+        $zoe->locate(47.214, -1.559);
         $this->fiche('NOAH');
         $this->em->flush();
 
@@ -162,12 +162,12 @@ final class CarteTest extends WebTestCase
 
     public function testLaCarteSuitLesFiltresDeLaPage(): void
     {
-        $sono = $this->em->getRepository(\App\Entity\Role::class)->findOneBy(['libelle' => 'Sonorisation']);
+        $sono = $this->em->getRepository(\App\Entity\Role::class)->findOneBy(['label' => 'Sonorisation']);
         $zoe = $this->fiche();
-        $zoe->placer(47.214, -1.559);
+        $zoe->locate(47.214, -1.559);
         $zoe->setRoles([$sono]);
         $noah = $this->fiche('NOAH');
-        $noah->placer(47.22, -1.55);
+        $noah->locate(47.22, -1.55);
         $this->em->flush();
 
         $crawler = $this->client->request('GET', '/personnes?vue=carte&role='.$sono->getId());
@@ -182,7 +182,7 @@ final class CarteTest extends WebTestCase
     public function testLEgliseEstSurLaCarte(): void
     {
         $zoe = $this->fiche();
-        $zoe->placer(47.22, -1.55);
+        $zoe->locate(47.22, -1.55);
         $this->em->flush();
         $this->client->request('GET', '/personnes?vue=carte');
         self::assertSelectorExists('#carte-sans-eglise a[href="/parametres#confidentialite"]');
@@ -205,7 +205,7 @@ final class CarteTest extends WebTestCase
         $zoe = $this->fiche();
         // Un lien personnel, comme celui envoyé en réponse à un message.
         $maintenant = new \DateTimeImmutable();
-        $this->em->persist(new \App\Entity\LienPersonnel($zoe, hash('sha256', 'jeton-de-test-adresse'), $maintenant, $maintenant->modify('+1 day')));
+        $this->em->persist(new \App\Entity\PersonalLink($zoe, hash('sha256', 'jeton-de-test-adresse'), $maintenant, $maintenant->modify('+1 day')));
         $this->em->flush();
         $jeton = '/mon-compte/jeton-de-test-adresse';
         $crawler = $this->client->request('GET', $jeton);
@@ -214,8 +214,8 @@ final class CarteTest extends WebTestCase
         $formulaire['canal']->select('email');
         $this->client->submit($formulaire, ['rue' => '2 place Royale', 'code_postal' => '44000', 'commune' => 'Nantes']);
         $zoe = $this->relire($zoe);
-        self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAdresse());
-        self::assertTrue($zoe->aDesCoordonnees());
+        self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAddress());
+        self::assertTrue($zoe->hasCoordinates());
 
         $this->client->submit($this->client->request('GET', $jeton)->selectButton('Enregistrer mes choix')->form(), ['rue' => '1 rue du Jardin', 'code_postal' => '', 'commune' => '']);
         self::assertResponseStatusCodeSame(422);
@@ -237,9 +237,9 @@ final class CarteTest extends WebTestCase
             'rue' => '1 rue du Jardin', 'code_postal' => '44000', 'commune' => 'Nantes',
         ]));
         self::assertResponseRedirects();
-        $zoe = $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org']);
         $this->em->refresh($zoe);
-        self::assertSame('1 rue du Jardin, 44000 Nantes', $zoe->getAdresse());
+        self::assertSame('1 rue du Jardin, 44000 Nantes', $zoe->getAddress());
         self::assertSame([47.2196, -1.5426], [$zoe->getLatitude(), $zoe->getLongitude()]);
     }
 
@@ -252,14 +252,14 @@ final class CarteTest extends WebTestCase
 
     public function testUnResponsableDeDepartementNeVoitPasLaCarte(): void
     {
-        $son = new Departement('Son');
+        $son = new \App\Entity\Department('Son');
         $this->em->persist($son);
-        $pauline = new Personne('PAULINE');
-        $pauline->identifier(mb_convert_case($pauline->getNom(), \MB_CASE_TITLE), 'Test');
+        $pauline = new \App\Entity\Person('PAULINE');
+        $pauline->identify(mb_convert_case($pauline->getName(), \MB_CASE_TITLE), 'Test');
         $pauline->setAdmin(true);
         $pauline->setEmail('pauline@example.org');
-        $pauline->definirMotDePasse('empreinte-de-test');
-        $pauline->setDepartement($son);
+        $pauline->setPassword('empreinte-de-test');
+        $pauline->setDepartment($son);
         $this->em->persist($pauline);
         $this->em->flush();
         $this->client->loginUser(Responsable::de($pauline), 'main');

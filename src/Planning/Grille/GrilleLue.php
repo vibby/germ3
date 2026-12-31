@@ -2,7 +2,7 @@
 
 namespace App\Planning\Grille;
 
-use App\Entity\Poste;
+use App\Entity\Duty;
 
 /**
  * Ce qu'on lit d'un Sheet trimestriel, pour les postes administrés dans l'application.
@@ -29,19 +29,19 @@ final class GrilleLue
         return array_keys($this->colonnes);
     }
 
-    public function texte(Poste $poste, string $date): string
+    public function texte(\App\Entity\Duty $poste, string $date): string
     {
-        return $this->cellules[$poste->getCle()][$date] ?? '';
+        return $this->cellules[$poste->getKey()][$date] ?? '';
     }
 
     /** Adresse A1 de la cellule d'un poste pour un samedi. */
-    public function a1(Poste $poste, string $date): ?string
+    public function a1(\App\Entity\Duty $poste, string $date): ?string
     {
-        if (!isset($this->lignes[$poste->getCle()], $this->colonnes[$date])) {
+        if (!isset($this->lignes[$poste->getKey()], $this->colonnes[$date])) {
             return null;
         }
 
-        return self::lettres($this->colonnes[$date]).($this->lignes[$poste->getCle()] + 1);
+        return self::lettres($this->colonnes[$date]).($this->lignes[$poste->getKey()] + 1);
     }
 
     public static function lettres(int $colonne): string

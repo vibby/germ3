@@ -44,7 +44,7 @@
     <twig:Section id="sans-position" titre="Addresses not found" ton="attention" intro="These records have an address but no GPS coordinates: correct the address or enter the coordinates.">
         <ul class="g-liste">
             {% for p in carte.sans_position %}
-                <li class="g-liste__item"><a href="{{ path('personne_modifier', {id: p.id}) }}#gps">{{ p.nomComplet }}</a> <span class="u-color--gray">· {{ p.adresse }}</span></li>
+                <li class="g-liste__item"><a href="{{ path('personne_modifier', {id: p.id}) }}#gps">{{ p.fullName }}</a> <span class="u-color--gray">· {{ p.address }}</span></li>
             {% endfor %}
         </ul>
     </twig:Section>

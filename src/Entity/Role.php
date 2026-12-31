@@ -11,6 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * une personne est proposée aux postes de son rôle dans son lieu.
  */
 #[ORM\Entity(repositoryClass: RoleRepository::class)]
+#[ORM\Table(name: 'role')]
 class Role
 {
     #[ORM\Id]
@@ -18,12 +19,12 @@ class Role
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(length: 100, unique: true)]
-    private string $libelle;
+    #[ORM\Column(name: 'libelle', length: 100, unique: true)]
+    private string $label;
 
     public function __construct(string $libelle)
     {
-        $this->libelle = $libelle;
+        $this->label = $libelle;
     }
 
     public function getId(): ?int
@@ -31,13 +32,13 @@ class Role
         return $this->id;
     }
 
-    public function getLibelle(): string
+    public function getLabel(): string
     {
-        return $this->libelle;
+        return $this->label;
     }
 
-    public function renommer(string $libelle): void
+    public function rename(string $libelle): void
     {
-        $this->libelle = $libelle;
+        $this->label = $libelle;
     }
 }

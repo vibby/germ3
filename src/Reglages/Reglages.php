@@ -2,7 +2,7 @@
 
 namespace App\Reglages;
 
-use App\Entity\Reglage;
+use App\Entity\Setting;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -22,7 +22,7 @@ final class Reglages
 
     public function lire(string $nom): ?string
     {
-        $valeur = $this->em->find(Reglage::class, $nom)?->getValeur();
+        $valeur = $this->em->find(\App\Entity\Setting::class, $nom)?->getValue();
         if (null === $valeur || !str_starts_with($valeur, self::PREFIXE_CHIFFRE)) {
             return $valeur;
         }
@@ -47,11 +47,11 @@ final class Reglages
             $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
             $valeur = self::PREFIXE_CHIFFRE.base64_encode($nonce.sodium_crypto_secretbox($valeur, $nonce, $this->cle()));
         }
-        $reglage = $this->em->find(Reglage::class, $nom);
+        $reglage = $this->em->find(\App\Entity\Setting::class, $nom);
         if (null === $reglage) {
-            $this->em->persist(new Reglage($nom, $valeur));
+            $this->em->persist(new \App\Entity\Setting($nom, $valeur));
         } else {
-            $reglage->changer($valeur);
+            $reglage->change($valeur);
         }
         $this->em->flush();
     }
@@ -59,7 +59,7 @@ final class Reglages
     /** La valeur telle qu'elle est stockée en base. */
     public function brut(string $nom): ?string
     {
-        return $this->em->find(Reglage::class, $nom)?->getValeur();
+        return $this->em->find(\App\Entity\Setting::class, $nom)?->getValue();
     }
 
     private function cle(): string
