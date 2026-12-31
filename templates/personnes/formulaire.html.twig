@@ -37,7 +37,7 @@
                 <legend>{{ 'Recevoir les messages par'|trans }}</legend>
                 <span class="g-ligne">
                     {% for valeur, libelle in canaux %}
-                        <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }}> {{ libelle }}</label>
+                        <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }}> <span class="g-choix__nom">{{ libelle }}</span></label>
                     {% endfor %}
                 </span>
                 <p class="g-aide">{{ 'Par e-mail, les boutons de réponse deviennent des liens personnels vers germ. Telegram : la personne ouvre une fois le bot par son lien (ci-dessous, après l’enregistrement).'|trans }}</p>

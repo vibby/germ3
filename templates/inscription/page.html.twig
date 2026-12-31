@@ -31,7 +31,7 @@
                     <legend class="g-sr">{{ 'Recevoir les messages par'|trans }}</legend>
                     {% for valeur, libelle in canaux %}
                         <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }} required>
-                            {{ libelle|trans }}
+                            <span class="g-choix__nom">{{ libelle|trans }}</span>
                             <span class="g-aide">{{ {whatsapp: 'il faut ton numéro'|trans, email: 'à %email%'|trans({'%email%': personne.email}), telegram: 'il faudra ouvrir le bot une fois'|trans}[valeur] }}</span>
                         </label>
                     {% endfor %}

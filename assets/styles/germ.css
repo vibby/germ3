@@ -323,6 +323,8 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 /* Un des trois choix d'un samedi (page des disponibilités). */
 .g-choix{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .75rem;border:1px solid var(--g-filet);cursor:pointer}
 .g-choix:has(input:checked){border-color:var(--g-brun);background:var(--g-peche)}
+/* « E-mail » ne se coupe pas au trait d'union. */
+.g-choix__nom{white-space:nowrap}
 @media (max-width:640px){.g-choix-trois{display:grid;grid-template-columns:repeat(3,1fr);gap:.375rem;width:100%;align-items:stretch}.g-choix-trois .g-choix{justify-content:center;text-align:center;font-size:.875rem;padding:.5rem .25rem;flex-direction:column}}
 
 /* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
