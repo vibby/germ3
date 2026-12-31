@@ -36,9 +36,25 @@ final class NumeroWhatsapp
         };
     }
 
+    /**
+     * Le nouveau nom est approuvé, mais Meta ne l'a pas encore appliqué au
+     * numéro (name_status reste NON_EXISTS, new_name_status vaut APPROVED).
+     */
+    public function nomApprouveEnAttente(): bool
+    {
+        return !$this->peutEnvoyer() && null !== $this->statutNouveauNom && 'APPROVED' === strtoupper($this->statutNouveauNom);
+    }
+
     /** Une phrase pour le responsable. */
     public function resume(): string
     {
+        if ($this->nomApprouveEnAttente()) {
+            return sprintf(
+                'Numéro %s : Meta a approuvé le nom « %s », mais ne l’a pas encore appliqué au numéro. En attendant, WhatsApp peut encore refuser les messages (code 131037). Revérifiez plus tard ; si rien ne change, voyez l’état du numéro dans WhatsApp Manager › Numéros de téléphone.',
+                $this->numero,
+                $this->nom,
+            );
+        }
         $phrase = sprintf('Numéro %s, nom affiché « %s » : %s.', $this->numero, $this->nom, self::lisible($this->statutNom));
         if (null !== $this->statutNouveauNom && !\in_array(strtoupper($this->statutNouveauNom), ['NONE', 'NON_EXISTS'], true)) {
             $phrase .= sprintf(' Changement de nom demandé : %s.', self::lisible($this->statutNouveauNom));

@@ -162,7 +162,7 @@ final class WhatsappController extends AbstractController
         } else {
             try {
                 $numero = $client->lireNumero();
-                $this->addFlash($numero->peutEnvoyer() ? 'succes' : 'erreur', $numero->resume());
+                $this->addFlash($numero->peutEnvoyer() ? 'succes' : ($numero->nomApprouveEnAttente() ? 'attention' : 'erreur'), $numero->resume());
             } catch (EnvoiRefuse $e) {
                 $this->addFlash('erreur', $e->getMessage());
             }
