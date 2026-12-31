@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Confidentialite\Coordonnees;
+use App\Langue\ContenuFrancais;
 use App\Messagerie\DemandesInscription;
 use App\Messagerie\Modeles\Modeles;
 use App\Planning\Cycle\EnvoiDesLiens;
@@ -44,7 +45,7 @@ final class PresentationController extends AbstractController
             $robot = '' !== (string) $request->request->get('site_web');
             if (null === $erreur && !$robot) {
                 if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
-                    $erreur = 'Trop de demandes depuis cette connexion. Réessaie dans une heure.';
+                    $erreur = 'Too many requests from this connection. Try again in an hour.';
                 } else {
                     $demandes->demander($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email'], $request->getLocale());
                 }
@@ -81,11 +82,13 @@ final class PresentationController extends AbstractController
     public static function parcours(Modeles $modeles, TranslatorInterface $traducteur): array
     {
         $t = static fn (string $texte, array $valeurs = []): string => $traducteur->trans($texte, $valeurs);
+        // The buttons of the messages are French content: translated through their key.
+        $francais = static fn (string $texte): string => ContenuFrancais::traduire($traducteur, $texte);
         // Les messages de l'assistant : le texte de départ dans la langue de la page ; un texte modifié par les
         // responsables reste tel quel (il n'existe qu'en une langue).
         $message = static fn (string $code, array $valeurs): string => $modeles->estModifie($code)
             ? $modeles->remplir($code, $valeurs)
-            : $modeles->modele($code)->remplir($t($modeles->modele($code)->defaut), $valeurs);
+            : $modeles->modele($code)->remplir(ContenuFrancais::traduire($traducteur, $modeles->modele($code)->defaut), $valeurs);
         $site = 'germ.beauvivre.fr';
         $captures = CapturesDemo::pour($traducteur->getLocale());
         // Le centre du n-ième élément touché sur une page.
@@ -93,9 +96,9 @@ final class PresentationController extends AbstractController
 
         return [
             [
-                'titre' => $t('Tu choisis comment être prévenu'),
-                'quand' => $t('Une fois'),
-                'texte' => $t('Un responsable t’invite par e-mail, ou tu le demandes toi-même sur cette page. Le lien reçu ouvre tes réglages : WhatsApp, e-mail ou Telegram.'),
+                'titre' => $t('You choose how to be notified'),
+                'quand' => $t('Once'),
+                'texte' => $t('A coordinator invites you by e-mail, or you ask for it yourself on this page. The link you receive opens your settings: WhatsApp, e-mail or Telegram.'),
                 'actions' => [
                     ['type' => 'page', 'image' => 'reglages', 'hauteur' => $captures['reglages']['hauteur'], 'adresse' => $site.'/inscription/…'],
                     $touche('reglages', 0),
@@ -109,14 +112,14 @@ final class PresentationController extends AbstractController
                 ],
             ],
             [
-                'titre' => $t('Tu donnes tes disponibilités'),
-                'quand' => $t('Un mois avant chaque trimestre'),
-                'texte' => $t('L’assistant t’envoie un lien vers tes samedis du trimestre. Tu dis lesquels tu ne peux pas ; sans réponse, tu es compté disponible.'),
+                'titre' => $t('You give your availability'),
+                'quand' => $t('One month before each quarter'),
+                'texte' => $t('The assistant sends you a link to your Saturdays of the quarter. You say which ones you can’t make; without a reply, you are counted as available.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'texte' => $t('mercredi 2 décembre')],
-                    ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('janvier – mars 2027')]), 'boutons' => [['texte' => $t(EnvoiDesLiens::BOUTON), 'lien' => true]]],
-                    ['type' => 'toucher', 'bouton' => $t(EnvoiDesLiens::BOUTON)],
+                    ['type' => 'jour', 'texte' => $t('Wednesday 2 December')],
+                    ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'boutons' => [['texte' => $francais(EnvoiDesLiens::BOUTON), 'lien' => true]]],
+                    ['type' => 'toucher', 'bouton' => $francais(EnvoiDesLiens::BOUTON)],
                     ['type' => 'page', 'image' => 'dispos', 'hauteur' => $captures['dispos']['hauteur'], 'adresse' => $site.'/disponibilites/…'],
                     $touche('dispos', 0),
                     ['type' => 'image', 'image' => 'dispos-1'],
@@ -129,48 +132,48 @@ final class PresentationController extends AbstractController
                 ],
             ],
             [
-                'titre' => $t('Tu reçois tes services du trimestre'),
-                'quand' => $t('Quinze jours avant le trimestre'),
-                'texte' => $t('Le planning fait, l’assistant t’envoie tes dates. Un bouton suffit pour dire que tout est bon.'),
+                'titre' => $t('You receive your services for the quarter'),
+                'quand' => $t('Two weeks before the quarter'),
+                'texte' => $t('Once the schedule is done, the assistant sends you your dates. One button is enough to say that all is well.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'texte' => $t('jeudi 17 décembre')],
-                    ['type' => 'recu', 'texte' => $message('services', ['Camille', $t('janvier – mars 2027'), $t('samedi 16 janv. (sonorisation), samedi 6 févr. (diaporama), samedi 13 mars (sonorisation)')]), 'boutons' => [['texte' => $t(EnvoiDesSabbats::BOUTON_OUI)]]],
-                    ['type' => 'toucher', 'bouton' => $t(EnvoiDesSabbats::BOUTON_OUI)],
+                    ['type' => 'jour', 'texte' => $t('Thursday 17 December')],
+                    ['type' => 'recu', 'texte' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'boutons' => [['texte' => $francais(EnvoiDesSabbats::BOUTON_OUI)]]],
+                    ['type' => 'toucher', 'bouton' => $francais(EnvoiDesSabbats::BOUTON_OUI)],
                 ],
             ],
             [
-                'titre' => $t('Un rappel avant chaque service'),
-                'quand' => $t('Deux semaines, puis trois jours avant'),
-                'texte' => $t('Tu confirmes d’un bouton. « Je ne suis plus disponible » libère la place : ton responsable est prévenu et la place est proposée aux personnes disponibles.'),
+                'titre' => $t('A reminder before each service'),
+                'quand' => $t('Two weeks, then three days before'),
+                'texte' => $t('You confirm with a button. “I’m no longer available” frees the place: your coordinator is told and the place is offered to available people.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'texte' => $t('samedi 2 janvier')],
-                    ['type' => 'recu', 'texte' => $message('rappel', ['Camille', $t('samedi 16 janv.'), $t('sonorisation')]), 'boutons' => [['texte' => $t(Reponses::BOUTON_OUI)], ['texte' => $t(Reponses::BOUTON_NON)]]],
-                    ['type' => 'toucher', 'bouton' => $t(Reponses::BOUTON_OUI)],
+                    ['type' => 'jour', 'texte' => $t('Saturday 2 January')],
+                    ['type' => 'recu', 'texte' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'boutons' => [['texte' => $francais(Reponses::BOUTON_OUI)], ['texte' => $francais(Reponses::BOUTON_NON)]]],
+                    ['type' => 'toucher', 'bouton' => $francais(Reponses::BOUTON_OUI)],
                 ],
             ],
             [
-                'titre' => $t('On te demande de remplacer quelqu’un'),
-                'quand' => $t('Quand une personne est empêchée'),
-                'texte' => $t('Si tu es disponible ce jour-là et que tu as le rôle du poste, tu peux prendre la place. Le premier qui accepte l’a, et le planning est mis à jour.'),
+                'titre' => $t('You are asked to replace someone'),
+                'quand' => $t('When a person can’t make it'),
+                'texte' => $t('If you are available that day and have the position’s role, you can take the place. The first to accept gets it, and the schedule is updated.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'texte' => $t('mercredi 20 janvier')],
-                    ['type' => 'recu', 'texte' => $message('remplacement', ['Camille', 'Noah', $t('sonorisation'), $t('samedi 23 janv')]), 'boutons' => [['texte' => $t(Remplacements::BOUTON_OUI)], ['texte' => $t(Remplacements::BOUTON_NON)]]],
-                    ['type' => 'toucher', 'bouton' => $t(Remplacements::BOUTON_OUI)],
-                    ['type' => 'recu', 'texte' => $t('Merci Camille ! C’est noté : le samedi 23 janv., tu es au poste sonorisation.')],
+                    ['type' => 'jour', 'texte' => $t('Wednesday 20 January')],
+                    ['type' => 'recu', 'texte' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'boutons' => [['texte' => $francais(Remplacements::BOUTON_OUI)], ['texte' => $francais(Remplacements::BOUTON_NON)]]],
+                    ['type' => 'toucher', 'bouton' => $francais(Remplacements::BOUTON_OUI)],
+                    ['type' => 'recu', 'texte' => $t('Thank you Camille! Noted: on Sat 23 Jan, you’re on sound.')],
                 ],
             ],
             [
-                'titre' => $t('Tu écris à l’assistant'),
-                'quand' => $t('Quand tu veux'),
-                'texte' => $t('Il ne sait pas répondre, mais ton message est gardé pour les responsables. Il t’envoie deux liens : tes prochains services, où tu peux te dire indisponible, et tes réglages.'),
+                'titre' => $t('You write to the assistant'),
+                'quand' => $t('Whenever you like'),
+                'texte' => $t('It can’t answer, but your message is kept for the coordinators. It sends you two links: your upcoming services, where you can say you’re unavailable, and your settings.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'texte' => $t('lundi 1er février')],
-                    ['type' => 'ecrit', 'texte' => $t('Je serai en déplacement le 6 février, désolée !')],
-                    ['type' => 'recu', 'texte' => $message('reponse_libre', []), 'liens' => [$t('Tes prochains services :').' https://'.$site.'/mes-services/…', $t('Modifier tes paramètres :').' https://'.$site.'/mon-compte/…']],
+                    ['type' => 'jour', 'texte' => $t('Monday 1 February')],
+                    ['type' => 'ecrit', 'texte' => $t('I’ll be away on 6 February, sorry!')],
+                    ['type' => 'recu', 'texte' => $message('reponse_libre', []), 'liens' => [$t('Your upcoming services:').' https://'.$site.'/mes-services/…', $t('Change your settings:').' https://'.$site.'/mon-compte/…']],
                     ['type' => 'toucherLien', 'lien' => 0],
                     ['type' => 'page', 'image' => 'services', 'hauteur' => $captures['services']['hauteur'], 'adresse' => $site.'/mes-services/…'],
                     $touche('services', 0),

@@ -64,7 +64,7 @@ final class MotDePasseOublie
         $variables = ['prenom' => $personne->getPrenom(), 'lien' => $lien, 'langue' => $this->traducteur->getLocale()];
         $this->mailer->send((new Email())
             ->to($email)
-            ->subject($this->traducteur->trans('germ : choisir un nouveau mot de passe'))
+            ->subject($this->traducteur->trans('germ: choose a new password'))
             ->text($this->twig->render('mot_de_passe/email.txt.twig', $variables))
             ->html($this->twig->render('mot_de_passe/email.html.twig', $variables)));
     }

@@ -25,11 +25,11 @@ final class ModeleMessage
     public function statutLisible(): string
     {
         return match ($this->statut) {
-            'APPROVED' => 'approuvé',
-            'PENDING' => 'en cours de vérification',
-            'REJECTED' => 'refusé',
-            'PAUSED' => 'en pause',
-            'DISABLED' => 'désactivé',
+            'APPROVED' => 'approved',
+            'PENDING' => 'under review',
+            'REJECTED' => 'refused',
+            'PAUSED' => 'paused',
+            'DISABLED' => 'disabled',
             default => mb_strtolower($this->statut),
         };
     }

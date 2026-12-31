@@ -1,65 +1,65 @@
 {% extends 'public.html.twig' %}
 
-{% block title %}{{ 'Politique de confidentialité'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Privacy policy'|trans }} · germ{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">{{ 'Politique de confidentialité'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'germ est l’application qui organise le planning des services de l’église et envoie aux personnes qui les assurent des rappels par WhatsApp. Sur WhatsApp, ces messages viennent du compte « Eglise Adventiste du Septième Jour de Nantes », tenu par %responsable%, et sont signés Onésime : c’est un assistant automatique, pas une personne. Un responsable lit les réponses qu’il ne comprend pas.'|trans({'%responsable%': coordonnees.responsable}) }}</p>
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'Privacy policy'|trans }}</h1>
+    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %responsable%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%responsable%': coordonnees.responsable}) }}</p>
 {% endblock %}
 
 {% block contenu %}
     <article class="text g-etroit u-spacing">
-        <h2>{{ 'Qui est responsable de vos données'|trans }}</h2>
+        <h2>{{ 'Who is responsible for your data'|trans }}</h2>
         <p>{{ coordonnees.responsable }}<br>{{ coordonnees.adresse }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
 
-        <h2>{{ 'Quelles données, et pourquoi'|trans }}</h2>
+        <h2>{{ 'What data, and why'|trans }}</h2>
         <ul>
-            <li>{{ '<strong>Votre nom, les rôles que vous pouvez tenir, votre lieu de culte et vos dates de service</strong>, pour établir le planning.'|trans|raw }}</li>
-            <li>{{ '<strong>Vos disponibilités</strong> (les samedis où vous n’êtes pas disponible, ou pas encore sûr de l’être) et la date de votre réponse, pour établir le planning. Vous les donnez par un lien personnel, valable jusqu’à la fin du trimestre ; seule une empreinte de ce lien est gardée.'|trans|raw }}</li>
-            <li>{{ '<strong>Votre agenda de services</strong> : si vous y abonnez votre agenda (Google, iPhone, Outlook), il lit vos dates de service par un lien personnel sans date de fin. Ce lien n’est pas gardé : il est recalculé, et vous pouvez en créer un nouveau à tout moment pour que l’ancien ne marche plus.'|trans|raw }}</li>
-            <li>{{ '<strong>Votre numéro de téléphone et la date de votre accord</strong>, pour vous envoyer les rappels.'|trans|raw }}</li>
-            <li>{{ '<strong>Votre adresse postale et ses coordonnées GPS</strong>, si vous la donnez (elle est facultative), pour vous placer sur la carte que consultent les seuls responsables du planning. Pour trouver les coordonnées, seule l’adresse, sans votre nom, est envoyée au service de géocodage de l’IGN (Géoplateforme, service public français). Le fond de carte vient d’OpenStreetMap, qui ne reçoit ni noms ni adresses.'|trans|raw }}</li>
-            <li>{{ '<strong>Les messages WhatsApp échangés avec ce service</strong>, leur date, leur état de remise et votre nom de profil WhatsApp, pour savoir si vous confirmez votre présence et vous remplacer si besoin.'|trans|raw }}</li>
+            <li>{{ '<strong>Your name, the roles you can hold, your place of worship and your service dates</strong>, to draw up the schedule.'|trans|raw }}</li>
+            <li>{{ '<strong>Your availability</strong> (the Saturdays when you are not available, or not yet sure) and the date of your reply, to draw up the schedule. You give it through a personal link, valid until the end of the quarter; only a fingerprint of this link is kept.'|trans|raw }}</li>
+            <li>{{ '<strong>Your service calendar</strong>: if you subscribe your calendar (Google, iPhone, Outlook), it reads your service dates through a personal link with no end date. This link is not stored: it is recalculated, and you can create a new one at any time so that the old one stops working.'|trans|raw }}</li>
+            <li>{{ '<strong>Your phone number and the date of your consent</strong>, to send you the reminders.'|trans|raw }}</li>
+            <li>{{ '<strong>Your postal address and its GPS coordinates</strong>, if you give it (it is optional), to place you on the map that only the schedule coordinators consult. To find the coordinates, only the address, without your name, is sent to the IGN geocoding service (Géoplateforme, a French public service). The base map comes from OpenStreetMap, which receives neither names nor addresses.'|trans|raw }}</li>
+            <li>{{ '<strong>The WhatsApp messages exchanged with this service</strong>, their date, their delivery status and your WhatsApp profile name, to know whether you confirm your attendance and to replace you if needed.'|trans|raw }}</li>
         </ul>
-        <p>{{ 'Participer à ce planning peut laisser supposer vos convictions religieuses. Ces données sont donc réservées à l’organisation du planning. Elles ne servent ni à la publicité ni à la revente.'|trans }}</p>
+        <p>{{ 'Taking part in this schedule may suggest your religious beliefs. This data is therefore reserved for organising the schedule. It is used neither for advertising nor for resale.'|trans }}</p>
 
-        <h2 id="google">{{ 'Les données Google'|trans }}</h2>
-        <p>{{ 'germ se connecte au compte Google de l’église, avec l’accord d’un responsable. Voici ce qu’elle en fait.'|trans }}</p>
+        <h2 id="google">{{ 'Google data'|trans }}</h2>
+        <p>{{ 'germ connects to the church’s Google account, with a coordinator’s consent. Here is what it does with it.'|trans }}</p>
         <ul>
-            <li>{{ '<strong>Accès.</strong> germ ne demande qu’une autorisation : accéder aux seuls fichiers Google Drive qu’un responsable choisit dans le sélecteur de Google, ou que germ crée elle-même (<code>https://www.googleapis.com/auth/drive.file</code>). Ce sont les tableaux du planning, un par trimestre. Elle ne voit ni les e-mails, ni l’agenda, ni les contacts, ni les autres fichiers du Drive.'|trans|raw }}</li>
-            <li>{{ '<strong>Utilisation.</strong> Elle lit dans ces tableaux les dates des cultes, les postes et les noms des personnes inscrites, pour tenir le planning à jour dans l’application. Elle y écrit en retour les changements faits dans l’application. Elle se sert de ces noms, dates et postes pour envoyer à chaque bénévole qui l’a accepté le rappel de ses propres dates.'|trans|raw }}</li>
-            <li>{{ '<strong>Stockage.</strong> Ces informations sont copiées dans la base de données de l’application, hébergée par OVHcloud en France, avec le jeton qui permet à germ de rester connectée au compte Google. Elles suivent les durées de conservation indiquées plus bas.'|trans|raw }}</li>
-            <li>{{ '<strong>Partage.</strong> Les données venant de Google ne sont ni vendues, ni louées, ni utilisées pour la publicité, ni pour entraîner des modèles d’intelligence artificielle. Elles ne sont transmises qu’aux prestataires nécessaires au service : <strong>Meta (WhatsApp)</strong> reçoit, dans le rappel envoyé à une personne au planning, son nom tel qu’il figure au planning, sa date et son poste ; <strong>OVHcloud</strong> les héberge ; <strong>Cloudflare</strong> les voit passer quand un responsable consulte l’application. Seuls les responsables du planning les consultent.'|trans|raw }}</li>
-            <li>{{ '<strong>Retrait de l’accès.</strong> Le titulaire du compte Google de l’église peut retirer cet accès à tout moment, depuis la page <a href="https://myaccount.google.com/permissions">Applications tierces de son compte Google</a>.'|trans|raw }}</li>
+            <li>{{ '<strong>Access.</strong> germ asks for only one permission: access to the Google Drive files that a coordinator chooses in Google’s picker, or that germ creates itself (<code>https://www.googleapis.com/auth/drive.file</code>). These are the schedule spreadsheets, one per quarter. It sees neither e-mails, calendar, contacts nor the other files in the Drive.'|trans|raw }}</li>
+            <li>{{ '<strong>Use.</strong> It reads from these spreadsheets the dates of the services, the positions and the names of the people listed, to keep the schedule up to date in the application. It writes back the changes made in the application. It uses these names, dates and positions to send each volunteer who has agreed a reminder of their own dates.'|trans|raw }}</li>
+            <li>{{ '<strong>Storage.</strong> This information is copied into the application’s database, hosted by OVHcloud in France, together with the token that lets germ stay connected to the Google account. It follows the retention periods given below.'|trans|raw }}</li>
+            <li>{{ '<strong>Sharing.</strong> Data from Google is neither sold, rented, used for advertising, nor used to train artificial intelligence models. It is passed only to the providers needed for the service: <strong>Meta (WhatsApp)</strong> receives, in the reminder sent to a person on the schedule, their name as it appears on the schedule, their date and their position; <strong>OVHcloud</strong> hosts it; <strong>Cloudflare</strong> sees it pass when a coordinator consults the application. Only the schedule coordinators consult it.'|trans|raw }}</li>
+            <li>{{ '<strong>Revoking access.</strong> The holder of the church’s Google account can revoke this access at any time, from the <a href="https://myaccount.google.com/permissions">Third-party apps page of their Google account</a>.'|trans|raw }}</li>
         </ul>
         <p lang="en">{{ '<strong>Limited Use.</strong> germ’s use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.'|trans|raw }}</p>
-        <p>{{ 'Autrement dit, l’usage et la transmission par germ des informations reçues des API Google respectent le <a href="https://developers.google.com/terms/api-services-user-data-policy?hl=fr">règlement de Google sur les données utilisateur des services d’API</a>, y compris ses exigences d’usage limité (« Limited Use »).'|trans|raw }}</p>
+        <p>{{ 'In other words, germ’s use and transfer of information received from Google APIs complies with the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.'|trans|raw }}</p>
 
-        <h2>{{ 'Les messages WhatsApp demandent votre accord'|trans }}</h2>
-        <p>{{ 'Les rappels ne sont envoyés qu’aux personnes qui l’ont accepté. Vous pouvez retirer votre accord à tout moment, en écrivant à l’adresse ci-dessus ou en le disant à votre responsable de planning.'|trans }}</p>
+        <h2>{{ 'WhatsApp messages require your consent'|trans }}</h2>
+        <p>{{ 'Reminders are sent only to people who have agreed. You can withdraw your consent at any time by writing to the address above or by telling your schedule coordinator.'|trans }}</p>
 
-        <h2>{{ 'Qui y a accès'|trans }}</h2>
+        <h2>{{ 'Who has access'|trans }}</h2>
         <ul>
-            <li>{{ 'Les responsables du planning.'|trans }}</li>
-            <li>{{ '<strong>Meta (WhatsApp)</strong>, qui transmet les messages : il reçoit votre numéro et leur contenu.'|trans|raw }}</li>
-            <li>{{ '<strong>Google</strong>, car le planning, avec les noms, est tenu dans Google Sheets (voir <a href="#google">Les données Google</a>).'|trans|raw }}</li>
-            <li>{{ '<strong>OVHcloud</strong>, qui héberge l’application et sa base de données.'|trans|raw }}</li>
-            <li>{{ '<strong>Cloudflare</strong>, par qui passent les échanges avec l’application, pour la protéger.'|trans|raw }}</li>
+            <li>{{ 'The schedule coordinators.'|trans }}</li>
+            <li>{{ '<strong>Meta (WhatsApp)</strong>, which carries the messages: it receives your number and their content.'|trans|raw }}</li>
+            <li>{{ '<strong>Google</strong>, because the schedule, with the names, is kept in Google Sheets (see <a href="#google">Google data</a>).'|trans|raw }}</li>
+            <li>{{ '<strong>OVHcloud</strong>, which hosts the application and its database.'|trans|raw }}</li>
+            <li>{{ '<strong>Cloudflare</strong>, through which exchanges with the application pass, to protect it.'|trans|raw }}</li>
         </ul>
-        <p>{{ 'Meta, Google et Cloudflare peuvent traiter des données hors de l’Union européenne, selon leurs propres règles : <a href="https://www.whatsapp.com/legal/privacy-policy-eea">confidentialité de WhatsApp</a>, <a href="https://policies.google.com/privacy?hl=fr">confidentialité de Google</a>, <a href="https://www.cloudflare.com/fr-fr/privacypolicy/">confidentialité de Cloudflare</a>.'|trans|raw }}</p>
+        <p>{{ 'Meta, Google and Cloudflare may process data outside the European Union, under their own rules: <a href="https://www.whatsapp.com/legal/privacy-policy-eea">WhatsApp privacy</a>, <a href="https://policies.google.com/privacy?hl=en">Google privacy</a>, <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare privacy</a>.'|trans|raw }}</p>
 
-        <h2>{{ 'Combien de temps'|trans }}</h2>
+        <h2>{{ 'How long'|trans }}</h2>
         <ul>
-            <li>{{ 'Les messages WhatsApp sont effacés de l’application <strong>au bout d’un an</strong>.'|trans|raw }}</li>
-            <li>{{ 'Vos disponibilités et vos liens personnels sont effacés <strong>un an après la fin du trimestre</strong>.'|trans|raw }}</li>
-            <li>{{ 'Votre fiche (nom, numéro, postes, accord) est gardée tant que vous participez au planning, ou jusqu’à votre demande de suppression.'|trans }}</li>
-            <li>{{ 'Les plannings passés et leur suivi, où figure votre nom, sont gardés comme historique. Vous pouvez aussi demander que votre nom en soit retiré.'|trans }}</li>
+            <li>{{ 'WhatsApp messages are deleted from the application <strong>after one year</strong>.'|trans|raw }}</li>
+            <li>{{ 'Your availability and your personal links are deleted <strong>one year after the end of the quarter</strong>.'|trans|raw }}</li>
+            <li>{{ 'Your record (name, number, positions, consent) is kept as long as you take part in the schedule, or until you ask for it to be deleted.'|trans }}</li>
+            <li>{{ 'Past schedules and their follow-up, where your name appears, are kept as a history. You can also ask for your name to be removed from them.'|trans }}</li>
         </ul>
 
-        <h2 id="suppression">{{ 'Vos droits et la suppression de vos données'|trans }}</h2>
-        <p>{{ 'Vous pouvez demander à consulter, corriger ou supprimer vos données, à en limiter l’usage, à vous y opposer ou à en recevoir une copie. Écrivez à'|trans }} <a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a> {{ 'en indiquant votre nom et votre numéro de téléphone. Vous aurez une réponse dans un délai d’un mois.'|trans }}</p>
-        <p>{{ 'Si la réponse ne vous convient pas, vous pouvez vous adresser à la <a href="https://www.cnil.fr/fr/plaintes">CNIL</a>.'|trans|raw }}</p>
+        <h2 id="suppression">{{ 'Your rights and deleting your data'|trans }}</h2>
+        <p>{{ 'You can ask to see, correct or delete your data, to restrict its use, to object to it or to receive a copy. Write to'|trans }} <a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a> {{ 'giving your name and phone number. You will get a reply within one month.'|trans }}</p>
+        <p>{{ 'If the reply does not satisfy you, you can contact the <a href="https://www.cnil.fr/fr/plaintes">CNIL</a> (French data protection authority).'|trans|raw }}</p>
 
-        <p class="u-font-weight--bold"><a href="{{ path('presentation') }}">{{ '← Présentation de germ'|trans }}</a></p>
+        <p class="u-font-weight--bold"><a href="{{ path('presentation') }}">{{ '← About germ'|trans }}</a></p>
     </article>
 {% endblock %}

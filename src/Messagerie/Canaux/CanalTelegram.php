@@ -34,12 +34,12 @@ final class CanalTelegram implements CanalDeMessages
 
     public function erreurDeTexte(ModeleDeMessage $modele, string $texte): string|TranslatableInterface|null
     {
-        return mb_strlen($texte) > self::TEXTE_MAX ? t('Le texte dépasse %n% caractères.', ['%n%' => self::TEXTE_MAX]) : null;
+        return mb_strlen($texte) > self::TEXTE_MAX ? t('The text exceeds %n% characters.', ['%n%' => self::TEXTE_MAX]) : null;
     }
 
     public function publier(ModeleDeMessage $modele, string $texte): string|TranslatableInterface
     {
-        return $this->estConfigure() ? 'Telegram : utilisé dès maintenant.' : 'Telegram : sera utilisé quand le bot sera relié.';
+        return $this->estConfigure() ? 'Telegram: used from now on.' : 'Telegram: will be used once the bot is linked.';
     }
 
     public function etatEstLent(ModeleDeMessage $modele): bool
@@ -50,7 +50,7 @@ final class CanalTelegram implements CanalDeMessages
     public function etat(ModeleDeMessage $modele, string $texte): EtatDuCanal
     {
         return $this->estConfigure()
-            ? new EtatDuCanal('ok', 'Utilisé dès maintenant, avec les mêmes boutons.')
-            : new EtatDuCanal('neutre', 'Le bot Telegram n’est pas relié.');
+            ? new EtatDuCanal('ok', 'Used from now on, with the same buttons.')
+            : new EtatDuCanal('neutre', 'The Telegram bot is not linked.');
     }
 }

@@ -43,9 +43,9 @@ final class JetonsApiController extends AbstractController
             }
             $saisie = ['nom' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom'))), 'duree' => (int) $request->request->get('duree'), 'ecriture' => $request->request->getBoolean('ecriture')];
             $erreur = match (true) {
-                '' === $saisie['nom'] => 'Donnez un nom au jeton : à quoi servira-t-il ?',
-                mb_strlen($saisie['nom']) > 100 => 'Le nom ne dépasse pas 100 caractères.',
-                !isset(self::DUREES[$saisie['duree']]) => 'Choisissez une durée.',
+                '' === $saisie['nom'] => 'Give the token a name: what will it be used for?',
+                mb_strlen($saisie['nom']) > 100 => 'The name is at most 100 characters.',
+                !isset(self::DUREES[$saisie['duree']]) => 'Choose a duration.',
                 default => null,
             };
             if (null === $erreur) {
@@ -78,7 +78,7 @@ final class JetonsApiController extends AbstractController
         if ($jeton->getPersonne() !== $this->titulaire() || !$this->isCsrfTokenValid('revoquer_jeton_'.$jeton->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $this->addFlash('succes', t('Le jeton « %nom% » est révoqué : il ne donne plus accès à l’API.', ['%nom%' => $jeton->getNom()]));
+        $this->addFlash('succes', t('The token “%nom%” is revoked: it no longer gives access to the API.', ['%nom%' => $jeton->getNom()]));
         $this->em->remove($jeton);
         $this->em->flush();
 

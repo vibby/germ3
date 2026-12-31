@@ -88,7 +88,7 @@ final class LecteurGrilleTest extends TestCase
 
     public function testSansDatesErreurClaire(): void
     {
-        $this->expectExceptionMessage('Aucune ligne de dates');
+        $this->expectExceptionMessage('No row of dates');
         (new LecteurGrille())->lire([['a', 'b']], PostesDeDepart::postes());
     }
 }

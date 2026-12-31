@@ -84,7 +84,7 @@ final class ExpediteursInconnus
     private function verifier(MessageRecu $message): void
     {
         if (null !== $message->getPersonne()) {
-            throw Impossible::traduisible('Ce message est déjà associé à %nom%.', ['%nom%' => $message->getPersonne()->getNom()]);
+            throw Impossible::traduisible('This message is already linked to %nom%.', ['%nom%' => $message->getPersonne()->getNom()]);
         }
     }
 

@@ -20,13 +20,13 @@ final class AgendaController extends AbstractController
     {
         $essais = $cache->getItem('agenda_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return new Response('Trop d’essais. Réessayez dans dix minutes.', 429);
+            return new Response('Too many attempts. Try again in ten minutes.', 429);
         }
         $personne = $agenda->trouver($id, $jeton);
         if (null === $personne) {
             $cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return new Response('Ce lien d’agenda ne marche plus : demandes-en un nouveau sur ta page de services.', 404, ['Content-Type' => 'text/plain; charset=utf-8']);
+            return new Response('This calendar link no longer works: ask for a new one on your services page.', 404, ['Content-Type' => 'text/plain; charset=utf-8']);
         }
 
         $reponse = new Response($agenda->ics($personne), 200, [

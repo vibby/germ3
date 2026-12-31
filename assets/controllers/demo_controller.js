@@ -14,7 +14,7 @@ const lecture = (texte) => Math.min(14000, 3000 + texte.length * 65);
 
 export default class extends Controller {
     static targets = ['ecran', 'chat', 'fil', 'saisie', 'page', 'adresse', 'chargement', 'vue', 'image', 'doigt', 'etape', 'pause'];
-    static values = { etapes: Array, images: String, lecture: { type: String, default: 'Lecture' }, pause: { type: String, default: 'Pause' } };
+    static values = { etapes: Array, images: String, lecture: { type: String, default: 'Play' }, pause: { type: String, default: 'Pause' } };
 
     connect() {
         this.generation = 0;

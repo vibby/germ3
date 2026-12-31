@@ -57,11 +57,11 @@ final class OutilsDevController extends AbstractController
         $avecComptes = 'dev' === $this->environnement;
         $charge = $demo->charger($avecComptes);
         $this->addFlash('succes', new Phrases(
-            t('Données de test réinitialisées : %personnes% personnes et %services% services.', ['%personnes%' => $charge['personnes'], '%services%' => $charge['services']]),
+            t('Test data reset: %personnes% people and %services% services.', ['%personnes%' => $charge['personnes'], '%services%' => $charge['services']]),
             $avecComptes
-                ? t('Connexion : %admin% ou %responsable%, mot de passe « %mot_de_passe% ».', ['%admin%' => DonneesDeDemo::SUPER_ADMIN, '%responsable%' => DonneesDeDemo::RESPONSABLE, '%mot_de_passe%' => DonneesDeDemo::MOT_DE_PASSE])
-                : 'Hors développement, les fiches de démonstration n’ont pas de mot de passe : connectez-vous avec le compte de secours.',
-            'Les Google Sheets n’ont pas été touchés.',
+                ? t('Login: %admin% or %responsable%, password “%mot_de_passe%”.', ['%admin%' => DonneesDeDemo::SUPER_ADMIN, '%responsable%' => DonneesDeDemo::RESPONSABLE, '%mot_de_passe%' => DonneesDeDemo::MOT_DE_PASSE])
+                : 'Outside development, the demo records have no password: log in with the emergency account.',
+            'The Google Sheets were not touched.',
         ));
 
         return $this->redirectToRoute($avecComptes ? 'connexion' : 'parametres');

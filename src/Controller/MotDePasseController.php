@@ -32,7 +32,7 @@ final class MotDePasseController extends AbstractController
                 $envoye = true;
             } catch (TransportExceptionInterface $e) {
                 $logger->error('E-mail de mot de passe non envoyé : {erreur}', ['erreur' => $e->getMessage()]);
-                $erreur = 'L’e-mail n’a pas pu partir. Réessayez plus tard, ou demandez à un autre responsable.';
+                $erreur = 'The e-mail could not be sent. Try again later, or ask another coordinator.';
             }
         }
 
@@ -53,13 +53,13 @@ final class MotDePasseController extends AbstractController
             }
             $motDePasse = (string) $request->request->get('mot_de_passe');
             $erreur = match (true) {
-                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('Le mot de passe doit avoir au moins %n% caractères.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
-                $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies sont différentes.',
+                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('The password must have at least %n% characters.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
+                $motDePasse !== (string) $request->request->get('confirmation') => 'The two entries are different.',
                 default => null,
             };
             if (null === $erreur) {
                 $personne = $this->oubli->changer($trouve, $motDePasse);
-                $this->addFlash('succes', 'Mot de passe changé. Connectez-vous avec le nouveau.');
+                $this->addFlash('succes', 'Password changed. Log in with the new one.');
 
                 return $this->redirectToRoute('connexion', ['identifiant' => $personne->getEmail()]);
             }

@@ -47,7 +47,7 @@ final class NomsInconnus
         $places = $this->places($nom);
         foreach ($this->personnes->findAll() as $personne) {
             if ($personne->repondA($nom)) {
-                throw Impossible::traduisible('« %nom% » désigne déjà %autre%.', ['%nom%' => $nom, '%autre%' => $personne->getNom()]);
+                throw Impossible::traduisible('“%nom%” already means %autre%.', ['%nom%' => $nom, '%autre%' => $personne->getNom()]);
             }
         }
         $personne = new Personne($nom);
@@ -66,7 +66,7 @@ final class NomsInconnus
         $places = $this->places($nom);
         foreach ($this->personnes->findAll() as $autre) {
             if ($autre !== $personne && $autre->repondA($nom)) {
-                throw Impossible::traduisible('« %nom% » désigne déjà %autre%.', ['%nom%' => $nom, '%autre%' => $autre->getNom()]);
+                throw Impossible::traduisible('“%nom%” already means %autre%.', ['%nom%' => $nom, '%autre%' => $autre->getNom()]);
             }
         }
         if (!$personne->repondA($nom)) {
@@ -102,7 +102,7 @@ final class NomsInconnus
             fn (Affectation $a) => Texte::cle($a->getNomDansLeSheet()) === $cle,
         ));
 
-        return $places ?: throw Impossible::traduisible('« %nom% » n’est plus un nom inconnu du planning.', ['%nom%' => $nom]);
+        return $places ?: throw Impossible::traduisible('“%nom%” is no longer an unknown name in the schedule.', ['%nom%' => $nom]);
     }
 
     /** @param list<Affectation> $places */

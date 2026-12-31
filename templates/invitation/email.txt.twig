@@ -1,9 +1,9 @@
-{{ (prenom ? 'Bonjour %prenom%,' : 'Bonjour,')|trans({'%prenom%': prenom}) }}
+{{ (prenom ? 'Hello %prenom%,' : 'Hello,')|trans({'%prenom%': prenom}) }}
 
-{{ '%qui% vous invite à gérer le planning dans germ. Pour créer votre compte, ouvrez ce lien :'|trans({'%qui%': invite_par}) }}
+{{ '%qui% invites you to manage the schedule in germ. To create your account, open this link:'|trans({'%qui%': invite_par}) }}
 
 {{ lien }}
 
-{{ 'Il est pour vous seul, sert une seule fois et reste valable 24 heures.'|trans }}
+{{ 'It is for you alone, works only once and stays valid for 24 hours.'|trans }}
 
-{{ 'Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail.'|trans }}
+{{ 'If you were not expecting this invitation, ignore this e-mail.'|trans }}

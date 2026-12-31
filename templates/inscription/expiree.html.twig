@@ -1,8 +1,8 @@
 {% extends 'public.html.twig' %}
 
-{% block title %}{{ 'Lien expiré'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Link expired'|trans }} · germ{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">{{ 'Ce lien ne fonctionne plus'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Il a expiré, a été remplacé, ou l’adresse est incomplète.'|trans }} {% if compte|default(false) %}{{ 'Écris un message à l’assistant du planning (WhatsApp ou Telegram) : il te renverra un nouveau lien.'|trans }}{% else %}{{ 'Demande un nouveau lien à ton responsable de planning.'|trans }}{% endif %}</p>
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'This link no longer works'|trans }}</h1>
+    <p class="u-font--primary--m">{{ 'It has expired, been replaced, or the address is incomplete.'|trans }} {% if compte|default(false) %}{{ 'Write a message to the schedule assistant (WhatsApp or Telegram): it will send you a new link.'|trans }}{% else %}{{ 'Ask your schedule coordinator for a new link.'|trans }}{% endif %}</p>
 {% endblock %}

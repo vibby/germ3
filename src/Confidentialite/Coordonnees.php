@@ -66,7 +66,7 @@ final class Coordonnees
     {
         $valeurs = [$directeur, $hebergeur, $hebergeurAdresse, $hebergeurTelephone];
         if (\in_array('', $valeurs, true) || max(array_map('mb_strlen', $valeurs)) > self::LONGUEUR_MAX) {
-            return t('Indiquez le directeur de la publication et le nom, l’adresse et le téléphone de l’hébergeur, en %n% caractères au plus.', ['%n%' => self::LONGUEUR_MAX]);
+            return t('Enter the publication director and the host\'s name, address and phone number, in %n% characters at most.', ['%n%' => self::LONGUEUR_MAX]);
         }
         $this->reglages->ecrire('mentions_directeur', $directeur);
         $this->reglages->ecrire('mentions_hebergeur', $hebergeur);
@@ -85,10 +85,10 @@ final class Coordonnees
     public function enregistrer(string $responsable, string $email, string $adresse): string|TranslatableMessage|null
     {
         if ('' === $responsable || '' === $adresse || max(mb_strlen($responsable), mb_strlen($adresse), mb_strlen($email)) > self::LONGUEUR_MAX) {
-            return t('Indiquez le responsable et son adresse postale, en %n% caractères au plus.', ['%n%' => self::LONGUEUR_MAX]);
+            return t('Enter the person responsible and their postal address, in at most %n% characters.', ['%n%' => self::LONGUEUR_MAX]);
         }
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-            return 'L’adresse e-mail n’est pas valable.';
+            return 'The e-mail address is not valid.';
         }
         $this->reglages->ecrire('confidentialite_responsable', $responsable);
         $this->reglages->ecrire('confidentialite_email', $email);

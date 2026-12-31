@@ -85,7 +85,7 @@ final class PosteController extends AbstractController
         $this->em->remove($poste);
         $this->em->flush();
         $this->oublierLesRolesSansPoste();
-        $this->addFlash('succes', t('Le poste « %poste% » a été supprimé. Le Google Sheet n’a pas été touché.', ['%poste%' => $libelle]));
+        $this->addFlash('succes', t('The position “%poste%” has been deleted. The Google Sheet was not touched.', ['%poste%' => $libelle]));
 
         return $this->redirectToRoute('postes');
     }
@@ -116,7 +116,7 @@ final class PosteController extends AbstractController
                 'departement' => (int) $request->request->get('departement'),
             ];
             $evenement = $this->evenements->find($saisie['evenement']);
-            $erreur = null === $evenement ? 'Choisissez l’événement du poste.' : $this->erreur($poste, $evenement, $saisie, $existants);
+            $erreur = null === $evenement ? 'Choose the position’s event.' : $this->erreur($poste, $evenement, $saisie, $existants);
             if (null === $erreur) {
                 return $this->enregistrer($poste, $evenement, $saisie, $existants);
             }
@@ -140,16 +140,16 @@ final class PosteController extends AbstractController
     private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): string|TranslatableMessage|null
     {
         if ('' === $saisie['libelle'] || '' === rtrim($saisie['libelle_sheet'], '* ')) {
-            return 'Indiquez le rôle du poste et le libellé de sa ligne dans le Sheet.';
+            return 'Enter the position’s role and the label of its row in the Sheet.';
         }
         if (mb_strlen($saisie['libelle']) > 100 || mb_strlen($saisie['libelle_sheet']) > 100) {
-            return 'Un libellé ne peut pas dépasser 100 caractères.';
+            return 'A label cannot exceed 100 characters.';
         }
         if ($saisie['places'] < 1 || $saisie['places'] > self::PLACES_MAX) {
-            return t('Le nombre de personnes va de 1 à %n%.', ['%n%' => self::PLACES_MAX]);
+            return t('The number of people goes from 1 to %n%.', ['%n%' => self::PLACES_MAX]);
         }
         if ($saisie['ordre'] < 0 || $saisie['ordre'] > 1000) {
-            return 'L’ordre va de 0 à 1000.';
+            return 'The order goes from 0 to 1000.';
         }
         // Même libellé : les postes se partagent la case. Des libellés différents qui
         // reconnaissent la même ligne seraient ambigus.
@@ -157,7 +157,7 @@ final class PosteController extends AbstractController
         $norme = fn (Poste $r) => Texte::libelle(rtrim($r->getLibelleSheet(), '* '));
         foreach ($existants as $autre) {
             if ($autre !== $poste && !$autre->partageSaLigneAvec($candidat) && ($autre->correspondA($norme($candidat)) || $candidat->correspondA($norme($autre)))) {
-                return t('Cette ligne du Sheet est déjà celle du poste « %poste% ». Pour partager ses cases, écrivez le même libellé : %libelle%', ['%poste%' => $autre->getLibelle(), '%libelle%' => $autre->getLibelleSheet()]);
+                return t('This Sheet row already belongs to the position “%poste%”. To share its cells, write the same label: %libelle%', ['%poste%' => $autre->getLibelle(), '%libelle%' => $autre->getLibelleSheet()]);
             }
         }
 
@@ -199,7 +199,7 @@ final class PosteController extends AbstractController
         }
         $this->em->flush();
         $this->oublierLesRolesSansPoste();
-        $this->addFlash('succes', new Phrases(t('Le poste « %poste% » est enregistré.', ['%poste%' => $poste->getLibelle()]), $relire ? 'Synchronisez le trimestre pour lire sa ligne dans le Google Sheet.' : null));
+        $this->addFlash('succes', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $poste->getLibelle()]), $relire ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
 
         return $this->redirectToRoute('postes');
     }

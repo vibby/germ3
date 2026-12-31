@@ -39,7 +39,7 @@ final class MesServicesController extends AbstractController
     {
         $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return self::proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
+            return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $lien = $this->espace->trouver($jeton);
         if (null === $lien) {
@@ -53,13 +53,13 @@ final class MesServicesController extends AbstractController
         if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
             $personne->renouvelerAgenda();
             $this->em->flush();
-            $this->addFlash('succes', 'Nouveau lien d’agenda créé : l’ancien ne marche plus. Abonne ton agenda à ce nouveau lien.');
+            $this->addFlash('succes', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
 
             return self::proteger($this->redirectToRoute('mes_services', ['jeton' => $jeton, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
         }
         if ($request->isMethod('POST')) {
             $place = $this->em->find(Affectation::class, $request->request->getInt('service'));
-            $resultat = null === $place ? 'Ce service n’existe plus.' : $this->espace->seDireIndisponible($personne, $place);
+            $resultat = null === $place ? 'This service no longer exists.' : $this->espace->seDireIndisponible($personne, $place);
             $this->addFlash('succes', $resultat);
 
             return self::proteger($this->redirectToRoute('mes_services', ['jeton' => $jeton, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));

@@ -22,7 +22,7 @@ final class BotApi implements ClientTelegram
         $bot = $this->appeler($jeton, 'getMe', []);
         $nom = $bot['username'] ?? null;
 
-        return \is_string($nom) && '' !== $nom ? $nom : throw new EnvoiRefuse('Telegram n’a pas donné le nom du bot.');
+        return \is_string($nom) && '' !== $nom ? $nom : throw new EnvoiRefuse('Telegram did not give the bot’s name.');
     }
 
     public function activerLaReception(string $jeton, string $adresse, string $secret): void
@@ -46,7 +46,7 @@ final class BotApi implements ClientTelegram
         $message = $this->appeler($this->reglages->jeton(), 'sendMessage', $parametres);
         $id = $message['message_id'] ?? null;
 
-        return \is_int($id) ? (string) $id : throw new EnvoiRefuse('Telegram n’a pas confirmé l’envoi.');
+        return \is_int($id) ? (string) $id : throw new EnvoiRefuse('Telegram did not confirm the sending.');
     }
 
     public function accuserLeClic(string $idClic, string $texte): void
@@ -68,20 +68,20 @@ final class BotApi implements ClientTelegram
     private function appeler(string $jeton, string $methode, array $parametres): array
     {
         if ('' === $jeton) {
-            throw new EnvoiRefuse('Telegram n’est pas configuré.');
+            throw new EnvoiRefuse('Telegram is not configured.');
         }
         try {
             $reponse = $this->httpClient->request('POST', self::API.$jeton.'/'.$methode, ['json' => $parametres, 'timeout' => 15]);
             $donnees = $reponse->toArray(false);
         } catch (ExceptionInterface) {
-            throw new EnvoiRefuse('Telegram n’a pas répondu : le message est peut-être parti. Vérifiez avant de le renvoyer.');
+            throw new EnvoiRefuse('Telegram did not answer: the message may have gone. Check before sending it again.');
         }
         if (true !== ($donnees['ok'] ?? null)) {
             $description = \is_string($donnees['description'] ?? null) ? $donnees['description'] : 'erreur inconnue';
             throw match (true) {
-                401 === ($donnees['error_code'] ?? null) => new EnvoiRefuse('Telegram refuse ce jeton : recopiez celui donné par @BotFather.'),
+                401 === ($donnees['error_code'] ?? null) => new EnvoiRefuse('Telegram refuses this token: copy the one given by @BotFather again.'),
                 403 === ($donnees['error_code'] ?? null) => new EnvoiRefuse('La personne a bloqué le bot Telegram : elle doit le rouvrir et appuyer sur « Démarrer ».'),
-                default => EnvoiRefuse::traduisible('Refusé par Telegram : %erreur%', ['%erreur%' => $description]),
+                default => EnvoiRefuse::traduisible('Refused by Telegram: %erreur%', ['%erreur%' => $description]),
             };
         }
 

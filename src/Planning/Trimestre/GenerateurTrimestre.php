@@ -77,11 +77,11 @@ final class GenerateurTrimestre
     public function generer(Trimestre $source): Trimestre
     {
         if (!$source->estRelie()) {
-            throw new \RuntimeException('Ce trimestre n’est plus relié à un Google Sheet : créez le suivant en Google Sheet vierge depuis la page Trimestres.');
+            throw new \RuntimeException('This quarter is no longer linked to a Google Sheet: create the next one as a blank Google Sheet from the Quarters page.');
         }
-        $periode = $this->periodeSuivante($source) ?? throw new \RuntimeException('Synchronisez d’abord ce trimestre : ses dates ne sont pas encore connues.');
+        $periode = $this->periodeSuivante($source) ?? throw new \RuntimeException('First synchronise this quarter: its dates are not known yet.');
         if (null !== $this->dejaGenere($source)) {
-            throw Echec::traduisible('Le trimestre « %trimestre% » existe déjà.', ['%trimestre%' => $periode->libelle()]);
+            throw Echec::traduisible('The quarter “%trimestre%” already exists.', ['%trimestre%' => $periode->libelle()]);
         }
 
         $valeurs = $this->sheets->lire($source->getSpreadsheetId());
@@ -89,7 +89,7 @@ final class GenerateurTrimestre
         $premiere = min($colonnes);
         $derniere = max($colonnes);
         if ($derniere - $premiere + 1 !== \count($colonnes)) {
-            throw new \RuntimeException('Les samedis du Sheet ne sont pas dans des colonnes qui se suivent : impossible de préparer le trimestre suivant.');
+            throw new \RuntimeException('The Sheet’s Saturdays are not in consecutive columns: the next quarter cannot be prepared.');
         }
         $avant = \count($colonnes);
         $samedis = $periode->samedis();
@@ -150,7 +150,7 @@ final class GenerateurTrimestre
     public function genererVierge(PeriodeTrimestre $periode): Trimestre
     {
         if (null !== $this->trimestreDe($periode)) {
-            throw Echec::traduisible('Le trimestre « %trimestre% » existe déjà.', ['%trimestre%' => $periode->libelle()]);
+            throw Echec::traduisible('The quarter “%trimestre%” already exists.', ['%trimestre%' => $periode->libelle()]);
         }
 
         $nouveau = $this->sheets->creer($periode->nomDeFichier());

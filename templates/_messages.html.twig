@@ -9,8 +9,8 @@
             <twig:Alerte :type="type">
                 <p>{{ morceaux[0] }}</p>
                 <div class="g-copie" data-controller="copier">
-                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Lien à copier'|trans }}" data-copier-target="source">
-                    <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copier'|trans }}</twig:Alps:Bouton>
+                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Link to copy'|trans }}" data-copier-target="source">
+                    <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Bouton>
                 </div>
             </twig:Alerte>
         {% else %}

@@ -55,14 +55,14 @@ final class RemplissageController extends AbstractController
             try {
                 $resultat = $synchroniseur->remplir($trimestre, $aEcrire);
                 $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', new Phrases(
-                    $trimestre->estRelie() ? t('%n% place(s) remplie(s) dans le Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) remplie(s) dans le planning.', ['%n%' => $resultat['ecrites']]),
-                    $resultat['ignorees'] > 0 ? t('%n% laissée(s) de côté : la case a été remplie entre-temps, contient un autre texte, ou n’existe pas dans le Sheet.', ['%n%' => $resultat['ignorees']]) : null,
+                    $trimestre->estRelie() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $resultat['ecrites']]),
+                    $resultat['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $resultat['ignorees']]) : null,
                 ));
 
                 return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
             } catch (\Throwable $e) {
                 // On garde les choix à l'écran.
-                $erreur = t('Le Google Sheet n’a pas pu être rempli : %erreur%', ['%erreur%' => Traduisible::de($e)]);
+                $erreur = t('The Google Sheet could not be filled: %erreur%', ['%erreur%' => Traduisible::de($e)]);
             }
         } else {
             $choix = $proposition->proposer($trimestre, $aujourdhui);

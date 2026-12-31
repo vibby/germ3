@@ -65,7 +65,7 @@ final class SuiviDisponibilitesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $jeton = $this->disponibilites->creerLien($personne, self::periode($periode));
-        $this->addFlash('succes', t('Lien personnel de %nom%, à lui envoyer (il ne sera plus affiché) : %lien%', [
+        $this->addFlash('succes', t('Personal link for %nom%, to send them (it won’t be shown again): %lien%', [
             '%nom%' => $personne->getNomComplet(),
             '%lien%' => $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
         ]));
@@ -80,7 +80,7 @@ final class SuiviDisponibilitesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $n = $this->disponibilites->revoquer($personne, self::periode($periode));
-        $this->addFlash('succes', t('%n% lien(s) de %nom% révoqué(s).', ['%n%' => $n, '%nom%' => $personne->getNomComplet()]));
+        $this->addFlash('succes', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $personne->getNomComplet()]));
 
         return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
     }

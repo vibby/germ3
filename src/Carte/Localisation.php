@@ -49,9 +49,9 @@ final class Localisation
                 }
 
                 return match (\count($trouvees)) {
-                    0 => ['champ' => 'commune', 'message' => t($v('La commune « %commune% » n’a pas été trouvée : vérifiez-la, ou indiquez le code postal.', 'La commune « %commune% » n’a pas été trouvée : vérifie-la, ou indique le code postal.'), ['%commune%' => $commune])],
-                    1 => ['champ' => 'code_postal', 'message' => t($v('Plusieurs codes postaux pour %commune% (%codes%) : précisez-le.', 'Plusieurs codes postaux pour %commune% (%codes%) : précise-le.'), ['%commune%' => $trouvees[0]['commune'], '%codes%' => implode(', ', $trouvees[0]['codes_postaux'])])],
-                    default => ['champ' => 'code_postal', 'message' => t($v('Plusieurs communes s’appellent %commune% : indiquez le code postal.', 'Plusieurs communes s’appellent %commune% : indique le code postal.'), ['%commune%' => $commune])],
+                    0 => ['champ' => 'commune', 'message' => t($v('The town “%commune%” was not found: check it, or enter the postcode. (formal)', 'The town “%commune%” was not found: check it, or enter the postcode.'), ['%commune%' => $commune])],
+                    1 => ['champ' => 'code_postal', 'message' => t($v('Several postcodes for %commune% (%codes%): specify it. (formal)', 'Several postcodes for %commune% (%codes%): specify it.'), ['%commune%' => $trouvees[0]['commune'], '%codes%' => implode(', ', $trouvees[0]['codes_postaux'])])],
+                    default => ['champ' => 'code_postal', 'message' => t($v('Several towns are called %commune%: enter the postcode. (formal)', 'Several towns are called %commune%: enter the postcode.'), ['%commune%' => $commune])],
                 };
             }
             // Un code postal étranger n'a rien à chercher en France.
@@ -69,8 +69,8 @@ final class Localisation
         }
 
         return [] === $noms
-            ? ['champ' => 'code_postal', 'message' => t($v('Aucune commune n’a le code postal %code% : vérifiez-le, ou indiquez la commune.', 'Aucune commune n’a le code postal %code% : vérifie-le, ou indique la commune.'), ['%code%' => $codePostal])]
-            : ['champ' => 'commune', 'message' => t($v('Plusieurs communes ont le code postal %code% (%communes%) : précisez-la.', 'Plusieurs communes ont le code postal %code% (%communes%) : précise-la.'), ['%code%' => $codePostal, '%communes%' => implode(', ', $noms)])];
+            ? ['champ' => 'code_postal', 'message' => t($v('No town has the postcode %code%: check it, or enter the town. (formal)', 'No town has the postcode %code%: check it, or enter the town.'), ['%code%' => $codePostal])]
+            : ['champ' => 'commune', 'message' => t($v('Several towns have the postcode %code% (%communes%): specify it. (formal)', 'Several towns have the postcode %code% (%communes%): specify it.'), ['%code%' => $codePostal, '%communes%' => implode(', ', $noms)])];
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
@@ -96,10 +96,10 @@ final class Localisation
     public static function erreur(array $saisie, bool $tutoiement = false): ?string
     {
         return match (true) {
-            mb_strlen($saisie['rue']) > 200 => 'Le numéro et la rue ne dépassent pas 200 caractères.',
-            mb_strlen($saisie['commune']) > 100 => 'La commune ne dépasse pas 100 caractères.',
-            '' !== $saisie['code_postal'] && !preg_match('/^[0-9A-Za-z][0-9A-Za-z -]{1,9}$/', $saisie['code_postal']) => 'Ce code postal n’est pas valable (par exemple 44000).',
-            '' !== $saisie['rue'] && ('' === $saisie['commune'] || '' === $saisie['code_postal']) => $tutoiement ? 'Avec la rue, indique aussi le code postal et la commune.' : 'Avec la rue, indiquez aussi le code postal et la commune.',
+            mb_strlen($saisie['rue']) > 200 => 'Number and street are at most 200 characters.',
+            mb_strlen($saisie['commune']) > 100 => 'The town is at most 100 characters.',
+            '' !== $saisie['code_postal'] && !preg_match('/^[0-9A-Za-z][0-9A-Za-z -]{1,9}$/', $saisie['code_postal']) => 'This postcode is not valid (for example 44000).',
+            '' !== $saisie['rue'] && ('' === $saisie['commune'] || '' === $saisie['code_postal']) => $tutoiement ? 'With the street, also enter the postcode and the town.' : 'With the street, also enter the postcode and the town. (formal)',
             default => null,
         };
     }
@@ -148,12 +148,12 @@ final class Localisation
         if (\is_array($trouve)) {
             $personne->placer($trouve['latitude'], $trouve['longitude']);
 
-            return ['succes', t('Coordonnées GPS trouvées pour « %adresse% ».', ['%adresse%' => $trouve['libelle']])];
+            return ['succes', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $trouve['libelle']])];
         }
         $personne->placer(null, null);
 
         return ['attention', false === $trouve
-            ? 'Le service de géocodage ne répond pas : les coordonnées GPS n’ont pas été trouvées. Réenregistrez la fiche plus tard, ou saisissez-les.'
-            : 'Cette adresse n’a pas été trouvée : vérifiez-la, ou saisissez les coordonnées GPS.'];
+            ? 'The geocoding service does not respond: the GPS coordinates were not found. Save the record again later, or enter them.'
+            : 'This address was not found: check it, or enter the GPS coordinates.'];
     }
 }

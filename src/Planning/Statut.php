@@ -12,8 +12,8 @@ enum Statut: string
     public function libelle(): string
     {
         return match ($this) {
-            self::Planifie => 'Sans réponse',
-            self::Confirme => 'Confirmé',
+            self::Planifie => 'No reply',
+            self::Confirme => 'Confirmed',
             self::Refuse => 'Désisté',
         };
     }

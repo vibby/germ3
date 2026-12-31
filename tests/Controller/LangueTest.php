@@ -47,11 +47,12 @@ final class LangueTest extends WebTestCase
     }
 
     /**
-     * Chaque traduction garde les mêmes variables (%nom%) et le même balisage que le texte français.
+     * Each translation keeps the same parameters (%name%) and the same markup as its English key.
      */
     public function testLesCataloguesGardentVariablesEtBalisage(): void
     {
-        foreach (array_diff(array_keys(Langues::NOMS), [Langues::PAR_DEFAUT]) as $langue) {
+        // The keys are the English text; French has its own catalogue too.
+        foreach (array_keys(Langues::NOMS) as $langue) {
             $catalogue = Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml');
             self::assertNotEmpty($catalogue);
             foreach ($catalogue as $francais => $traduction) {
@@ -64,7 +65,13 @@ final class LangueTest extends WebTestCase
         $traducteur = static::getContainer()->get('translator');
         self::assertInstanceOf(TranslatorBagInterface::class, $traducteur);
         self::assertInstanceOf(MessageCatalogueInterface::class, $traducteur->getCatalogue('pt'));
-        self::assertSame('Iniciar sessão', $traducteur->trans('Connexion', [], null, 'pt'));
+        self::assertSame('Iniciar sessão', $traducteur->trans('Login', [], null, 'pt'));
+        self::assertSame('Connexion', $traducteur->trans('Login', [], null, 'fr'));
+        // Every catalogue has the same keys.
+        $cles = array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.fr.yaml'));
+        foreach (array_keys(Langues::NOMS) as $langue) {
+            self::assertSame($cles, array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml')), $langue);
+        }
     }
 
     /** @return list<string> */

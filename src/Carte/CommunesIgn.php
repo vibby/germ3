@@ -78,7 +78,7 @@ final class CommunesIgn implements Communes
         try {
             $reponse = $this->http->request('GET', self::ADRESSE, ['query' => $requete + ['index' => 'address'], 'timeout' => 8])->toArray();
         } catch (\Throwable $e) {
-            throw Echec::traduisible('Le service de géocodage ne répond pas : %erreur%', ['%erreur%' => $e->getMessage()], $e);
+            throw Echec::traduisible('The geocoding service does not respond: %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }
 
         return array_values(array_filter(array_map(fn ($f) => $f['properties'] ?? null, $reponse['features'] ?? []), 'is_array'));

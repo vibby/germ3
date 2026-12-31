@@ -145,7 +145,7 @@ final class PlanningController extends AbstractController
     private static function semaine(string $samedi, string $langue, TranslatorInterface $traducteur): string
     {
         if ('fr' !== $langue) {
-            return $traducteur->trans('Semaine du %date%', ['%date%' => \App\Langue\Dates::complete($samedi, $langue)]);
+            return $traducteur->trans('Week of %date%', ['%date%' => \App\Langue\Dates::complete($samedi, $langue)]);
         }
         static $mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
         $d = new \DateTimeImmutable($samedi);

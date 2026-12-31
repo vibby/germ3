@@ -32,7 +32,7 @@ final class CanalEmail implements CanalDeMessages
 
     public function publier(ModeleDeMessage $modele, string $texte): string|TranslatableInterface
     {
-        return 'E-mail : utilisé dès maintenant.';
+        return 'E-mail: used from now on.';
     }
 
     public function etatEstLent(ModeleDeMessage $modele): bool
@@ -42,6 +42,6 @@ final class CanalEmail implements CanalDeMessages
 
     public function etat(ModeleDeMessage $modele, string $texte): EtatDuCanal
     {
-        return new EtatDuCanal('ok', 'Utilisé dès maintenant. Chaque bouton devient un lien vers une page de confirmation.');
+        return new EtatDuCanal('ok', 'Used from now on. Each button becomes a link to a confirmation page.');
     }
 }

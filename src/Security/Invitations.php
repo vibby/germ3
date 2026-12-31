@@ -51,15 +51,15 @@ final class Invitations
     public function refus(string $email, ?Personne $personne): string|TranslatableMessage|null
     {
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-            return 'Cette adresse e-mail n’est pas valable.';
+            return 'This e-mail address is not valid.';
         }
         $titulaire = $this->personnes->findOneBy(['email' => $email]);
         if (null !== $titulaire && null !== $personne && $titulaire !== $personne) {
-            return t('Cette adresse e-mail est déjà celle de %nom%.', ['%nom%' => $titulaire->getNomComplet()]);
+            return t('This e-mail address already belongs to %nom%.', ['%nom%' => $titulaire->getNomComplet()]);
         }
         $fiche = $personne ?? $titulaire;
         if (null !== $fiche && $fiche->peutSeConnecter()) {
-            return t('%nom% a déjà un compte. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.', ['%nom%' => $fiche->getNomComplet()]);
+            return t('%nom% already has an account. If forgotten: “Forgot your password?” on the login page.', ['%nom%' => $fiche->getNomComplet()]);
         }
 
         return null;
@@ -100,7 +100,7 @@ final class Invitations
         ];
         $this->mailer->send($this->enLangue->faire($langue, fn () => (new Email())
             ->to($email)
-            ->subject($this->traducteur->trans('germ : créer votre compte'))
+            ->subject($this->traducteur->trans('germ: create your account'))
             ->text($this->twig->render('invitation/email.txt.twig', $variables))
             ->html($this->twig->render('invitation/email.html.twig', $variables))));
 
@@ -145,9 +145,9 @@ final class Invitations
         }
 
         return match (true) {
-            '' === trim($prenom) => 'Indiquez votre prénom.',
-            '' === trim($nomDeFamille) => 'Indiquez votre nom de famille.',
-            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'Le prénom et le nom ne dépassent pas 100 caractères chacun.',
+            '' === trim($prenom) => 'Enter your first name. (formal)',
+            '' === trim($nomDeFamille) => 'Enter your last name. (formal)',
+            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'First name and last name are at most 100 characters each.',
             null !== $invitation->getPersonne() => null,
             default => $this->personnes->refusDuNom($this->nomDuPlanning->pour($prenom, $nomDeFamille)),
         };

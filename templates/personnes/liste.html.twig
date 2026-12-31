@@ -1,29 +1,29 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'Personnes'|trans }} · germ{% endblock %}
+{% block title %}{{ 'People'|trans }} · germ{% endblock %}
 
 {% block stylesheets %}{% if vue == 'carte' %}<link rel="stylesheet" href="{{ asset('vendor/leaflet/leaflet.css') }}">{% endif %}{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Personnes" intro="Les rôles d’une personne disent quels postes elle peut prendre dans le planning, dans les événements de son lieu." />
+    <twig:EnTete titre="People" intro="A person’s roles say which positions they can take in the schedule, in the events of their place." />
 
     {% if demandes is not empty %}
-        <twig:Section id="demandes" titre="Demandes d’inscription" ton="attention" intro="Ces personnes ont demandé, depuis la page « Recevoir les messages du planning », à être prévenues de leurs services. Valider rattache l’e-mail à la fiche choisie (ou en crée une) et lui envoie l’e-mail pour choisir comment recevoir les messages.">
+        <twig:Section id="demandes" titre="Sign-up requests" ton="attention" intro="These people asked, from the “Receive the schedule messages” page, to be told about their services. Confirming attaches the e-mail to the chosen record (or creates one) and sends them the e-mail to choose how to receive messages.">
             <ul class="g-liste">
                 {% for d in demandes %}
                     {% set demande = d.demande %}
                     <li class="g-liste__item" data-demande>
                         <p class="g-coupe"><strong>{{ demande.nom }}</strong> <span class="u-color--gray">({{ demande.email }}, le {{ demande.creeLe|date('d/m/Y', 'Europe/Paris') }})</span></p>
                         <twig:Formulaire :action="path('demande_valider', {id: demande.id})" jeton="demande_inscription">
-                            <select name="personne" aria-label="{{ 'Fiche de %nom%'|trans({'%nom%': demande.nom}) }}">
-                                <option value="0">{{ 'Nouvelle fiche : %nom%'|trans({'%nom%': demande.nom|upper}) }}</option>
-                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>{{ 'C’est %nom%'|trans({'%nom%': p.nomComplet}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
+                            <select name="personne" aria-label="{{ '%nom%’s record'|trans({'%nom%': demande.nom}) }}">
+                                <option value="0">{{ 'New record: %nom%'|trans({'%nom%': demande.nom|upper}) }}</option>
+                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>{{ 'It’s %nom%'|trans({'%nom%': p.nomComplet}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
-                            <twig:Alps:Bouton variante="secondaire" petit>{{ 'Valider'|trans }}</twig:Alps:Bouton>
+                            <twig:Alps:Bouton variante="secondaire" petit>{{ 'Confirm'|trans }}</twig:Alps:Bouton>
                         </twig:Formulaire>
                         <twig:Formulaire :action="path('demande_refuser', {id: demande.id})" jeton="demande_inscription">
-                            <button class="g-lien" type="submit">{{ 'Refuser'|trans }}</button>
+                            <button class="g-lien" type="submit">{{ 'Refuse'|trans }}</button>
                         </twig:Formulaire>
                     </li>
                 {% endfor %}
@@ -33,42 +33,42 @@
 
     {% set criteres = {nom: filtre.nom ?: null, role: filtre.role ? filtre.role.id : null}|filter(v => v is not null) %}
     <div class="g-avec-cote">
-    <aside class="g-avec-cote__cote" aria-label="{{ 'Actions et filtres'|trans }}">
+    <aside class="g-avec-cote__cote" aria-label="{{ 'Actions and filters'|trans }}">
         <div class="g-cote__actions">
-            <twig:Alps:Bouton :href="path('personne_nouvelle')">{{ 'Ajouter une personne'|trans }}</twig:Alps:Bouton>
-            <twig:Alps:Bouton :href="path('responsables')" variante="secondaire">{{ 'Responsables'|trans }}</twig:Alps:Bouton>
+            <twig:Alps:Bouton :href="path('personne_nouvelle')">{{ 'Add a person'|trans }}</twig:Alps:Bouton>
+            <twig:Alps:Bouton :href="path('responsables')" variante="secondaire">{{ 'Coordinators'|trans }}</twig:Alps:Bouton>
         </div>
         <div class="g-cote__bloc">
-            <p class="o-kicker u-color--gray">{{ 'Filtrer'|trans }}</p>
+            <p class="o-kicker u-color--gray">{{ 'Filter'|trans }}</p>
             <form method="get" action="{{ path('personnes') }}" class="g-ligne g-filtres" role="search" id="filtres">
                 {% if vue == 'carte' %}<input type="hidden" name="vue" value="carte">{% endif %}
-                <twig:Champ libelle="Nom" nom="nom" type="search" :valeur="filtre.nom" maxlength="100" autocomplete="off" :placeholder="'Rechercher un nom'|trans" />
-                <twig:Champ libelle="Rôle">
+                <twig:Champ libelle="Name" nom="nom" type="search" :valeur="filtre.nom" maxlength="100" autocomplete="off" :placeholder="'Search for a name'|trans" />
+                <twig:Champ libelle="Role">
                     <select name="role" id="champ-role">
-                        <option value="">{{ 'Tous les rôles'|trans }}</option>
+                        <option value="">{{ 'All roles'|trans }}</option>
                         {% for r in roles %}<option value="{{ r.id }}" {{ filtre.role is same as(r) ? 'selected' }}>{{ r.libelle }}</option>{% endfor %}
                     </select>
                 </twig:Champ>
-                <twig:Alps:Bouton variante="secondaire" petit>{{ 'Filtrer'|trans }}</twig:Alps:Bouton>
-                {% if filtre.nom != '' or filtre.role %}<a href="{{ path('personnes', vue == 'carte' ? {vue: 'carte'} : {}) }}">{{ 'Tout afficher'|trans }}</a>{% endif %}
+                <twig:Alps:Bouton variante="secondaire" petit>{{ 'Filter'|trans }}</twig:Alps:Bouton>
+                {% if filtre.nom != '' or filtre.role %}<a href="{{ path('personnes', vue == 'carte' ? {vue: 'carte'} : {}) }}">{{ 'Show all'|trans }}</a>{% endif %}
             </form>
         </div>
         <div class="g-cote__bloc">
-            <p class="g-aide">{{ 'Une personne qui assure des services peut aussi demander elle-même à recevoir les messages, depuis la page publique'|trans }} <a href="{{ path('presentation') }}#rejoindre">{{ url('presentation') }}</a> {{ ': sa demande apparaît ici.'|trans }}</p>
+            <p class="g-aide">{{ 'A person who carries out services can also ask to receive the messages themselves, from the public page'|trans }} <a href="{{ path('presentation') }}#rejoindre">{{ url('presentation') }}</a> {{ ': their request appears here.'|trans }}</p>
         </div>
     </aside>
     <div class="g-avec-cote__principal">
         {# Deux présentations des mêmes résultats, avec les mêmes filtres. #}
-        <nav class="g-vues" aria-label="{{ 'Présentation des résultats'|trans }}" id="vues">
-            <a href="{{ path('personnes', criteres) }}"{% if vue == 'liste' %} aria-current="page"{% endif %}>{{ 'Liste'|trans }}</a>
-            <a href="{{ path('personnes', criteres|merge({vue: 'carte'})) }}"{% if vue == 'carte' %} aria-current="page"{% endif %}>{{ 'Carte'|trans }}</a>
+        <nav class="g-vues" aria-label="{{ 'Results display'|trans }}" id="vues">
+            <a href="{{ path('personnes', criteres) }}"{% if vue == 'liste' %} aria-current="page"{% endif %}>{{ 'List'|trans }}</a>
+            <a href="{{ path('personnes', criteres|merge({vue: 'carte'})) }}"{% if vue == 'carte' %} aria-current="page"{% endif %}>{{ 'Map'|trans }}</a>
         </nav>
 
         <p class="g-aide" id="compte-personnes" aria-live="polite">
             {%- if pagination.total == 0 -%}
-                {{ filtre.nom != '' or filtre.role ? 'Aucune personne ne correspond.'|trans : '' }}
+                {{ filtre.nom != '' or filtre.role ? 'No one matches.'|trans : '' }}
             {%- else -%}
-                {{ (filtre.nom != '' or filtre.role ? '{1} %count% personne correspond|]1,Inf[ %count% personnes correspondent' : '{1} %count% personne|]1,Inf[ %count% personnes')|trans({'%count%': pagination.total}) }}{% if pagination.pages > 1 %} · {{ 'page %page% sur %pages%'|trans({'%page%': pagination.page, '%pages%': pagination.pages}) }}{% endif %}.
+                {{ (filtre.nom != '' or filtre.role ? '{1} %count% person matches|[0,Inf[ %count% people match' : '{1} %count% person|[0,Inf[ %count% people')|trans({'%count%': pagination.total}) }}{% if pagination.pages > 1 %} · {{ 'page %page% of %pages%'|trans({'%page%': pagination.page, '%pages%': pagination.pages}) }}{% endif %}.
             {%- endif -%}
         </p>
 
@@ -77,20 +77,20 @@
         {% elseif personnes is empty and (filtre.nom != '' or filtre.role) %}
         {% elseif personnes is empty %}
             <twig:Vide>
-                {{ 'Personne pour l’instant. Les noms d’un Google Sheet relié qui ne sont pas encore ici apparaissent dans « À vérifier », sur la page Planning, pour les créer.'|trans }}
-                <twig:block name="action"><twig:Alps:Bouton :href="path('personne_nouvelle')">{{ 'Ajouter une personne'|trans }}</twig:Alps:Bouton></twig:block>
+                {{ 'No one yet. Names in a linked Google Sheet that are not here yet appear under “To check”, on the Schedule page, so you can create them.'|trans }}
+                <twig:block name="action"><twig:Alps:Bouton :href="path('personne_nouvelle')">{{ 'Add a person'|trans }}</twig:Alps:Bouton></twig:block>
             </twig:Vide>
         {% else %}
             <div class="g-defile">
                 <table class="g-table g-cartes">
-                    <thead><tr><th scope="col">{{ 'Nom'|trans }}</th><th scope="col">{{ 'Lieu'|trans }}</th><th scope="col">{{ 'Rôles'|trans }}</th><th scope="col">{{ 'Téléphone'|trans }}</th></tr></thead>
+                    <thead><tr><th scope="col">{{ 'Name'|trans }}</th><th scope="col">{{ 'Place'|trans }}</th><th scope="col">{{ 'Roles'|trans }}</th><th scope="col">{{ 'Phone'|trans }}</th></tr></thead>
                     <tbody>
                         {% for p in personnes %}
                             <tr>
-                                <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nomComplet }}</a>{% if not p.estIdentifiee %} <twig:Pastille ton="attente" :title="'Prénom et nom de famille à compléter'|trans">{{ 'à compléter'|trans }}</twig:Pastille>{% elseif p.nom|lower != p.prenom|lower %} <span class="u-color--gray">({{ p.nom }})</span>{% endif %}{% if p.estAdmin %} <twig:Pastille ton="accent">{{ 'admin'|trans }}</twig:Pastille>{% endif %}</th>
-                                <td data-label="{{ 'Lieu'|trans }}">{{ p.lieu ? p.lieu.nom : lieu_par_defaut }}</td>
-                                <td data-label="{{ 'Rôles'|trans }}"><span class="g-ligne g-ligne--serree">{% for r in p.roles %}<twig:Pastille>{{ r.libelle }}</twig:Pastille>{% else %}<span class="u-color--gray">{{ 'Aucun rôle'|trans }}</span>{% endfor %}</span></td>
-                                <td data-label="{{ 'Téléphone'|trans }}">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">{{ 'WhatsApp'|trans }}<span class="g-sr"> : {{ 'écrire à %nom%'|trans({'%nom%': p.nomComplet}) }}</span></a>{% if not p.accordWhatsappLe %} <twig:Pastille ton="attention">{{ 'sans accord'|trans }}</twig:Pastille>{% endif %}{% endif %}</td>
+                                <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nomComplet }}</a>{% if not p.estIdentifiee %} <twig:Pastille ton="attente" :title="'First name and surname to complete'|trans">{{ 'to complete'|trans }}</twig:Pastille>{% elseif p.nom|lower != p.prenom|lower %} <span class="u-color--gray">({{ p.nom }})</span>{% endif %}{% if p.estAdmin %} <twig:Pastille ton="accent">{{ 'admin'|trans }}</twig:Pastille>{% endif %}</th>
+                                <td data-label="{{ 'Place'|trans }}">{{ p.lieu ? p.lieu.nom : lieu_par_defaut }}</td>
+                                <td data-label="{{ 'Roles'|trans }}"><span class="g-ligne g-ligne--serree">{% for r in p.roles %}<twig:Pastille>{{ r.libelle }}</twig:Pastille>{% else %}<span class="u-color--gray">{{ 'No role'|trans }}</span>{% endfor %}</span></td>
+                                <td data-label="{{ 'Phone'|trans }}">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">{{ 'WhatsApp'|trans }}<span class="g-sr"> : {{ 'write to %nom%'|trans({'%nom%': p.nomComplet}) }}</span></a>{% if not p.accordWhatsappLe %} <twig:Pastille ton="attention">{{ 'no consent'|trans }}</twig:Pastille>{% endif %}{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

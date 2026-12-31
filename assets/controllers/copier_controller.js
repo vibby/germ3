@@ -13,7 +13,7 @@ export default class extends Controller {
             this.sourceTarget.select?.();
             document.execCommand('copy');
         }
-        this.boutonTarget.textContent = texte('Copié');
-        setTimeout(() => { this.boutonTarget.textContent = texte('Copier'); }, 2000);
+        this.boutonTarget.textContent = texte('Copied');
+        setTimeout(() => { this.boutonTarget.textContent = texte('Copy'); }, 2000);
     }
 }

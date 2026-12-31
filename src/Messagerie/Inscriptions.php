@@ -47,7 +47,7 @@ final class Inscriptions
     public function inviter(Personne $personne, string $invitePar): void
     {
         if (null === $personne->getEmail()) {
-            throw new EnvoiRefuse('Indiquez d’abord son adresse e-mail.');
+            throw new EnvoiRefuse('First enter their e-mail address.');
         }
         $jeton = $personne->inviterAChoisir($this->horloge->now());
         $this->em->flush();
@@ -62,11 +62,11 @@ final class Inscriptions
             // Dans la langue de la personne, pas dans celle du responsable qui l'invite.
             $this->mailer->send($this->enLangue->faire($variables['langue'], fn () => (new Email())
                 ->to($personne->getEmail())
-                ->subject($this->traducteur->trans('Planning : comment veux-tu recevoir tes messages ?'))
+                ->subject($this->traducteur->trans('Schedule: how do you want to receive your messages?'))
                 ->text($this->twig->render('inscription/email.txt.twig', $variables))
                 ->html($this->twig->render('inscription/email.html.twig', $variables))));
         } catch (TransportExceptionInterface $e) {
-            throw EnvoiRefuse::traduisible('E-mail refusé : %erreur%', ['%erreur%' => $e->getMessage()], $e);
+            throw EnvoiRefuse::traduisible('E-mail refused: %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }
     }
 

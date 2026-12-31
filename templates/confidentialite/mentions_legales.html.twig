@@ -1,23 +1,23 @@
 {% extends 'public.html.twig' %}
 
-{% block title %}{{ 'Mentions légales'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Legal notice'|trans }} · germ{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">{{ 'Mentions légales'|trans }}</h1>
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'Legal notice'|trans }}</h1>
 {% endblock %}
 
 {% block contenu %}
     <article class="text g-etroit u-spacing">
-        <h2>{{ 'Éditeur'|trans }}</h2>
+        <h2>{{ 'Publisher'|trans }}</h2>
         <p>{{ coordonnees.responsable }}<br>{{ coordonnees.adresse }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
 
-        <h2>{{ 'Directeur ou directrice de la publication'|trans }}</h2>
+        <h2>{{ 'Publication director'|trans }}</h2>
         <p>{{ coordonnees.directeur }}</p>
 
-        <h2>{{ 'Hébergeur'|trans }}</h2>
+        <h2>{{ 'Host'|trans }}</h2>
         <p>{{ coordonnees.hebergeur }}<br>{{ coordonnees.hebergeurAdresse }}<br>{{ coordonnees.hebergeurTelephone }}</p>
 
-        <h2>{{ 'Données personnelles'|trans }}</h2>
-        <p>{{ 'Ce que germ fait des données personnelles, et comment exercer vos droits, est décrit dans la %lien%.'|trans({'%lien%': '<a href="' ~ path('confidentialite') ~ '">' ~ ('politique de confidentialité'|trans|e) ~ '</a>'})|raw }}</p>
+        <h2>{{ 'Personal data'|trans }}</h2>
+        <p>{{ 'What germ does with personal data, and how to exercise your rights, is described in the %lien%.'|trans({'%lien%': '<a href="' ~ path('confidentialite') ~ '">' ~ ('privacy policy'|trans|e) ~ '</a>'})|raw }}</p>
     </article>
 {% endblock %}

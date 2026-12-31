@@ -1,17 +1,17 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'Remplissage'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Filling'|trans }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Proposition de remplissage" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}" />
+    <twig:EnTete titre="Fill proposal" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     {% if choix is empty %}
-        <twig:Vide>{{ 'Aucune place libre sur les samedis à venir.'|trans }}</twig:Vide>
+        <twig:Vide>{{ 'No free places on the coming Saturdays.'|trans }}</twig:Vide>
     {% else %}
-        <p class="g-entete__intro u-color--gray">{{ 'Rien n’est encore écrit. Chacun n’est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en espaçant et en partageant les services. Personne n’est placé un samedi où il s’est dit indisponible : vérifiez et modifiez avant de valider. Les samedis passés et ceux de retraite ne sont pas remplis.'|trans }}</p>
-        {% if manque %}<twig:Alerte type="attention" class="g-etroit">{{ '{1} %count% place sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement.|]1,Inf[ %count% places sans proposition : pas assez de personnes ont le rôle, dans le lieu de l’événement.'|trans({'%count%': manque}) }} {% if is_granted('ROLE_SUPER_ADMIN') %}{{ 'Vous pouvez l’ajouter dans <a href="%lien%">Personnes</a>.'|trans({'%lien%': path('personnes')})|raw }}{% else %}{{ 'Un super admin peut le donner à d’autres personnes.'|trans }}{% endif %}</twig:Alerte>{% endif %}
+        <p class="g-entete__intro u-color--gray">{{ 'Nothing is written yet. Each person is proposed only for their roles, in their place, once a day at most, spacing out and sharing the services. No one is placed on a Saturday they said they were unavailable: check and edit before confirming. Past Saturdays and retreat Saturdays are not filled.'|trans }}</p>
+        {% if manque %}<twig:Alerte type="attention" class="g-etroit">{{ '{1} %count% place without a proposal: not enough people have the role, in the event’s place.|[0,Inf[ %count% places without a proposal: not enough people have the role, in the event’s place.'|trans({'%count%': manque}) }} {% if is_granted('ROLE_SUPER_ADMIN') %}{{ 'You can add it in <a href="%lien%">People</a>.'|trans({'%lien%': path('personnes')})|raw }}{% else %}{{ 'A super admin can give it to other people.'|trans }}{% endif %}</twig:Alerte>{% endif %}
         <form method="post" class="g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
             <div class="g-propositions">
@@ -30,7 +30,7 @@
                                     {% for nom in deja[date][r.id] ?? [] %}<span class="g-chip">{{ nom|title }}</span>{% endfor %}
                                     {% for propose in parPoste[r.id] ?? [] %}
                                         <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.libelle }}, {{ dates[date] }}" class="{{ propose is null ? 'is-vide' }}">
-                                            <option value="">{{ 'Laisser vide'|trans }}</option>
+                                            <option value="">{{ 'Leave empty'|trans }}</option>
                                             {% for p in personnes|filter(p => p.peutTenir(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.nom|title }}</option>{% endfor %}
                                         </select>
                                     {% endfor %}
@@ -40,10 +40,10 @@
                     </article>
                 {% endfor %}
             </div>
-            <twig:Section id="total" titre="Services dans le trimestre" largeur="pleine" intro="Avec cette proposition, en comptant ce qui est déjà au planning.">
+            <twig:Section id="total" titre="Services in the quarter" largeur="pleine" intro="With this proposal, counting what is already on the schedule.">
                 <p class="g-ligne g-ligne--serree">{% for nom, n in total %}<twig:Pastille>{{ nom|title }} · {{ n }}</twig:Pastille>{% endfor %}</p>
             </twig:Section>
-            <twig:Actions class="g-actions--collant"><twig:Alps:Bouton>{{ (trimestre.estRelie ? 'Écrire dans le Google Sheet' : 'Enregistrer le planning')|trans }}</twig:Alps:Bouton></twig:Actions>
+            <twig:Actions class="g-actions--collant"><twig:Alps:Bouton>{{ (trimestre.estRelie ? 'Write to the Google Sheet' : 'Save the schedule')|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>
     {% endif %}
 </div>

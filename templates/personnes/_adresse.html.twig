@@ -5,12 +5,12 @@
  #}
 {% set probleme = probleme ?? null %}
 <fieldset class="g-champ" id="adresse">
-    <legend{% if legende_cachee is defined and legende_cachee %} class="g-sr"{% endif %}>{{ 'Adresse postale'|trans }}</legend>
+    <legend{% if legende_cachee is defined and legende_cachee %} class="g-sr"{% endif %}>{{ 'Postal address'|trans }}</legend>
     <div class="g-pile">
-        <twig:Champ libelle="Numéro et rue" nom="rue" :valeur="saisie.rue" maxlength="200" autocomplete="address-line1" :placeholder="'2 place Royale'|trans" />
+        <twig:Champ libelle="Number and street" nom="rue" :valeur="saisie.rue" maxlength="200" autocomplete="address-line1" :placeholder="'2 place Royale'|trans" />
         <div class="g-adresse__ville">
-            <twig:Champ libelle="Code postal" nom="code_postal" :valeur="saisie.code_postal" maxlength="10" autocomplete="postal-code" inputmode="numeric" placeholder="44000" :erreur="probleme and probleme.champ == 'code_postal' ? probleme.message : null" />
-            <twig:Champ libelle="Commune" nom="commune" :valeur="saisie.commune" maxlength="100" autocomplete="address-level2" :placeholder="'Nantes'|trans" :erreur="probleme and probleme.champ == 'commune' ? probleme.message : null" />
+            <twig:Champ libelle="Postcode" nom="code_postal" :valeur="saisie.code_postal" maxlength="10" autocomplete="postal-code" inputmode="numeric" placeholder="44000" :erreur="probleme and probleme.champ == 'code_postal' ? probleme.message : null" />
+            <twig:Champ libelle="Town" nom="commune" :valeur="saisie.commune" maxlength="100" autocomplete="address-level2" :placeholder="'Nantes'|trans" :erreur="probleme and probleme.champ == 'commune' ? probleme.message : null" />
         </div>
     </div>
     {% if aide is defined and aide %}<p class="g-aide">{{ aide|trans }}</p>{% endif %}

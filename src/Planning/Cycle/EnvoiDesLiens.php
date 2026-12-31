@@ -82,7 +82,7 @@ final class EnvoiDesLiens implements EtapeDuCycle
         // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
         $joints = array_sum($parCanal);
         if (0 === $joints + $deja && [] !== $injoignables && !$this->messagerie->whatsappEstPret()) {
-            throw new \RuntimeException('WhatsApp n’est pas configuré.');
+            throw new \RuntimeException('WhatsApp is not configured.');
         }
         // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
         if (0 === $joints && [] !== $echecs) {

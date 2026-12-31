@@ -37,7 +37,7 @@ final class DisponibilitesController extends AbstractController
     {
         $essais = $this->cache->getItem('dispo_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return $this->proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
+            return $this->proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $lien = $this->disponibilites->trouver($jeton);
         if (null === $lien) {

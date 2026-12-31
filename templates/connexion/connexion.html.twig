@@ -1,18 +1,18 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
 
-{% block title %}{{ 'Connexion'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Login'|trans }} · germ{% endblock %}
 {% block messages %}{% endblock %}
 
 {% block contenu %}
-    <twig:EnTete titre="Connexion" intro="Réservée aux responsables du planning." :messages="false" />
+    <twig:EnTete titre="Login" intro="For schedule coordinators only." :messages="false" />
     {% for message in app.flashes('succes') %}<twig:Alerte type="succes">{{ message|trans }}</twig:Alerte>{% endfor %}
     {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
     <form method="post" action="{{ path('connexion') }}" class="g-section g-pile">
         <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
         <twig:Champ libelle="E-mail" nom="identifiant" :valeur="identifiant" requis autocomplete="username" autocapitalize="none" spellcheck="false" :autofocus="not identifiant" />
-        <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis autocomplete="current-password" :autofocus="identifiant ? true : false" />
-        <twig:Actions><twig:Alps:Bouton>{{ 'Se connecter'|trans }}</twig:Alps:Bouton></twig:Actions>
+        <twig:Champ libelle="Password" nom="mot_de_passe" type="password" requis autocomplete="current-password" :autofocus="identifiant ? true : false" />
+        <twig:Actions><twig:Alps:Bouton>{{ 'Log in'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
 {% endblock %}
 
-{% block pied %}<p class="g-aide"><a href="{{ path('mot_de_passe_oublie') }}">{{ 'Mot de passe oublié ?'|trans }}</a></p>{% endblock %}
+{% block pied %}<p class="g-aide"><a href="{{ path('mot_de_passe_oublie') }}">{{ 'Forgot your password?'|trans }}</a></p>{% endblock %}

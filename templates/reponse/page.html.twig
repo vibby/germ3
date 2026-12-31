@@ -1,14 +1,14 @@
 {% extends 'public.html.twig' %}
 
-{% block title %}{{ (introuvable ? 'Lien expiré' : 'Ta réponse')|trans }} · germ{% endblock %}
+{% block title %}{{ (introuvable ? 'Link expired' : 'Your reply')|trans }} · germ{% endblock %}
 
 {% block bandeau %}
     {% if introuvable %}
-        <h1 class="u-font--primary--xxl u-color--white">{{ 'Ce lien ne fonctionne plus'|trans }}</h1>
-        <p class="u-font--primary--m">{{ 'L’adresse est incomplète, ou ce message ne demande pas cette réponse. Réponds directement à ton responsable de planning.'|trans }}</p>
+        <h1 class="u-font--primary--xxl u-color--white">{{ 'This link no longer works'|trans }}</h1>
+        <p class="u-font--primary--m">{{ 'The address is incomplete, or this message does not ask for this reply. Reply directly to your schedule coordinator.'|trans }}</p>
     {% else %}
         <h1 class="u-font--primary--xxl u-color--white">{{ reponse }}</h1>
-        <p class="u-font--primary--m">{{ 'Bonjour %prenom%.'|trans({'%prenom%': prenom}) }}</p>
+        <p class="u-font--primary--m">{{ 'Hello %prenom%.'|trans({'%prenom%': prenom}) }}</p>
     {% endif %}
 {% endblock %}
 
@@ -19,14 +19,14 @@
             {% if resultat is not null %}
                 <twig:Alerte id="merci" type="succes">{{ resultat }}</twig:Alerte>
             {% elseif passe %}
-                <twig:Alerte id="merci">{{ 'Le %date% est passé : il n’y a plus rien à répondre.'|trans({'%date%': date}) }}</twig:Alerte>
+                <twig:Alerte id="merci">{{ '%date% is past: there is nothing left to reply to.'|trans({'%date%': date}) }}</twig:Alerte>
             {% else %}
                 <form method="post" class="g-pile">
-                    <p>{{ 'Ta réponse :'|trans }} <strong>{{ reponse }}</strong>.</p>
-                    <twig:Actions><twig:Alps:Bouton>{{ 'Envoyer ma réponse'|trans }}</twig:Alps:Bouton></twig:Actions>
+                    <p>{{ 'Your reply:'|trans }} <strong>{{ reponse }}</strong>.</p>
+                    <twig:Actions><twig:Alps:Bouton>{{ 'Send my reply'|trans }}</twig:Alps:Bouton></twig:Actions>
                 </form>
             {% endif %}
-            <p class="g-aide">{{ 'Ce lien est personnel : ne le transmets pas.'|trans }}</p>
+            <p class="g-aide">{{ 'This link is personal: do not share it.'|trans }}</p>
         </div>
     {% endif %}
 {% endblock %}

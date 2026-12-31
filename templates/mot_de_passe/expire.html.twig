@@ -1,6 +1,6 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
-{% block title %}{{ 'Lien expiré'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Link expired'|trans }} · germ{% endblock %}
 {% block contenu %}
-    <twig:EnTete titre="Ce lien ne marche plus" intro="Il a déjà servi, ou il date de plus d’une heure." />
-    <twig:Actions><twig:Alps:Bouton :href="path('mot_de_passe_oublie')">{{ 'Demander un nouveau lien'|trans }}</twig:Alps:Bouton></twig:Actions>
+    <twig:EnTete titre="This link has stopped working" intro="It has already been used, or is more than one hour old." />
+    <twig:Actions><twig:Alps:Bouton :href="path('mot_de_passe_oublie')">{{ 'Request a new link'|trans }}</twig:Alps:Bouton></twig:Actions>
 {% endblock %}

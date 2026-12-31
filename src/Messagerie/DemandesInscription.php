@@ -36,10 +36,10 @@ final class DemandesInscription
     public function refus(string $prenom, string $nomDeFamille, string $email): ?string
     {
         return match (true) {
-            '' === Texte::nom($prenom) => 'Indique ton prénom.',
-            '' === Texte::nom($nomDeFamille) => 'Indique ton nom de famille.',
-            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'Ton prénom et ton nom ne peuvent pas dépasser 100 caractères chacun.',
-            mb_strlen($email) > 180 || false === filter_var($email, \FILTER_VALIDATE_EMAIL) => 'Cette adresse e-mail n’est pas valable.',
+            '' === Texte::nom($prenom) => 'Enter your first name.',
+            '' === Texte::nom($nomDeFamille) => 'Enter your last name.',
+            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'Your first name and last name cannot exceed 100 characters each.',
+            mb_strlen($email) > 180 || false === filter_var($email, \FILTER_VALIDATE_EMAIL) => 'This e-mail address is not valid.',
             default => null,
         };
     }
@@ -93,17 +93,17 @@ final class DemandesInscription
     {
         $titulaire = $this->personnes->findOneBy(['email' => $demande->getEmail()]);
         if (null !== $titulaire && $titulaire !== $fiche) {
-            throw Refus::traduisible('L’adresse %email% est déjà celle de %nom%.', ['%email%' => $demande->getEmail(), '%nom%' => $titulaire->getNomComplet()]);
+            throw Refus::traduisible('The address %email% already belongs to %nom%.', ['%email%' => $demande->getEmail(), '%nom%' => $titulaire->getNomComplet()]);
         }
         if (null === $fiche) {
             $nom = null === $demande->getPrenom() ? $demande->getNom() : $this->nomDuPlanning->pour($demande->getPrenom(), (string) $demande->getNomDeFamille());
             if (null !== $refus = $this->personnes->refusDuNom($nom)) {
-                throw Refus::traduisible('%refus% Choisissez la fiche existante, ou créez la personne à la main.', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
+                throw Refus::traduisible('%refus% Choose the existing record, or create the person by hand.', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
             }
             $fiche = new Personne($nom);
             $this->em->persist($fiche);
         } elseif (null !== $fiche->getEmail() && $fiche->getEmail() !== $demande->getEmail()) {
-            throw Refus::traduisible('%nom% a déjà une autre adresse e-mail (%email%) : changez-la dans sa fiche si c’est bien elle.', ['%nom%' => $fiche->getNomComplet(), '%email%' => $fiche->getEmail()]);
+            throw Refus::traduisible('%nom% already has another e-mail address (%email%): change it in their record if it is really them.', ['%nom%' => $fiche->getNomComplet(), '%email%' => $fiche->getEmail()]);
         }
         $fiche->setEmail($demande->getEmail());
         if (null === $fiche->getLangue()) {

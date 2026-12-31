@@ -39,7 +39,7 @@ final class DepartementController extends AbstractController
         $this->em->persist(new Departement($nom));
         $this->em->flush();
 
-        return $this->retour('succes', t('Le département « %nom% » est créé. Rattachez-lui des postes, puis des responsables depuis leur fiche.', ['%nom%' => $nom]));
+        return $this->retour('succes', t('The department “%nom%” is created. Attach positions to it, then coordinators from their record.', ['%nom%' => $nom]));
     }
 
     #[Route('/{id}', name: 'departement_renommer', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -53,7 +53,7 @@ final class DepartementController extends AbstractController
         $departement->renommer($nom);
         $this->em->flush();
 
-        return $this->retour('succes', t('Le département s’appelle maintenant « %nom% ».', ['%nom%' => $nom]));
+        return $this->retour('succes', t('The department is now called “%nom%”.', ['%nom%' => $nom]));
     }
 
     #[Route('/{id}/supprimer', name: 'departement_supprimer', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -63,14 +63,14 @@ final class DepartementController extends AbstractController
         // Sans département, un responsable deviendrait super admin : on ne le fait pas en silence.
         $responsables = $this->em->getRepository(Personne::class)->count(['departement' => $departement]);
         if ($responsables > 0) {
-            return $this->retour('erreur', t('Le département « %nom% » a encore %n% responsable(s). Changez d’abord leur département, ou retirez-les du groupe admin, depuis leur fiche.', ['%nom%' => $departement->getNom(), '%n%' => $responsables]));
+            return $this->retour('erreur', t('The department “%nom%” still has %n% coordinator(s). First change their department, or remove them from the admin group, from their record.', ['%nom%' => $departement->getNom(), '%n%' => $responsables]));
         }
         $nom = $departement->getNom();
         $this->em->createQuery('UPDATE '.Poste::class.' p SET p.departement = NULL WHERE p.departement = :d')->execute(['d' => $departement]);
         $this->em->remove($departement);
         $this->em->flush();
 
-        return $this->retour('succes', t('Le département « %nom% » est supprimé. Ses postes n’ont plus de département : seuls les super admins les remplissent.', ['%nom%' => $nom]));
+        return $this->retour('succes', t('The department “%nom%” is deleted. Its positions no longer have a department: only super admins fill them.', ['%nom%' => $nom]));
     }
 
     private function verifier(Request $request): void
@@ -88,9 +88,9 @@ final class DepartementController extends AbstractController
     private function erreur(string $nom, ?Departement $departement): string|TranslatableInterface|null
     {
         return match (true) {
-            '' === $nom => 'Indiquez le nom du département.',
-            mb_strlen($nom) > Departement::LONGUEUR_MAX => t('Un nom de département ne dépasse pas %n% caractères.', ['%n%' => Departement::LONGUEUR_MAX]),
-            null !== $this->departements->nomme($nom, $departement) => t('Le département « %nom% » existe déjà.', ['%nom%' => $nom]),
+            '' === $nom => 'Enter the department name.',
+            mb_strlen($nom) > Departement::LONGUEUR_MAX => t('A department name is at most %n% characters.', ['%n%' => Departement::LONGUEUR_MAX]),
+            null !== $this->departements->nomme($nom, $departement) => t('The department “%nom%” already exists.', ['%nom%' => $nom]),
             default => null,
         };
     }

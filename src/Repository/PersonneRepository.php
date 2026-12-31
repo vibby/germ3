@@ -60,17 +60,17 @@ class PersonneRepository extends ServiceEntityRepository
     public function refusDuNom(string $nom, ?Personne $personne = null): string|TranslatableMessage|null
     {
         if ('' === Texte::nom($nom)) {
-            return 'Indiquez un nom.';
+            return 'Enter a name.';
         }
         if (mb_strlen($nom) > 100) {
-            return 'Un nom ne peut pas dépasser 100 caractères.';
+            return 'A name cannot exceed 100 characters.';
         }
         if (!Texte::estUnePersonne($nom)) {
-            return t('« %nom% » n’est pas un nom de personne dans le planning.', ['%nom%' => $nom]);
+            return t('“%nom%” is not a person’s name in the schedule.', ['%nom%' => $nom]);
         }
         foreach ($this->findAll() as $autre) {
             if ($autre !== $personne && $autre->repondA($nom)) {
-                return t('« %nom% » désigne déjà %autre%. Deux personnes ne peuvent pas avoir le même nom : ajoutez une initiale.', ['%nom%' => $nom, '%autre%' => $autre->getNom()]);
+                return t('“%nom%” already means %autre%. Two people cannot have the same name: add an initial.', ['%nom%' => $nom, '%autre%' => $autre->getNom()]);
             }
         }
 

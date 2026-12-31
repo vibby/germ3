@@ -43,7 +43,7 @@ final class InscriptionController extends AbstractController
     {
         $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return self::proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
+            return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $personne = $this->inscriptions->trouver($jeton);
         if (null === $personne) {
@@ -61,7 +61,7 @@ final class InscriptionController extends AbstractController
     {
         $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return self::proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
+            return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $lien = $espace->trouver($jeton);
         if (null === $lien) {
@@ -94,10 +94,10 @@ final class InscriptionController extends AbstractController
             $telephone = Telephone::normaliser($saisie['telephone']);
             $whatsapp = Personne::CANAL_WHATSAPP === $saisie['canal'];
             $erreur = match (true) {
-                !isset($canaux[$saisie['canal']]) => 'Choisis comment recevoir les messages.',
-                $whatsapp && '' === $saisie['telephone'] => 'Pour WhatsApp, indique ton numéro de téléphone.',
-                '' !== $saisie['telephone'] && null === $telephone => 'Ce numéro de téléphone n’est pas valable. Pour un numéro étranger, commence par + et l’indicatif du pays.',
-                $whatsapp && !$saisie['accord_whatsapp'] => 'Pour WhatsApp, coche la case qui accepte les messages.',
+                !isset($canaux[$saisie['canal']]) => 'Choose how to receive the messages.',
+                $whatsapp && '' === $saisie['telephone'] => 'For WhatsApp, enter your phone number.',
+                '' !== $saisie['telephone'] && null === $telephone => 'This phone number is not valid. For a foreign number, start with + and the country code.',
+                $whatsapp && !$saisie['accord_whatsapp'] => 'For WhatsApp, tick the box that accepts the messages.',
                 default => null,
             };
             $probleme = null === $erreur ? $this->localisation->completer($saisie, true) : null;

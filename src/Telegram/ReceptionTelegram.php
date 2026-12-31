@@ -132,7 +132,7 @@ final class ReceptionTelegram
             return;
         }
         if ($this->repondeur->estPasse($message, $bouton[1])) {
-            $this->client->accuserLeClic($id, 'Ce samedi est passé.');
+            $this->client->accuserLeClic($id, 'This Saturday is over.');
 
             return;
         }

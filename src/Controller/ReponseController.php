@@ -42,7 +42,7 @@ final class ReponseController extends AbstractController
     {
         $essais = $this->cache->getItem('reponse_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
-            return self::proteger(new Response('Trop d’essais. Réessayez dans dix minutes.', 429));
+            return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $message = $this->messages->parJetonDeReponse($jeton);
         if (null === $message || !\in_array($reponse, $this->repondeur->possibles($message), true)) {

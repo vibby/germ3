@@ -45,7 +45,7 @@ final class DemoCommand extends Command
         }
         $charge = $this->demo->charger(true);
         $io->success(sprintf('%d personnes, 2 départements et un trimestre de %d services chargés.', $charge['personnes'], $charge['services']));
-        $io->table(['Compte', 'Identifiant', 'Mot de passe'], [
+        $io->table(['Compte', 'Identifiant', 'Password'], [
             ['Super admin', DonneesDeDemo::SUPER_ADMIN, DonneesDeDemo::MOT_DE_PASSE],
             ['Responsable « Son et vidéo »', DonneesDeDemo::RESPONSABLE, DonneesDeDemo::MOT_DE_PASSE],
         ]);

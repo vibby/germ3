@@ -29,13 +29,13 @@ final class NumeroWhatsapp
     public static function lisible(?string $statut): string
     {
         return match (null === $statut ? null : strtoupper($statut)) {
-            'APPROVED' => 'approuvé',
-            'AVAILABLE_WITHOUT_REVIEW' => 'utilisable sans examen',
-            'PENDING_REVIEW' => 'en cours d’examen par Meta',
-            'DECLINED' => 'refusé par Meta',
-            'EXPIRED' => 'expiré : à soumettre de nouveau',
-            'NON_EXISTS' => 'aucun nom encore approuvé pour ce numéro',
-            'NONE', null, '' => 'jamais soumis à Meta',
+            'APPROVED' => 'approved',
+            'AVAILABLE_WITHOUT_REVIEW' => 'usable without review',
+            'PENDING_REVIEW' => 'under review by Meta',
+            'DECLINED' => 'refused by Meta',
+            'EXPIRED' => 'expired: submit again',
+            'NON_EXISTS' => 'no name approved yet for this number',
+            'NONE', null, '' => 'never submitted to Meta',
             default => mb_strtolower($statut),
         };
     }
@@ -54,16 +54,16 @@ final class NumeroWhatsapp
     {
         if ($this->nomApprouveEnAttente()) {
             return new Phrases(t(
-                'Numéro %numero% : Meta a approuvé le nom « %nom% », mais ne l’a pas encore appliqué au numéro. En attendant, WhatsApp peut encore refuser les messages (code 131037). Revérifiez plus tard ; si rien ne change, voyez l’état du numéro dans WhatsApp Manager › Numéros de téléphone.',
+                'Number %numero%: Meta has approved the name “%nom%”, but has not applied it to the number yet. Meanwhile, WhatsApp may still refuse messages (code 131037). Check again later; if nothing changes, see the number’s status in WhatsApp Manager › Phone numbers.',
                 ['%numero%' => $this->numero, '%nom%' => $this->nom],
             ));
         }
 
         return new Phrases(
-            t('Numéro %numero%, nom affiché « %nom% » : %etat%.', ['%numero%' => $this->numero, '%nom%' => $this->nom, '%etat%' => t(self::lisible($this->statutNom))]),
+            t('Number %numero%, display name “%nom%”: %etat%.', ['%numero%' => $this->numero, '%nom%' => $this->nom, '%etat%' => t(self::lisible($this->statutNom))]),
             null !== $this->statutNouveauNom && !\in_array(strtoupper($this->statutNouveauNom), ['NONE', 'NON_EXISTS'], true)
-                ? t('Changement de nom demandé : %etat%.', ['%etat%' => t(self::lisible($this->statutNouveauNom))]) : null,
-            $this->peutEnvoyer() ? null : 'Tant que le nom n’est pas approuvé, WhatsApp refuse les messages (code 131037).',
+                ? t('Name change requested: %etat%.', ['%etat%' => t(self::lisible($this->statutNouveauNom))]) : null,
+            $this->peutEnvoyer() ? null : 'Until the name is approved, WhatsApp refuses messages (code 131037).',
         );
     }
 }

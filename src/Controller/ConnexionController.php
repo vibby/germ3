@@ -22,8 +22,8 @@ final class ConnexionController extends AbstractController
             'identifiant' => $authentification->getLastUsername() ?: (string) $request->query->get('identifiant'),
             'erreur' => match (true) {
                 null === $erreur => null,
-                $erreur instanceof TooManyLoginAttemptsAuthenticationException => 'Trop d’essais. Réessayez dans un quart d’heure.',
-                default => 'E-mail ou mot de passe incorrect.',
+                $erreur instanceof TooManyLoginAttemptsAuthenticationException => 'Too many attempts. Try again in a quarter of an hour.',
+                default => 'Incorrect e-mail or password.',
             },
         ], new Response(status: null === $erreur ? 200 : 401));
         $reponse->headers->set('X-Robots-Tag', 'noindex');

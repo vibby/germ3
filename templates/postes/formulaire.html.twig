@@ -1,44 +1,44 @@
 {% extends 'base.html.twig' %}
 
-{% set titre = poste ? poste.libelle : 'Ajouter un poste'|trans %}
+{% set titre = poste ? poste.libelle : 'Add a position'|trans %}
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="titre" :retour="{texte: 'Postes', href: path('postes')}" />
+    <twig:EnTete :titre="titre" :retour="{texte: 'Positions', href: path('postes')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile g-etroit">
         <input type="hidden" name="_token" value="{{ csrf_token('poste') }}">
         <twig:Section>
-            <twig:Champ libelle="Événement" nom="evenement">
+            <twig:Champ libelle="Event" nom="evenement">
                 <select name="evenement" id="champ-evenement" required>
                     {% for e in evenements %}<option value="{{ e.id }}" {{ saisie.evenement == e.id ? 'selected' }}>{{ e.libelle }} · {{ e.lieu.nom }}</option>{% endfor %}
                 </select>
             </twig:Champ>
-            <twig:Champ libelle="Rôle" nom="libelle" :valeur="saisie.libelle" requis maxlength="100" :placeholder="'Chantres'|trans" list="roles" autocomplete="off"
-                aide="Ce qu’il faut savoir faire. Un rôle déjà utilisé par un autre poste (par exemple « Prise de parole » à Nord Loire et aux Brouzils) : les mêmes personnes y sont proposées, chacune dans son lieu. Un nouveau nom crée un nouveau rôle." />
+            <twig:Champ libelle="Role" nom="libelle" :valeur="saisie.libelle" requis maxlength="100" :placeholder="'Chantres'|trans" list="roles" autocomplete="off"
+                aide="What one must know how to do. A role already used by another position (for example “Prise de parole” at Nord Loire and Les Brouzils): the same people are proposed there, each in their own place. A new name creates a new role." />
             <datalist id="roles">{% for r in roles %}<option value="{{ r.libelle }}">{% endfor %}</datalist>
-            <twig:Champ libelle="Libellé de sa ligne dans le Google Sheet (colonne B)" nom="libelle_sheet" :valeur="saisie.libelle_sheet" requis maxlength="100" :placeholder="'CHANTRES'|trans"
-                aide="Les accents, les majuscules et les retours à la ligne ne comptent pas. Une étoile à la fin accepte n’importe quelle suite : DIAPORAMA* reconnaît « DIAPORAMAS PROD. VIDÉO ». Des postes qui ont le même libellé se partagent la case : les noms leur reviennent dans l’ordre du planning." />
-            <twig:Champ libelle="Département" nom="departement" aide="Ses responsables remplissent ce poste au planning. Sans département, seuls les super admins (les responsables sans département) le remplissent.">
+            <twig:Champ libelle="Label of its row in the Google Sheet (column B)" nom="libelle_sheet" :valeur="saisie.libelle_sheet" requis maxlength="100" :placeholder="'CHANTRES'|trans"
+                aide="Accents, capitals and line breaks do not count. A star at the end accepts any continuation: DIAPORAMA* matches “DIAPORAMAS PROD. VIDÉO”. Positions with the same label share the cell: the names go to them in schedule order." />
+            <twig:Champ libelle="Department" nom="departement" aide="Its coordinators fill this position in the schedule. Without a department, only super admins (coordinators without a department) fill it.">
                 <select name="departement" id="champ-departement">
-                    <option value="0">{{ 'Aucun'|trans }}</option>
+                    <option value="0">{{ 'None'|trans }}</option>
                     {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
                 </select>
             </twig:Champ>
             <div class="g-champs">
-                <twig:Champ libelle="Personnes chaque semaine" nom="places" type="number" :valeur="saisie.places" requis min="1" :max="places_max" />
-                <twig:Champ libelle="Ordre dans le planning" nom="ordre" type="number" :valeur="saisie.ordre" requis min="0" max="1000" />
+                <twig:Champ libelle="People each week" nom="places" type="number" :valeur="saisie.places" requis min="1" :max="places_max" />
+                <twig:Champ libelle="Order in the schedule" nom="ordre" type="number" :valeur="saisie.ordre" requis min="0" max="1000" />
             </div>
         </twig:Section>
-        <twig:Actions><twig:Alps:Bouton>{{ 'Enregistrer'|trans }}</twig:Alps:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>{{ 'Save'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
 
     {% if poste %}
-        <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Supprime aussi de germ le planning de ce poste et ses confirmations. Le Google Sheet n’est pas touché.">
+        <twig:Section id="supprimer" titre="Delete" ton="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
             <twig:Formulaire :action="path('poste_supprimer', {id: poste.id})" jeton="poste_supprimer">
-                <twig:Alps:Bouton variante="danger" :confirmer="'Supprimer ce poste et son planning dans germ ?'|trans">{{ 'Supprimer'|trans }}</twig:Alps:Bouton>
+                <twig:Alps:Bouton variante="danger" :confirmer="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

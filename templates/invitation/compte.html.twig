@@ -1,21 +1,21 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
-{% block title %}{{ 'Créer votre compte'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Create your account'|trans }} · germ{% endblock %}
 {% block contenu %}
-    <twig:EnTete titre="Créer votre compte" :intro="(prenom ? 'Bonjour %prenom%, %qui% vous invite à gérer le planning dans germ. Vous vous connecterez avec l’adresse %email%.' : 'Bonjour, %qui% vous invite à gérer le planning dans germ. Vous vous connecterez avec l’adresse %email%.')|trans({'%prenom%': prenom, '%qui%': invitation.invitePar, '%email%': invitation.email})" />
+    <twig:EnTete titre="Create your account" :intro="(prenom ? 'Hello %prenom%, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.' : 'Hello, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.')|trans({'%prenom%': prenom, '%qui%': invitation.invitePar, '%email%': invitation.email})" />
     {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
     <form method="post" class="g-section g-pile">
         <input type="hidden" name="_token" value="{{ csrf_token('invitation_compte') }}">
         <input type="text" name="identifiant" value="{{ invitation.email }}" autocomplete="username" hidden>
         {% if not identifiee %}
             <div class="g-identite">
-                <twig:Champ libelle="Prénom" nom="prenom" :valeur="saisie.prenom" requis maxlength="100" autocomplete="given-name" autofocus />
-                <twig:Champ libelle="Nom de famille" nom="nom_de_famille" :valeur="saisie.nom_de_famille" requis maxlength="100" autocomplete="family-name" />
+                <twig:Champ libelle="First name" nom="prenom" :valeur="saisie.prenom" requis maxlength="100" autocomplete="given-name" autofocus />
+                <twig:Champ libelle="Surname" nom="nom_de_famille" :valeur="saisie.nom_de_famille" requis maxlength="100" autocomplete="family-name" />
             </div>
         {% endif %}
-        <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" :autofocus="identifiee" :aide="'Au moins %nombre% caractères.'|trans({'%nombre%': minimum})" />
-        <twig:Champ libelle="Encore une fois" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
+        <twig:Champ libelle="Password" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" :autofocus="identifiee" :aide="'At least %nombre% characters.'|trans({'%nombre%': minimum})" />
+        <twig:Champ libelle="Once again" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
         {{ include('personnes/_adresse.html.twig', {saisie: adresse, probleme: probleme_adresse, aide: 'Facultative. Elle vous place sur la carte des personnes du planning.'}) }}
-        <twig:Actions><twig:Alps:Bouton>{{ 'Créer mon compte'|trans }}</twig:Alps:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>{{ 'Create my account'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
-    <p class="g-aide">{{ 'Ce lien est pour vous seul : il sert une fois, jusqu’au %date%.'|trans({'%date%': invitation.expireLe|date('d/m/Y H:i', 'Europe/Paris')}) }}</p>
+    <p class="g-aide">{{ 'This link is for you alone: it works once, until %date%.'|trans({'%date%': invitation.expireLe|date('d/m/Y H:i', 'Europe/Paris')}) }}</p>
 {% endblock %}

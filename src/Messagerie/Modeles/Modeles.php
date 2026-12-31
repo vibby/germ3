@@ -49,32 +49,32 @@ final class Modeles
     {
         return match ($code) {
             'rappel' => new ModeleDeMessage(
-                'rappel', 'Rappel avant un service', 'Deux semaines puis trois jours avant le service, à chaque personne placée.',
-                'Le bouton « '.Reponses::BOUTON_NON.' » libère la place : le responsable est prévenu et la place est proposée aux personnes disponibles.',
-                Rappels::TEXTE, ['le prénom', 'la date', 'le ou les postes'], Rappels::EXEMPLE, [Reponses::BOUTON_OUI, Reponses::BOUTON_NON], false,
+                'rappel', 'Reminder before a service', 'Two weeks then three days before the service, to each person placed.',
+                'The “I’m no longer available” button frees the place: the coordinator is told and the place is offered to available people.',
+                Rappels::TEXTE, ['the first name', 'the date', 'the position(s)'], Rappels::EXEMPLE, [Reponses::BOUTON_OUI, Reponses::BOUTON_NON], false,
                 $this->whatsapp->modele(), 'Planning : rappel pour le samedi 2 janv.',
             ),
             'disponibilites' => new ModeleDeMessage(
-                'disponibilites', 'Lien des disponibilités', 'Un mois avant chaque trimestre, à chaque personne au planning.',
-                'Le bouton ouvre la page personnelle où la personne dit ses samedis.',
-                EnvoiDesLiens::TEXTE, ['le prénom', 'le trimestre'], EnvoiDesLiens::EXEMPLE, [], true,
+                'disponibilites', 'Availability link', 'One month before each quarter, to each person in the schedule.',
+                'The button opens the personal page where the person gives their Saturdays.',
+                EnvoiDesLiens::TEXTE, ['the first name', 'the quarter'], EnvoiDesLiens::EXEMPLE, [], true,
                 EnvoiDesLiens::MODELE, 'Planning : tes disponibilités',
             ),
             'services' => new ModeleDeMessage(
-                'services', 'Services du trimestre', 'Quinze jours avant chaque trimestre, à chaque personne placée.',
-                '« '.EnvoiDesSabbats::BOUTON_OUI.' » confirme toutes ses places ; le bouton lien ouvre ses disponibilités : un samedi où elle n’est plus disponible est proposé à d’autres.',
-                EnvoiDesSabbats::TEXTE, ['le prénom', 'le trimestre', 'la liste des services'], EnvoiDesSabbats::EXEMPLE, [EnvoiDesSabbats::BOUTON_OUI], true,
+                'services', 'Services of the quarter', 'Two weeks before each quarter, to each person placed.',
+                '“All good” confirms all their places; the link button opens their availability: a Saturday when they are no longer available is offered to others.',
+                EnvoiDesSabbats::TEXTE, ['the first name', 'the quarter', 'the list of services'], EnvoiDesSabbats::EXEMPLE, [EnvoiDesSabbats::BOUTON_OUI], true,
                 EnvoiDesSabbats::MODELE, 'Planning : tes services du trimestre',
             ),
             'remplacement' => new ModeleDeMessage(
-                'remplacement', 'Demande de remplacement', 'Après un désistement, aux personnes qui peuvent remplacer.',
-                'La première qui répond « '.Remplacements::BOUTON_OUI.' » prend la place, dans germ et dans le Google Sheet ; les autres sont remerciées. Sans volontaire après 48 heures, ou la veille au soir, le responsable est prévenu.',
-                Remplacements::TEXTE, ['le prénom', 'la personne empêchée', 'le poste', 'la date'], Remplacements::EXEMPLE, [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON], false,
+                'remplacement', 'Replacement request', 'After a withdrawal, to the people who can replace.',
+                'The first to answer “I’ll replace them” takes the place, in germ and in the Google Sheet; the others are thanked. With no volunteer after 48 hours, or the evening before, the coordinator is told.',
+                Remplacements::TEXTE, ['the first name', 'the person who can’t make it', 'the position', 'the date'], Remplacements::EXEMPLE, [Remplacements::BOUTON_OUI, Remplacements::BOUTON_NON], false,
                 Remplacements::MODELE, 'Planning : une place à reprendre le samedi 2 janv.',
             ),
             'reponse_libre' => new ModeleDeMessage(
-                'reponse_libre', 'Réponse à un message écrit', 'Quand une personne écrit à l’assistant, au plus une fois par heure.',
-                'Le message de la personne reste dans Messages. Ses deux liens personnels sont ajoutés après le texte.',
+                'reponse_libre', 'Reply to a written message', 'When a person writes to the assistant, at most once an hour.',
+                'The person’s message stays in Messages. Their two personal links are added after the text.',
                 EspacePersonnel::TEXTE, [], [], [], false,
                 null, '', [Personne::CANAL_WHATSAPP, Personne::CANAL_TELEGRAM],
                 ['Tes prochains services : https://…/mes-services/…', 'Modifier tes paramètres : https://…/mon-compte/…'],
@@ -123,13 +123,13 @@ final class Modeles
         $variables = $trouves[1];
         sort($variables);
         $liste = array_map(static fn (string $v) => '{{'.$v.'}}', $attendues);
-        $enMots = \count($liste) > 1 ? t('%liste% et %dernier%', ['%liste%' => implode(', ', \array_slice($liste, 0, -1)), '%dernier%' => end($liste)]) : ($liste[0] ?? '');
+        $enMots = \count($liste) > 1 ? t('%liste% and %dernier%', ['%liste%' => implode(', ', \array_slice($liste, 0, -1)), '%dernier%' => end($liste)]) : ($liste[0] ?? '');
 
         return match (true) {
-            '' === trim($texte) => 'Écrivez le texte du message.',
-            0 === $n && [] !== $variables => 'Ce message n’a pas de variable : retirez les {{…}}.',
-            $n > 0 && $attendues !== $variables => t('Le texte doit contenir une fois chacun %variables%.', ['%variables%' => $enMots]),
-            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{\d+\}\}/', '', $texte)) => $n > 0 ? t('Les accolades servent seulement à écrire %variables%.', ['%variables%' => $enMots]) : 'Retirez les accolades.',
+            '' === trim($texte) => 'Write the text of the message.',
+            0 === $n && [] !== $variables => 'This message has no variable: remove the {{…}}.',
+            $n > 0 && $attendues !== $variables => t('The text must contain each of %variables% once.', ['%variables%' => $enMots]),
+            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{\d+\}\}/', '', $texte)) => $n > 0 ? t('Braces are only for writing %variables%.', ['%variables%' => $enMots]) : 'Remove the braces.',
             default => null,
         };
     }

@@ -4,32 +4,32 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Messages reçus" :intro="messages is empty ? null : 'Les %nombre% derniers. germ reconnaît « Je confirme » et « Je ne suis plus disponible » (ou « Je ne peux pas ») en réponse à un rappel WhatsApp ; le reste est à lire. Les textes écrits au bot Telegram arrivent aussi ici. À un autre message, germ répond qu’il ne sait pas répondre et envoie les liens personnels de la personne.'|trans({'%nombre%': max})" />
+    <twig:EnTete titre="Messages received" :intro="messages is empty ? null : 'The last %nombre%. germ recognises “Je confirme” and “Je ne suis plus disponible” (or “Je ne peux pas”) in reply to a WhatsApp reminder; the rest is to be read. Texts written to the Telegram bot also arrive here. To any other message, germ replies that it cannot answer and sends the person’s personal links.'|trans({'%nombre%': max})" />
     {% if not whatsapp.peutRecevoir %}
-        <twig:Alerte type="attention" class="g-etroit">{{ 'Pour recevoir les réponses WhatsApp, configurez la réception dans les'|trans }} <a href="{{ path('parametres') }}#whatsapp">{{ 'paramètres'|trans }}</a>.</twig:Alerte>
+        <twig:Alerte type="attention" class="g-etroit">{{ 'To receive WhatsApp replies, set up reception in the'|trans }} <a href="{{ path('parametres') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alerte>
     {% endif %}
 
     {% if inconnus is not empty %}
-        <twig:Section id="a-traiter" titre="À vérifier" ton="attention" intro="Pour créer, écrivez le nom comme dans le Google Sheet. Le numéro est enregistré dans la fiche, à la place de l’ancien s’il y en a un, et tous les messages de l’expéditeur lui sont rattachés. Cochez l’accord seulement si la personne l’a donné.">
+        <twig:Section id="a-traiter" titre="To check" ton="attention" intro="To create, write the name as in the Google Sheet. The number is saved in the record, replacing the old one if there is one, and all the sender’s messages are attached to it. Tick consent only if the person has given it.">
             <ul class="g-liste">
                 {% for inconnu in inconnus %}
                     {% set m = inconnu.message %}
-                    {% set qui = m.nomProfil ?: (m.numero ?: 'cet expéditeur'|trans) %}
+                    {% set qui = m.nomProfil ?: (m.numero ?: 'this sender'|trans) %}
                     <li class="g-liste__item" data-inconnu>
-                        <p class="g-coupe"><strong>« {{ qui }} »</strong> {{ 'a écrit et ne correspond à personne de connu'|trans }} <span class="u-color--gray">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length > 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
+                        <p class="g-coupe"><strong>« {{ qui }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.numero ? m.numero ~ ' : ' : '' }}{{ m.texte|length > 80 ? m.texte|slice(0, 80) ~ '…' : m.texte }})</span></p>
                         <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
-                            <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="{{ 'Nom de %qui% dans le planning'|trans({'%qui%': qui}) }}" autocomplete="off">
-                            <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> {{ 'accepte de recevoir des rappels'|trans }}</label>
-                            <twig:Alps:Bouton variante="secondaire" petit name="action" value="creer">{{ 'Créer'|trans }}</twig:Alps:Bouton>
+                            <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="{{ '%qui%’s name in the schedule'|trans({'%qui%': qui}) }}" autocomplete="off">
+                            <label class="g-ligne"><input type="checkbox" name="accord_whatsapp" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
+                            <twig:Alps:Bouton variante="secondaire" petit name="action" value="creer">{{ 'Create'|trans }}</twig:Alps:Bouton>
                         </twig:Formulaire>
                         {% if personnes is not empty %}
                             <twig:Formulaire :action="path('message_identifier', {id: m.id})" jeton="message_identifier">
-                                <span class="u-color--gray">{{ 'ou'|trans }}</span>
-                                <select name="personne" required aria-label="{{ 'Personne à associer à %nom%'|trans({'%nom%': qui}) }}">
-                                    <option value="">{{ 'Choisir une personne'|trans }}</option>
+                                <span class="u-color--gray">{{ 'or'|trans }}</span>
+                                <select name="personne" required aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': qui}) }}">
+                                    <option value="">{{ 'Choose a person'|trans }}</option>
                                     {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nomComplet }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
                                 </select>
-                                <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">{{ 'Associer'|trans }}</twig:Alps:Bouton>
+                                <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">{{ 'Link'|trans }}</twig:Alps:Bouton>
                             </twig:Formulaire>
                         {% endif %}
                     </li>
@@ -39,17 +39,17 @@
     {% endif %}
 
     {% if messages is empty %}
-        <twig:Vide>{{ 'Aucun message reçu.'|trans }}</twig:Vide>
+        <twig:Vide>{{ 'No messages received.'|trans }}</twig:Vide>
     {% else %}
         <div class="g-messages g-etroit">
             {% for m in messages %}
                 <article class="g-message">
                     <header class="g-ligne g-ligne--serree">
-                        <strong>{{ m.personne ? m.personne.nomComplet : (m.nomProfil ?: 'Inconnu'|trans) }}</strong>
-                        {% if m.canal == 'telegram' %}<twig:Pastille>{{ 'Telegram'|trans }}</twig:Pastille>{% elseif m.canal == 'email' %}<twig:Pastille>{{ 'lien d’un e-mail'|trans }}</twig:Pastille>{% elseif m.canal == 'web' %}<twig:Pastille>{{ 'page « Mes services »'|trans }}</twig:Pastille>{% endif %}
-                        {% if not m.personne %}<twig:Pastille ton="attention">{{ 'pas dans Personnes'|trans }}</twig:Pastille>{% endif %}
-                        {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% pour le %date%'|trans({'%reponse%': m.reponse.libelle|trans, '%date%': m.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
-                        <span class="g-aide">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y à H:i'|trans, 'Europe/Paris') }}</span>
+                        <strong>{{ m.personne ? m.personne.nomComplet : (m.nomProfil ?: 'Unknown'|trans) }}</strong>
+                        {% if m.canal == 'telegram' %}<twig:Pastille>{{ 'Telegram'|trans }}</twig:Pastille>{% elseif m.canal == 'email' %}<twig:Pastille>{{ 'link in an e-mail'|trans }}</twig:Pastille>{% elseif m.canal == 'web' %}<twig:Pastille>{{ '“My services” page'|trans }}</twig:Pastille>{% endif %}
+                        {% if not m.personne %}<twig:Pastille ton="attention">{{ 'not in People'|trans }}</twig:Pastille>{% endif %}
+                        {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': m.reponse.libelle|trans, '%date%': m.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
+                        <span class="g-aide">{{ m.numero ? m.numero ~ ' · ' : '' }}{{ m.envoyeLe|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
                     </header>
                     <p class="g-message__texte">{{ m.texte }}</p>
                 </article>

@@ -35,24 +35,24 @@ final class InvitationController extends AbstractController
         $idDepartement = (int) $request->request->get('departement');
         $departement = $idDepartement > 0 ? $departements->find($idDepartement) : null;
         if ($idDepartement > 0 && null === $departement) {
-            $this->addFlash('erreur', 'Ce département n’existe plus. Choisissez-en un autre.');
+            $this->addFlash('erreur', 'This department no longer exists. Choose another one.');
 
             return $this->retour($request, $personne);
         }
         $utilisateur = $this->getUser();
         if (Responsable::estSoiMeme($utilisateur, $personne) || ($utilisateur instanceof Responsable && $email === mb_strtolower($utilisateur->getUserIdentifier()))) {
-            $this->addFlash('erreur', 'Vous ne pouvez pas vous inviter vous-même : votre compte existe déjà.');
+            $this->addFlash('erreur', 'You cannot invite yourself: your account already exists.');
 
             return $this->retour($request, $personne);
         }
         try {
             $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
-            $this->addFlash('succes', t('Invitation envoyée à %email% : le lien est valable 24 heures.', ['%email%' => $email]));
+            $this->addFlash('succes', t('Invitation sent to %email%: the link is valid for 24 hours.', ['%email%' => $email]));
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('erreur', Traduisible::de($e));
         } catch (TransportExceptionInterface $e) {
             $logger->error('Invitation non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
-            $this->addFlash('erreur', 'L’e-mail n’a pas pu partir. Réessayez plus tard.');
+            $this->addFlash('erreur', 'The e-mail could not be sent. Try again later.');
         }
 
         return $this->retour($request, $personne);
@@ -82,7 +82,7 @@ final class InvitationController extends AbstractController
     {
         // Garde-fou d'abord : il ne fait que refuser.
         if (Responsable::estSoiMeme($this->getUser(), $personne)) {
-            $this->addFlash('erreur', 'Vous ne pouvez pas vous déclasser vous-même : demandez-le à un autre super admin.');
+            $this->addFlash('erreur', 'You cannot demote yourself: ask another super admin.');
 
             return $this->retour($request, $personne);
         }
@@ -96,7 +96,7 @@ final class InvitationController extends AbstractController
             $personne->setAdmin(false);
             $personne->setDepartement(null);
             $em->flush();
-            $this->addFlash('succes', t('%nom% n’est plus responsable : simple membre, sans accès à germ.', ['%nom%' => $personne->getNomComplet()]));
+            $this->addFlash('succes', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $personne->getNomComplet()]));
         }
 
         return $this->retour($request, $personne);
@@ -117,7 +117,7 @@ final class InvitationController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->invitations->annuler($invitation);
-        $this->addFlash('succes', t('Le lien envoyé à %email% ne sert plus.', ['%email%' => $invitation->getEmail()]));
+        $this->addFlash('succes', t('The link sent to %email% no longer works.', ['%email%' => $invitation->getEmail()]));
 
         return $this->retour($request, $invitation->getPersonne());
     }
@@ -141,8 +141,8 @@ final class InvitationController extends AbstractController
             $erreur = $this->invitations->refusDuNom($invitation, $prenom, $famille);
             $probleme = null === $erreur ? $this->localisation->completer($adresse) : null;
             $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
-                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('Le mot de passe doit avoir au moins %n% caractères.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
-                $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies du mot de passe sont différentes.',
+                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('The password must have at least %n% characters.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
+                $motDePasse !== (string) $request->request->get('confirmation') => 'The two password entries are different.',
                 default => null,
             };
             if (null === $erreur) {
@@ -152,7 +152,7 @@ final class InvitationController extends AbstractController
                     $this->localisation->situer($personne, $adresse);
                     $em->flush();
                 }
-                $this->addFlash('succes', 'Compte créé. Connectez-vous avec votre adresse e-mail et ce mot de passe.');
+                $this->addFlash('succes', 'Account created. Log in with your e-mail address and this password.');
 
                 return $this->redirectToRoute('connexion', ['identifiant' => $personne->getEmail()]);
             }

@@ -140,7 +140,7 @@ final class AutorisationGoogle
             'redirect_uri' => $redirectUri,
         ]);
         if (empty($reponse['refresh_token'])) {
-            throw new \RuntimeException('Google n’a pas renvoyé de jeton de renouvellement.');
+            throw new \RuntimeException('Google did not return a refresh token.');
         }
 
         $this->deconnecter();
@@ -153,7 +153,7 @@ final class AutorisationGoogle
     public function jetonAcces(): string
     {
         return $this->cache->get('google_jeton_acces', function (ItemInterface $item): string {
-            $compte = $this->compte() ?? throw new \RuntimeException('Le compte Google n’est pas connecté.');
+            $compte = $this->compte() ?? throw new \RuntimeException('The Google account is not connected.');
             $reponse = $this->jeton([
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $compte->getJetonDeRenouvellement(),

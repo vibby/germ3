@@ -52,7 +52,7 @@ final class ParametresController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $departements->enregistrer($request->request->all('departements'));
-        $this->addFlash('succes', 'Départements enregistrés. Ils seront écrits dans les prochains Google Sheets vierges.');
+        $this->addFlash('succes', 'Departments saved. They will be written into the next blank Google Sheets.');
 
         return $this->redirectToRoute('parametres');
     }
@@ -64,7 +64,7 @@ final class ParametresController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $notes->remplacer(explode("\n", (string) $request->request->get('textes')));
-        $this->addFlash('succes', 'Textes enregistrés. Ils comptent à partir de la prochaine modification de leur case dans le Google Sheet.');
+        $this->addFlash('succes', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
 
         return $this->redirectToRoute('parametres', ['_fragment' => 'textes']);
     }

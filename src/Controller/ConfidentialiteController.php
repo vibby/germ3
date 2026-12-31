@@ -47,8 +47,8 @@ final class ConfidentialiteController extends AbstractController
             ['directeur', 'hebergeur', 'hebergeur_adresse', 'hebergeur_telephone'],
         ));
         $succes = $this->coordonnees->mentionsCompletes()
-            ? 'Mentions légales enregistrées. La page est en ligne.'
-            : 'Mentions légales enregistrées. La page sera en ligne avec les coordonnées du responsable.';
+            ? 'Legal notice saved. The page is online.'
+            : 'Legal notice saved. The page will go online once the responsible organisation\'s details are entered.';
         $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? $succes);
 
         return $this->redirectToRoute('parametres', ['_fragment' => 'confidentialite']);
@@ -64,7 +64,7 @@ final class ConfidentialiteController extends AbstractController
             static fn (string $champ) => trim((string) $request->request->get($champ)),
             ['responsable', 'email', 'adresse'],
         ));
-        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'Coordonnées enregistrées. La politique de confidentialité est en ligne.');
+        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'Contact details saved. The privacy policy is online.');
 
         return $this->redirectToRoute('parametres');
     }

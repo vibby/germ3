@@ -4,30 +4,30 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="modele.titre" :intro="modele.quand|trans ~ ' ' ~ modele.explication|trans" :retour="{texte: 'Messages de l’assistant', href: path('parametres_messages')}" />
+    <twig:EnTete :titre="modele.titre" :intro="modele.quand|trans ~ ' ' ~ modele.explication|trans" :retour="{texte: 'Assistant messages', href: path('parametres_messages')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile" data-controller="apercu" data-apercu-exemple-value="{{ modele.exemple|json_encode }}">
         <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
-        <twig:Section titre="Texte" class="g-etroit">
-            <twig:Champ libelle="Texte, le même sur tous les canaux" nom="texte" id="texte">
+        <twig:Section titre="Text" class="g-etroit">
+            <twig:Champ libelle="Text, the same on all channels" nom="texte" id="texte">
                 <textarea id="texte" name="texte" rows="6" required aria-describedby="texte-aide" data-apercu-target="texte" data-action="input->apercu#maj">{{ texte }}</textarea>
                 <p id="texte-aide" class="g-champ__aide">
-                    {% if modele.variables %}{{ 'Gardez une fois chacun : %variables%.'|trans({'%variables%': modele.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'Ce message n’a pas de variable.'|trans }}{% endif %}
-                    {% if modele.boutons %}{{ 'Les boutons (« %boutons% ») sont toujours ajoutés, car germ comprend ces réponses.'|trans({'%boutons%': modele.boutons|join(' », « ')}) }}{% endif %}
-                    {{ 'Évitez de nommer l’église : l’appartenance religieuse est une donnée sensible.'|trans }}
+                    {% if modele.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': modele.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
+                    {% if modele.boutons %}{{ 'The buttons (“%boutons%”) are always added, because germ understands these replies.'|trans({'%boutons%': modele.boutons|join(' », « ')}) }}{% endif %}
+                    {{ 'Avoid naming the church: religious affiliation is sensitive data.'|trans }}
                 </p>
             </twig:Champ>
             {% if modele.nomWhatsapp %}
-                <p class="g-aide">{{ 'Sur WhatsApp, Meta vérifie chaque nouveau texte : jusqu’à son approbation, WhatsApp envoie l’ancien. Un modèle approuvé se modifie au plus une fois par 24 heures. L’e-mail et Telegram prennent le nouveau texte tout de suite.'|trans }}</p>
+                <p class="g-aide">{{ 'On WhatsApp, Meta checks each new text: until it is approved, WhatsApp sends the old one. An approved template can be edited at most once every 24 hours. E-mail and Telegram use the new text immediately.'|trans }}</p>
             {% endif %}
             <twig:Actions>
-                <twig:Alps:Bouton>{{ 'Enregistrer pour tous les canaux'|trans }}</twig:Alps:Bouton>
-                {% if modifie %}<button class="g-lien" type="submit" name="retablir" value="1" formnovalidate>{{ 'Rétablir le texte de départ'|trans }}</button>{% endif %}
+                <twig:Alps:Bouton>{{ 'Save for all channels'|trans }}</twig:Alps:Bouton>
+                {% if modifie %}<button class="g-lien" type="submit" name="retablir" value="1" formnovalidate>{{ 'Restore the original text'|trans }}</button>{% endif %}
             </twig:Actions>
         </twig:Section>
 
-        <twig:Section titre="Aperçu" largeur="pleine" intro="Avec des valeurs d’exemple. L’aperçu suit la saisie.">
+        <twig:Section titre="Preview" largeur="pleine" intro="With sample values. The preview follows what you type.">
             <div class="g-grille g-apercus">
                 {% for canal in canaux %}
                     <div class="g-pile g-pile--serree" id="apercu-{{ canal.code }}">
@@ -39,12 +39,12 @@
         </twig:Section>
     </form>
 
-    <twig:Section id="canaux" titre="Sur chaque canal" class="g-etroit">
+    <twig:Section id="canaux" titre="On each channel" class="g-etroit">
         <ul class="g-liste-etats">
             {% for canal in canaux %}
                 <li id="etat-{{ canal.code }}">
                     {% if canal.etatEstLent(modele) %}
-                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">{{ 'Lecture de l’état chez Meta…'|trans }}</p></div>
+                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">{{ 'Reading the status at Meta…'|trans }}</p></div>
                     {% else %}
                         {{ include('parametres/messages/_etat.html.twig', {canal: canal, etat: canal.etat(modele, texte)}) }}
                     {% endif %}

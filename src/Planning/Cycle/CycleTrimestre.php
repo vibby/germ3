@@ -17,10 +17,10 @@ final class CycleTrimestre
 {
     /** code => [jours avant le début du trimestre, libellé] */
     public const ETAPES = [
-        'sheet' => [90, 'Créer le Google Sheet du trimestre'],
-        'disponibilites' => [30, 'Envoyer à chacun le lien de ses disponibilités'],
-        'planning' => [15, 'Remplir le planning avec les disponibilités'],
-        'sabbats' => [15, 'Envoyer à chacun ses services du trimestre'],
+        'sheet' => [90, 'Create the quarter’s Google Sheet'],
+        'disponibilites' => [30, 'Send everyone the link to their availability'],
+        'planning' => [15, 'Fill the schedule with the availability'],
+        'sabbats' => [15, 'Send everyone their services for the quarter'],
     ];
 
     /** Au-delà, une étape non faite n'est plus lancée seule : un responsable décide. */

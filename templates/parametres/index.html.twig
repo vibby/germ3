@@ -1,178 +1,178 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'Paramètres'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Settings'|trans }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete titre="Paramètres" intro="Les accès à Google, à WhatsApp et à Telegram, la tâche horaire et ce qui s’affiche publiquement. Les secrets enregistrés ici sont chiffrés." />
+    <twig:EnTete titre="Settings" intro="Access to Google, WhatsApp and Telegram, the hourly task and what is shown publicly. Secrets saved here are encrypted." />
 
     <div class="g-avec-cote">
     <aside class="g-avec-cote__cote" aria-labelledby="titre-sommaire"><div class="g-sommaire">
-        <p class="o-kicker u-color--gray" id="titre-sommaire">{{ 'Sur cette page'|trans }}</p>
+        <p class="o-kicker u-color--gray" id="titre-sommaire">{{ 'On this page'|trans }}</p>
         <ul class="g-sommaire__liste">
-            {% for id, texte in {messages: 'Messages de l’assistant', google: 'Compte Google', tache: 'Tâche horaire', whatsapp: 'WhatsApp', telegram: 'Telegram', api: 'API', confidentialite: 'Informations légales', departements: 'Départements du planning', textes: 'Textes qui ne sont pas des personnes'}|merge(outils_dev ? {dev: 'Outils de développement'} : {}) %}
+            {% for id, texte in {messages: 'Assistant messages', google: 'Google account', tache: 'Hourly task', whatsapp: 'WhatsApp', telegram: 'Telegram', api: 'API', confidentialite: 'Legal information', departements: 'Schedule departments', textes: 'Texts that are not people'}|merge(outils_dev ? {dev: 'Development tools'} : {}) %}
                 <li><a href="#{{ id }}">{{ texte|trans }}</a></li>
             {% endfor %}
         </ul>
     </div></aside>
     <div class="g-avec-cote__principal">
 
-    <twig:Section id="messages" titre="Messages de l’assistant" intro="Rappels, disponibilités, services du trimestre, remplacements, réponse aux messages écrits : un seul texte par message, envoyé sur WhatsApp, par e-mail et sur Telegram.">
-        <p><a href="{{ path('parametres_messages') }}">{{ 'Voir et modifier les textes des messages'|trans }}</a></p>
+    <twig:Section id="messages" titre="Assistant messages" intro="Reminders, availability, quarterly services, replacements, replies to written messages: one text per message, sent on WhatsApp, by e-mail and on Telegram.">
+        <p><a href="{{ path('parametres_messages') }}">{{ 'See and edit the message texts'|trans }}</a></p>
     </twig:Section>
 
-    <twig:Section id="google" titre="Compte Google">
-        <twig:block name="actions">{% if google_configure %}<twig:Pastille :ton="google_connecte ? 'ok' : 'attention'">{{ (google_connecte ? 'connecté' : 'pas connecté')|trans }}</twig:Pastille>{% endif %}</twig:block>
-        <twig:Accordeon titre="Identifiants de l’application Google" :ouvert="not google_configure" :etat="google_configure ? null : 'à renseigner'" ton="attention">
-            <p class="g-aide">{{ 'Dans Google Cloud, onglet Identifiants : créez un « ID client OAuth » de type Application Web, avec cette URI de redirection autorisée :'|trans }}</p>
+    <twig:Section id="google" titre="Google account">
+        <twig:block name="actions">{% if google_configure %}<twig:Pastille :ton="google_connecte ? 'ok' : 'attention'">{{ (google_connecte ? 'connected' : 'not connected')|trans }}</twig:Pastille>{% endif %}</twig:block>
+        <twig:Accordeon titre="Google application credentials" :ouvert="not google_configure" :etat="google_configure ? null : 'to fill in'" ton="attention">
+            <p class="g-aide">{{ 'In Google Cloud, Credentials tab: create an “OAuth client ID” of type Web application, with this authorised redirect URI:'|trans }}</p>
             <code class="g-code">{{ google_retour }}</code>
-            <p class="g-aide">{{ 'Pour le bouton « Choisir dans Google Drive » : dans la Bibliothèque, activez « Google Picker API » ; puis, onglet Identifiants, créez une « Clé API » limitée à cette API et à ce site.'|trans }}</p>
+            <p class="g-aide">{{ 'For the “Choose in Google Drive” button: in the Library, enable “Google Picker API”; then, in the Credentials tab, create an “API key” restricted to this API and this site.'|trans }}</p>
             <form class="g-pile" method="post" action="{{ path('google_identifiants') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('google_identifiants') }}">
-                <twig:Champ libelle="ID client" nom="client_id" :valeur="google_client_id" requis :placeholder="'…apps.googleusercontent.com'|trans" autocomplete="off" spellcheck="false" />
-                <twig:Champ libelle="Code secret du client" nom="client_secret" type="password" :requis="not google_a_un_secret" :placeholder="google_a_un_secret ? 'Enregistré. Laissez vide pour le garder.'|trans : false" autocomplete="new-password" spellcheck="false" />
-                <twig:Champ libelle="Clé API (sélecteur Google Drive)" nom="cle_api" :valeur="google_cle_api" :placeholder="'AIza…'|trans" autocomplete="off" spellcheck="false" />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les identifiants'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="Client ID" nom="client_id" :valeur="google_client_id" requis :placeholder="'…apps.googleusercontent.com'|trans" autocomplete="off" spellcheck="false" />
+                <twig:Champ libelle="Client secret" nom="client_secret" type="password" :requis="not google_a_un_secret" :placeholder="google_a_un_secret ? 'Saved. Leave empty to keep it.'|trans : false" autocomplete="new-password" spellcheck="false" />
+                <twig:Champ libelle="API key (Google Drive picker)" nom="cle_api" :valeur="google_cle_api" :placeholder="'AIza…'|trans" autocomplete="off" spellcheck="false" />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the credentials'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
         {% if google_configure %}
-            <p>{{ 'La connexion du compte et le choix des Google Sheets se font sur la page'|trans }} <a href="{{ path('trimestres') }}">{{ 'Trimestres'|trans }}</a>.</p>
+            <p>{{ 'Connecting the account and choosing the Google Sheets are done on the page'|trans }} <a href="{{ path('trimestres') }}">{{ 'Quarters'|trans }}</a>.</p>
         {% endif %}
     </twig:Section>
 
-    <twig:Section id="tache" titre="Tâche horaire">
+    <twig:Section id="tache" titre="Hourly task">
         <twig:block name="actions">
-            {% if tache is null %}<twig:Pastille ton="erreur">{{ 'jamais lancée'|trans }}</twig:Pastille>
-            {% else %}<twig:Pastille :ton="tache.en_retard or tache.erreurs is not empty ? 'erreur' : 'ok'">{{ (tache.en_retard ? 'en retard' : (tache.erreurs is empty ? 'en marche' : 'erreurs'))|trans }}</twig:Pastille>{% endif %}
+            {% if tache is null %}<twig:Pastille ton="erreur">{{ 'never run'|trans }}</twig:Pastille>
+            {% else %}<twig:Pastille :ton="tache.en_retard or tache.erreurs is not empty ? 'erreur' : 'ok'">{{ (tache.en_retard ? 'late' : (tache.erreurs is empty ? 'running' : 'errors'))|trans }}</twig:Pastille>{% endif %}
         </twig:block>
         {% if tache is null %}
-            <p class="u-color--error">{{ 'Jamais lancée. Dans l’espace client OVH, onglet Cron : ajoutez <code>germ/bin/cron.php</code>, langage PHP 8.3, toutes les heures.'|trans|raw }}</p>
+            <p class="u-color--error">{{ 'Never run. In the OVH customer area, Cron tab: add <code>germ/bin/cron.php</code>, language PHP 8.3, every hour.'|trans|raw }}</p>
         {% else %}
-            <p{{ tache.en_retard or tache.erreurs is not empty ? ' class="u-color--error"' }}>{{ (tache.erreurs is empty ? 'Dernier passage le %date%, sans erreur.' : 'Dernier passage le %date% :')|trans({'%date%': tache.le|date('d/m/Y à H:i'|trans, 'Europe/Paris')}) }}</p>
+            <p{{ tache.en_retard or tache.erreurs is not empty ? ' class="u-color--error"' }}>{{ (tache.erreurs is empty ? 'Last run on %date%, no errors.' : 'Last run on %date%:')|trans({'%date%': tache.le|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) }}</p>
             {% if tache.erreurs is not empty %}
                 <ul class="g-erreurs">
                     {% for erreur in tache.erreurs %}<li>{{ erreur }}</li>{% endfor %}
                 </ul>
             {% endif %}
             {% if tache.en_retard %}
-                <p class="g-aide">{{ 'Plus de passage depuis trois heures : la tâche est peut-être désactivée. Vérifiez l’onglet Cron de l’espace client OVH.'|trans }}</p>
+                <p class="g-aide">{{ 'No run for three hours: the task may be disabled. Check the Cron tab in the OVH customer area.'|trans }}</p>
             {% endif %}
         {% endif %}
     </twig:Section>
 
-    <twig:Section id="whatsapp" titre="WhatsApp" intro="Pour envoyer les messages du planning avec l’API WhatsApp de Meta. La marche à suivre est dans le README.">
-        <twig:block name="actions"><twig:Pastille :ton="whatsapp.estConfigure ? 'ok' : 'attention'">{{ (whatsapp.estConfigure ? 'configuré' : 'à configurer')|trans }}</twig:Pastille></twig:block>
+    <twig:Section id="whatsapp" titre="WhatsApp" intro="To send the schedule messages with Meta’s WhatsApp API. The steps are in the README.">
+        <twig:block name="actions"><twig:Pastille :ton="whatsapp.estConfigure ? 'ok' : 'attention'">{{ (whatsapp.estConfigure ? 'configured' : 'to configure')|trans }}</twig:Pastille></twig:block>
 
-        <twig:Accordeon titre="Accès à l’API" :ouvert="not whatsapp.estConfigure" :etat="whatsapp.estConfigure ? null : 'à renseigner'" ton="attention">
+        <twig:Accordeon titre="API access" :ouvert="not whatsapp.estConfigure" :etat="whatsapp.estConfigure ? null : 'to fill in'" ton="attention">
             <form class="g-pile" method="post" action="{{ path('parametres_whatsapp') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp') }}">
-                <twig:Champ libelle="Identifiant du numéro (Phone number ID)" nom="id_numero" :valeur="whatsapp.idNumero" requis inputmode="numeric" autocomplete="off" />
-                <twig:Champ libelle="Identifiant du compte WhatsApp (facultatif)" nom="id_compte" :valeur="whatsapp.idCompte" inputmode="numeric" autocomplete="off"
-                    aide="Sert à gérer les modèles de message ici. Chez Meta : « ID du compte de messagerie », ou WhatsApp Business Account ID." />
-                <twig:Champ libelle="Jeton d’accès" nom="jeton" type="password" :requis="not whatsapp_a_un_jeton" :placeholder="whatsapp_a_un_jeton ? 'Enregistré. Laissez vide pour le garder.'|trans : false" autocomplete="new-password" spellcheck="false" />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer WhatsApp'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="Phone number ID" nom="id_numero" :valeur="whatsapp.idNumero" requis inputmode="numeric" autocomplete="off" />
+                <twig:Champ libelle="WhatsApp account ID (optional)" nom="id_compte" :valeur="whatsapp.idCompte" inputmode="numeric" autocomplete="off"
+                    aide="Used to manage the message templates here. At Meta: “Messaging account ID”, or WhatsApp Business Account ID." />
+                <twig:Champ libelle="Access token" nom="jeton" type="password" :requis="not whatsapp_a_un_jeton" :placeholder="whatsapp_a_un_jeton ? 'Saved. Leave empty to keep it.'|trans : false" autocomplete="new-password" spellcheck="false" />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save WhatsApp'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.estConfigure %}
                 <twig:Formulaire :action="path('parametres_whatsapp_numero')" jeton="whatsapp_numero">
-                    <twig:Alps:Bouton variante="secondaire" petit>{{ 'Vérifier le nom affiché auprès de Meta'|trans }}</twig:Alps:Bouton>
-                    <span class="g-aide">{{ 'Tant que Meta n’a pas approuvé le nom du numéro, les messages sont refusés (code 131037).'|trans }}</span>
+                    <twig:Alps:Bouton variante="secondaire" petit>{{ 'Check the display name with Meta'|trans }}</twig:Alps:Bouton>
+                    <span class="g-aide">{{ 'Until Meta has approved the number’s name, messages are refused (code 131037).'|trans }}</span>
                 </twig:Formulaire>
             {% endif %}
         </twig:Accordeon>
 
-        <twig:Accordeon titre="Réception des messages" :etat="whatsapp.peutRecevoir ? null : 'à renseigner'" ton="attention">
+        <twig:Accordeon titre="Receiving messages" :etat="whatsapp.peutRecevoir ? null : 'to fill in'" ton="attention">
             <form class="g-pile" method="post" action="{{ path('parametres_whatsapp_reception') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_reception') }}">
-                <twig:Champ libelle="Clé secrète de l’application Meta" nom="secret" type="password" :requis="not whatsapp_a_un_secret" :placeholder="whatsapp_a_un_secret ? 'Enregistrée. Laissez vide pour la garder.'|trans : false" autocomplete="new-password" spellcheck="false"
-                    aide="Chez Meta : Paramètres de l’app › Général › Clé secrète. Ce n’est pas le jeton d’accès." />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer la réception'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="Meta app secret" nom="secret" type="password" :requis="not whatsapp_a_un_secret" :placeholder="whatsapp_a_un_secret ? 'Saved (feminine). Leave empty to keep it.'|trans : false" autocomplete="new-password" spellcheck="false"
+                    aide="At Meta: App settings › Basic › App secret. It is not the access token." />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save reception'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.peutRecevoir %}
-                <p>{{ 'Chez Meta, dans WhatsApp › Configuration, collez ces deux valeurs, puis abonnez-vous au champ <code>messages</code> :'|trans|raw }}</p>
+                <p>{{ 'At Meta, in WhatsApp › Configuration, paste these two values, then subscribe to the <code>messages</code> field:'|trans|raw }}</p>
                 <div class="g-champ">
-                    <span class="g-champ__libelle">{{ 'URL de rappel'|trans }}</span>
-                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp_webhook }}" aria-label="{{ 'URL de rappel'|trans }}" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copier'|trans }}</twig:Alps:Bouton></div>
+                    <span class="g-champ__libelle">{{ 'Callback URL'|trans }}</span>
+                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp_webhook }}" aria-label="{{ 'Callback URL'|trans }}" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Bouton></div>
                 </div>
                 <div class="g-champ">
-                    <span class="g-champ__libelle">{{ 'Jeton de vérification'|trans }}</span>
-                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp.jetonVerification }}" aria-label="{{ 'Jeton de vérification'|trans }}" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copier'|trans }}</twig:Alps:Bouton></div>
+                    <span class="g-champ__libelle">{{ 'Verification token'|trans }}</span>
+                    <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ whatsapp.jetonVerification }}" aria-label="{{ 'Verification token'|trans }}" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Bouton></div>
                 </div>
             {% endif %}
         </twig:Accordeon>
 
-        <twig:Accordeon id="rappel" titre="Modèle du rappel et essai">
-            <p class="g-aide">{{ 'Les textes des messages se modifient dans'|trans }} <a href="{{ path('parametres_messages') }}">{{ 'Messages de l’assistant'|trans }}</a>{{ ', une fois pour tous les canaux.'|trans }}</p>
+        <twig:Accordeon id="rappel" titre="Reminder template and test">
+            <p class="g-aide">{{ 'Message texts are edited in'|trans }} <a href="{{ path('parametres_messages') }}">{{ 'Assistant messages'|trans }}</a>{{ ', once for all channels.'|trans }}</p>
             <form class="g-pile" method="post" action="{{ path('parametres_whatsapp_nom') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
-                <twig:Champ libelle="Nom du modèle du rappel chez Meta" nom="modele" :valeur="whatsapp.modele" requis autocomplete="off" spellcheck="false"
-                    aide="Pour un premier essai avec le numéro de test de Meta : hello_world." />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer le modèle'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="Name of the reminder template at Meta" nom="modele" :valeur="whatsapp.modele" requis autocomplete="off" spellcheck="false"
+                    aide="For a first test with Meta’s test number: hello_world." />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the template'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
             {% if whatsapp.estConfigure %}
                 <form class="g-ligne u-flex--align-end" method="post" action="{{ path('parametres_whatsapp_essai') }}">
                     <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_essai') }}">
-                    <twig:Champ libelle="Votre numéro" nom="numero" type="tel" requis placeholder="06 39 98 00 01" />
-                    <twig:Alps:Bouton variante="secondaire">{{ 'Envoyer un essai'|trans }}</twig:Alps:Bouton>
+                    <twig:Champ libelle="Your number" nom="numero" type="tel" requis placeholder="06 39 98 00 01" />
+                    <twig:Alps:Bouton variante="secondaire">{{ 'Send a test'|trans }}</twig:Alps:Bouton>
                 </form>
             {% endif %}
         </twig:Accordeon>
     </twig:Section>
 
-    <twig:Section id="telegram" titre="Telegram" intro="Pour envoyer les messages du planning par un bot Telegram, aux personnes qui le choisissent. Gratuit, sans modèle à faire approuver.">
-        <twig:block name="actions"><twig:Pastille :ton="telegram.estConfigure ? 'ok' : 'neutre'">{{ telegram.estConfigure ? '@' ~ telegram.nomDuBot : 'pas relié'|trans }}</twig:Pastille></twig:block>
+    <twig:Section id="telegram" titre="Telegram" intro="To send the schedule messages through a Telegram bot, to people who choose it. Free, with no template to get approved.">
+        <twig:block name="actions"><twig:Pastille :ton="telegram.estConfigure ? 'ok' : 'neutre'">{{ telegram.estConfigure ? '@' ~ telegram.nomDuBot : 'not linked'|trans }}</twig:Pastille></twig:block>
         {% if telegram.estConfigure %}
-            <p>{{ 'Les messages partent du bot'|trans }} <a href="https://t.me/{{ telegram.nomDuBot }}" rel="noreferrer">@{{ telegram.nomDuBot }}</a>{{ '. Pour qu’une personne les reçoive, créez son lien Telegram depuis sa fiche, dans'|trans }} <a href="{{ path('personnes') }}">{{ 'Personnes'|trans }}</a>{{ ', et transmettez-le-lui.'|trans }}</p>
+            <p>{{ 'Messages are sent from the bot'|trans }} <a href="https://t.me/{{ telegram.nomDuBot }}" rel="noreferrer">@{{ telegram.nomDuBot }}</a>{{ '. For a person to receive them, create their Telegram link from their record, in'|trans }} <a href="{{ path('personnes') }}">{{ 'People'|trans }}</a>{{ ', and pass it on to them.'|trans }}</p>
         {% else %}
             <ol>
-                <li>{{ 'Dans Telegram, ouvrez <a href="https://t.me/BotFather" rel="noreferrer">@BotFather</a> et envoyez <code>/newbot</code>. Donnez un nom (« Onésime, planning ») puis un identifiant qui finit par <code>bot</code>.'|trans|raw }}</li>
-                <li>{{ 'Copiez le jeton qu’il donne et collez-le ci-dessous : germ relie le bot et active la réception des réponses.'|trans }}</li>
+                <li>{{ 'In Telegram, open <a href="https://t.me/BotFather" rel="noreferrer">@BotFather</a> and send <code>/newbot</code>. Give a name (“Onésime, planning”) then a username ending in <code>bot</code>.'|trans|raw }}</li>
+                <li>{{ 'Copy the token it gives and paste it below: germ links the bot and turns on reception of replies.'|trans }}</li>
             </ol>
         {% endif %}
-        <twig:Accordeon titre="Jeton du bot" :ouvert="not telegram.estConfigure">
+        <twig:Accordeon titre="Bot token" :ouvert="not telegram.estConfigure">
             <form class="g-pile" method="post" action="{{ path('parametres_telegram') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('telegram') }}">
-                <twig:Champ libelle="Jeton donné par @BotFather" nom="jeton" type="password" :requis="not telegram.estConfigure" :placeholder="telegram.estConfigure ? 'Enregistré. Laissez vide pour le garder.'|trans : '123456789:AA…'" autocomplete="new-password" spellcheck="false"
-                    aide="Renvoyer le formulaire réactive la réception, par exemple après un changement d’adresse du site." />
+                <twig:Champ libelle="Token given by @BotFather" nom="jeton" type="password" :requis="not telegram.estConfigure" :placeholder="telegram.estConfigure ? 'Saved. Leave empty to keep it.'|trans : '123456789:AA…'" autocomplete="new-password" spellcheck="false"
+                    aide="Resubmitting the form turns reception back on, for example after the site address has changed." />
                 <twig:Actions>
-                    <twig:Alps:Bouton variante="secondaire">{{ 'Relier le bot Telegram'|trans }}</twig:Alps:Bouton>
-                    {% if telegram.estConfigure %}<button class="g-lien" type="submit" name="oublier" value="1" formnovalidate>{{ 'Déconnecter le bot'|trans }}</button>{% endif %}
+                    <twig:Alps:Bouton variante="secondaire">{{ 'Link the Telegram bot'|trans }}</twig:Alps:Bouton>
+                    {% if telegram.estConfigure %}<button class="g-lien" type="submit" name="oublier" value="1" formnovalidate>{{ 'Disconnect the bot'|trans }}</button>{% endif %}
                 </twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
 
-    <twig:Section id="api" titre="API" intro="Une API en lecture seule (JSON) donne le planning, les postes et les personnes à un script ou une application, avec un jeton personnel. Chaque responsable crée ses jetons ; un responsable de département ne lit que ses postes.">
-        <p><a href="{{ path('jetons_api') }}">{{ 'Mes jetons d’accès à l’API'|trans }}</a> · <a href="{{ path('api_doc') }}">{{ 'Documentation OpenAPI'|trans }}</a></p>
+    <twig:Section id="api" titre="API" intro="A read-only API (JSON) gives the schedule, the positions and the people to a script or an application, with a personal token. Each coordinator creates their own tokens; a department coordinator reads only their positions.">
+        <p><a href="{{ path('jetons_api') }}">{{ 'My API access tokens'|trans }}</a> · <a href="{{ path('api_doc') }}">{{ 'OpenAPI documentation'|trans }}</a></p>
     </twig:Section>
 
-    <twig:Section id="confidentialite" titre="Informations légales" intro="Deux pages publiques : la politique de confidentialité, demandée par Meta pour publier l’application, et les mentions légales, demandées par la loi pour tout site. Ce qui est saisi ici y est visible par tous.">
+    <twig:Section id="confidentialite" titre="Legal information" intro="Two public pages: the privacy policy, required by Meta to publish the app, and the legal notice, required by law for every website. What you enter here is visible to everyone.">
         {% if coordonnees.sontCompletes %}<p><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a>{% if coordonnees.mentionsCompletes %}<br><a href="{{ path('mentions_legales') }}">{{ url('mentions_legales') }}</a>{% endif %}</p>{% endif %}
-        <twig:Accordeon titre="Coordonnées du responsable des données" :ouvert="not coordonnees.sontCompletes" :etat="coordonnees.sontCompletes ? null : 'à renseigner'" ton="attention">
+        <twig:Accordeon titre="Data controller contact details" :ouvert="not coordonnees.sontCompletes" :etat="coordonnees.sontCompletes ? null : 'to fill in'" ton="attention">
             <form class="g-pile" method="post" action="{{ path('parametres_confidentialite') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('confidentialite') }}">
-                <twig:Champ libelle="Nom de l’organisation responsable" nom="responsable" :valeur="coordonnees.responsable" requis :maxlength="coordonnees_max" />
-                <twig:Champ libelle="E-mail de contact" nom="email" type="email" :valeur="coordonnees.email" requis :maxlength="coordonnees_max" />
-                <twig:Champ libelle="Adresse postale" nom="adresse" :valeur="coordonnees.adresse" requis :maxlength="coordonnees_max" />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les coordonnées'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="Name of the responsible organisation" nom="responsable" :valeur="coordonnees.responsable" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Contact e-mail" nom="email" type="email" :valeur="coordonnees.email" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Postal address" nom="adresse" :valeur="coordonnees.adresse" requis :maxlength="coordonnees_max" />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the contact details'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
-        <twig:Accordeon titre="Mentions légales" :ouvert="coordonnees.sontCompletes and not coordonnees.mentionsCompletes" :etat="coordonnees.mentionsCompletes ? null : 'à renseigner'" ton="attention">
-            <p class="g-aide">{{ 'L’éditeur du site est l’organisation responsable ci-dessus. Il reste à dire qui dirige la publication et qui héberge le site.'|trans }}</p>
+        <twig:Accordeon titre="Legal notice" :ouvert="coordonnees.sontCompletes and not coordonnees.mentionsCompletes" :etat="coordonnees.mentionsCompletes ? null : 'to fill in'" ton="attention">
+            <p class="g-aide">{{ 'The site\'s publisher is the responsible organisation above. What remains is who directs the publication and who hosts the site.'|trans }}</p>
             <form class="g-pile" method="post" action="{{ path('parametres_mentions_legales') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('mentions_legales') }}">
-                <twig:Champ libelle="Directeur ou directrice de la publication" nom="directeur" :valeur="coordonnees.directeur" requis :maxlength="coordonnees_max" />
-                <twig:Champ libelle="Hébergeur" nom="hebergeur" :valeur="coordonnees.hebergeur" requis :maxlength="coordonnees_max" />
-                <twig:Champ libelle="Adresse de l’hébergeur" nom="hebergeur_adresse" :valeur="coordonnees.hebergeurAdresse" requis :maxlength="coordonnees_max" />
-                <twig:Champ libelle="Téléphone de l’hébergeur" nom="hebergeur_telephone" type="tel" :valeur="coordonnees.hebergeurTelephone" requis :maxlength="coordonnees_max" />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les mentions légales'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="Publication director" nom="directeur" :valeur="coordonnees.directeur" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Host" nom="hebergeur" :valeur="coordonnees.hebergeur" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Host's address" nom="hebergeur_adresse" :valeur="coordonnees.hebergeurAdresse" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Host's phone number" nom="hebergeur_telephone" type="tel" :valeur="coordonnees.hebergeurTelephone" requis :maxlength="coordonnees_max" />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the legal notice'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
 
-    <twig:Section id="departements" titre="Départements du planning" intro="Le département de chaque ligne, écrit en colonne A à la création d’un Google Sheet vierge. Les Google Sheets existants ne changent pas, et « Préparer » reprend la colonne A du trimestre copié.">
+    <twig:Section id="departements" titre="Schedule departments" intro="The department of each row, written in column A when a blank Google Sheet is created. Existing Google Sheets do not change, and “Prepare” takes column A from the copied quarter.">
         {% set renseignes = departements|filter(d => d)|length %}
-        <twig:Accordeon titre="Département de chaque ligne" :etat="renseignes ~ ' sur ' ~ lignes|length">
-            <p class="g-aide">{{ 'Choisissez un département déjà utilisé ou écrivez-en un nouveau ; laissez vide s’il n’y en a pas.'|trans }}</p>
+        <twig:Accordeon titre="Department of each row" :etat="renseignes ~ ' sur ' ~ lignes|length">
+            <p class="g-aide">{{ 'Choose a department already in use or type a new one; leave empty if there is none.'|trans }}</p>
             <form class="g-pile" method="post" action="{{ path('parametres_departements') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
                 <datalist id="liste-departements">
@@ -183,28 +183,28 @@
                         <twig:Champ :libelle="ligne.libelle" :nom="'departements[' ~ cle ~ ']'" :valeur="departements[cle]" :maxlength="departement_max" list="liste-departements" autocomplete="off" />
                     {% endfor %}
                 </div>
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les départements'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the departments'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
 
-    <twig:Section id="textes" titre="Textes qui ne sont pas des personnes" intro="Une case du Google Sheet peut contenir un programme ou un groupe plutôt qu’un nom : « Baptême », « Sainte Cène », « Explorateurs »… germ l’affiche tel quel au planning, sans le proposer comme personne.">
-        <p class="g-aide">{{ 'Sont reconnus d’office : une question, un horaire, des mots de programme (baptême, cène, semaine, assemblée, explorateurs, aînés…) et les petits mots comme « de » ou « à ». Les textes gardés avec « Garder comme texte » sont ici.'|trans }}</p>
+    <twig:Section id="textes" titre="Texts that are not people" intro="A cell of the Google Sheet may contain a programme or a group rather than a name: “Baptême”, “Sainte Cène”, “Explorateurs”… germ shows it as is in the schedule, without proposing it as a person.">
+        <p class="g-aide">{{ 'Recognised automatically: a question, a time, programme words (baptême, cène, semaine, assemblée, explorateurs, aînés…) and small words like “de” or “à”. Texts kept with “Keep as text” are here.'|trans }}</p>
         {% set liste_notes = notes|join("\n") %}
-        <twig:Accordeon titre="Textes gardés" :etat="notes|length ~ ''">
+        <twig:Accordeon titre="Kept texts" :etat="notes|length ~ ''">
             <form class="g-pile" method="post" action="{{ path('parametres_textes') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('textes') }}">
-                <twig:Champ libelle="Un texte par ligne" nom="textes" type="textarea" :valeur="liste_notes" rows="6" spellcheck="false"
-                    aide="Les accents, les majuscules et un complément entre parenthèses ne comptent pas." />
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les textes'|trans }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Champ libelle="One text per line" nom="textes" type="textarea" :valeur="liste_notes" rows="6" spellcheck="false"
+                    aide="Accents, capitals and an addition in brackets do not count." />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Save the texts'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>
 
     {% if outils_dev %}
-        <twig:Section id="dev" titre="Outils de développement" ton="danger" intro="Remplace les trimestres, le planning, les personnes, les départements et les alertes par les données de démonstration (prénoms inventés, trimestre d’ici un mois rempli). Les postes, les identifiants et le compte Google restent ; les Google Sheets ne sont pas touchés.">
+        <twig:Section id="dev" titre="Development tools" ton="danger" intro="Replaces the quarters, schedule, people, departments and alerts with the demo data (made-up first names, a quarter starting in a month filled in). Positions, credentials and the Google account remain; Google Sheets are not touched.">
             <twig:Formulaire :action="path('dev_reinitialiser')" jeton="dev_reinitialiser">
-                <twig:Alps:Bouton variante="danger" :confirmer="'Remplacer toutes les données par les données de test ?'|trans">{{ 'Réinitialiser les données de test'|trans }}</twig:Alps:Bouton>
+                <twig:Alps:Bouton variante="danger" :confirmer="'Replace all data with the test data?'|trans">{{ 'Reset the test data'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

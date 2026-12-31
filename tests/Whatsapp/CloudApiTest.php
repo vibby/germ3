@@ -95,7 +95,7 @@ final class CloudApiTest extends KernelTestCase
 
     public function testPanneReseau(): void
     {
-        $this->expectExceptionMessage('peut-être parti');
+        $this->expectExceptionMessage('the message may have gone');
         (new CloudApi(new MockHttpClient(new MockResponse('', ['error' => 'coupure'])), $this->reglages))->envoyerModele('+33639980001', 'x', 'fr', []);
     }
 

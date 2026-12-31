@@ -44,7 +44,7 @@ final class WhatsappController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             if ($passe) {
-                $this->addFlash('erreur', 'Ce samedi est passé.');
+                $this->addFlash('erreur', 'This Saturday is over.');
 
                 return $this->redirectToRoute('rappels', ['id' => $trimestre->getId(), 'date' => $date]);
             }
@@ -58,9 +58,9 @@ final class WhatsappController extends AbstractController
                 $this->addFlash('erreur', $erreur);
             }
             if ($resultat['envoyes'] > 0) {
-                $this->addFlash('succes', t('%n% rappel(s) envoyé(s).', ['%n%' => $resultat['envoyes']]));
+                $this->addFlash('succes', t('%n% reminder(s) sent.', ['%n%' => $resultat['envoyes']]));
             } elseif ([] === $resultat['erreurs']) {
-                $this->addFlash('erreur', 'Aucun rappel envoyé : personne n’est coché, ou ces rappels viennent déjà de partir.');
+                $this->addFlash('erreur', 'No reminder sent: nobody is ticked, or these reminders have just gone out.');
             }
 
             return $this->redirectToRoute('rappels', ['id' => $trimestre->getId(), 'date' => $date]);
@@ -100,13 +100,13 @@ final class WhatsappController extends AbstractController
         try {
             if ('creer' === $request->request->get('action')) {
                 $personne = $inconnus->creer($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
-                $this->addFlash('succes', t('%nom% est maintenant dans la liste des personnes. Complétez ses rôles et son lieu dans sa fiche.', ['%nom%' => $personne->getNom()]));
+                $this->addFlash('succes', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $personne->getNom()]));
             } else {
-                $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
+                $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
                 $ancien = $inconnus->associer($message, $personne);
                 $this->addFlash('succes', new Phrases(
-                    t('Cet expéditeur est maintenant reconnu comme %nom%.', ['%nom%' => $personne->getNom()]),
-                    null === $ancien ? null : t('Son numéro remplace le %numero% dans sa fiche.', ['%numero%' => $ancien]),
+                    t('This sender is now recognised as %nom%.', ['%nom%' => $personne->getNom()]),
+                    null === $ancien ? null : t('Their number replaces %numero% in their record.', ['%numero%' => $ancien]),
                 ));
             }
         } catch (\DomainException $e) {
@@ -124,10 +124,10 @@ final class WhatsappController extends AbstractController
         }
         $secret = trim((string) $request->request->get('secret'));
         if ('' === $secret ? '' === $this->reglages->secretApplication() : !preg_match('/^[0-9a-f]{32}$/i', $secret)) {
-            $this->addFlash('erreur', 'La clé secrète de l’application Meta compte 32 caractères, chiffres et lettres de a à f.');
+            $this->addFlash('erreur', 'The Meta app secret has 32 characters: digits and letters a to f.');
         } else {
             $this->reglages->enregistrerReception($secret);
-            $this->addFlash('succes', 'Réception enregistrée. Recopiez l’adresse et le jeton de vérification chez Meta.');
+            $this->addFlash('succes', 'Receiving saved. Copy the address and the verification token into Meta.');
         }
 
         return $this->redirectToRoute('parametres');
@@ -143,15 +143,15 @@ final class WhatsappController extends AbstractController
         $jeton = trim((string) $request->request->get('jeton'));
         $compte = trim((string) $request->request->get('id_compte'));
         $erreur = match (true) {
-            !preg_match('/^\d{5,30}$/', $id) => 'L’identifiant du numéro ne contient que des chiffres. Ce n’est pas le numéro de téléphone.',
-            !preg_match('/^(\d{5,30})?$/', $compte) => 'L’identifiant du compte WhatsApp ne contient que des chiffres.',
-            '' === $jeton && '' === $this->reglages->jeton() => 'Indiquez le jeton d’accès.',
+            !preg_match('/^\d{5,30}$/', $id) => 'The phone number ID contains only digits. It is not the phone number.',
+            !preg_match('/^(\d{5,30})?$/', $compte) => 'The WhatsApp account ID contains only digits.',
+            '' === $jeton && '' === $this->reglages->jeton() => 'Enter the access token.',
             default => null,
         };
         if (null === $erreur) {
             $this->reglages->enregistrer($id, $jeton, $this->reglages->modele(), $compte);
         }
-        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'Réglages WhatsApp enregistrés. Envoyez-vous un message d’essai.');
+        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'WhatsApp settings saved. Send yourself a test message.');
 
         return $this->redirectToRoute('parametres');
     }
@@ -164,7 +164,7 @@ final class WhatsappController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (!$this->reglages->estConfigure()) {
-            $this->addFlash('erreur', 'Renseignez d’abord l’accès à l’API WhatsApp.');
+            $this->addFlash('erreur', 'First fill in the access to the WhatsApp API.');
         } else {
             try {
                 $numero = $client->lireNumero();
@@ -186,9 +186,9 @@ final class WhatsappController extends AbstractController
         $modele = trim((string) $request->request->get('modele'));
         if (preg_match('/^[a-z0-9_]{1,512}$/', $modele)) {
             $this->reglages->enregistrer($this->reglages->idNumero(), '', $modele, $this->reglages->idCompte());
-            $this->addFlash('succes', 'Modèle du rappel enregistré.');
+            $this->addFlash('succes', 'Reminder template saved.');
         } else {
-            $this->addFlash('erreur', 'Le nom du modèle s’écrit en minuscules, chiffres et tirets bas.');
+            $this->addFlash('erreur', 'The template name is written in lower-case letters, digits and underscores.');
         }
 
         return $this->redirectToRoute('parametres');
@@ -203,14 +203,14 @@ final class WhatsappController extends AbstractController
         $numero = Telephone::normaliser((string) $request->request->get('numero'));
         try {
             if (null === $numero) {
-                throw new EnvoiRefuse('Ce numéro de téléphone n’est pas valable.');
+                throw new EnvoiRefuse('This phone number is not valid.');
             }
             if (ReglagesWhatsapp::MODELE_DE_META === $this->reglages->modele()) {
                 $client->envoyerModele($numero, ReglagesWhatsapp::MODELE_DE_META, 'en_US', []);
             } else {
                 $client->envoyerModele($numero, $this->reglages->modele(), ReglagesWhatsapp::LANGUE, ['Camille', 'samedi 1 janv.', 'sonorisation (essai)']);
             }
-            $this->addFlash('succes', 'Message d’essai accepté par WhatsApp. Il doit arriver dans quelques secondes.');
+            $this->addFlash('succes', 'Test message accepted by WhatsApp. It should arrive within a few seconds.');
         } catch (EnvoiRefuse $e) {
             $this->addFlash('erreur', Traduisible::de($e));
         }

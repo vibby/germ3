@@ -34,12 +34,12 @@ export default class extends Controller {
         if (this.egliseValue.lat !== undefined) {
             const eglise = L.marker([this.egliseValue.lat, this.egliseValue.lon], {
                 icon: L.divIcon({ className: 'g-plan__eglise', html: CROIX, iconSize: [18, 24], iconAnchor: [9, 12] }),
-                title: texte('L’église'),
+                title: texte('The church'),
                 zIndexOffset: 1000,
             });
             const bulle = document.createElement('div');
             const titre = document.createElement('strong');
-            titre.textContent = texte('L’église');
+            titre.textContent = texte('The church');
             const adresse = document.createElement('div');
             adresse.textContent = this.egliseValue.adresse;
             adresse.style.whiteSpace = 'pre-line';
@@ -83,7 +83,7 @@ export default class extends Controller {
         }
         const lien = document.createElement('a');
         lien.href = p.fiche;
-        lien.textContent = texte('Voir la fiche');
+        lien.textContent = texte('See the record');
         div.append(lien);
         return div;
     }

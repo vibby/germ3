@@ -8,11 +8,11 @@
     <input type="hidden" name="_token" value="{{ jeton }}">
     <input type="hidden" name="adresse" id="sheet-id" data-selecteur-google-target="champ">
     <div class="g-ligne">
-        <twig:Alps:Bouton variante="secondaire" type="button" id="choisir-sheet" data-selecteur-google-target="bouton" data-action="selecteur-google#ouvrir" :disabled="not pret">{{ 'Choisir dans Google Drive'|trans }}</twig:Alps:Bouton>
-        <span id="sheet-nom" role="status" class="g-aide" data-selecteur-google-target="etat">{% if not pret %}{{ 'Connectez le compte Google et renseignez la clé API dans les <a href="%lien%">paramètres</a>.'|trans({'%lien%': path('parametres') ~ '#google'})|raw }}{% endif %}</span>
+        <twig:Alps:Bouton variante="secondaire" type="button" id="choisir-sheet" data-selecteur-google-target="bouton" data-action="selecteur-google#ouvrir" :disabled="not pret">{{ 'Choose in Google Drive'|trans }}</twig:Alps:Bouton>
+        <span id="sheet-nom" role="status" class="g-aide" data-selecteur-google-target="etat">{% if not pret %}{{ 'Connect the Google account and enter the API key in the <a href="%lien%">settings</a>.'|trans({'%lien%': path('parametres') ~ '#google'})|raw }}{% endif %}</span>
     </div>
     {% if avecLibelle %}
-        <twig:Champ libelle="Nom du trimestre" nom="libelle" requis :placeholder="'Janvier – mars 2027'|trans" data-selecteur-google-target="libelle" />
+        <twig:Champ libelle="Quarter name" nom="libelle" requis :placeholder="'January – March 2027'|trans" data-selecteur-google-target="libelle" />
     {% endif %}
-    <twig:Actions><twig:Alps:Bouton id="relier" data-selecteur-google-target="envoi" disabled>{{ 'Relier et importer'|trans }}</twig:Alps:Bouton></twig:Actions>
+    <twig:Actions><twig:Alps:Bouton id="relier" data-selecteur-google-target="envoi" disabled>{{ 'Link and import'|trans }}</twig:Alps:Bouton></twig:Actions>
 </form>

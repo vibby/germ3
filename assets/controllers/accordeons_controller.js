@@ -22,6 +22,6 @@ export default class extends Controller {
     }
 
     maj() {
-        this.boutonTarget.textContent = this.toutOuvert() ? texte('Tout replier') : texte('Tout déplier');
+        this.boutonTarget.textContent = this.toutOuvert() ? texte('Collapse all') : texte('Expand all');
     }
 }

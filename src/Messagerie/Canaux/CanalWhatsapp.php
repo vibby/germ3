@@ -53,13 +53,13 @@ final class CanalWhatsapp implements CanalDeMessages
     public function erreurDeTexte(ModeleDeMessage $modele, string $texte): string|TranslatableInterface|null
     {
         if (null === $modele->nomWhatsapp) {
-            return mb_strlen($texte) > self::TEXTE_LIBRE_MAX ? t('Le texte dépasse %n% caractères.', ['%n%' => self::TEXTE_LIBRE_MAX]) : null;
+            return mb_strlen($texte) > self::TEXTE_LIBRE_MAX ? t('The text exceeds %n% characters.', ['%n%' => self::TEXTE_LIBRE_MAX]) : null;
         }
 
         return match (true) {
-            mb_strlen($texte) > self::TEXTE_MAX => t('Le texte dépasse %n% caractères, la limite de Meta.', ['%n%' => self::TEXTE_MAX]),
-            1 === preg_match('/^\s*\{\{|\}\}[\s\p{P}]*$/u', $texte) => 'Meta refuse un texte qui commence ou finit par une variable {{…}} : ajoutez des mots avant ou après.',
-            1 === preg_match('/\}\}\s*\{\{/', $texte) => 'Meta refuse deux variables collées : séparez-les par des mots.',
+            mb_strlen($texte) > self::TEXTE_MAX => t('The text exceeds %n% characters, Meta’s limit.', ['%n%' => self::TEXTE_MAX]),
+            1 === preg_match('/^\s*\{\{|\}\}[\s\p{P}]*$/u', $texte) => 'Meta refuses a text that starts or ends with a {{…}} variable: add words before or after.',
+            1 === preg_match('/\}\}\s*\{\{/', $texte) => 'Meta refuses two variables side by side: separate them with words.',
             default => null,
         };
     }
@@ -67,21 +67,21 @@ final class CanalWhatsapp implements CanalDeMessages
     public function publier(ModeleDeMessage $modele, string $texte): string|TranslatableInterface
     {
         if (null === $modele->nomWhatsapp) {
-            return 'WhatsApp : utilisé dès maintenant (texte libre, sans approbation).';
+            return 'WhatsApp: used from now on (free text, no approval).';
         }
         if (!$this->reglages->peutGererModele()) {
-            return 'WhatsApp : à soumettre à Meta quand le compte WhatsApp sera relié (identifiant du compte et jeton).';
+            return 'WhatsApp: to be submitted to Meta once the WhatsApp account is linked (account ID and token).';
         }
         $chezMeta = $this->client->lireModele($modele->nomWhatsapp, ReglagesWhatsapp::LANGUE);
         if (null !== $chezMeta && self::estAJour($chezMeta, $modele, $texte)) {
-            return 'WhatsApp : Meta a déjà ce texte.';
+            return 'WhatsApp: Meta already has this text.';
         }
         if (null !== $chezMeta && !$chezMeta->estModifiable()) {
-            throw EnvoiRefuse::traduisible('Meta n’accepte pas de modification pendant que le modèle est %statut% : soumettez-le plus tard depuis cette page. En attendant, WhatsApp envoie l’ancien texte.', ['%statut%' => t($chezMeta->statutLisible())]);
+            throw EnvoiRefuse::traduisible('Meta accepts no change while the template is %statut%: submit it later from this page. Meanwhile, WhatsApp sends the old text.', ['%statut%' => t($chezMeta->statutLisible())]);
         }
         $this->client->soumettreModele($chezMeta?->id, $modele->nomWhatsapp, ReglagesWhatsapp::LANGUE, $texte, $modele->exemple, $modele->boutons, $modele->lien ? $this->bouton() : null);
 
-        return 'WhatsApp : soumis à Meta ; il sera envoyé dès que Meta l’aura approuvé.';
+        return 'WhatsApp: submitted to Meta; it will be sent once Meta has approved it.';
     }
 
     public function etatEstLent(ModeleDeMessage $modele): bool
@@ -92,40 +92,40 @@ final class CanalWhatsapp implements CanalDeMessages
     public function etat(ModeleDeMessage $modele, string $texte): EtatDuCanal
     {
         if (null === $modele->nomWhatsapp) {
-            return new EtatDuCanal($this->estConfigure() ? 'ok' : 'neutre', 'Envoyé tel quel, sans modèle à faire approuver : c’est une réponse dans les 24 heures.');
+            return new EtatDuCanal($this->estConfigure() ? 'ok' : 'neutre', 'Sent as it is, with no template to approve: it is a reply within 24 hours.');
         }
         if (!$this->reglages->peutGererModele()) {
             return new EtatDuCanal('neutre', $this->estConfigure()
-                ? 'Pour soumettre ce texte à Meta, renseignez l’identifiant du compte WhatsApp, le jeton et un nom de modèle.'
-                : 'WhatsApp n’est pas configuré.');
+                ? 'To submit this text to Meta, fill in the WhatsApp account ID, the token and a template name.'
+                : 'WhatsApp is not configured.');
         }
         try {
             $chezMeta = $this->client->lireModele($modele->nomWhatsapp, ReglagesWhatsapp::LANGUE);
         } catch (EnvoiRefuse $e) {
-            return new EtatDuCanal('erreur', t('État chez Meta illisible : %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            return new EtatDuCanal('erreur', t('Status at Meta unreadable: %erreur%', ['%erreur%' => Traduisible::de($e)]));
         }
         $nom = ['%modele%' => $modele->nomWhatsapp];
         if (null === $chezMeta) {
-            return new EtatDuCanal('attention', t('Modèle %modele% chez Meta : il n’existe pas encore. Ces messages sont refusés tant qu’il n’est pas créé et approuvé.', $nom), null, 'Soumettre à Meta');
+            return new EtatDuCanal('attention', t('Template %modele% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $nom), null, 'Submit to Meta');
         }
-        $categorie = 'UTILITY' !== $chezMeta->categorie ? t('Meta l’a classé en catégorie %categorie%, et non « Utilitaire » : le tarif est différent.', ['%categorie%' => $chezMeta->categorie]) : null;
+        $categorie = 'UTILITY' !== $chezMeta->categorie ? t('Meta classified it in category %categorie%, not “Utility”: the price is different.', ['%categorie%' => $chezMeta->categorie]) : null;
         $modifiable = $chezMeta->estModifiable();
         if (!self::estAJour($chezMeta, $modele, $texte)) {
             return new EtatDuCanal('attention',
-                $chezMeta->texte !== $texte ? t('Modèle %modele% chez Meta : WhatsApp envoie encore l’ancien texte.', $nom) : t('Modèle %modele% chez Meta : les boutons ont changé dans germ.', $nom),
-                $modifiable ? new Phrases('Soumettez ce texte pour qu’il soit vérifié.', $categorie) : t('Le modèle est %statut% : Meta n’accepte pas de modification pour le moment.', ['%statut%' => t($chezMeta->statutLisible())]),
-                $modifiable ? 'Soumettre à Meta' : null,
+                $chezMeta->texte !== $texte ? t('Template %modele% at Meta: WhatsApp still sends the old text.', $nom) : t('Template %modele% at Meta: the buttons have changed in germ.', $nom),
+                $modifiable ? new Phrases('Submit this text to have it checked.', $categorie) : t('The template is %statut%: Meta accepts no change for the moment.', ['%statut%' => t($chezMeta->statutLisible())]),
+                $modifiable ? 'Submit to Meta' : null,
                 $chezMeta->texte !== $texte ? $chezMeta->texte : null,
             );
         }
 
         return match ($chezMeta->statut) {
-            'APPROVED' => new EtatDuCanal('ok', t('Modèle %modele% chez Meta : approuvé. WhatsApp envoie ce texte.', $nom), $categorie),
-            'PENDING' => new EtatDuCanal('attention', t('Modèle %modele% chez Meta : en cours de vérification. Ces messages sont refusés tant qu’il n’est pas approuvé.', $nom), $categorie),
+            'APPROVED' => new EtatDuCanal('ok', t('Template %modele% at Meta: approved. WhatsApp sends this text.', $nom), $categorie),
+            'PENDING' => new EtatDuCanal('attention', t('Template %modele% at Meta: under review. These messages are refused until it is approved.', $nom), $categorie),
             'REJECTED' => new EtatDuCanal('erreur', $chezMeta->motif
-                ? t('Modèle %modele% chez Meta : refusé (motif : %motif%). Modifiez le texte et enregistrez-le de nouveau.', [...$nom, '%motif%' => $chezMeta->motif])
-                : t('Modèle %modele% chez Meta : refusé. Modifiez le texte et enregistrez-le de nouveau.', $nom), $categorie, 'Soumettre de nouveau à Meta'),
-            default => new EtatDuCanal('attention', t('Modèle %modele% chez Meta : %statut%.', [...$nom, '%statut%' => t($chezMeta->statutLisible())]), $categorie),
+                ? t('Template %modele% at Meta: refused (reason: %motif%). Change the text and save it again.', [...$nom, '%motif%' => $chezMeta->motif])
+                : t('Template %modele% at Meta: refused. Change the text and save it again.', $nom), $categorie, 'Submit to Meta again'),
+            default => new EtatDuCanal('attention', t('Template %modele% at Meta: %statut%.', [...$nom, '%statut%' => t($chezMeta->statutLisible())]), $categorie),
         };
     }
 

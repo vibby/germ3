@@ -61,10 +61,10 @@ final class MessagesController extends AbstractController
                     try {
                         $faits[] = $canal->publier($modele, $texte);
                     } catch (EnvoiRefuse $e) {
-                        $echecs[] = t('%canal% : %erreur%', ['%canal%' => $canal->libelle(), '%erreur%' => Traduisible::de($e)]);
+                        $echecs[] = t('%canal%: %erreur%', ['%canal%' => $canal->libelle(), '%erreur%' => Traduisible::de($e)]);
                     }
                 }
-                $this->addFlash('succes', new Phrases($request->request->has('retablir') ? 'Texte de départ rétabli.' : 'Texte enregistré.', ...$faits));
+                $this->addFlash('succes', new Phrases($request->request->has('retablir') ? 'Original text restored.' : 'Text saved.', ...$faits));
                 foreach ($echecs as $echec) {
                     $this->addFlash('erreur', $echec);
                 }
@@ -112,7 +112,7 @@ final class MessagesController extends AbstractController
             }
             $this->addFlash('succes', $leCanal->publier($modele, $texte));
         } catch (EnvoiRefuse $e) {
-            $this->addFlash('erreur', t('%canal% : %erreur%', ['%canal%' => $leCanal->libelle(), '%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('%canal%: %erreur%', ['%canal%' => $leCanal->libelle(), '%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute('parametres_message', ['code' => $code]);

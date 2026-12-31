@@ -208,14 +208,14 @@ final class ApiEcritureController extends AbstractController
         if (null !== $saisi = $texte('telephone', 30)) {
             $telephone = '' === $saisi ? null : Telephone::normaliser($saisi);
             if ('' !== $saisi && null === $telephone) {
-                $erreurs['telephone'] = 'Ce numéro de téléphone n’est pas valable.';
+                $erreurs['telephone'] = 'This phone number is not valid.';
             }
         }
         $email = $personne->getEmail();
         if (null !== $saisi = $texte('email', 180)) {
             $email = '' === $saisi ? null : mb_strtolower($saisi);
             if (null !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-                $erreurs['email'] = 'Cette adresse e-mail n’est pas valable.';
+                $erreurs['email'] = 'This e-mail address is not valid.';
             } elseif (null !== $email && null !== ($autre = $this->personnes->findOneBy(['email' => $email])) && $autre !== $personne) {
                 $erreurs['email'] = sprintf('Cette adresse e-mail est déjà celle de %s.', $autre->getNomComplet());
             } elseif (null === $email && $personne->estAdmin()) {

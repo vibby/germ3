@@ -721,17 +721,25 @@ textes des messages envoyés aux personnes) ne se traduisent pas.
   publiques et les pages de connexion ; il passe par `/langue/{code}`, qui pose
   le cookie (un an) et revient sur la page. Les pages d’administration suivent
   le même choix.
-- **Clés** : le texte français lui-même. Dans un gabarit,
-  `{{ 'Enregistrer'|trans }}` ; avec une variable,
-  `{{ 'Bonjour %prenom%.'|trans({'%prenom%': prenom}) }}` ; un pluriel,
-  `'{1} %count% personne|]1,Inf[ %count% personnes'|trans({'%count%': n})`.
+- **Clés** : le texte anglais. Dans un gabarit,
+  `{{ 'Save'|trans }}` ; avec une variable,
+  `{{ 'Hello %prenom%.'|trans({'%prenom%': prenom}) }}` ; un pluriel,
+  `'{1} %count% person|]1,Inf[ %count% people'|trans({'%count%': n})`.
   Les composants (`EnTete`, `Section`, `Champ`, `Carte`…) traduisent eux-mêmes
-  leurs titres et libellés.
-- **Catalogues** : `translations/messages.{en,de,es,pt}.yaml`. Le français n’a
-  pas de catalogue : une clé absente s’affiche en français. Après l’ajout d’un
-  texte, `php bin/console debug:translation en --only-missing` liste ce qui
+  leurs titres et libellés. Deux formes françaises d’un même texte anglais
+  (tutoiement des pages personnelles, vouvoiement de l’administration) ont deux
+  clés : la forme vouvoyée finit par « (formal) ».
+- **Catalogues** : `translations/messages.{fr,en,de,es,pt}.yaml`, avec les
+  mêmes clés. Une clé absente d’un catalogue s’affiche en anglais. Après l’ajout
+  d’un texte, `php bin/console debug:translation fr --only-missing` liste ce qui
   manque. `LangueTest` vérifie que chaque traduction garde les variables et le
-  balisage du texte français.
+  balisage de sa clé, et que les cinq catalogues ont les mêmes clés.
+  `Traduisible::francais()` donne le texte français d’une clé sans le
+  traducteur (journaux, messages d’exception).
+- **Contenu des messages** : les textes de l’assistant (modèles WhatsApp
+  approuvés en français chez Meta, leurs boutons, les e-mails et Telegram) sont
+  du contenu français, pas des clés : `ContenuFrancais` retrouve la clé d’un tel
+  texte pour la démonstration de la page d’accueil.
 - **Langue de chaque personne** (`Personne::langue`, null : français) : elle
   est retenue quand la personne choisit une langue avec le sélecteur sur ses
   pages personnelles (disponibilités, réglages, services, réponse), ou, sans

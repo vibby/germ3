@@ -47,7 +47,7 @@ final class GoogleSheetsClient implements SheetsClient
         $donnees = $this->appel('GET', rawurlencode($spreadsheetId), [
             'query' => ['fields' => 'sheets(properties(sheetId,title),merges)'],
         ]);
-        $feuille = $donnees['sheets'][0] ?? throw new \RuntimeException('Le Google Sheet n’a aucune feuille.');
+        $feuille = $donnees['sheets'][0] ?? throw new \RuntimeException('The Google Sheet has no sheet.');
         $fusions = [];
         foreach ($feuille['merges'] ?? [] as $f) {
             $fusions[] = [

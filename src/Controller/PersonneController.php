@@ -110,13 +110,13 @@ final class PersonneController extends AbstractController
         try {
             if (\in_array($request->request->get('action'), ['texte', 'ecarter'], true)) {
                 $inconnus->garderCommeTexte($nom);
-                $this->addFlash('succes', t('« %nom% » est gardé comme texte au planning : ce n’est pas une personne.', ['%nom%' => $nom]));
+                $this->addFlash('succes', t('“%nom%” is kept as text in the schedule: it is not a person.', ['%nom%' => $nom]));
             } elseif ('creer' === $request->request->get('action')) {
-                $this->addFlash('succes', t('%nom% est maintenant dans la liste des personnes.', ['%nom%' => $inconnus->creer($nom, $request->request->getBoolean('avec_postes'))->getNom()]));
+                $this->addFlash('succes', t('%nom% is now in the list of people.', ['%nom%' => $inconnus->creer($nom, $request->request->getBoolean('avec_postes'))->getNom()]));
             } else {
-                $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
+                $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
                 $inconnus->associer($nom, $personne, $request->request->getBoolean('avec_postes'));
-                $this->addFlash('succes', t('« %texte% » est maintenant reconnu comme %nom%.', ['%texte%' => $nom, '%nom%' => $personne->getNom()]));
+                $this->addFlash('succes', t('“%texte%” is now recognised as %nom%.', ['%texte%' => $nom, '%nom%' => $personne->getNom()]));
             }
         } catch (\DomainException $e) {
             $this->addFlash('erreur', Traduisible::de($e));
@@ -136,10 +136,10 @@ final class PersonneController extends AbstractController
         $trimestre = $trimestres->find($request->request->getInt('trimestre')) ?? throw $this->createNotFoundException();
         if ('ajouter' === $request->request->get('action')) {
             $manquants->ajouterLePoste($personne, $poste);
-            $this->addFlash('succes', t('%nom% a maintenant le rôle « %poste% ».', ['%nom%' => $personne->getNom(), '%poste%' => $poste->getLibelle()]));
+            $this->addFlash('succes', t('%nom% now has the role “%poste%”.', ['%nom%' => $personne->getNom(), '%poste%' => $poste->getLibelle()]));
         } else {
             $manquants->accepter($personne, $poste, $trimestre);
-            $this->addFlash('succes', t('%nom% reste au planning sans avoir le rôle « %poste% ».', ['%nom%' => $personne->getNom(), '%poste%' => $poste->getLibelle()]));
+            $this->addFlash('succes', t('%nom% stays in the schedule without having the role “%poste%”.', ['%nom%' => $personne->getNom(), '%poste%' => $poste->getLibelle()]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
@@ -158,13 +158,13 @@ final class PersonneController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (\App\Security\Responsable::estSoiMeme($this->getUser(), $personne)) {
-            $this->addFlash('erreur', 'Vous ne pouvez pas supprimer votre propre fiche : demandez-le à un autre super admin.');
+            $this->addFlash('erreur', 'You cannot delete your own record: ask another super admin.');
 
             return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);
         }
         $this->em->remove($personne);
         $this->em->flush();
-        $this->addFlash('succes', t('%nom% a été supprimé de la liste. Le Google Sheet n’a pas été touché.', ['%nom%' => $personne->getNom()]));
+        $this->addFlash('succes', t('%nom% has been removed from the list. The Google Sheet was not touched.', ['%nom%' => $personne->getNom()]));
 
         return $this->redirectToRoute('personnes');
     }
@@ -222,21 +222,21 @@ final class PersonneController extends AbstractController
             $alias = array_values(array_filter(array_map([Texte::class, 'nom'], preg_split('/[,\n]/', $saisie['alias']) ?: [])));
             $telephone = Telephone::normaliser($saisie['telephone']);
             $erreur = match (true) {
-                '' === $prenom => 'Indiquez le prénom.',
-                '' === $famille => 'Indiquez le nom de famille.',
-                mb_strlen($prenom) > 100 || mb_strlen($famille) > 100 => 'Le prénom et le nom de famille ne dépassent pas 100 caractères.',
+                '' === $prenom => 'Enter the first name.',
+                '' === $famille => 'Enter the last name.',
+                mb_strlen($prenom) > 100 || mb_strlen($famille) > 100 => 'First name and last name are at most 100 characters.',
                 default => $this->erreur($personne, $saisie['nom'], $alias),
             };
             if (null === $erreur && '' !== $saisie['telephone'] && null === $telephone) {
-                $erreur = 'Ce numéro de téléphone n’est pas valable. Exemples : 06 39 98 00 01, ou +44 7700 900123 pour l’étranger.';
+                $erreur = 'This phone number is not valid. Examples: 06 39 98 00 01, or +44 7700 900123 abroad.';
             }
-            $erreur ??= $saisie['inviter'] && '' === $saisie['email'] ? 'Indiquez son adresse e-mail pour lui envoyer l’invitation.' : null;
-            $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Indiquez une adresse e-mail pour que cette personne reçoive les messages par e-mail.' : null;
+            $erreur ??= $saisie['inviter'] && '' === $saisie['email'] ? 'Enter their e-mail address to send them the invitation.' : null;
+            $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email']);
             $erreur ??= $this->erreurDeDepartement($saisie['departement']);
             // Garde-fou : un super admin ne se range pas lui-même dans un département (il perdrait la gestion de l'outil).
             $erreur ??= \App\Security\Responsable::estSoiMeme($this->getUser(), $personne) && $saisie['departement'] !== ($personne->getDepartement()?->getId() ?? 0)
-                ? 'Vous ne pouvez pas changer votre propre département : demandez-le à un autre super admin.' : null;
+                ? 'You cannot change your own department: ask another super admin.' : null;
             [$gps, $erreurGps] = self::coordonnees($saisie['latitude'], $saisie['longitude']);
             $erreur ??= $erreurGps;
             $probleme = null === $erreur ? $this->localisation->completer($saisie) : null;
@@ -293,10 +293,10 @@ final class PersonneController extends AbstractController
         $lat = str_replace(',', '.', $latitude);
         $lon = str_replace(',', '.', $longitude);
         if (!is_numeric($lat) || !is_numeric($lon)) {
-            return [null, 'Indiquez la latitude et la longitude en degrés décimaux (par exemple 47.218371 et -1.553621), ou laissez les deux vides.'];
+            return [null, 'Enter latitude and longitude in decimal degrees (for example 47.218371 and -1.553621), or leave both empty.'];
         }
         if (abs((float) $lat) > 90 || abs((float) $lon) > 180) {
-            return [null, 'La latitude va de -90 à 90, la longitude de -180 à 180.'];
+            return [null, 'Latitude goes from -90 to 90, longitude from -180 to 180.'];
         }
 
         return [[(float) $lat, (float) $lon], null];
@@ -304,22 +304,22 @@ final class PersonneController extends AbstractController
 
     private function erreurDeDepartement(int $idDepartement): ?string
     {
-        return 0 !== $idDepartement && null === $this->departements->find($idDepartement) ? 'Ce département n’existe plus. Choisissez-en un autre.' : null;
+        return 0 !== $idDepartement && null === $this->departements->find($idDepartement) ? 'This department no longer exists. Choose another one.' : null;
     }
 
     private function erreurDeConnexion(?Personne $personne, bool $admin, string $email): string|TranslatableMessage|null
     {
         if ('' !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
-            return 'Cette adresse e-mail n’est pas valable.';
+            return 'This e-mail address is not valid.';
         }
         if ('' !== $email && null !== ($autre = $this->personnes->findOneBy(['email' => $email])) && $autre !== $personne) {
-            return t('Cette adresse e-mail est déjà celle de %nom%.', ['%nom%' => $autre->getNomComplet()]);
+            return t('This e-mail address already belongs to %nom%.', ['%nom%' => $autre->getNomComplet()]);
         }
         if (!$admin) {
             return null;
         }
         if ('' === $email) {
-            return 'Un membre du groupe admin a besoin d’une adresse e-mail pour se connecter.';
+            return 'A member of the admin group needs an e-mail address to log in.';
         }
 
         return null;
@@ -357,12 +357,12 @@ final class PersonneController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', t('%nom% est enregistré (« %planning% » dans le planning).', ['%nom%' => $personne->getNomComplet(), '%planning%' => $personne->getNom()]));
+        $this->addFlash('succes', t('%nom% is saved (“%planning%” in the schedule).', ['%nom%' => $personne->getNomComplet(), '%planning%' => $personne->getNom()]));
         if ($inviter) {
             $utilisateur = $this->getUser();
             try {
                 $this->inscriptions->inviter($personne, $utilisateur instanceof \App\Security\Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
-                $this->addFlash('succes', t('Invitation envoyée à %email% : la personne choisit elle-même comment recevoir les messages.', ['%email%' => $personne->getEmail()]));
+                $this->addFlash('succes', t('Invitation sent to %email%: the person chooses how to receive the messages.', ['%email%' => $personne->getEmail()]));
             } catch (\App\Whatsapp\EnvoiRefuse $e) {
                 $this->addFlash('erreur', Traduisible::de($e));
             }

@@ -43,7 +43,7 @@ final class Historique
         }
         $reponses = $this->em->getRepository(ReponseDisponibilites::class)->findBy(['personne' => $personne], ['reponduLe' => 'DESC'], self::MAX);
         foreach ($reponses as $r) {
-            $lignes[] = ['le' => $r->getReponduLe(), 'par' => 'page des disponibilités', 'texte' => self::disponibilites($r), 'reponse' => null, 'jour' => null];
+            $lignes[] = ['le' => $r->getReponduLe(), 'par' => 'availability page', 'texte' => self::disponibilites($r), 'reponse' => null, 'jour' => null];
         }
         usort($lignes, fn (array $a, array $b) => $b['le'] <=> $a['le']);
 
@@ -55,8 +55,8 @@ final class Historique
         $bouton = '' === $m->getNomProfil() && str_contains($m->getIdentifiant(), ':reponse:');
 
         return match ($m->getCanal()) {
-            Personne::CANAL_EMAIL => 'lien d’un e-mail',
-            Personne::CANAL_TELEGRAM => $bouton ? 'bouton Telegram' : 'Telegram',
+            Personne::CANAL_EMAIL => 'link in an e-mail',
+            Personne::CANAL_TELEGRAM => $bouton ? 'Telegram button' : 'Telegram',
             default => 'WhatsApp',
         };
     }

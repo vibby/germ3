@@ -1,13 +1,13 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
-{% block title %}{{ 'Nouveau mot de passe'|trans }} · germ{% endblock %}
+{% block title %}{{ 'New password'|trans }} · germ{% endblock %}
 {% block contenu %}
-    <twig:EnTete titre="Nouveau mot de passe" :intro="'Bonjour %prenom%, choisissez votre nouveau mot de passe.'|trans({'%prenom%': prenom})" />
+    <twig:EnTete titre="New password" :intro="'Hello %prenom%, choose your new password.'|trans({'%prenom%': prenom})" />
     {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
     <form method="post" class="g-section g-pile">
         <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_nouveau') }}">
         <input type="text" name="identifiant" value="{{ email }}" autocomplete="username" hidden>
-        <twig:Champ libelle="Nouveau mot de passe" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" autofocus :aide="'Au moins %nombre% caractères.'|trans({'%nombre%': minimum})" />
-        <twig:Champ libelle="Encore une fois" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
-        <twig:Actions><twig:Alps:Bouton>{{ 'Enregistrer'|trans }}</twig:Alps:Bouton></twig:Actions>
+        <twig:Champ libelle="New password" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" autofocus :aide="'At least %nombre% characters.'|trans({'%nombre%': minimum})" />
+        <twig:Champ libelle="Once again" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
+        <twig:Actions><twig:Alps:Bouton>{{ 'Save'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
 {% endblock %}

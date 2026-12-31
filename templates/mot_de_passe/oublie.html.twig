@@ -1,16 +1,16 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
-{% block title %}{{ 'Mot de passe oublié'|trans }} · germ{% endblock %}
+{% block title %}{{ 'Forgotten password'|trans }} · germ{% endblock %}
 {% block contenu %}
     {% if envoye %}
-        <twig:EnTete titre="Mot de passe oublié" />
-        <twig:Alerte type="succes">{{ 'Si cette adresse est celle d’un responsable, un e-mail vient de partir. Le lien qu’il contient sert une fois, pendant une heure. Pensez à regarder dans les indésirables.'|trans }}</twig:Alerte>
+        <twig:EnTete titre="Forgotten password" />
+        <twig:Alerte type="succes">{{ 'If this address belongs to a coordinator, an e-mail has just been sent. The link it contains works once, for one hour. Remember to check your spam folder.'|trans }}</twig:Alerte>
     {% else %}
-        <twig:EnTete titre="Mot de passe oublié" intro="Saisissez l’adresse e-mail de votre compte : vous recevrez un lien pour choisir un nouveau mot de passe." />
+        <twig:EnTete titre="Forgotten password" intro="Enter your account’s e-mail address: you will receive a link to choose a new password." />
         {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
         <form method="post" class="g-section g-pile">
             <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_oublie') }}">
             <twig:Champ libelle="E-mail" nom="email" type="email" requis autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
-            <twig:Actions><twig:Alps:Bouton>{{ 'Recevoir le lien'|trans }}</twig:Alps:Bouton></twig:Actions>
+            <twig:Actions><twig:Alps:Bouton>{{ 'Get the link'|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>
     {% endif %}
 {% endblock %}

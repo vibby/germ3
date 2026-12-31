@@ -1,7 +1,7 @@
 {#
  # Champ de formulaire : libellé, contrôle, aide.
- #   <twig:Champ libelle="Nom" nom="nom" :valeur="personne.nom" requis />
- #   <twig:Champ libelle="Rôle" aide="…"><select name="role">…</select></twig:Champ>
+ #   <twig:Champ libelle="Name" nom="nom" :valeur="personne.nom" requis />
+ #   <twig:Champ libelle="Role" aide="…"><select name="role">…</select></twig:Champ>
  # Les attributs en plus (placeholder, autocomplete, maxlength…) vont sur l'input.
  # erreur : message affiché sous le champ, qui est marqué invalide.
  #}
@@ -9,7 +9,7 @@
 {% set decrit = ([aide ? id ~ '-aide' : null, erreur ? id ~ '-erreur' : null]|filter(d => d)|join(' ')) ?: false %}
 {% set id = id ?? (nom ? 'champ-' ~ nom|replace({'[': '-', ']': ''}) : null) %}
 <div class="g-champ">
-    <label class="g-champ__libelle"{% if id %} for="{{ id }}"{% endif %}>{{ libelle|trans }}{% if requis %}<span class="g-sr"> ({{ 'obligatoire'|trans }})</span>{% endif %}</label>
+    <label class="g-champ__libelle"{% if id %} for="{{ id }}"{% endif %}>{{ libelle|trans }}{% if requis %}<span class="g-sr"> ({{ 'required'|trans }})</span>{% endif %}</label>
     {% if block('content') is defined and block('content')|trim %}
         {% block content %}{% endblock %}
     {% elseif type == 'textarea' %}

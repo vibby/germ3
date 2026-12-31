@@ -1,8 +1,9 @@
-# Interface en français (langue source, les clés sont les textes français), anglais, allemand, espagnol et portugais.
-# Les données de la base (noms, postes, textes des messages) ne sont pas traduites.
+# Interface in French (the default), English, German, Spanish and Portuguese. Keys are the English text;
+# a key missing from a catalogue falls back to English.
+# Database content (names, positions, message texts) is not translated.
 framework:
     default_locale: fr
     enabled_locales: ['fr', 'en', 'de', 'es', 'pt']
     translator:
         default_path: '%kernel.project_dir%/translations'
-        fallbacks: ['fr']
+        fallbacks: ['en']

@@ -132,7 +132,7 @@ final class LecteurGrille
             }
         }
 
-        throw new \RuntimeException('Aucune ligne de dates trouvée dans le Sheet.');
+        throw new \RuntimeException('No row of dates found in the Sheet.');
     }
 
     public static function serieDepuisDate(string $date): int

@@ -33,11 +33,11 @@ final class DemandesInscriptionController extends AbstractController
         $utilisateur = $this->getUser();
         try {
             $personne = $this->demandes->valider($demande, $fiche, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
-            $this->addFlash('succes', t('Demande validée : %nom% a reçu l’e-mail pour choisir comment recevoir les messages.', ['%nom%' => $personne->getNomComplet()]));
+            $this->addFlash('succes', t('Request approved: %nom% has received the e-mail to choose how to receive the messages.', ['%nom%' => $personne->getNomComplet()]));
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('erreur', Traduisible::de($e));
         } catch (EnvoiRefuse $e) {
-            $this->addFlash('erreur', t('La fiche est enregistrée, mais l’e-mail n’est pas parti : %erreur% Renvoyez l’invitation depuis la fiche.', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('The record is saved, but the e-mail was not sent: %erreur% Resend the invitation from the record.', ['%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute('personnes', ['_fragment' => 'demandes']);
@@ -50,7 +50,7 @@ final class DemandesInscriptionController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->demandes->refuser($demande);
-        $this->addFlash('succes', t('La demande de %nom% est refusée et effacée. Aucun e-mail n’est envoyé.', ['%nom%' => $demande->getNom()]));
+        $this->addFlash('succes', t('The request from %nom% is refused and deleted. No e-mail is sent.', ['%nom%' => $demande->getNom()]));
 
         return $this->redirectToRoute('personnes', ['_fragment' => 'demandes']);
     }
