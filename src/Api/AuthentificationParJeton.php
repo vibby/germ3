@@ -26,6 +26,9 @@ use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface
  */
 final class AuthentificationParJeton extends AbstractAuthenticator implements AuthenticationEntryPointInterface
 {
+    /** Attribut de la requête : le jeton a le droit d'écriture. */
+    public const ECRITURE = '_jeton_api_ecriture';
+
     public function __construct(
         private readonly JetonApiRepository $jetons,
         private readonly EntityManagerInterface $em,
@@ -57,6 +60,8 @@ final class AuthentificationParJeton extends AbstractAuthenticator implements Au
         if (!$this->apiLimiter->create('jeton-'.$jeton->getId())->consume()->isAccepted()) {
             throw new TropDeRequetes();
         }
+        // Lu par les routes d'écriture (ApiEcritureController).
+        $request->attributes->set(self::ECRITURE, $jeton->peutEcrire());
         // Le dernier usage, à la minute près : pas une écriture par requête.
         if (null === $jeton->getUtiliseLe() || $jeton->getUtiliseLe() < $maintenant->modify('-1 minute')) {
             $jeton->utiliser($maintenant);

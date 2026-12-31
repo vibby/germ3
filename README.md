@@ -643,16 +643,17 @@ numéro et leur accord.
   tâche horaire clôt la demande et prévient le responsable (alerte).
 - Chaque étape laisse une alerte sur la page Planning.
 
-## API (lecture seule)
+## API
 
 Une API JSON sous `/api/v1` donne le planning à un script ou une application
-(tableau de bord, application mobile), sans passer par les pages. Elle ne
-modifie rien : seulement `GET`.
+(tableau de bord, application mobile), sans passer par les pages. Un jeton
+lit ; un jeton qui a le droit d'écriture peut aussi remplir le planning.
 
 - **Jetons** : chaque responsable crée ses jetons sur la page « Jetons d'accès
   à l'API » (`/jetons-api`, lien depuis Paramètres, ou son nom en haut de page
   pour un responsable de département). Un jeton a un nom et une durée (30
-  jours, 3 mois, 1 an) ; il n'est montré qu'une fois, seule son empreinte est
+  jours, 3 mois, 1 an), et la case « Autoriser aussi l'écriture » (décochée par
+  défaut) ; il n'est montré qu'une fois, seule son empreinte est
   gardée ; il se révoque d'un clic. Le compte de secours n'en a pas.
 - **Droits** : ceux du titulaire. Un super admin lit tout ; un responsable de
   département lit les postes de son département et leur planning, pas les
@@ -660,13 +661,31 @@ modifie rien : seulement `GET`.
   l'accès.
 - **Appel** : `curl -H "Authorization: Bearer germ_…" https://…/api/v1/planning`.
   Réponse `{"donnees": …}`, erreurs `{"erreur": {"code", "message"}}` (400,
-  401, 403, 404, 405, 429). 120 requêtes par minute et par jeton. Pas de
+  401, 403, 404, 405, 409, 422, 429). 120 requêtes par minute et par jeton. Pas de
   session ni de cookie.
-- **Adresses** : `moi`, `moi/services`, `trimestres`, `planning` (filtres
+- **Lecture** : `moi`, `moi/services`, `trimestres`, `planning` (filtres
   `trimestre`, `poste`, `depuis`, `jusqua`), `postes`, `roles`, `evenements`,
   `lieux`, `departements`, `personnes` (50 par page, filtres `nom`, `role`).
   Le téléphone, l'e-mail et l'adresse d'une personne ne sortent que demandés :
   `?champs=contact,adresse`.
+- **Écriture** (jeton en écriture, corps en JSON) :
+  - `POST /planning/places` `{"date", "poste_id", "personne_id"}` : place une
+    personne qui a le rôle sur une place libre (201) ;
+  - `PUT /planning/affectations/{id}/personne` `{"personne_id", "statut"?}` :
+    remplace la personne d'une place ;
+  - `PUT /planning/affectations/{id}/statut` `{"statut"}` : `confirme`,
+    `refuse` ou `planifie`. Un désistement fait comme la réponse de la
+    personne : alerte, et la place proposée aux personnes disponibles ;
+  - `POST /planning/affectations/{id}/remplacement` : demande un remplaçant
+    (202, nombre de personnes jointes) ;
+  - `PATCH /personnes/{id}` (super admins) : prénom, nom de famille,
+    téléphone, accord WhatsApp, e-mail, canal, rôles, lieu, adresse. Le groupe
+    admin et le département ne se changent pas par l'API.
+
+  Le Google Sheet est écrit par le même code que les pages : une case
+  modifiée dans le Sheet entre-temps n'est pas écrasée (409, et une alerte).
+  Une saisie refusée répond 422 avec le message de chaque champ
+  (`erreur.champs`). Un responsable de département n'écrit que ses postes.
 - **Documentation** : OpenAPI 3.1 sur `/api/v1/doc` (publique), écrite dans
   `config/api/openapi.yaml`. Ce qui sort de chaque objet est choisi champ par
   champ dans `src/Api/Sortie.php` : aucune entité n'est sérialisée telle quelle.

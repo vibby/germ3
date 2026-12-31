@@ -5,17 +5,24 @@ info:
   title: API germ
   version: '1'
   description: |
-    Lecture seule, en JSON. Chaque requête porte un jeton personnel :
+    En JSON. Chaque requête porte un jeton personnel :
     `Authorization: Bearer germ_…`, créé par un responsable dans germ
     (page « Jetons d'accès à l'API »). Le jeton donne les droits de son
     titulaire : un super admin lit tout ; un responsable de département ne
     lit que les postes de son département et leur planning, et pas les fiches
     des personnes.
 
+    Écriture : seulement avec un jeton qui a le droit d'écriture (case cochée
+    à sa création), corps de requête en JSON. Elle passe par le même code que
+    les pages : le Google Sheet est écrit de la même façon, et une case
+    modifiée dans le Sheet entre-temps n'est jamais écrasée (409). 422 :
+    saisie refusée, avec `erreur.champs` (le message de chaque champ en faute).
+
     Réponses : `{"donnees": …}`, et `{"pagination": …}` pour une liste paginée.
     Erreurs : `{"erreur": {"code": 401, "message": "…"}}` (400 paramètre
-    invalide, 401 jeton manquant ou invalide, 403 hors des droits, 404
-    introuvable, 405 autre méthode que GET, 429 plus de 120 requêtes par minute).
+    invalide, 401 jeton manquant ou invalide, 403 hors des droits ou jeton en
+    lecture seule, 404 introuvable, 405 méthode non permise, 409 conflit, 422
+    saisie refusée, 429 plus de 120 requêtes par minute).
     Dates : AAAA-MM-JJ ; instants : ISO 8601.
 security:
   - jeton: []
@@ -68,6 +75,72 @@ paths:
                       affectations: { type: array, items: { $ref: '#/components/schemas/Affectation' } }
         '400': { $ref: '#/components/responses/Erreur' }
         '404': { $ref: '#/components/responses/Erreur' }
+  /planning/places:
+    post:
+      summary: Placer une personne sur une place libre (écriture)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, poste_id, personne_id]
+              properties:
+                date: { type: string, format: date, description: "Le jour de l'événement du poste" }
+                poste_id: { type: integer }
+                personne_id: { type: integer, description: 'Elle doit avoir le rôle du poste, dans son lieu' }
+      responses:
+        '201': { description: Placée, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Affectation' } } } } } }
+        '403': { $ref: '#/components/responses/Erreur' }
+        '409': { description: "Plus de place libre, la personne y est déjà, ou la case a changé dans le Sheet", content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
+        '422': { $ref: '#/components/responses/Erreur' }
+  /planning/affectations/{id}/personne:
+    put:
+      summary: Remplacer la personne d'une place (écriture)
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [personne_id]
+              properties:
+                personne_id: { type: integer }
+                statut: { type: string, enum: [planifie, confirme], default: planifie }
+      responses:
+        '200': { description: Remplacée, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Affectation' } } } } } }
+        '409': { $ref: '#/components/responses/Erreur' }
+        '422': { $ref: '#/components/responses/Erreur' }
+  /planning/affectations/{id}/statut:
+    put:
+      summary: Confirmer ou désister la personne d'une place (écriture)
+      description: "Comme la réponse de la personne : un désistement (refuse) libère la place, crée une alerte et propose la place aux personnes disponibles, par leur canal."
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [statut], properties: { statut: { type: string, enum: [planifie, confirme, refuse] } } }
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Affectation' } } } } } }
+        '409': { $ref: '#/components/responses/Erreur' }
+        '422': { $ref: '#/components/responses/Erreur' }
+  /planning/affectations/{id}/remplacement:
+    post:
+      summary: Demander un remplaçant pour une place (écriture)
+      description: Propose la place aux personnes disponibles qui ont le rôle, par leur canal (WhatsApp, e-mail, Telegram). La première qui accepte la prend.
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '202':
+          description: Demande envoyée
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: object, properties: { personnes_jointes: { type: integer }, affectation: { $ref: '#/components/schemas/Affectation' } } }
+        '409': { $ref: '#/components/responses/Erreur' }
   /postes:
     get:
       summary: Les postes (lignes du planning), dans les droits du jeton
@@ -130,6 +203,32 @@ paths:
         '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Personne' } } } } } }
         '403': { $ref: '#/components/responses/Erreur' }
         '404': { $ref: '#/components/responses/Erreur' }
+    patch:
+      summary: Modifier une fiche (écriture, super admins)
+      description: "Seuls les champs envoyés changent. Le nom du planning est tiré du prénom et du nom de famille. Un nouveau téléphone retire l'accord WhatsApp, sauf accord_whatsapp: true envoyé avec. Le groupe admin et le département ne se changent pas par l'API."
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                prenom: { type: string }
+                nom_de_famille: { type: string }
+                telephone: { type: [string, 'null'] }
+                accord_whatsapp: { type: boolean }
+                email: { type: [string, 'null'] }
+                canal: { type: string, enum: [whatsapp, email, telegram] }
+                roles: { type: array, items: { type: integer } }
+                lieu_id: { type: [integer, 'null'], description: 'null : le lieu par défaut' }
+                adresse: { type: object, properties: { rue: { type: string }, code_postal: { type: string }, commune: { type: string } } }
+      responses:
+        '200': { description: 'La fiche, avec contact et adresse', content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Personne' } } } } } }
+        '403': { $ref: '#/components/responses/Erreur' }
+        '404': { $ref: '#/components/responses/Erreur' }
+        '422': { $ref: '#/components/responses/Erreur' }
   /doc:
     get:
       summary: Cette documentation (sans jeton)
@@ -147,11 +246,17 @@ components:
       description: Erreur
       content:
         application/json:
-          schema:
-            type: object
-            properties:
-              erreur: { type: object, properties: { code: { type: integer }, message: { type: string } } }
+          schema: { $ref: '#/components/schemas/Erreur' }
   schemas:
+    Erreur:
+      type: object
+      properties:
+        erreur:
+          type: object
+          properties:
+            code: { type: integer }
+            message: { type: string }
+            champs: { type: object, additionalProperties: { type: string }, description: 'Pour une 422 : le message de chaque champ en faute' }
     Moi:
       type: object
       properties:

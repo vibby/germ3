@@ -20,10 +20,18 @@ final class Erreur
     {
     }
 
-    /** @param array<string, string> $entetes */
-    public static function reponse(int $code, string $message, array $entetes = []): JsonResponse
+    /**
+     * @param array<string, string> $entetes
+     * @param array<string, string> $champs  pour une 422 : le message de chaque champ en faute
+     */
+    public static function reponse(int $code, string $message, array $entetes = [], array $champs = []): JsonResponse
     {
-        return new JsonResponse(['erreur' => ['code' => $code, 'message' => $message]], $code, $entetes);
+        $erreur = ['code' => $code, 'message' => $message];
+        if ([] !== $champs) {
+            $erreur['champs'] = $champs;
+        }
+
+        return new JsonResponse(['erreur' => $erreur], $code, $entetes);
     }
 
     public function __invoke(ExceptionEvent $evenement): void
@@ -37,12 +45,15 @@ final class Erreur
             return;
         }
         $reponse = match (true) {
+            $e instanceof SaisieInvalide => self::reponse(422, $e->getMessage(), [], $e->champs),
             $e instanceof AccessDeniedException => self::reponse(Response::HTTP_FORBIDDEN, 'Hors de vos droits : ces données sont réservées aux super admins, ou à un autre département.'),
             $e instanceof HttpExceptionInterface => self::reponse($e->getStatusCode(), match ($e->getStatusCode()) {
                 404 => '' !== $e->getMessage() && !str_starts_with($e->getMessage(), 'No route') && !str_contains($e->getMessage(), 'object not found') ? $e->getMessage() : 'Introuvable.',
-                405 => 'L’API est en lecture seule : seulement GET.',
+                405 => 'Méthode non permise sur cette adresse : voyez la documentation, /api/v1/doc.',
                 default => '' !== $e->getMessage() ? $e->getMessage() : Response::$statusTexts[$e->getStatusCode()] ?? 'Erreur.',
             }, $e->getHeaders()),
+            // Une règle du planning refusée plus loin (« n'a pas le rôle »…).
+            $e instanceof \DomainException => self::reponse(422, $e->getMessage()),
             default => self::reponse(Response::HTTP_INTERNAL_SERVER_ERROR, 'Erreur interne.'),
         };
         $evenement->setResponse($reponse);

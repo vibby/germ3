@@ -155,10 +155,9 @@ final class ApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
 
         $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
-        // Lecture seule.
+        // Pas d'écriture sur une adresse de lecture.
         $this->client->request('POST', '/api/v1/personnes', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
         self::assertResponseStatusCodeSame(405);
-        self::assertStringContainsString('lecture seule', (string) $this->client->getResponse()->getContent());
         // Pas de cookie de session.
         self::assertSame([], $this->client->getResponse()->headers->getCookies());
 
@@ -202,7 +201,11 @@ final class ApiTest extends WebTestCase
         // Chaque route de l'API est documentée.
         $routes = array_filter(iterator_to_array(static::getContainer()->get('router')->getRouteCollection()), fn ($r) => str_starts_with($r->getPath(), '/api/v1'));
         foreach ($routes as $route) {
-            self::assertArrayHasKey(substr($route->getPath(), \strlen('/api/v1')), $doc['paths'], $route->getPath());
+            $chemin = substr($route->getPath(), \strlen('/api/v1'));
+            self::assertArrayHasKey($chemin, $doc['paths'], $route->getPath());
+            foreach ($route->getMethods() as $methode) {
+                self::assertArrayHasKey(strtolower($methode), $doc['paths'][$chemin], $methode.' '.$route->getPath());
+            }
         }
     }
 
@@ -214,6 +217,12 @@ final class ApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-erreur', 'Donnez un nom au jeton');
         self::assertSame(0, $this->em->getRepository(JetonApi::class)->count([]));
+
+        // Un jeton en écriture, si la case est cochée.
+        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => 'Outil', 'ecriture' => true]));
+        self::assertResponseIsSuccessful();
+        self::assertTrue($this->em->getRepository(JetonApi::class)->findOneBy([])->peutEcrire());
+        self::assertSelectorTextContains('[data-jeton]', 'lecture et écriture');
         // Son lien de compte mène à ses jetons.
         self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');
     }

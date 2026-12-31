@@ -34,12 +34,12 @@ final class JetonsApiController extends AbstractController
     {
         $personne = $this->titulaire();
         $nouveau = $erreur = null;
-        $saisie = ['nom' => '', 'duree' => 90];
+        $saisie = ['nom' => '', 'duree' => 90, 'ecriture' => false];
         if (null !== $personne && $request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('jeton_api', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $saisie = ['nom' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom'))), 'duree' => (int) $request->request->get('duree')];
+            $saisie = ['nom' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom'))), 'duree' => (int) $request->request->get('duree'), 'ecriture' => $request->request->getBoolean('ecriture')];
             $erreur = match (true) {
                 '' === $saisie['nom'] => 'Donnez un nom au jeton : à quoi servira-t-il ?',
                 mb_strlen($saisie['nom']) > 100 => 'Le nom ne dépasse pas 100 caractères.',
@@ -49,9 +49,9 @@ final class JetonsApiController extends AbstractController
             if (null === $erreur) {
                 $nouveau = JetonApi::PREFIXE.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
                 $maintenant = $this->horloge->now();
-                $this->em->persist(new JetonApi($personne, $saisie['nom'], $nouveau, $maintenant, $maintenant->modify(sprintf('+%d days', $saisie['duree']))));
+                $this->em->persist(new JetonApi($personne, $saisie['nom'], $nouveau, $maintenant, $maintenant->modify(sprintf('+%d days', $saisie['duree'])), $saisie['ecriture']));
                 $this->em->flush();
-                $saisie = ['nom' => '', 'duree' => 90];
+                $saisie = ['nom' => '', 'duree' => 90, 'ecriture' => false];
             }
         }
 
