@@ -154,7 +154,9 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:none}
 .g-icone-personne{flex:none;margin-right:.35em;vertical-align:-.1em}
 .g-icone-menu{flex:none;margin-right:.4em;vertical-align:-.1em}
-.g-icone-sortie{flex:none;display:block}
+.g-icone-sortie{flex:none;margin-right:.35em;vertical-align:-.15em}
+/* Sur un téléphone, la langue et la sortie restent des icônes : leurs libellés feraient passer la ligne à deux. */
+@media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link span.g-libelle-sortie,.c-header__nav-secondary .c-secondary-nav__link span.g-libelle-etroit{margin:0;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:var(--g-encre);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem;min-height:44px}
 @media (max-width:500px){
   .g-js .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:flex}
@@ -649,3 +651,16 @@ body.body{background:var(--g-fond)}
 /* En-tête public et pages de connexion : la navigation secondaire d'ALPS, à sa place dans la page plutôt qu'en haut à droite d'un en-tête. */
 .g-entete-public .c-header__nav-secondary{position:static;order:0;width:auto;margin:0 0 0 auto}
 .c-header__nav-secondary.g-langues-seul{position:static;order:0;width:auto;margin:0}
+
+/* Bascule clair / sombre : la lune en mode clair (passer au sombre), le soleil en mode sombre. */
+body button.g-bascule-theme,body button.g-bascule-theme:hover,body button.g-bascule-theme:focus{background:none;border:0;box-shadow:none;border-radius:0;padding:.625rem .41667rem;width:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;font:inherit;color:inherit}
+body button.g-bascule-theme:hover{color:var(--g-brun)}
+.g-bascule-theme svg{flex:none}
+/* ALPS peint les boutons et les tracés de leurs icônes ; celui-ci reste un lien de la navigation. */
+body .g-bascule-theme svg path,body .g-bascule-theme svg circle{fill:currentColor}
+body .g-bascule-theme svg [stroke]{fill:none;stroke:currentColor}
+.u-theme--campfire .u-theme--dark button.g-bascule-theme,.u-theme--campfire .u-theme--dark button.g-bascule-theme:hover,.u-theme--campfire .u-theme--dark button.g-bascule-theme:focus{background:none;border:0;color:var(--g-brun)}
+.g-bascule-theme .g-icone-soleil,.u-theme--dark .g-bascule-theme .g-icone-lune{display:none}
+.u-theme--dark .g-bascule-theme .g-icone-soleil{display:block}
+/* Sur un téléphone, les éléments de la navigation secondaire se serrent pour tenir sur une ligne. */
+@media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link,body .c-header__nav-secondary button.g-bascule-theme{padding-left:.3rem;padding-right:.3rem}}

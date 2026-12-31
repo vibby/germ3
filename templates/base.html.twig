@@ -45,13 +45,14 @@
         <twig:block name="compte">
             <twig:Alps:LienDuCompte bouton classeItem="g-menu-bouton" aria-expanded="false" aria-controls="tiroir" data-menu-target="bouton" data-action="menu#ouvrir"><svg class="g-icone-menu" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:LienDuCompte>
             <twig:Alps:ChoixDeLangue dansUneListe />
+            <twig:Alps:BasculeTheme />
             {% if app.user %}
                 {% if compte %}
                     <twig:Alps:LienDuCompte :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.nom }}</twig:Alps:LienDuCompte>
                 {% else %}
                     <twig:Alps:LienDuCompte>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
                 {% endif %}
-                <twig:Alps:LienDuCompte :href="path('deconnexion')" :title="'Se déconnecter'|trans" :aria-label="'Se déconnecter'|trans"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></twig:Alps:LienDuCompte>
+                <twig:Alps:LienDuCompte :href="path('deconnexion')" :title="'Se déconnecter'|trans"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="g-libelle-sortie">{{ 'Déconnexion'|trans }}</span></twig:Alps:LienDuCompte>
             {% endif %}
         </twig:block>
         <twig:block name="logo">

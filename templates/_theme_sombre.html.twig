@@ -1,2 +1,6 @@
-{# Thème sombre d'ALPS (u-theme--dark) quand le système est en mode sombre ; suit le changement en direct. Avant le contenu : pas d'éclair blanc. #}
-<script>(function(){var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');if(!m)return;var b=document.body,f=function(){b.classList.toggle('u-theme--dark',m.matches)};f();m.addEventListener&&m.addEventListener('change',f)})();</script>
+{#
+ # Thème sombre d'ALPS (u-theme--dark). Le cookie germ_theme (« dark » ou « light ») ne garde qu'un choix
+ # contraire à la préférence du navigateur ; sans lui, la page suit le système, en direct.
+ # Avant le contenu : pas d'éclair blanc.
+ #}
+<script>(function(){var m=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)'),b=document.body,c=function(){var r=document.cookie.match(/(?:^|; )germ_theme=(dark|light)/);return r?r[1]:null},f=function(){var v=c();b.classList.toggle('u-theme--dark',v?v==='dark':!!(m&&m.matches))};f();m&&m.addEventListener&&m.addEventListener('change',f)})();</script>
