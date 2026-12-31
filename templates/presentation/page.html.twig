@@ -5,7 +5,7 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Le planning des services de l’église'|trans }}</h1>
-    <twig:Alps:Surtitre couleur="u-theme--color--lighter">{{ 'ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES'|trans }}</twig:Alps:Surtitre>
+    {% if coordonnees.responsable %}<twig:Alps:Surtitre couleur="u-theme--color--lighter">{{ coordonnees.responsable }}</twig:Alps:Surtitre>{% endif %}
     <p class="u-font--primary--m">{{ 'Sonorisation, projection, vidéo, prédication, musique… germ organise qui assure chaque service de l’église et prévient chacun de ses dates, directement dans WhatsApp, par e-mail ou sur Telegram. Rien à installer.'|trans }}</p>
     <div class="g-ligne u-space--double--top">
         <twig:Alps:Bouton variante="blanc" href="#rejoindre">{{ 'Recevoir les messages du planning'|trans }}</twig:Alps:Bouton>

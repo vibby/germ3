@@ -55,7 +55,7 @@
 
     <footer class="c-footer g-pied u-theme--background-color--darker" role="contentinfo">
         <div class="g-ligne u-flex--justify-between u-font--secondary--s">
-            <p>germ, {{ 'l’assistant du planning de l’église'|trans }}<br>{{ 'Édité par l’'|trans }}<span class="g-asso">{{ 'ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES'|trans }}</span></p>
+            <p>germ, {{ 'l’assistant du planning de l’église'|trans }}{% if coordonnees.responsable %}<br>{{ 'Édité par %nom%'|trans({'%nom%': '<span class="g-asso">' ~ coordonnees.responsable|e ~ '</span>'})|raw }}{% endif %}</p>
             <ul class="g-ligne">
                 {% if coordonnees.sontCompletes %}
                     <li><a class="u-link--white" href="{{ path('confidentialite') }}">{{ 'Politique de confidentialité'|trans }}</a></li>

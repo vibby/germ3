@@ -48,6 +48,9 @@ final class ConfidentialiteTest extends WebTestCase
         // Le pied de la page d'accueil mène à la politique.
         $this->client->request('GET', '/');
         self::assertSelectorTextContains('footer a[href="/confidentialite"]', 'Politique de confidentialité');
+        // Le nom de l'organisation, tel qu'enregistré, sous le titre et dans le pied.
+        self::assertAnySelectorTextContains('.o-kicker', 'Association Exemple');
+        self::assertSelectorTextContains('footer .g-asso', 'Association Exemple');
         $this->client->request('GET', '/confidentialite');
         self::assertResponseIsSuccessful();
         foreach (self::SAISIE as $valeur) {

@@ -22,7 +22,7 @@ final class PresentationTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'planning des services de l’église');
         self::assertSelectorNotExists('.c-primary-nav');
-        self::assertSelectorTextContains('footer', 'ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES');
+        self::assertSelectorTextNotContains('footer', 'Édité par');
         self::assertSame('fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q', $crawler->filter('head meta[name="google-site-verification"]')->attr('content'));
         self::assertSame('/planning', $crawler->selectLink('Admin')->attr('href'));
         self::assertCount(1, $crawler->filter('a[href="/planning"]'), 'Un seul lien vers l’administration.');
