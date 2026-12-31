@@ -87,7 +87,7 @@
     <section class="u-space--double--bottom" aria-labelledby="titre-messages">
         <h2 id="titre-messages" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Les messages de l’assistant'|trans }}</h2>
         <p class="g-etroit u-space--bottom">{{ 'Ils sont signés Onésime, l’assistant du planning : ce n’est pas une personne. Chaque message propose ses réponses en boutons ; un responsable lit tout ce qu’il ne comprend pas.'|trans }}</p>
-        <div class="g-defile">
+        <div class="g-defile g-accueil-tableau">
             <table class="g-table g-cartes">
                 <thead><tr><th scope="col">{{ 'Quand'|trans }}</th><th scope="col">{{ 'Ce que tu reçois'|trans }}</th><th scope="col">{{ 'Ce que tu peux faire'|trans }}</th></tr></thead>
                 <tbody>
@@ -117,6 +117,7 @@
         </li>
     </ul>
 
+    <div class="g-moities">
     <section class="g-etroit u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Accès à Google'|trans }}</h2>
         {% set politique_google %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}#google">{{ 'politique de confidentialité'|trans }}</a>{% else %}{{ 'politique de confidentialité'|trans }}{% endif %}{% endset %}
@@ -127,4 +128,5 @@
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Qui l’utilise'|trans }}</h2>
         <p>{{ 'Seuls les responsables du planning ont un accès à l’application. Les personnes qui assurent les services n’ont rien à installer : elles reçoivent les messages dans WhatsApp, par e-mail ou sur Telegram, et ouvrent leurs pages personnelles par les liens reçus.'|trans }}{% if coordonnees.sontCompletes %} <a href="{{ path('confidentialite') }}">{{ 'Politique de confidentialité'|trans }}</a>.{% endif %}</p>
     </section>
+    </div>
 {% endblock %}

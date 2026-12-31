@@ -626,3 +626,28 @@ body.body{background:var(--g-fond)}
 /* En-tête public : « Langue » et « Admin » sur une ligne, comme les liens du compte des pages d'administration. */
 .g-entete-public__droite .c-secondary-nav__list{display:flex;align-items:center;flex-wrap:wrap;gap:0 .5rem}
 .g-langues .c-subnav__arrow{margin-left:.5rem}
+/*
+ * Page d'accueil sur les 6 colonnes de contenu : chaque bloc commence et finit sur un filet, avec la même
+ * gouttière que les cartes (2 × gouttière, le filet au milieu). Le téléphone et les étapes en 3 + 3, puis
+ * en 2 + 4 quand la colonne est assez large pour le téléphone ; l'inscription en 3 + 3 ; le tableau par
+ * tiers ; les deux derniers textes côte à côte. Le bandeau pêche et le tableau vont d'un filet à l'autre :
+ * leur texte commence, comme partout, une gouttière après le filet.
+ */
+.g-moities{display:grid;column-gap:calc(2 * var(--g-gouttiere))}
+@media (min-width:901px){
+  .g-demo,.g-rejoindre,.g-moities{grid-template-columns:repeat(6,minmax(0,1fr));column-gap:calc(2 * var(--g-gouttiere))}
+  .g-demo{row-gap:0}
+  .g-demo>.g-tel{grid-column:1/span 3}
+  .g-demo>.g-demo__etapes{grid-column:4/span 3}
+  .g-rejoindre{margin-inline:calc(-1 * var(--g-gouttiere));padding:2.5rem var(--g-gouttiere);border-left:0}
+  .g-rejoindre__texte{grid-column:1/span 3}
+  .g-rejoindre__carte{grid-column:4/span 3}
+  .g-accueil-tableau{margin-inline:calc(-1 * var(--g-gouttiere))}
+  .g-accueil-tableau table{table-layout:fixed}
+  .g-accueil-tableau th,.g-accueil-tableau td{padding-inline:var(--g-gouttiere)}
+  .g-moities>*{grid-column:span 3;max-width:none}
+}
+@media (min-width:1300px){
+  .g-demo>.g-tel{grid-column:1/span 2}
+  .g-demo>.g-demo__etapes{grid-column:3/span 4}
+}
