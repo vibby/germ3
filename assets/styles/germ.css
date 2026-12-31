@@ -82,8 +82,8 @@ body.u-theme--dark{background:var(--g-page);color:var(--g-texte)}
 .u-theme--campfire .u-theme--dark .o-button--outline--white,.u-theme--campfire .u-theme--dark .o-button--outline--white:hover{background-color:transparent;color:#fff;border-color:#fff}
 .u-theme--campfire .u-theme--dark .o-button--white{background-color:#fff;color:#361300;border-color:#fff}
 .u-theme--campfire .u-theme--dark .g-bouton--danger{background:transparent}
-body.u-theme--dark>header a:not(.g-brand){color:var(--g-brun)}
-body.u-theme--dark>header .g-brand{color:#fff}
+.u-theme--dark .g-entete-public a:not(.g-brand){color:var(--g-brun)}
+.u-theme--dark .g-entete-public .g-brand{color:#fff}
 .u-theme--campfire .u-theme--dark tr:nth-child(even){background-color:var(--g-survol)}
 
 /* ---------- Corrections d'ALPS hors de ses composants ---------- */
@@ -193,6 +193,17 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .c-breadcrumbs{padding:0}
 .c-breadcrumbs__list{display:flex;flex-wrap:wrap;gap:.375rem;list-style:none;margin:0;padding:0}
 .c-breadcrumbs__list-item span[aria-hidden]{margin-right:.375rem}
+/* Pages publiques (public.html.twig) : même grille, en-tête sans menu, grand bandeau. */
+.g-entete-public .c-header--inner{flex-direction:row;align-items:center;flex-wrap:wrap;gap:.75rem}
+.g-entete-public .g-brand{flex-direction:column;align-items:flex-start;gap:4px}
+.g-entete-public .g-brand-germ{padding-left:0;border-left:0;font-size:1.75rem}
+.g-entete-public__admin{min-height:44px;display:inline-flex;align-items:center}
+.g-entete--public{padding-top:4rem;padding-bottom:4rem}
+.g-entete--public .c-page-header__simple--inner{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2rem}
+.g-entete--public .g-etroit{margin:0}
+.g-contenu__public{padding-top:2.5rem}
+.g-pied .g-ligne{list-style:none;margin:0;padding:0}
+.g-pied p{margin:0}
 /* Pages sans menu (connexion, invitation) : l'en-tête de page reste sobre, dans le cadre. */
 .g-cadre .g-entete{margin:0;padding:0;background:none!important}
 .g-cadre .g-entete h1{color:var(--g-encre)!important}

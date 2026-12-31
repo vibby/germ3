@@ -17,21 +17,24 @@
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
-<body>
+<body class="body">
     {{ include('_theme_sombre.html.twig') }}
-    <header class="u-border--bottom">
-        <div class="l-container g-ligne u-flex--justify-between u-padding--half--top u-padding--half--bottom">
+    {# Même grille ALPS en 7 colonnes que les pages des responsables (base.html.twig), sans leur menu. #}
+    <div class="l-wrap">
+    <div class="l-wrap__content l-content">
+    <header class="c-header u-border--bottom g-entete-public" role="banner">
+        <div class="c-header--inner g-ligne u-flex--justify-between">
             <a class="g-brand" href="{{ path('presentation') }}">
-                {% include 'presentation/_symbole.svg.twig' %}
-                <span class="u-font--secondary--s u-font-weight--bold u-text-transform--upper">Église adventiste<br>du septième jour</span>
+                <span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span>
+                <span class="g-brand-sous-titre">Église adventiste du septième jour</span>
             </a>
-            <a class="u-font--secondary--s u-font-weight--bold" href="{{ path('accueil') }}">Panneau d’administration</a>
+            <a class="u-font--secondary--s u-font-weight--bold g-entete-public__admin" href="{{ path('accueil') }}">Panneau d’administration</a>
         </div>
     </header>
 
-    <main>
-        <section id="bandeau" class="u-theme--background-color--darker u-padding--quad--top u-padding--quad--bottom">
-            <div class="l-container g-ligne u-flex--justify-between">
+    <main class="g-contenu">
+        <section id="bandeau" class="g-entete g-entete--public c-page-header c-page-header__simple u-theme--background-color--darker">
+            <div class="c-page-header__simple--inner g-ligne u-flex--justify-between">
                 <div class="g-etroit u-color--white u-spacing">
                     <twig:Alps:Surtitre couleur="u-theme--color--lighter">germ · planning des services de l’église</twig:Alps:Surtitre>
                     {% block bandeau %}{% endblock %}
@@ -39,14 +42,13 @@
                 <span class="u-hide-until--m">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}</span>
             </div>
         </section>
-
-        <div class="l-container u-padding--double--top u-padding--double--bottom">
+        <div class="g-contenu__public">
             {% block contenu %}{% endblock %}
         </div>
     </main>
 
-    <footer class="u-theme--background-color--darker u-color--white u-padding--double--top u-padding--double--bottom">
-        <div class="l-container g-ligne u-flex--justify-between u-font--secondary--s">
+    <footer class="c-footer g-pied u-theme--background-color--darker" role="contentinfo">
+        <div class="g-ligne u-flex--justify-between u-font--secondary--s">
             <p>germ, l’assistant du planning de l’église<br>Édité par l’<span class="g-asso">ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES</span></p>
             <ul class="g-ligne">
                 {% if coordonnees.sontCompletes %}
@@ -56,5 +58,11 @@
             </ul>
         </div>
     </footer>
+    </div>
+    {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel. #}
+    <div class="l-wrap__sabbath l-sabbath g-sabbat">
+        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('presentation') }}" aria-label="Page publique">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
+    </div>
+    </div>
 </body>
 </html>
