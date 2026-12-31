@@ -3,7 +3,7 @@
  #   <twig:Form :action="path('alert_resolve', {id: a.id})" token="alerte">…</twig:Form>
  #}
 {% props action, token %}
-<form {{ attributes.defaults({method: 'post', action: action, class: 'g-ligne'}) }}>
+<form {{ attributes.defaults({method: 'post', action: action, class: 'g-row'}) }}>
     <input type="hidden" name="_token" value="{{ csrf_token(token) }}">
     {% block content %}{% endblock %}
 </form>

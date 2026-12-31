@@ -4,10 +4,10 @@
  # etat : court texte à droite du titre ; ton (attention, ok) le colore.
  #}
 {% props title, open = false, status = null, tone = null %}
-<details {{ attributes.defaults({class: 'g-accordeon'}) }}{{ open ? ' open' }}>
-    <summary class="g-accordeon__titre">
+<details {{ attributes.defaults({class: 'g-accordion'}) }}{{ open ? ' open' }}>
+    <summary class="g-accordion__title">
         <span>{{ title|trans }}</span>
-        {% if status %}<span class="g-pastille{{ tone ? ' is-' ~ tone }}">{{ status|trans }}</span>{% endif %}
+        {% if status %}<span class="g-pill{{ tone ? ' is-' ~ tone }}">{{ status|trans }}</span>{% endif %}
     </summary>
-    <div class="g-accordeon__contenu g-pile">{% block content %}{% endblock %}</div>
+    <div class="g-accordion__content g-stack">{% block content %}{% endblock %}</div>
 </details>

@@ -2,5 +2,5 @@
  # Petite étiquette d'état : neutre, ok, attente, vide, accent.
  #   <twig:Badge tone="ok">Approuvé</twig:Badge>
  #}
-{% props tone = 'neutre' %}
-<span {{ attributes.defaults({class: 'g-pastille is-' ~ tone}) }}>{% block content %}{% endblock %}</span>
+{% props tone = 'neutral' %}
+<span {{ attributes.defaults({class: 'g-pill is-' ~ tone}) }}>{% block content %}{% endblock %}</span>

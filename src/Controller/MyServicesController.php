@@ -53,14 +53,14 @@ final class MyServicesController extends AbstractController
         if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
             $personne->renewCalendar();
             $this->em->flush();
-            $this->addFlash('succes', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
+            $this->addFlash('success', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
 
             return self::protect($this->redirectToRoute('my_services', ['jeton' => $jeton, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
         }
         if ($request->isMethod('POST')) {
             $place = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
             $resultat = null === $place ? 'This service no longer exists.' : $this->espace->declareUnavailable($personne, $place);
-            $this->addFlash('succes', $resultat);
+            $this->addFlash('success', $resultat);
 
             return self::protect($this->redirectToRoute('my_services', ['jeton' => $jeton, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));
         }

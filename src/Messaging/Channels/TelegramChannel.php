@@ -52,6 +52,6 @@ final class TelegramChannel implements MessageChannel
     {
         return $this->isConfigured()
             ? new ChannelStatus('ok', 'Used from now on, with the same buttons.')
-            : new ChannelStatus('neutre', 'The Telegram bot is not linked.');
+            : new ChannelStatus('neutral', 'The Telegram bot is not linked.');
     }
 }

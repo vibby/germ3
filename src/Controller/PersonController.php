@@ -109,16 +109,16 @@ final class PersonController extends AbstractController
         try {
             if (\in_array($request->request->get('action'), ['texte', 'ecarter'], true)) {
                 $inconnus->keepAsText($nom);
-                $this->addFlash('succes', t('“%nom%” is kept as text in the schedule: it is not a person.', ['%nom%' => $nom]));
+                $this->addFlash('success', t('“%nom%” is kept as text in the schedule: it is not a person.', ['%nom%' => $nom]));
             } elseif ('creer' === $request->request->get('action')) {
-                $this->addFlash('succes', t('%nom% is now in the list of people.', ['%nom%' => $inconnus->create($nom, $request->request->getBoolean('avec_postes'))->getName()]));
+                $this->addFlash('success', t('%nom% is now in the list of people.', ['%nom%' => $inconnus->create($nom, $request->request->getBoolean('avec_postes'))->getName()]));
             } else {
                 $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
                 $inconnus->associate($nom, $personne, $request->request->getBoolean('avec_postes'));
-                $this->addFlash('succes', t('“%texte%” is now recognised as %nom%.', ['%texte%' => $nom, '%nom%' => $personne->getName()]));
+                $this->addFlash('success', t('“%texte%” is now recognised as %nom%.', ['%texte%' => $nom, '%nom%' => $personne->getName()]));
             }
         } catch (\DomainException $e) {
-            $this->addFlash('erreur', Translatable::of($e));
+            $this->addFlash('error', Translatable::of($e));
         }
 
         return $this->redirectToRoute('schedule', ['trimestre' => $request->request->getInt('trimestre')]);
@@ -135,10 +135,10 @@ final class PersonController extends AbstractController
         $trimestre = $trimestres->find($request->request->getInt('trimestre')) ?? throw $this->createNotFoundException();
         if ('ajouter' === $request->request->get('action')) {
             $manquants->addDuty($personne, $poste);
-            $this->addFlash('succes', t('%nom% now has the role “%poste%”.', ['%nom%' => $personne->getName(), '%poste%' => $poste->getLabel()]));
+            $this->addFlash('success', t('%nom% now has the role “%poste%”.', ['%nom%' => $personne->getName(), '%poste%' => $poste->getLabel()]));
         } else {
             $manquants->accept($personne, $poste, $trimestre);
-            $this->addFlash('succes', t('%nom% stays in the schedule without having the role “%poste%”.', ['%nom%' => $personne->getName(), '%poste%' => $poste->getLabel()]));
+            $this->addFlash('success', t('%nom% stays in the schedule without having the role “%poste%”.', ['%nom%' => $personne->getName(), '%poste%' => $poste->getLabel()]));
         }
 
         return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
@@ -157,13 +157,13 @@ final class PersonController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (\App\Security\AdminUser::isSelf($this->getUser(), $personne)) {
-            $this->addFlash('erreur', 'You cannot delete your own record: ask another super admin.');
+            $this->addFlash('error', 'You cannot delete your own record: ask another super admin.');
 
             return $this->redirectToRoute('person_edit', ['id' => $personne->getId()]);
         }
         $this->em->remove($personne);
         $this->em->flush();
-        $this->addFlash('succes', t('%nom% has been removed from the list. The Google Sheet was not touched.', ['%nom%' => $personne->getName()]));
+        $this->addFlash('success', t('%nom% has been removed from the list. The Google Sheet was not touched.', ['%nom%' => $personne->getName()]));
 
         return $this->redirectToRoute('people');
     }
@@ -356,14 +356,14 @@ final class PersonController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', t('%nom% is saved (“%planning%” in the schedule).', ['%nom%' => $personne->getFullName(), '%planning%' => $personne->getName()]));
+        $this->addFlash('success', t('%nom% is saved (“%planning%” in the schedule).', ['%nom%' => $personne->getFullName(), '%planning%' => $personne->getName()]));
         if ($inviter) {
             $utilisateur = $this->getUser();
             try {
                 $this->inscriptions->invite($personne, $utilisateur instanceof \App\Security\AdminUser ? mb_convert_case($utilisateur->getName(), \MB_CASE_TITLE) : 'Un responsable du planning');
-                $this->addFlash('succes', t('Invitation sent to %email%: the person chooses how to receive the messages.', ['%email%' => $personne->getEmail()]));
+                $this->addFlash('success', t('Invitation sent to %email%: the person chooses how to receive the messages.', ['%email%' => $personne->getEmail()]));
             } catch (\App\Whatsapp\SendRefused $e) {
-                $this->addFlash('erreur', Translatable::of($e));
+                $this->addFlash('error', Translatable::of($e));
             }
         }
 

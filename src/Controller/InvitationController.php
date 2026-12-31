@@ -35,24 +35,24 @@ final class InvitationController extends AbstractController
         $idDepartement = (int) $request->request->get('departement');
         $departement = $idDepartement > 0 ? $departements->find($idDepartement) : null;
         if ($idDepartement > 0 && null === $departement) {
-            $this->addFlash('erreur', 'This department no longer exists. Choose another one.');
+            $this->addFlash('error', 'This department no longer exists. Choose another one.');
 
             return $this->back($request, $personne);
         }
         $utilisateur = $this->getUser();
         if (AdminUser::isSelf($utilisateur, $personne) || ($utilisateur instanceof AdminUser && $email === mb_strtolower($utilisateur->getUserIdentifier()))) {
-            $this->addFlash('erreur', 'You cannot invite yourself: your account already exists.');
+            $this->addFlash('error', 'You cannot invite yourself: your account already exists.');
 
             return $this->back($request, $personne);
         }
         try {
             $this->invitations->invite($email, $personne, $utilisateur instanceof AdminUser ? mb_convert_case($utilisateur->getName(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
-            $this->addFlash('succes', t('Invitation sent to %email%: the link is valid for 24 hours.', ['%email%' => $email]));
+            $this->addFlash('success', t('Invitation sent to %email%: the link is valid for 24 hours.', ['%email%' => $email]));
         } catch (\InvalidArgumentException $e) {
-            $this->addFlash('erreur', Translatable::of($e));
+            $this->addFlash('error', Translatable::of($e));
         } catch (TransportExceptionInterface $e) {
             $logger->error('Invitation non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
-            $this->addFlash('erreur', 'The e-mail could not be sent. Try again later.');
+            $this->addFlash('error', 'The e-mail could not be sent. Try again later.');
         }
 
         return $this->back($request, $personne);
@@ -82,7 +82,7 @@ final class InvitationController extends AbstractController
     {
         // Garde-fou d'abord : il ne fait que refuser.
         if (AdminUser::isSelf($this->getUser(), $personne)) {
-            $this->addFlash('erreur', 'You cannot demote yourself: ask another super admin.');
+            $this->addFlash('error', 'You cannot demote yourself: ask another super admin.');
 
             return $this->back($request, $personne);
         }
@@ -96,7 +96,7 @@ final class InvitationController extends AbstractController
             $personne->setAdmin(false);
             $personne->setDepartment(null);
             $em->flush();
-            $this->addFlash('succes', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $personne->getFullName()]));
+            $this->addFlash('success', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $personne->getFullName()]));
         }
 
         return $this->back($request, $personne);
@@ -117,7 +117,7 @@ final class InvitationController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->invitations->cancel($invitation);
-        $this->addFlash('succes', t('The link sent to %email% no longer works.', ['%email%' => $invitation->getEmail()]));
+        $this->addFlash('success', t('The link sent to %email% no longer works.', ['%email%' => $invitation->getEmail()]));
 
         return $this->back($request, $invitation->getPerson());
     }
@@ -152,7 +152,7 @@ final class InvitationController extends AbstractController
                     $this->localisation->locate($personne, $adresse);
                     $em->flush();
                 }
-                $this->addFlash('succes', 'Account created. Log in with your e-mail address and this password.');
+                $this->addFlash('success', 'Account created. Log in with your e-mail address and this password.');
 
                 return $this->redirectToRoute('login', ['identifiant' => $personne->getEmail()]);
             }

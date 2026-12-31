@@ -52,7 +52,7 @@ final class SettingsController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $departements->save($request->request->all('departements'));
-        $this->addFlash('succes', 'Departments saved. They will be written into the next blank Google Sheets.');
+        $this->addFlash('success', 'Departments saved. They will be written into the next blank Google Sheets.');
 
         return $this->redirectToRoute('settings');
     }
@@ -64,7 +64,7 @@ final class SettingsController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $notes->replace(explode("\n", (string) $request->request->get('textes')));
-        $this->addFlash('succes', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
+        $this->addFlash('success', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
 
         return $this->redirectToRoute('settings', ['_fragment' => 'textes']);
     }

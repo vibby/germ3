@@ -6,12 +6,12 @@
 <div class="g-page">
     <twig:PageHeader :title="'Availability for %trimestre%'|trans({'%trimestre%': periode.labelIn(app.request.locale)})" :back="{text: 'Quarters', href: path('quarters')}"
         intro="Each person replies through a personal link, valid until the end of the quarter. Without a reply, they are counted as available every Saturday.">
-        <twig:block name="actions"><twig:Badge :tone="repondu == total ? 'ok' : 'neutre'">{{ '%repondu% of %total% have replied'|trans({'%repondu%': repondu, '%total%': total}) }}</twig:Badge></twig:block>
+        <twig:block name="actions"><twig:Badge :tone="repondu == total ? 'ok' : 'neutral'">{{ '%repondu% of %total% have replied'|trans({'%repondu%': repondu, '%total%': total}) }}</twig:Badge></twig:block>
     </twig:PageHeader>
 
     <twig:Section id="par-personne" title="By person" width="full">
-        <div class="g-defile">
-            <table class="g-table g-cartes">
+        <div class="g-scroll">
+            <table class="g-table g-cards">
                 <thead><tr><th scope="col">{{ 'Name'|trans }}</th><th scope="col">{{ 'Link by WhatsApp'|trans }}</th><th scope="col">{{ 'Reply'|trans }}</th><th scope="col">{{ 'Not available'|trans }}</th><th scope="col">{{ 'Doesn’t know yet'|trans }}</th><th scope="col">{{ '<span class="g-sr">Actions</span>'|trans|raw }}</th></tr></thead>
                 <tbody>
                 {% for ligne in personnes %}
@@ -22,7 +22,7 @@
                         <td data-label="{{ 'Not available'|trans }}">{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'available throughout'|trans : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
                         <td data-label="{{ 'Doesn’t know yet'|trans }}">{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>
                         <td class="u-text-align--right">
-                            <span class="g-ligne g-ligne--serree u-flex--justify-end">
+                            <span class="g-row g-row--tight u-flex--justify-end">
                                 <twig:Form :action="path('availability_tracking_link', {periode: periode.code, id: ligne.personne.id})" token="disponibilites"><twig:Alps:Button variant="secondary" small>{{ 'Create a link'|trans }}</twig:Alps:Button></twig:Form>
                                 <twig:Form :action="path('availability_tracking_revoke', {periode: periode.code, id: ligne.personne.id})" token="disponibilites"><twig:Alps:Button variant="subtle" :aria-label="'Revoke %nom%’s links'|trans({'%nom%': ligne.personne.fullName})">{{ 'Revoke'|trans }}</twig:Alps:Button></twig:Form>
                             </span>
@@ -37,9 +37,9 @@
     </twig:Section>
 
     <twig:Section id="par-samedi" title="By Saturday">
-        <ul class="g-liste">
+        <ul class="g-list">
             {% for samedi in samedis %}
-                <li class="g-liste__item g-liste__item--ligne"><span>{{ samedi.libelle|capitalize }}</span><span>{{ '{1} %count% available of %total%|[0,Inf[ %count% available of %total%'|trans({'%count%': samedi.libres, '%total%': total}) }}{% if samedi.incertains %}, {{ '{1} %count% not sure yet|[0,Inf[ %count% not sure yet'|trans({'%count%': samedi.incertains}) }}{% endif %}</span></li>
+                <li class="g-list__item g-list__item--row"><span>{{ samedi.libelle|capitalize }}</span><span>{{ '{1} %count% available of %total%|[0,Inf[ %count% available of %total%'|trans({'%count%': samedi.libres, '%total%': total}) }}{% if samedi.incertains %}, {{ '{1} %count% not sure yet|[0,Inf[ %count% not sure yet'|trans({'%count%': samedi.incertains}) }}{% endif %}</span></li>
             {% endfor %}
         </ul>
     </twig:Section>

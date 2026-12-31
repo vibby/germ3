@@ -50,7 +50,7 @@ final class ConfidentialiteTest extends WebTestCase
         self::assertSelectorTextContains('footer a[href="/confidentialite"]', 'Politique de confidentialité');
         // Le nom de l'organisation, tel qu'enregistré, sous le titre et dans le pied.
         self::assertAnySelectorTextContains('.o-kicker', 'Association Exemple');
-        self::assertSelectorTextContains('footer .g-asso', 'Association Exemple');
+        self::assertSelectorTextContains('footer .g-org', 'Association Exemple');
         $this->client->request('GET', '/confidentialite');
         self::assertResponseIsSuccessful();
         foreach (self::SAISIE as $valeur) {

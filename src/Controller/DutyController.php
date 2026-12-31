@@ -84,7 +84,7 @@ final class DutyController extends AbstractController
         $this->em->remove($poste);
         $this->em->flush();
         $this->forgetRolesWithoutDuty();
-        $this->addFlash('succes', t('The position “%poste%” has been deleted. The Google Sheet was not touched.', ['%poste%' => $libelle]));
+        $this->addFlash('success', t('The position “%poste%” has been deleted. The Google Sheet was not touched.', ['%poste%' => $libelle]));
 
         return $this->redirectToRoute('duties');
     }
@@ -198,7 +198,7 @@ final class DutyController extends AbstractController
         }
         $this->em->flush();
         $this->forgetRolesWithoutDuty();
-        $this->addFlash('succes', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $poste->getLabel()]), $relire ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
+        $this->addFlash('success', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $poste->getLabel()]), $relire ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
 
         return $this->redirectToRoute('duties');
     }

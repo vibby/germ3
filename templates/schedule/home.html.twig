@@ -42,7 +42,7 @@
         </twig:PageHeader>
 
         {% if super and (suivant_existe or (suivant_proche and trimestre.isLinked)) %}
-            <twig:Alert class="g-ligne u-flex--justify-between">
+            <twig:Alert class="g-row u-flex--justify-between">
                 {% if suivant_existe %}
                     <span>{{ 'Next quarter:'|trans }} <a href="{{ path('schedule', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.label }}</a></span>
                 {% else %}
@@ -53,17 +53,17 @@
         {% endif %}
 
         {% if alertes is not empty or inconnus is not empty or manquants is not empty %}
-            <twig:Section id="a-traiter" title="To check" width="full" tone="attention">
-                <ul class="g-liste">
+            <twig:Section id="a-traiter" title="To check" width="full" tone="warning">
+                <ul class="g-list">
                     {% for inconnu in inconnus %}
                         {% set roles = inconnu.postes|length > 1 ? 'the roles %roles%'|trans({'%roles%': inconnu.postes|join(', ')}) : 'the role %role%'|trans({'%role%': inconnu.postes|first}) %}
-                        <li class="g-liste__item g-inconnu" data-inconnu>
+                        <li class="g-list__item g-unknown" data-inconnu>
                             <p><strong>« {{ inconnu.nom }} »</strong> {{ 'matches no known person'|trans }} <span class="u-color--gray">({{ inconnu.places|join(' ; ') }})</span></p>
-                            <twig:Form :action="path('person_identify')" token="personne_identifier" class="g-inconnu__choix">
+                            <twig:Form :action="path('person_identify')" token="personne_identifier" class="g-unknown__choice">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="nom" value="{{ inconnu.nom }}">
-                                <label class="g-inconnu__roles"><input type="checkbox" name="avec_postes" value="1" checked> {{ 'Give them %roles%, whether created or linked'|trans({'%roles%': roles}) }}</label>
-                                <div class="g-ligne">
+                                <label class="g-unknown__roles"><input type="checkbox" name="avec_postes" value="1" checked> {{ 'Give them %roles%, whether created or linked'|trans({'%roles%': roles}) }}</label>
+                                <div class="g-row">
                                     <twig:Alps:Button variant="secondary" small name="action" value="creer">{{ 'Create %nom%'|trans({'%nom%': inconnu.nom|title}) }}</twig:Alps:Button>
                                     {% if personnes is not empty %}
                                         <span class="u-color--gray">{{ 'or it’s'|trans }}</span>
@@ -74,7 +74,7 @@
                                         <twig:Alps:Button variant="secondary" small name="action" value="associer">{{ 'Link'|trans }}</twig:Alps:Button>
                                     {% endif %}
                                 </div>
-                                <div class="g-ligne g-inconnu__texte">
+                                <div class="g-row g-unknown__text">
                                     <span class="u-color--gray">{{ 'Not a person (a programme, a group…):'|trans }}</span>
                                     <twig:Alps:Button variant="secondary" small name="action" value="texte" :title="'Show this text as is in the schedule, and recognise it in future imports'|trans">{{ 'Keep as text'|trans }}</twig:Alps:Button>
                                 </div>
@@ -82,7 +82,7 @@
                         </li>
                     {% endfor %}
                     {% for m in manquants %}
-                        <li class="g-liste__item g-liste__item--ligne">
+                        <li class="g-list__item g-list__item--row">
                             <span>{{ '<strong>%nom%</strong> does not have the role %role%'|trans({'%nom%': m.personne.fullName|e, '%role%': m.poste.label|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
                             <twig:Form :action="path('person_missing_duty', {id: m.personne.id})" token="poste_manquant">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
@@ -93,13 +93,13 @@
                         </li>
                     {% endfor %}
                     {% for alerte in alertes %}
-                        <li class="g-liste__item g-liste__item--ligne">
+                        <li class="g-list__item g-list__item--row">
                             <span>{{ alerte.message }}</span>
                             <twig:Form :action="path('alert_resolve', {id: alerte.id})" token="alerte"><twig:Alps:Button variant="secondary" small>{{ 'Noted'|trans }}</twig:Alps:Button></twig:Form>
                         </li>
                     {% endfor %}
                 </ul>
-                {% if inconnus is not empty %}<p class="g-aide">{{ 'A created person receives the positions held under that name. “Keep as text”: it is not a person (a programme, a group…); the text is shown as is and no longer flagged. For a simple typo, you can also correct the Google Sheet.'|trans }}</p>{% endif %}
+                {% if inconnus is not empty %}<p class="g-help">{{ 'A created person receives the positions held under that name. “Keep as text”: it is not a person (a programme, a group…); the text is shown as is and no longer flagged. For a simple typo, you can also correct the Google Sheet.'|trans }}</p>{% endif %}
             </twig:Section>
         {% endif %}
 
@@ -109,51 +109,51 @@
 
         {# Une semaine par bloc : la synthèse, puis le détail par événement. Sur grand écran, le détail du samedi choisi
            s'affiche dans le panneau de droite (contrôleur semaine-choisie) ; sinon, chaque semaine se déplie sur place. #}
-        <div class="g-planning" data-controller="semaine-choisie">
-        <div class="g-semaines" data-controller="accordeons">
-            <div class="g-ligne u-flex--justify-between">
-                <p class="g-aide g-legende">
-                    {{ '<span class="g-point is-ok"></span> confirmed <span class="g-point is-wait"></span> no reply <span class="g-point is-empty"></span> to fill <span class="g-point is-note"></span> text'|trans|raw }}
+        <div class="g-schedule" data-controller="chosen-week">
+        <div class="g-weeks" data-controller="accordions">
+            <div class="g-row u-flex--justify-between">
+                <p class="g-help g-legend">
+                    {{ '<span class="g-dot is-ok"></span> confirmed <span class="g-dot is-wait"></span> no reply <span class="g-dot is-empty"></span> to fill <span class="g-dot is-note"></span> text'|trans|raw }}
                 </p>
-                <twig:Alps:Button variant="secondary" small type="button" class="g-tout" data-accordeons-target="bouton" data-action="accordeons#basculer" hidden>{{ 'Expand all'|trans }}</twig:Alps:Button>
+                <twig:Alps:Button variant="secondary" small type="button" class="g-all" data-accordions-target="button" data-action="accordions#toggle" hidden>{{ 'Expand all'|trans }}</twig:Alps:Button>
             </div>
-            {% if passees %}<p class="g-aide">{{ '{1} %count% past week, not shown.|[0,Inf[ %count% past weeks, not shown.'|trans({'%count%': passees}) }}</p>{% endif %}
+            {% if passees %}<p class="g-help">{{ '{1} %count% past week, not shown.|[0,Inf[ %count% past weeks, not shown.'|trans({'%count%': passees}) }}</p>{% endif %}
             {% if lignes is empty %}<twig:Empty>{{ 'All the weeks of this quarter are past.'|trans }}</twig:Empty>{% endif %}
             {% for ligne in lignes %}
-                <details class="g-semaine" data-accordeons-target="partie" data-semaine-choisie-target="semaine" {{ ligne.ouverte ? 'open' }}>
-                    <summary data-action="click->semaine-choisie#choisir">
-                        <span class="g-semaine__date">{{ ligne.semaine }}</span>
-                        <span class="g-semaine__points" aria-hidden="true">
-                            {% for e in ligne.evenements %}<span class="g-semaine__groupe" title="{{ e.evenement.label }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-point {{ a is not null and a.isNote ? 'is-note' : (a is null or a.person is null or a.status.value == 'refuse' ? 'is-empty' : (a.status.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
+                <details class="g-week" data-accordions-target="item" data-chosen-week-target="week" {{ ligne.ouverte ? 'open' }}>
+                    <summary data-action="click->chosen-week#choose">
+                        <span class="g-week__date">{{ ligne.semaine }}</span>
+                        <span class="g-week__dots" aria-hidden="true">
+                            {% for e in ligne.evenements %}<span class="g-week__group" title="{{ e.evenement.label }}">{% for p in e.postes %}{% for a in p.places %}<span class="g-dot {{ a is not null and a.isNote ? 'is-note' : (a is null or a.person is null or a.status.value == 'refuse' ? 'is-empty' : (a.status.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
                         </span>
-                        <span class="g-semaine__compte">
+                        <span class="g-week__count">
                             {{ '{1} %count% confirmed of %places%|[0,Inf[ %count% confirmed of %places%'|trans({'%count%': ligne.compte.confirme, '%places%': ligne.compte.places}) }}{% if ligne.compte.attente %} · {{ '%nombre% no reply'|trans({'%nombre%': ligne.compte.attente}) }}{% endif %}{% if ligne.compte.vide %} · <strong class="u-color--error">{{ '%nombre% to fill'|trans({'%nombre%': ligne.compte.vide}) }}</strong>{% endif %}
                         </span>
                     </summary>
-                    <div class="g-semaine__detail">
+                    <div class="g-week__detail">
                         {% for e in ligne.evenements %}
-                            <section class="g-evenement">
-                                <h3 class="g-evenement__titre">{{ e.evenement.label }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.time ? ', ' ~ e.evenement.time|replace({':': ' h '}) }}</span></h3>
-                                <dl class="g-postes">
+                            <section class="g-event">
+                                <h3 class="g-event__title">{{ e.evenement.label }} <span class="u-color--gray">· {{ e.date }}{{ e.evenement.time ? ', ' ~ e.evenement.time|replace({':': ' h '}) }}</span></h3>
+                                <dl class="g-duties">
                                     {% for p in e.postes %}
                                         <div><dt>{{ p.poste.label }}</dt><dd>{% for a in p.places %}{{ _self.chip(a) }} {% endfor %}</dd></div>
                                     {% endfor %}
                                 </dl>
                             </section>
                         {% endfor %}
-                        {% if ligne.a_venir and super %}<p class="g-aide"><a href="{{ path('reminders', {id: trimestre.id, date: ligne.jour}) }}">{{ 'Reminders'|trans }}<span class="g-sr"> {{ 'from %date%'|trans({'%date%': ligne.date}) }}</span></a></p>{% endif %}
+                        {% if ligne.a_venir and super %}<p class="g-help"><a href="{{ path('reminders', {id: trimestre.id, date: ligne.jour}) }}">{{ 'Reminders'|trans }}<span class="g-sr"> {{ 'from %date%'|trans({'%date%': ligne.date}) }}</span></a></p>{% endif %}
                     </div>
                 </details>
             {% endfor %}
         </div>
-        <aside class="g-planning__panneau" data-semaine-choisie-target="panneau" aria-labelledby="titre-panneau" hidden>
-            <h2 class="u-font--primary--m" id="titre-panneau" data-semaine-choisie-target="titre"></h2>
-            <p class="g-semaine__compte" data-semaine-choisie-target="compte"></p>
-            <div data-semaine-choisie-target="contenu"></div>
+        <aside class="g-schedule__panel" data-chosen-week-target="panel" aria-labelledby="titre-panneau" hidden>
+            <h2 class="u-font--primary--m" id="titre-panneau" data-chosen-week-target="title"></h2>
+            <p class="g-week__count" data-chosen-week-target="count"></p>
+            <div data-chosen-week-target="content"></div>
         </aside>
         </div>
 
-        {% if super %}<div class="g-etroit">
+        {% if super %}<div class="g-narrow">
             {% if trimestre.isLinked %}
                 <twig:Accordion id="delier" title="Unlink this schedule from its Google Sheet">
                     <p>{{ 'The schedule stays in germ, as it is now, with reminders and replacements. But germ will no longer read the file or write anything to it: changes made afterwards in the Google Sheet will be ignored. The file is not deleted. You can then link this schedule to another Google Sheet.'|trans }}</p>

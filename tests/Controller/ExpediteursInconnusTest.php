@@ -69,7 +69,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $formulaire = $crawler->selectButton('Créer')->form(['nom' => 'Zoé']);
         $this->client->submit($formulaire);
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'ZOÉ est maintenant dans la liste');
+        self::assertSelectorTextContains('.is-success', 'ZOÉ est maintenant dans la liste');
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
 
         $zoe = $this->personne('ZOÉ');
@@ -81,7 +81,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         // Le même formulaire renvoyé ne crée rien.
         $this->client->submit($formulaire, ['nom' => 'Zoé B.']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'déjà associé à ZOÉ');
+        self::assertSelectorTextContains('.is-error', 'déjà associé à ZOÉ');
         self::assertNull($this->personne('ZOÉ B.'));
     }
 
@@ -91,7 +91,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->client->request('GET', '/messages');
         $this->client->submitForm('Créer', ['nom' => 'Hugo']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'désigne déjà HUGO');
+        self::assertSelectorTextContains('.is-error', 'désigne déjà HUGO');
         self::assertSame(1, $this->sansPersonne());
 
         $this->client->submitForm('Créer', ['nom' => 'Hugo B.', 'accord_whatsapp' => true]);
@@ -107,15 +107,15 @@ final class ExpediteursInconnusTest extends WebTestCase
         self::assertSame('Hugo', $crawler->filter('select[name=personne] option[selected]')->text(), 'Reconnu par son prénom.');
         $this->client->submit($crawler->selectButton('Associer')->eq(0)->form());
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'reconnu comme HUGO');
-        self::assertSelectorTextNotContains('.is-succes', 'remplace');
+        self::assertSelectorTextContains('.is-success', 'reconnu comme HUGO');
+        self::assertSelectorTextNotContains('.is-success', 'remplace');
         self::assertSame('+33639980008', $this->personne('HUGO')->getPhone());
 
         // Iris a changé de numéro : l'ancien est annoncé.
         $iris = (string) $this->personne('IRIS')->getId();
         $this->client->submit($crawler->selectButton('Associer')->form(['personne' => $iris]));
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'remplace le 06 39 98 00 01');
+        self::assertSelectorTextContains('.is-success', 'remplace le 06 39 98 00 01');
         self::assertSame('+33639980007', $this->personne('IRIS')->getPhone());
         self::assertSame(0, $this->sansPersonne());
     }

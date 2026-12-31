@@ -130,7 +130,7 @@ final class ResponsablesTest extends WebTestCase
         $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
         self::assertResponseRedirects('/personnes/responsables#inviter');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas vous déclasser vous-même');
+        self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous déclasser vous-même');
 
         // … ni en se rangeant dans un département depuis sa fiche…
         $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
@@ -142,19 +142,19 @@ final class ResponsablesTest extends WebTestCase
         $form['nom_de_famille'] = 'Martin';
         $form['departement']->setValue((string) $son->getId());
         $this->client->submit($form);
-        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas changer votre propre département');
+        self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas changer votre propre département');
 
         // … ni en supprimant sa fiche (le jeton vient de la fiche de Zoé)…
         $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
         $this->client->request('POST', '/personnes/'.$marc->getId().'/supprimer', ['_token' => $crawler->filter('form[action$="/supprimer"] input[name="_token"]')->attr('value')]);
         self::assertResponseRedirects('/personnes/'.$marc->getId());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas supprimer votre propre fiche');
+        self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas supprimer votre propre fiche');
 
         // … ni en s'invitant avec un département.
         $this->client->request('POST', '/personnes/inviter', ['_token' => $jetonInvitation, 'email' => 'marc@example.org', 'departement' => (string) $son->getId()]);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas vous inviter vous-même');
+        self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous inviter vous-même');
 
         $this->em->clear();
         $marc = $this->em->find(\App\Entity\Person::class, $marc->getId());

@@ -12,8 +12,8 @@
 {% set courante = app.request.locale %}
 {% set noms = constant('App\\Language\\Languages::NAMES') %}
 {% set entree %}
-    <li class="c-secondary-nav__list-item is-priority has-subnav g-langues" data-controller="langues" data-action="keydown.esc->langues#fermer click@window->langues#dehors" data-langues-target="entree">
-        <a href="#choix-langue" class="c-secondary-nav__link u-color--gray u-font--secondary-nav u-theme--link-hover--base" aria-expanded="false" aria-controls="choix-langue" data-langues-target="bouton" data-action="langues#basculer:prevent"><span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="gray" aria-hidden="true" focusable="false"><path d="M10,4V2H6V0H4V2H0V4H5.9A9.16,9.16,0,0,1,4.51,5.56a8.84,8.84,0,0,1-1-1.08L1.9,5.74a12,12,0,0,0,1,1A26.55,26.55,0,0,1,.55,8.11l.9,1.78a22.2,22.2,0,0,0,3-1.8,23.58,23.58,0,0,0,3.06,1.8l.9-1.78A22.43,22.43,0,0,1,6.11,6.78,10.49,10.49,0,0,0,8.22,4Z"/></svg></span><span class="g-libelle-etroit">{{ 'Language'|trans }}</span></a><span class="c-primary-nav__arrow c-subnav__arrow o-arrow--down" data-action="click->langues#basculer"></span>
+    <li class="c-secondary-nav__list-item is-priority has-subnav g-languages" data-controller="languages" data-action="keydown.esc->languages#close click@window->languages#outside" data-languages-target="entry">
+        <a href="#choix-langue" class="c-secondary-nav__link u-color--gray u-font--secondary-nav u-theme--link-hover--base" aria-expanded="false" aria-controls="choix-langue" data-languages-target="button" data-action="languages#toggle:prevent"><span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" fill="gray" aria-hidden="true" focusable="false"><path d="M10,4V2H6V0H4V2H0V4H5.9A9.16,9.16,0,0,1,4.51,5.56a8.84,8.84,0,0,1-1-1.08L1.9,5.74a12,12,0,0,0,1,1A26.55,26.55,0,0,1,.55,8.11l.9,1.78a22.2,22.2,0,0,0,3-1.8,23.58,23.58,0,0,0,3.06,1.8l.9-1.78A22.43,22.43,0,0,1,6.11,6.78,10.49,10.49,0,0,0,8.22,4Z"/></svg></span><span class="g-narrow-label">{{ 'Language'|trans }}</span></a><span class="c-primary-nav__arrow c-subnav__arrow o-arrow--down" data-action="click->languages#toggle"></span>
         <ul class="c-secondary-nav__subnav c-subnav" id="choix-langue">
             {% for code, nom in noms %}
                 <li class="c-secondary-nav__subnav__list-item c-subnav__list-item u-background-color--gray--light"><a href="{{ path('language', {code: code}) }}" class="c-secondary-nav__subnav__link c-subnav__link u-color--gray u-theme--link-hover--base" lang="{{ code }}" hreflang="{{ code }}"{% if code == courante %} aria-current="true"{% endif %}>{{ nom }}</a></li>
@@ -24,7 +24,7 @@
 {% if inList %}
     {{ entree }}
 {% else %}
-    <div {{ attributes.defaults({class: 'c-header__nav-secondary g-langues-seul'}) }}>
+    <div {{ attributes.defaults({class: 'c-header__nav-secondary g-languages-alone'}) }}>
         <nav class="c-secondary-nav" aria-label="{{ 'Language'|trans }}">
             <ul class="c-secondary-nav__list">{{ entree }}</ul>
         </nav>

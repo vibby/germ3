@@ -6,9 +6,9 @@
 {% block body %}
 <div class="g-page">
     <twig:PageHeader :title="titre" :back="{text: 'Positions', href: path('duties')}" />
-    {% if erreur %}<twig:Alert type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alert>{% endif %}
+    {% if erreur %}<twig:Alert type="error" class="g-narrow">{{ erreur|trans }}</twig:Alert>{% endif %}
 
-    <form method="post" class="g-pile g-etroit">
+    <form method="post" class="g-stack g-narrow">
         <input type="hidden" name="_token" value="{{ csrf_token('poste') }}">
         <twig:Section>
             <twig:Field label="Event" name="evenement">
@@ -27,7 +27,7 @@
                     {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
                 </select>
             </twig:Field>
-            <div class="g-champs">
+            <div class="g-fields">
                 <twig:Field label="People each week" name="places" type="number" :value="saisie.places" required min="1" :max="places_max" />
                 <twig:Field label="Order in the schedule" name="ordre" type="number" :value="saisie.ordre" required min="0" max="1000" />
             </div>

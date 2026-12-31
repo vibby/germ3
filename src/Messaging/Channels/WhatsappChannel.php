@@ -92,26 +92,26 @@ final class WhatsappChannel implements MessageChannel
     public function status(MessageTemplate $modele, string $texte): ChannelStatus
     {
         if (null === $modele->whatsappName) {
-            return new ChannelStatus($this->isConfigured() ? 'ok' : 'neutre', 'Sent as it is, with no template to approve: it is a reply within 24 hours.');
+            return new ChannelStatus($this->isConfigured() ? 'ok' : 'neutral', 'Sent as it is, with no template to approve: it is a reply within 24 hours.');
         }
         if (!$this->settings->canManageTemplate()) {
-            return new ChannelStatus('neutre', $this->isConfigured()
+            return new ChannelStatus('neutral', $this->isConfigured()
                 ? 'To submit this text to Meta, fill in the WhatsApp account ID, the token and a template name.'
                 : 'WhatsApp is not configured.');
         }
         try {
             $chezMeta = $this->client->readTemplate($modele->whatsappName, WhatsappSettings::LANGUAGE);
         } catch (SendRefused $e) {
-            return new ChannelStatus('erreur', t('Status at Meta unreadable: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            return new ChannelStatus('error', t('Status at Meta unreadable: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
         $nom = ['%modele%' => $modele->whatsappName];
         if (null === $chezMeta) {
-            return new ChannelStatus('attention', t('Template %modele% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $nom), null, 'Submit to Meta');
+            return new ChannelStatus('warning', t('Template %modele% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $nom), null, 'Submit to Meta');
         }
         $categorie = 'UTILITY' !== $chezMeta->category ? t('Meta classified it in category %categorie%, not “Utility”: the price is different.', ['%categorie%' => $chezMeta->category]) : null;
         $modifiable = $chezMeta->isEditable();
         if (!self::isUpToDate($chezMeta, $modele, $texte)) {
-            return new ChannelStatus('attention',
+            return new ChannelStatus('warning',
                 $chezMeta->text !== $texte ? t('Template %modele% at Meta: WhatsApp still sends the old text.', $nom) : t('Template %modele% at Meta: the buttons have changed in germ.', $nom),
                 $modifiable ? new Phrases('Submit this text to have it checked.', $categorie) : t('The template is %statut%: Meta accepts no change for the moment.', ['%statut%' => t($chezMeta->readableStatus())]),
                 $modifiable ? 'Submit to Meta' : null,
@@ -121,11 +121,11 @@ final class WhatsappChannel implements MessageChannel
 
         return match ($chezMeta->status) {
             'APPROVED' => new ChannelStatus('ok', t('Template %modele% at Meta: approved. WhatsApp sends this text.', $nom), $categorie),
-            'PENDING' => new ChannelStatus('attention', t('Template %modele% at Meta: under review. These messages are refused until it is approved.', $nom), $categorie),
-            'REJECTED' => new ChannelStatus('erreur', $chezMeta->reason
+            'PENDING' => new ChannelStatus('warning', t('Template %modele% at Meta: under review. These messages are refused until it is approved.', $nom), $categorie),
+            'REJECTED' => new ChannelStatus('error', $chezMeta->reason
                 ? t('Template %modele% at Meta: refused (reason: %motif%). Change the text and save it again.', [...$nom, '%motif%' => $chezMeta->reason])
                 : t('Template %modele% at Meta: refused. Change the text and save it again.', $nom), $categorie, 'Submit to Meta again'),
-            default => new ChannelStatus('attention', t('Template %modele% at Meta: %statut%.', [...$nom, '%statut%' => t($chezMeta->readableStatus())]), $categorie),
+            default => new ChannelStatus('warning', t('Template %modele% at Meta: %statut%.', [...$nom, '%statut%' => t($chezMeta->readableStatus())]), $categorie),
         };
     }
 

@@ -147,7 +147,7 @@ final class CarteTest extends WebTestCase
         self::assertSelectorTextContains('#vues [aria-current="page"]', 'Carte');
         self::assertSelectorTextNotContains('#menu-principal', 'Carte');
         self::assertSelectorExists('#filtres input[name="vue"][value="carte"]');
-        $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
+        $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
         self::assertSame([['id' => $zoe->getId(), 'nom' => 'Zoé Test', 'adresse' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'fiche' => '/personnes/'.$zoe->getId()]], $points);
         self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
@@ -171,12 +171,12 @@ final class CarteTest extends WebTestCase
         $this->em->flush();
 
         $crawler = $this->client->request('GET', '/personnes?vue=carte&role='.$sono->getId());
-        $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
+        $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
         self::assertSame(['Zoé Test'], array_column($points, 'nom'));
         // Passer à la liste garde le filtre.
         self::assertSelectorExists('#vues a[href="/personnes?role='.$sono->getId().'"]');
         $crawler = $this->client->request('GET', '/personnes?vue=carte&nom=noah');
-        self::assertSame(['Noah Test'], array_column(json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true), 'nom'));
+        self::assertSame(['Noah Test'], array_column(json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true), 'nom'));
     }
 
     public function testLEgliseEstSurLaCarte(): void
@@ -190,7 +190,7 @@ final class CarteTest extends WebTestCase
         // L'adresse des Paramètres commence par le nom de l'association : seules les lignes chiffrées trouvent l'église.
         static::getContainer()->get(\App\Privacy\ContactDetails::class)->save('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
         $crawler = $this->client->request('GET', '/personnes?vue=carte');
-        $eglise = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-eglise-value'), true);
+        $eglise = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-church-value'), true);
         self::assertSame([47.214, -1.559], [$eglise['lat'], $eglise['lon']]);
         self::assertSelectorTextContains('#carte-eglise', '2 place Royale');
         // Trouvée une fois : gardée tant que l'adresse ne change pas.

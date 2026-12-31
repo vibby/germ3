@@ -4,14 +4,14 @@
  # probleme ({champ, message} : le code postal ou la commune à préciser, voir Localisation::completer).
  #}
 {% set probleme = probleme ?? null %}
-<fieldset class="g-champ" id="adresse">
+<fieldset class="g-field" id="adresse">
     <legend{% if legende_cachee is defined and legende_cachee %} class="g-sr"{% endif %}>{{ 'Postal address'|trans }}</legend>
-    <div class="g-pile">
+    <div class="g-stack">
         <twig:Field label="Number and street" name="rue" :value="saisie.rue" maxlength="200" autocomplete="address-line1" :placeholder="'2 place Royale'|trans" />
-        <div class="g-adresse__ville">
+        <div class="g-address__city">
             <twig:Field label="Postcode" name="code_postal" :value="saisie.code_postal" maxlength="10" autocomplete="postal-code" inputmode="numeric" placeholder="44000" :error="probleme and probleme.champ == 'code_postal' ? probleme.message : null" />
             <twig:Field label="Town" name="commune" :value="saisie.commune" maxlength="100" autocomplete="address-level2" :placeholder="'Nantes'|trans" :error="probleme and probleme.champ == 'commune' ? probleme.message : null" />
         </div>
     </div>
-    {% if aide is defined and aide %}<p class="g-aide">{{ aide|trans }}</p>{% endif %}
+    {% if aide is defined and aide %}<p class="g-help">{{ aide|trans }}</p>{% endif %}
 </fieldset>

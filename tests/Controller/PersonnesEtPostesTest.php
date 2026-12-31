@@ -100,7 +100,7 @@ final class PersonnesEtPostesTest extends WebTestCase
     {
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'telephone' => '06 39 98']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'numéro de téléphone');
+        self::assertSelectorTextContains('.is-error', 'numéro de téléphone');
         self::assertInputValueSame('telephone', '06 39 98');
 
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'telephone' => '06.39.98.00.01']);
@@ -118,7 +118,7 @@ final class PersonnesEtPostesTest extends WebTestCase
     {
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'canal' => 'email']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'adresse e-mail pour que cette personne reçoive les messages');
+        self::assertSelectorTextContains('.is-error', 'adresse e-mail pour que cette personne reçoive les messages');
 
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'canal' => 'email', 'email' => 'zoe@example.org']);
         self::assertResponseRedirects('/personnes');
@@ -142,7 +142,7 @@ final class PersonnesEtPostesTest extends WebTestCase
         // Tout est pris : refusé.
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Félix', 'nom_de_famille' => 'Morel']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'désigne déjà FÉLIX');
+        self::assertSelectorTextContains('.is-error', 'désigne déjà FÉLIX');
         self::assertSame(3, $this->em->getRepository(\App\Entity\Person::class)->count([]));
     }
 
@@ -150,9 +150,9 @@ final class PersonnesEtPostesTest extends WebTestCase
     {
         $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'nom_de_famille' => ' ']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'Indiquez le nom de famille.');
+        self::assertSelectorTextContains('.is-error', 'Indiquez le nom de famille.');
         $this->enregistrer('/personnes/nouvelle', ['nom' => '', 'nom_de_famille' => 'Garnier']);
-        self::assertSelectorTextContains('.is-erreur', 'Indiquez le prénom.');
+        self::assertSelectorTextContains('.is-error', 'Indiquez le prénom.');
 
         // Une fiche venue du Google Sheet est à compléter : son nom propose le prénom.
         $this->em->persist(new \App\Entity\Person('ROSE'));
@@ -199,7 +199,7 @@ final class PersonnesEtPostesTest extends WebTestCase
         self::assertTrue($this->personne('ALINE')->canTakeDuty($this->poste('entretien')));
         $crawler = $this->client->request('GET', '/planning');
         // Trois places pour l'entretien dans la première semaine.
-        $entretien = $crawler->filter('.g-semaine')->first()->filter('.g-postes > div')->reduce(fn ($d) => 'Entretien' === $d->filter('dt')->text());
+        $entretien = $crawler->filter('.g-week')->first()->filter('.g-duties > div')->reduce(fn ($d) => 'Entretien' === $d->filter('dt')->text());
         self::assertCount(3, $entretien->filter('.g-chip'));
         self::assertStringContainsString('Cécile', $entretien->text());
     }
@@ -246,6 +246,6 @@ final class PersonnesEtPostesTest extends WebTestCase
         $this->enregistrer('/postes/nouveau', ['libelle' => 'Vidéo', 'libelle_sheet' => 'DIAPORAMAS PROD. VIDÉO', 'places' => '1']);
 
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'déjà celle du poste « Diaporama »');
+        self::assertSelectorTextContains('.is-error', 'déjà celle du poste « Diaporama »');
     }
 }

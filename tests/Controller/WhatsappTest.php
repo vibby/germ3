@@ -95,7 +95,7 @@ final class WhatsappTest extends WebTestCase
 
         $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'essai accepté');
+        self::assertSelectorTextContains('.is-success', 'essai accepté');
         self::assertSame(['+33639980009', 'rappel_planning', 'fr'], \array_slice($this->whatsapp->messages[0], 0, 3));
     }
 
@@ -104,11 +104,11 @@ final class WhatsappTest extends WebTestCase
         $this->configurer();
         $this->client->submitForm('Enregistrer le modèle', ['modele' => 'hello_world']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'Modèle du rappel enregistré');
+        self::assertSelectorTextContains('.is-success', 'Modèle du rappel enregistré');
 
         $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'essai accepté');
+        self::assertSelectorTextContains('.is-success', 'essai accepté');
         self::assertSame(['+33639980009', 'hello_world', 'en_US', []], $this->whatsapp->messages[0]);
     }
 
@@ -119,7 +119,7 @@ final class WhatsappTest extends WebTestCase
         $this->client->followRedirect();
         $this->client->submitForm('Enregistrer le modèle', ['modele' => 'Nom Refusé']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'minuscules');
+        self::assertSelectorTextContains('.is-error', 'minuscules');
         $this->client->submitForm('Enregistrer WhatsApp', ['id_numero' => '555555555', 'jeton' => '']);
 
         $reglages = static::getContainer()->get(WhatsappSettings::class);
@@ -132,7 +132,7 @@ final class WhatsappTest extends WebTestCase
 
         // Les rappels par e-mail peuvent partir ; ceux par WhatsApp, non.
         self::assertSelectorTextContains('.g-flash', 'pour WhatsApp, configurez-le');
-        self::assertStringContainsString('WhatsApp n’est pas configuré', implode(' ', $crawler->filter('.g-rappel')->each(fn ($n) => $n->text())));
+        self::assertStringContainsString('WhatsApp n’est pas configuré', implode(' ', $crawler->filter('.g-reminder')->each(fn ($n) => $n->text())));
         self::assertSame($crawler->filter('input[name="personnes[]"]')->count(), $crawler->filter('input[name="personnes[]"][disabled]')->count());
         $this->client->submit($crawler->selectButton('Envoyer aux personnes cochées')->form());
         self::assertSame([], $this->whatsapp->messages);
@@ -150,8 +150,8 @@ final class WhatsappTest extends WebTestCase
 
         $this->client->submit($formulaire);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', '1 rappel(s) envoyé(s)');
-        self::assertSelectorTextContains('.is-erreur', 'HUGO : Refusé par WhatsApp');
+        self::assertSelectorTextContains('.is-success', '1 rappel(s) envoyé(s)');
+        self::assertSelectorTextContains('.is-error', 'HUGO : Refusé par WhatsApp');
         self::assertSame([['+33639980001', 'rappel_planning', 'fr', ['Iris', 'samedi 16 janv.', 'sonorisation']]], $this->whatsapp->messages);
         self::assertSame(2, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
 

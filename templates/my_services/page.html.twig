@@ -8,24 +8,24 @@
 {% endblock %}
 
 {% block contenu %}
-    <div class="g-etroit g-pile" id="services">
-        {% for message in app.flashes('succes') %}<twig:Alert id="merci" type="succes">{{ message|trans }}</twig:Alert>{% endfor %}
+    <div class="g-narrow g-stack" id="services">
+        {% for message in app.flashes('success') %}<twig:Alert id="merci" type="success">{{ message|trans }}</twig:Alert>{% endfor %}
 
         {% if services is empty %}
             <twig:Empty>{{ 'You have no services planned for now.'|trans }}</twig:Empty>
         {% else %}
-            <ul class="g-liste">
+            <ul class="g-list">
                 {% for ligne in services %}
                     {% set s = ligne.place %}
                     {% set evenement = s.duty.event %}
-                    <li class="g-liste__item" data-service>
-                        <p class="g-coupe">
+                    <li class="g-list__item" data-service>
+                        <p class="g-wrap">
                             <strong>{{ ligne.date|capitalize }}</strong>{% if evenement.time %} à {{ evenement.time }}{% endif %}<br>
                             {{ s.duty.label }} · {{ evenement.label }}, {{ evenement.venue.name }}
                         </p>
-                        <div class="g-ligne">
+                        <div class="g-row">
                             {% if s.status.value == 'refuse' %}
-                                <span><twig:Badge tone="attention">{{ 'You said you were unavailable'|trans }}</twig:Badge></span>
+                                <span><twig:Badge tone="warning">{{ 'You said you were unavailable'|trans }}</twig:Badge></span>
                             {% else %}
                                 <form method="post">
                                     <input type="hidden" name="service" value="{{ s.id }}">
@@ -42,6 +42,6 @@
         {{ include('calendar/_subscription.html.twig') }}
 
         <p><a href="{{ path('my_account', {jeton: jeton}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
-        <p class="g-aide">{{ 'This link is personal: do not share it. It works until %date%; after that, write to the schedule assistant to get a new one.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</p>
+        <p class="g-help">{{ 'This link is personal: do not share it. It works until %date%; after that, write to the schedule assistant to get a new one.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</p>
     </div>
 {% endblock %}

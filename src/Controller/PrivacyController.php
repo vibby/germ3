@@ -49,7 +49,7 @@ final class PrivacyController extends AbstractController
         $succes = $this->coordonnees->legalNoticeComplete()
             ? 'Legal notice saved. The page is online.'
             : 'Legal notice saved. The page will go online once the responsible organisation\'s details are entered.';
-        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? $succes);
+        $this->addFlash(null === $erreur ? 'success' : 'error', $erreur ?? $succes);
 
         return $this->redirectToRoute('settings', ['_fragment' => 'confidentialite']);
     }
@@ -64,7 +64,7 @@ final class PrivacyController extends AbstractController
             static fn (string $champ) => trim((string) $request->request->get($champ)),
             ['responsable', 'email', 'adresse'],
         ));
-        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'Contact details saved. The privacy policy is online.');
+        $this->addFlash(null === $erreur ? 'success' : 'error', $erreur ?? 'Contact details saved. The privacy policy is online.');
 
         return $this->redirectToRoute('settings');
     }

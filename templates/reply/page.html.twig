@@ -14,19 +14,19 @@
 
 {% block contenu %}
     {% if not introuvable %}
-        <div class="g-etroit g-pile">
-            <blockquote class="g-citation" style="white-space:pre-line">{{ question }}</blockquote>
+        <div class="g-narrow g-stack">
+            <blockquote class="g-quote" style="white-space:pre-line">{{ question }}</blockquote>
             {% if resultat is not null %}
-                <twig:Alert id="merci" type="succes">{{ resultat }}</twig:Alert>
+                <twig:Alert id="merci" type="success">{{ resultat }}</twig:Alert>
             {% elseif passe %}
                 <twig:Alert id="merci">{{ '%date% is past: there is nothing left to reply to.'|trans({'%date%': date}) }}</twig:Alert>
             {% else %}
-                <form method="post" class="g-pile">
+                <form method="post" class="g-stack">
                     <p>{{ 'Your reply:'|trans }} <strong>{{ reponse }}</strong>.</p>
                     <twig:Actions><twig:Alps:Button>{{ 'Send my reply'|trans }}</twig:Alps:Button></twig:Actions>
                 </form>
             {% endif %}
-            <p class="g-aide">{{ 'This link is personal: do not share it.'|trans }}</p>
+            <p class="g-help">{{ 'This link is personal: do not share it.'|trans }}</p>
         </div>
     {% endif %}
 {% endblock %}

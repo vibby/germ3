@@ -63,18 +63,18 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', 'Janvier – mars 2027');
         self::assertSelectorTextContains('.g-flash', 'Planning importé');
-        self::assertCount(3, $crawler->filter('.g-semaine'));
-        $premiere = $crawler->filter('.g-semaine')->first()->text();
+        self::assertCount(3, $crawler->filter('.g-week'));
+        $premiere = $crawler->filter('.g-week')->first()->text();
         self::assertStringContainsString('Semaine du 2 janvier 2027', $premiere);
         // Vue synthétique : seule la prochaine semaine est dépliée, sans tableau à faire défiler.
-        self::assertCount(1, $crawler->filter('.g-semaine[open]'));
-        self::assertStringContainsString('Semaine du 2 janvier 2027', $crawler->filter('.g-semaine[open] summary')->text());
-        self::assertCount(0, $crawler->filter('.g-defile table'));
+        self::assertCount(1, $crawler->filter('.g-week[open]'));
+        self::assertStringContainsString('Semaine du 2 janvier 2027', $crawler->filter('.g-week[open] summary')->text());
+        self::assertCount(0, $crawler->filter('.g-scroll table'));
         self::assertStringContainsString('Iris', $premiere);
         self::assertStringContainsString('Gaspard', $premiere);
         // Le 9 janvier, une seule personne en projection : une place non pourvue.
-        self::assertStringContainsString('Non pourvu', $crawler->filter('.g-semaine')->eq(1)->text());
-        self::assertSelectorTextNotContains('.g-semaines dt', 'Programme');
+        self::assertStringContainsString('Non pourvu', $crawler->filter('.g-week')->eq(1)->text());
+        self::assertSelectorTextNotContains('.g-weeks dt', 'Programme');
     }
 
     public function testSynchroniserReprendLesModificationsDuSheet(): void
@@ -94,7 +94,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Créer Zoé')->form());
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
-        self::assertStringContainsString('Zoé', $crawler->filter('.g-semaine')->eq(1)->text());
+        self::assertStringContainsString('Zoé', $crawler->filter('.g-week')->eq(1)->text());
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
     }
 
@@ -146,7 +146,7 @@ final class PlanningControllerTest extends WebTestCase
         // Le même formulaire renvoyé ne fait rien.
         $client->submit($formulaire);
         $client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'n’est plus un nom inconnu');
+        self::assertSelectorTextContains('.is-error', 'n’est plus un nom inconnu');
 
         // La synchronisation suivante le reconnaît ailleurs.
         $sheets->taper('sheet-de-test-0000000000', 'C9', "IRIS\nKARLL");
@@ -164,7 +164,7 @@ final class PlanningControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'Copie', 'adresse' => 'https://docs.google.com/spreadsheets/d/copie-du-sheet-00000000/edit']));
         $client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'Ce Google Sheet n’est pas relié : ses dates (dont le samedi 2 janv.) sont déjà celles du trimestre « T1 »');
+        self::assertSelectorTextContains('.is-error', 'Ce Google Sheet n’est pas relié : ses dates (dont le samedi 2 janv.) sont déjà celles du trimestre « T1 »');
         self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
     }
 
@@ -223,7 +223,7 @@ final class PlanningControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Garder sans le rôle')->form());
         $crawler = $client->followRedirect();
         self::assertSame(0, $crawler->filter('#a-traiter')->count());
-        self::assertStringContainsString('Gaspard', $crawler->filter('.g-semaine')->eq(1)->text());
+        self::assertStringContainsString('Gaspard', $crawler->filter('.g-week')->eq(1)->text());
         self::assertCount(2, $gaspard()->getRoles());
         self::assertSame(0, $synchroniser()->filter('#a-traiter')->count());
 
@@ -253,11 +253,11 @@ final class PlanningControllerTest extends WebTestCase
         $client->followRedirect();
         self::assertSelectorTextNotContains('main', 'n’existe pas encore');
         // Les semaines passées ne sont pas affichées.
-        self::assertSelectorNotExists('.g-semaine');
+        self::assertSelectorNotExists('.g-week');
         self::assertSelectorTextContains('main', '3 semaines passées, non affichées.');
         self::mockTime('2027-01-10 12:00');
         $crawler = $client->request('GET', '/planning');
-        self::assertSame(['Semaine du 9 janvier 2027', 'Semaine du 16 janvier 2027'], $crawler->filter('.g-semaine__date')->each(fn ($d) => $d->text()));
+        self::assertSame(['Semaine du 9 janvier 2027', 'Semaine du 16 janvier 2027'], $crawler->filter('.g-week__date')->each(fn ($d) => $d->text()));
         self::mockTime('2027-01-31 12:00');
 
         self::mockTime('2027-02-01 12:00');
@@ -267,7 +267,7 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', 'Avril – juin 2027');
         self::assertSelectorTextContains('.g-flash', 'est prêt');
-        self::assertStringContainsString('Semaine du 3 avril 2027', $crawler->filter('.g-semaine')->first()->text());
+        self::assertStringContainsString('Semaine du 3 avril 2027', $crawler->filter('.g-week')->first()->text());
         self::assertSelectorTextNotContains('main', 'Préparer juillet');
         // Le lien vers un trimestre déjà créé reste affiché.
         $client->request('GET', '/planning?trimestre=1');
@@ -308,20 +308,20 @@ final class PlanningControllerTest extends WebTestCase
 
         self::assertSelectorTextContains('h1', $prochain->label());
         self::assertSelectorTextContains('.g-flash', 'est prêt');
-        self::assertCount(\count($prochain->saturdays()), $crawler->filter('.g-semaine'));
+        self::assertCount(\count($prochain->saturdays()), $crawler->filter('.g-week'));
 
         // Iris et Jules sont connus de germ, mais pas encore pour la sono.
         $sheets = static::getContainer()->get(FauxSheets::class);
         $sheets->taper((string) array_key_first($sheets->noms), 'C9', "IRIS\nJULES");
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
-        self::assertStringContainsString('Iris', $crawler->filter('.g-semaine')->first()->text());
+        self::assertStringContainsString('Iris', $crawler->filter('.g-week')->first()->text());
         self::assertSelectorTextContains('section[aria-labelledby=a-traiter]', 'Iris n’a pas le rôle Sonorisation');
 
         // Le même formulaire renvoyé ne crée pas un deuxième fichier.
         $client->submit($formulaire);
         $client->followRedirect();
-        self::assertSelectorTextContains('.g-flash.is-erreur', 'a déjà un Google Sheet');
+        self::assertSelectorTextContains('.g-flash.is-error', 'a déjà un Google Sheet');
         self::assertCount(1, $sheets->noms);
     }
 

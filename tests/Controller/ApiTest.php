@@ -215,7 +215,7 @@ final class ApiTest extends WebTestCase
         $crawler = $this->client->request('GET', '/jetons-api');
         $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => ' ']));
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'Donnez un nom au jeton');
+        self::assertSelectorTextContains('.is-error', 'Donnez un nom au jeton');
         self::assertSame(0, $this->em->getRepository(\App\Entity\ApiToken::class)->count([]));
 
         // Un jeton en écriture, si la case est cochée.

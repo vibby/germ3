@@ -44,7 +44,7 @@ final class WhatsappController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             if ($passe) {
-                $this->addFlash('erreur', 'This Saturday is over.');
+                $this->addFlash('error', 'This Saturday is over.');
 
                 return $this->redirectToRoute('reminders', ['id' => $trimestre->getId(), 'date' => $date]);
             }
@@ -55,12 +55,12 @@ final class WhatsappController extends AbstractController
             }
             $resultat = $rappels->send($trimestre, $date, $choisis);
             foreach ($resultat['erreurs'] as $erreur) {
-                $this->addFlash('erreur', $erreur);
+                $this->addFlash('error', $erreur);
             }
             if ($resultat['envoyes'] > 0) {
-                $this->addFlash('succes', t('%n% reminder(s) sent.', ['%n%' => $resultat['envoyes']]));
+                $this->addFlash('success', t('%n% reminder(s) sent.', ['%n%' => $resultat['envoyes']]));
             } elseif ([] === $resultat['erreurs']) {
-                $this->addFlash('erreur', 'No reminder sent: nobody is ticked, or these reminders have just gone out.');
+                $this->addFlash('error', 'No reminder sent: nobody is ticked, or these reminders have just gone out.');
             }
 
             return $this->redirectToRoute('reminders', ['id' => $trimestre->getId(), 'date' => $date]);
@@ -100,17 +100,17 @@ final class WhatsappController extends AbstractController
         try {
             if ('creer' === $request->request->get('action')) {
                 $personne = $inconnus->create($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
-                $this->addFlash('succes', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $personne->getName()]));
+                $this->addFlash('success', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $personne->getName()]));
             } else {
                 $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
                 $ancien = $inconnus->associate($message, $personne);
-                $this->addFlash('succes', new Phrases(
+                $this->addFlash('success', new Phrases(
                     t('This sender is now recognised as %nom%.', ['%nom%' => $personne->getName()]),
                     null === $ancien ? null : t('Their number replaces %numero% in their record.', ['%numero%' => $ancien]),
                 ));
             }
         } catch (\DomainException $e) {
-            $this->addFlash('erreur', Translatable::of($e));
+            $this->addFlash('error', Translatable::of($e));
         }
 
         return $this->redirectToRoute('messages');
@@ -124,10 +124,10 @@ final class WhatsappController extends AbstractController
         }
         $secret = trim((string) $request->request->get('secret'));
         if ('' === $secret ? '' === $this->reglages->appSecret() : !preg_match('/^[0-9a-f]{32}$/i', $secret)) {
-            $this->addFlash('erreur', 'The Meta app secret has 32 characters: digits and letters a to f.');
+            $this->addFlash('error', 'The Meta app secret has 32 characters: digits and letters a to f.');
         } else {
             $this->reglages->saveReception($secret);
-            $this->addFlash('succes', 'Receiving saved. Copy the address and the verification token into Meta.');
+            $this->addFlash('success', 'Receiving saved. Copy the address and the verification token into Meta.');
         }
 
         return $this->redirectToRoute('settings');
@@ -151,7 +151,7 @@ final class WhatsappController extends AbstractController
         if (null === $erreur) {
             $this->reglages->save($id, $jeton, $this->reglages->template(), $compte);
         }
-        $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? 'WhatsApp settings saved. Send yourself a test message.');
+        $this->addFlash(null === $erreur ? 'success' : 'error', $erreur ?? 'WhatsApp settings saved. Send yourself a test message.');
 
         return $this->redirectToRoute('settings');
     }
@@ -164,13 +164,13 @@ final class WhatsappController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (!$this->reglages->isConfigured()) {
-            $this->addFlash('erreur', 'First fill in the access to the WhatsApp API.');
+            $this->addFlash('error', 'First fill in the access to the WhatsApp API.');
         } else {
             try {
                 $numero = $client->readNumber();
-                $this->addFlash($numero->canSend() ? 'succes' : ($numero->approvedNamePending() ? 'attention' : 'erreur'), $numero->summary());
+                $this->addFlash($numero->canSend() ? 'success' : ($numero->approvedNamePending() ? 'warning' : 'error'), $numero->summary());
             } catch (SendRefused $e) {
-                $this->addFlash('erreur', Translatable::of($e));
+                $this->addFlash('error', Translatable::of($e));
             }
         }
 
@@ -186,9 +186,9 @@ final class WhatsappController extends AbstractController
         $modele = trim((string) $request->request->get('modele'));
         if (preg_match('/^[a-z0-9_]{1,512}$/', $modele)) {
             $this->reglages->save($this->reglages->numberId(), '', $modele, $this->reglages->accountId());
-            $this->addFlash('succes', 'Reminder template saved.');
+            $this->addFlash('success', 'Reminder template saved.');
         } else {
-            $this->addFlash('erreur', 'The template name is written in lower-case letters, digits and underscores.');
+            $this->addFlash('error', 'The template name is written in lower-case letters, digits and underscores.');
         }
 
         return $this->redirectToRoute('settings');
@@ -210,9 +210,9 @@ final class WhatsappController extends AbstractController
             } else {
                 $client->sendTemplate($numero, $this->reglages->template(), WhatsappSettings::LANGUAGE, ['Camille', 'samedi 1 janv.', 'sonorisation (essai)']);
             }
-            $this->addFlash('succes', 'Test message accepted by WhatsApp. It should arrive within a few seconds.');
+            $this->addFlash('success', 'Test message accepted by WhatsApp. It should arrive within a few seconds.');
         } catch (SendRefused $e) {
-            $this->addFlash('erreur', Translatable::of($e));
+            $this->addFlash('error', Translatable::of($e));
         }
 
         return $this->redirectToRoute('settings');

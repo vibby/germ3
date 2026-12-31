@@ -148,11 +148,11 @@ final class Locator
         if (\is_array($trouve)) {
             $personne->locate($trouve['latitude'], $trouve['longitude']);
 
-            return ['succes', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $trouve['libelle']])];
+            return ['success', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $trouve['libelle']])];
         }
         $personne->locate(null, null);
 
-        return ['attention', false === $trouve
+        return ['warning', false === $trouve
             ? 'The geocoding service does not respond: the GPS coordinates were not found. Save the record again later, or enter them.'
             : 'This address was not found: check it, or enter the GPS coordinates.'];
     }

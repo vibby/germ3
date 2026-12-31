@@ -12,11 +12,11 @@
     secondary: 'o-button o-button--outline',
     white: 'o-button o-button--white',
     'outline-white': 'o-button o-button--outline--white',
-    danger: 'o-button o-button--outline g-bouton--danger',
-    subtle: 'g-lien',
+    danger: 'o-button o-button--outline g-button--danger',
+    subtle: 'g-link',
 }[variant] ~ (small ? ' o-button--small') %}
 {% if href %}
     <a {{ attributes.defaults({class: classes, href: href}) }}>{% block content %}{% endblock %}</a>
 {% else %}
-    <button {{ attributes.defaults({class: classes, type: type}|merge(confirm ? {'data-controller': 'confirmation', 'data-action': 'confirmation#demander', 'data-confirmation-question-value': confirm} : {})) }}>{{ block('content') }}</button>
+    <button {{ attributes.defaults({class: classes, type: type}|merge(confirm ? {'data-controller': 'confirmation', 'data-action': 'confirmation#ask', 'data-confirmation-question-value': confirm} : {})) }}>{{ block('content') }}</button>
 {% endif %}

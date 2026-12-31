@@ -4,7 +4,7 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static values = { question: String };
 
-    demander(evenement) {
+    ask(evenement) {
         if (!window.confirm(this.questionValue)) {
             evenement.preventDefault();
         }

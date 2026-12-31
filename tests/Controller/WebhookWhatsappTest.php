@@ -269,7 +269,7 @@ final class WebhookWhatsappTest extends WebTestCase
 
         self::connecter($this->client);
         $this->client->request('GET', '/planning');
-        self::assertSelectorTextContains('.g-semaines', 'Iris (désisté)');
+        self::assertSelectorTextContains('.g-weeks', 'Iris (désisté)');
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
@@ -400,7 +400,7 @@ final class WebhookWhatsappTest extends WebTestCase
         $formulaire = $crawler->selectButton('Enregistrer la réception')->form();
         $this->client->submit($formulaire, ['secret' => 'trop court']);
         $this->client->request('GET', '/parametres');
-        self::assertSelectorTextContains('.is-erreur', 'clé secrète');
+        self::assertSelectorTextContains('.is-error', 'clé secrète');
 
         $this->client->submit($formulaire, ['secret' => self::SECRET]);
         $this->client->request('GET', '/parametres');

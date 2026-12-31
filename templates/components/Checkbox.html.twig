@@ -3,4 +3,4 @@
  #   <twig:Checkbox name="roles[]" :value="r.id" :checked="…">Sonorisation <span>…</span></twig:Checkbox>
  #}
 {% props name, value = '1', checked = false %}
-<label {{ attributes.defaults({class: 'g-dispo'}) }}><input type="checkbox" name="{{ name }}" value="{{ value }}" {{ checked ? 'checked' }}> <span>{% block content %}{% endblock %}</span></label>
+<label {{ attributes.defaults({class: 'g-check'}) }}><input type="checkbox" name="{{ name }}" value="{{ value }}" {{ checked ? 'checked' }}> <span>{% block content %}{% endblock %}</span></label>

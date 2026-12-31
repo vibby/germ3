@@ -24,7 +24,7 @@ final class LangueTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Anmeldung');
 
         // Le sélecteur garde la langue dans un cookie et revient sur la page, à son adresse dans cette langue.
-        $client->click($crawler->filter('.g-langues a[hreflang="es"]')->link());
+        $client->click($crawler->filter('.g-languages a[hreflang="es"]')->link());
         self::assertResponseRedirects('/es/iniciar-sesion');
         $cookie = $client->getCookieJar()->get(Languages::COOKIE);
         self::assertSame('es', $cookie?->getValue());
@@ -32,7 +32,7 @@ final class LangueTest extends WebTestCase
 
         $client->followRedirect();
         self::assertSelectorTextContains('h1', 'Inicio de sesión');
-        self::assertSelectorExists('.g-langues a[hreflang="es"][aria-current]');
+        self::assertSelectorExists('.g-languages a[hreflang="es"][aria-current]');
 
         // Une langue inconnue n'existe pas.
         $client->request('GET', '/langue/it');

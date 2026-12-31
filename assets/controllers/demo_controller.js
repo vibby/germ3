@@ -13,25 +13,25 @@ const LARGEUR_CAPTURE = 360;
 const lecture = (texte) => Math.min(14000, 3000 + texte.length * 65);
 
 export default class extends Controller {
-    static targets = ['ecran', 'chat', 'fil', 'saisie', 'page', 'adresse', 'chargement', 'vue', 'image', 'doigt', 'etape', 'pause'];
-    static values = { etapes: Array, images: String, lecture: { type: String, default: 'Play' }, pause: { type: String, default: 'Pause' } };
+    static targets = ['screen', 'chat', 'thread', 'input', 'page', 'address', 'loading', 'view', 'image', 'finger', 'step', 'pause'];
+    static values = { steps: Array, images: String, playLabel: { type: String, default: 'Play' }, pauseLabel: { type: String, default: 'Pause' } };
 
     connect() {
         this.generation = 0;
         this.enPause = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         this.courante = 0;
         this.lancee = false;
-        this.majPause();
+        this.updatePause();
         this.observateur = new IntersectionObserver(([entree]) => {
             this.visible = entree.isIntersecting;
             if (this.visible && !this.lancee) {
                 this.lancee = true;
                 // Les captures sont chargées quand le téléphone apparaît : pas d'image vide au milieu d'un geste.
-                this.etapesValue.flatMap((e) => e.actions).filter((a) => a.image).forEach((a) => { new Image().src = this.url(a.image); });
-                this.allerA(0, !this.enPause);
+                this.stepsValue.flatMap((e) => e.actions).filter((a) => a.image).forEach((a) => { new Image().src = this.url(a.image); });
+                this.goTo(0, !this.enPause);
             }
         }, { threshold: 0.3 });
-        this.observateur.observe(this.ecranTarget);
+        this.observateur.observe(this.screenTarget);
     }
 
     disconnect() {
@@ -43,56 +43,56 @@ export default class extends Controller {
         return `${this.imagesValue}/${image}.webp`;
     }
 
-    choisir(event) {
+    choose(event) {
         this.enPause = false;
-        this.majPause();
-        this.allerA(Number(event.currentTarget.dataset.index), true);
+        this.updatePause();
+        this.goTo(Number(event.currentTarget.dataset.index), true);
     }
 
-    basculer() {
+    toggle() {
         this.enPause = !this.enPause;
-        this.majPause();
+        this.updatePause();
         if (!this.enPause && this.fini) {
-            this.allerA(0, true);
+            this.goTo(0, true);
         }
     }
 
-    majPause() {
+    updatePause() {
         if (this.hasPauseTarget) {
-            this.pauseTarget.textContent = this.enPause ? this.lectureValue : this.pauseValue;
+            this.pauseTarget.textContent = this.enPause ? this.playLabelValue : this.pauseLabelValue;
             this.pauseTarget.setAttribute('aria-pressed', String(this.enPause));
         }
     }
 
     /* Montre l'étape i : les messages des étapes d'avant sont déjà là, celle-ci se joue. */
-    async allerA(index, jouer) {
+    async goTo(index, jouer) {
         const generation = ++this.generation;
         this.fini = false;
-        this.filTarget.replaceChildren();
-        this.saisieTarget.textContent = '';
-        this.montrerChat();
-        for (const etape of this.etapesValue.slice(0, index)) {
+        this.threadTarget.replaceChildren();
+        this.inputTarget.textContent = '';
+        this.showChat();
+        for (const etape of this.stepsValue.slice(0, index)) {
             for (const action of etape.actions) {
-                this.appliquerSansAnimation(action);
+                this.applyWithoutAnimation(action);
             }
         }
-        this.montrerChat();
-        this.defiler(false);
-        this.marquer(index);
+        this.showChat();
+        this.scroll(false);
+        this.mark(index);
         if (!jouer) {
             return;
         }
         try {
-            for (let i = index; i < this.etapesValue.length; i++) {
-                this.marquer(i);
-                for (const action of this.etapesValue[i].actions) {
-                    await this.jouer(action, generation);
+            for (let i = index; i < this.stepsValue.length; i++) {
+                this.mark(i);
+                for (const action of this.stepsValue[i].actions) {
+                    await this.play(action, generation);
                 }
-                await this.attendre(3500, generation);
+                await this.wait(3500, generation);
             }
             this.fini = true;
-            await this.attendre(4000, generation);
-            this.allerA(0, true);
+            await this.wait(4000, generation);
+            this.goTo(0, true);
         } catch (arret) {
             if (arret !== 'arret') {
                 throw arret;
@@ -100,9 +100,9 @@ export default class extends Controller {
         }
     }
 
-    marquer(index) {
+    mark(index) {
         this.courante = index;
-        this.etapeTargets.forEach((e, i) => {
+        this.stepTargets.forEach((e, i) => {
             if (i === index) {
                 e.setAttribute('aria-current', 'step');
             } else {
@@ -112,7 +112,7 @@ export default class extends Controller {
     }
 
     /* Attend, en tenant compte de la pause ; s'arrête si une autre étape a été choisie. */
-    async attendre(ms, generation) {
+    async wait(ms, generation) {
         let reste = ms;
         while (reste > 0) {
             if (generation !== this.generation) {
@@ -128,17 +128,17 @@ export default class extends Controller {
         }
     }
 
-    appliquerSansAnimation(action) {
+    applyWithoutAnimation(action) {
         switch (action.type) {
-            case 'chat': this.montrerChat(); break;
-            case 'jour': this.ajouterJour(action.texte); break;
-            case 'recu': this.ajouterRecu(action); break;
-            case 'ecrit': this.ajouterEnvoye(action.texte); break;
+            case 'chat': this.showChat(); break;
+            case 'jour': this.addDay(action.texte); break;
+            case 'recu': this.addReceived(action); break;
+            case 'ecrit': this.addSent(action.texte); break;
             case 'toucher': {
-                const bouton = this.boutonDuDernier(action.bouton);
-                bouton?.classList.add('g-tel__bouton--touche');
+                const bouton = this.buttonOfLast(action.bouton);
+                bouton?.classList.add('g-phone__button--tapped');
                 if (bouton && !bouton.dataset.lien) {
-                    this.ajouterEnvoye(action.bouton);
+                    this.addSent(action.bouton);
                 }
                 break;
             }
@@ -146,178 +146,178 @@ export default class extends Controller {
         }
     }
 
-    async jouer(action, g) {
+    async play(action, g) {
         switch (action.type) {
             case 'chat':
                 if (!this.pageTarget.hidden) {
-                    await this.attendre(600, g);
-                    this.montrerChat();
-                    this.defiler(false);
+                    await this.wait(600, g);
+                    this.showChat();
+                    this.scroll(false);
                 }
                 break;
             case 'jour':
-                this.ajouterJour(action.texte);
-                this.defiler(true);
-                await this.attendre(500, g);
+                this.addDay(action.texte);
+                this.scroll(true);
+                await this.wait(500, g);
                 break;
             case 'recu': {
-                const ecrit = this.ajouterBulle('g-tel__bulle g-tel__bulle--recue g-tel__ecrit', '');
+                const ecrit = this.addBubble('g-phone__bubble g-phone__bubble--received g-phone__typing', '');
                 ecrit.innerHTML = '<span></span><span></span><span></span>';
-                this.defiler(true);
-                await this.attendre(1100, g);
+                this.scroll(true);
+                await this.wait(1100, g);
                 ecrit.remove();
-                this.ajouterRecu(action);
-                this.defiler(true);
-                await this.attendre(lecture(action.texte), g);
+                this.addReceived(action);
+                this.scroll(true);
+                await this.wait(lecture(action.texte), g);
                 break;
             }
             case 'toucher': {
-                const bouton = this.boutonDuDernier(action.bouton);
-                await this.toucherElement(bouton, g);
-                bouton.classList.add('g-tel__bouton--touche');
+                const bouton = this.buttonOfLast(action.bouton);
+                await this.tapElement(bouton, g);
+                bouton.classList.add('g-phone__button--tapped');
                 if (!bouton.dataset.lien) {
-                    await this.attendre(300, g);
-                    this.ajouterEnvoye(action.bouton);
-                    this.defiler(true);
-                    await this.attendre(2200, g);
+                    await this.wait(300, g);
+                    this.addSent(action.bouton);
+                    this.scroll(true);
+                    await this.wait(2200, g);
                 }
                 break;
             }
             case 'toucherLien': {
-                const liens = this.filTarget.lastElementChild.querySelectorAll('.g-tel__lien');
-                await this.toucherElement(liens[action.lien], g);
+                const liens = this.threadTarget.lastElementChild.querySelectorAll('.g-phone__link');
+                await this.tapElement(liens[action.lien], g);
                 break;
             }
             case 'ecrit':
                 for (const lettre of action.texte) {
-                    this.saisieTarget.textContent += lettre;
-                    await this.attendre(70, g);
+                    this.inputTarget.textContent += lettre;
+                    await this.wait(70, g);
                 }
-                await this.attendre(400, g);
-                await this.toucherElement(this.saisieTarget.nextElementSibling, g);
-                this.saisieTarget.textContent = '';
-                this.ajouterEnvoye(action.texte);
-                this.defiler(true);
-                await this.attendre(2000, g);
+                await this.wait(400, g);
+                await this.tapElement(this.inputTarget.nextElementSibling, g);
+                this.inputTarget.textContent = '';
+                this.addSent(action.texte);
+                this.scroll(true);
+                await this.wait(2000, g);
                 break;
             case 'page':
                 this.pageTarget.hidden = false;
                 this.chatTarget.hidden = true;
-                this.adresseTarget.textContent = action.adresse;
+                this.addressTarget.textContent = action.adresse;
                 this.hauteurPage = action.hauteur;
-                await this.charger(action.image, g);
-                await this.attendre(2500, g);
+                await this.load(action.image, g);
+                await this.wait(2500, g);
                 break;
             case 'toucherPage':
-                await this.defilerPage(action.y, g);
-                await this.toucherPoint(action.x * this.echelle(), action.y * this.echelle() - this.decalage + this.barre(), g);
-                await this.attendre(700, g);
+                await this.scrollPage(action.y, g);
+                await this.tapPoint(action.x * this.scale(), action.y * this.scale() - this.decalage + this.bar(), g);
+                await this.wait(700, g);
                 break;
             case 'image':
                 this.imageTarget.src = this.url(action.image);
-                await this.attendre(300, g);
+                await this.wait(300, g);
                 break;
             case 'charger':
                 this.hauteurPage = action.hauteur;
-                await this.charger(action.image, g);
-                await this.attendre(4000, g);
+                await this.load(action.image, g);
+                await this.wait(4000, g);
                 break;
             default: break;
         }
     }
 
-    montrerChat() {
+    showChat() {
         this.pageTarget.hidden = true;
         this.chatTarget.hidden = false;
     }
 
-    echelle() {
-        return this.vueTarget.clientWidth / LARGEUR_CAPTURE;
+    scale() {
+        return this.viewTarget.clientWidth / LARGEUR_CAPTURE;
     }
 
-    barre() {
-        return this.vueTarget.offsetTop;
+    bar() {
+        return this.viewTarget.offsetTop;
     }
 
     /* La barre de chargement du navigateur, puis la nouvelle page en haut. */
-    async charger(image, g) {
-        this.chargementTarget.classList.remove('g-tel__chargement--fin');
-        void this.chargementTarget.offsetWidth;
-        this.chargementTarget.classList.add('g-tel__chargement--actif');
+    async load(image, g) {
+        this.loadingTarget.classList.remove('g-phone__loading--end');
+        void this.loadingTarget.offsetWidth;
+        this.loadingTarget.classList.add('g-phone__loading--active');
         this.imageTarget.style.opacity = '0.35';
-        await this.attendre(800, g);
+        await this.wait(800, g);
         this.imageTarget.src = this.url(image);
         this.decalage = 0;
         this.imageTarget.style.transition = 'none';
         this.imageTarget.style.transform = 'translateY(0)';
         this.imageTarget.style.opacity = '1';
-        this.chargementTarget.classList.add('g-tel__chargement--fin');
-        await this.attendre(300, g);
-        this.chargementTarget.classList.remove('g-tel__chargement--actif', 'g-tel__chargement--fin');
+        this.loadingTarget.classList.add('g-phone__loading--end');
+        await this.wait(300, g);
+        this.loadingTarget.classList.remove('g-phone__loading--active', 'g-phone__loading--end');
     }
 
     /* Fait défiler la page pour que le point y (pixels de la capture) soit vers le milieu. */
-    async defilerPage(y, g) {
-        const hauteurVue = this.vueTarget.clientHeight;
-        const max = Math.max(0, this.hauteurPage * this.echelle() - hauteurVue);
-        const cible = Math.round(Math.min(max, Math.max(0, y * this.echelle() - hauteurVue * 0.55)));
-        if (Math.abs(cible - (this.decalage || 0)) < 40 && y * this.echelle() - (this.decalage || 0) < hauteurVue - 40) {
+    async scrollPage(y, g) {
+        const hauteurVue = this.viewTarget.clientHeight;
+        const max = Math.max(0, this.hauteurPage * this.scale() - hauteurVue);
+        const cible = Math.round(Math.min(max, Math.max(0, y * this.scale() - hauteurVue * 0.55)));
+        if (Math.abs(cible - (this.decalage || 0)) < 40 && y * this.scale() - (this.decalage || 0) < hauteurVue - 40) {
             return;
         }
         // Le doigt pose et glisse vers le haut, comme un vrai défilement.
-        const x = this.vueTarget.clientWidth * 0.7;
-        const depart = this.barre() + hauteurVue * 0.75;
-        const doigt = this.doigtTarget;
+        const x = this.viewTarget.clientWidth * 0.7;
+        const depart = this.bar() + hauteurVue * 0.75;
+        const doigt = this.fingerTarget;
         doigt.style.transition = 'opacity .2s';
         doigt.style.left = `${x}px`;
         doigt.style.top = `${depart}px`;
-        doigt.classList.add('g-tel__doigt--visible');
-        await this.attendre(250, g);
+        doigt.classList.add('g-phone__finger--visible');
+        await this.wait(250, g);
         const duree = 900;
         doigt.style.transition = `top ${duree}ms cubic-bezier(.3,.6,.3,1)`;
         doigt.style.top = `${depart - Math.min(hauteurVue * 0.5, Math.abs(cible - (this.decalage || 0)))}px`;
         this.imageTarget.style.transition = `transform ${duree}ms cubic-bezier(.3,.6,.3,1)`;
         this.imageTarget.style.transform = `translateY(${-cible}px)`;
         this.decalage = cible;
-        await this.attendre(duree, g);
-        doigt.classList.remove('g-tel__doigt--visible');
-        await this.attendre(250, g);
+        await this.wait(duree, g);
+        doigt.classList.remove('g-phone__finger--visible');
+        await this.wait(250, g);
     }
 
-    async toucherElement(element, g) {
-        const ecran = this.ecranTarget.getBoundingClientRect();
+    async tapElement(element, g) {
+        const ecran = this.screenTarget.getBoundingClientRect();
         const r = element.getBoundingClientRect();
-        await this.toucherPoint(r.left - ecran.left + r.width / 2, r.top - ecran.top + r.height / 2, g);
+        await this.tapPoint(r.left - ecran.left + r.width / 2, r.top - ecran.top + r.height / 2, g);
     }
 
-    async toucherPoint(x, y, g) {
-        const doigt = this.doigtTarget;
-        if (!doigt.classList.contains('g-tel__doigt--visible')) {
+    async tapPoint(x, y, g) {
+        const doigt = this.fingerTarget;
+        if (!doigt.classList.contains('g-phone__finger--visible')) {
             doigt.style.transition = 'none';
             doigt.style.left = `${x + 40}px`;
             doigt.style.top = `${y + 60}px`;
             void doigt.offsetWidth;
-            doigt.classList.add('g-tel__doigt--visible');
+            doigt.classList.add('g-phone__finger--visible');
         }
         doigt.style.transition = 'left .5s ease, top .5s ease, opacity .2s';
         doigt.style.left = `${x}px`;
         doigt.style.top = `${y}px`;
-        await this.attendre(550, g);
-        doigt.classList.remove('g-tel__doigt--tape');
+        await this.wait(550, g);
+        doigt.classList.remove('g-phone__finger--tap');
         void doigt.offsetWidth;
-        doigt.classList.add('g-tel__doigt--tape');
-        await this.attendre(450, g);
-        doigt.classList.remove('g-tel__doigt--visible', 'g-tel__doigt--tape');
+        doigt.classList.add('g-phone__finger--tap');
+        await this.wait(450, g);
+        doigt.classList.remove('g-phone__finger--visible', 'g-phone__finger--tap');
     }
 
-    defiler(doux) {
-        this.filTarget.scrollTo({ top: this.filTarget.scrollHeight, behavior: doux ? 'smooth' : 'auto' });
+    scroll(doux) {
+        this.threadTarget.scrollTo({ top: this.threadTarget.scrollHeight, behavior: doux ? 'smooth' : 'auto' });
     }
 
-    boutonDuDernier(texte) {
-        const bulles = [...this.filTarget.querySelectorAll('.g-tel__bulle--recue')];
+    buttonOfLast(texte) {
+        const bulles = [...this.threadTarget.querySelectorAll('.g-phone__bubble--received')];
         for (const bulle of bulles.reverse()) {
-            const bouton = [...bulle.querySelectorAll('.g-tel__bouton')].find((b) => b.textContent.trim() === texte);
+            const bouton = [...bulle.querySelectorAll('.g-phone__button')].find((b) => b.textContent.trim() === texte);
             if (bouton) {
                 return bouton;
             }
@@ -325,41 +325,41 @@ export default class extends Controller {
         return null;
     }
 
-    ajouterBulle(classe, texte) {
+    addBubble(classe, texte) {
         const bulle = document.createElement('div');
         bulle.className = classe;
         const p = document.createElement('p');
         p.textContent = texte;
         bulle.append(p);
-        this.filTarget.append(bulle);
+        this.threadTarget.append(bulle);
         return bulle;
     }
 
-    ajouterJour(texte) {
+    addDay(texte) {
         const jour = document.createElement('p');
-        jour.className = 'g-tel__jour';
+        jour.className = 'g-phone__day';
         jour.textContent = texte;
-        this.filTarget.append(jour);
+        this.threadTarget.append(jour);
     }
 
-    ajouterRecu(action) {
-        const bulle = this.ajouterBulle('g-tel__bulle g-tel__bulle--recue', action.texte);
+    addReceived(action) {
+        const bulle = this.addBubble('g-phone__bubble g-phone__bubble--received', action.texte);
         for (const lien of action.liens || []) {
             const p = document.createElement('p');
             const [libelle, adresse] = lien.split(' : ');
             p.append(`${libelle} : `);
             const a = document.createElement('span');
-            a.className = 'g-tel__lien';
+            a.className = 'g-phone__link';
             a.textContent = adresse;
             p.append(a);
             bulle.append(p);
         }
         if (action.boutons?.length) {
             const boutons = document.createElement('div');
-            boutons.className = 'g-tel__boutons';
+            boutons.className = 'g-phone__buttons';
             for (const b of action.boutons) {
                 const bouton = document.createElement('span');
-                bouton.className = 'g-tel__bouton';
+                bouton.className = 'g-phone__button';
                 bouton.textContent = b.texte;
                 if (b.lien) {
                     bouton.dataset.lien = '1';
@@ -370,7 +370,7 @@ export default class extends Controller {
         }
     }
 
-    ajouterEnvoye(texte) {
-        this.ajouterBulle('g-tel__bulle g-tel__bulle--envoyee', texte);
+    addSent(texte) {
+        this.addBubble('g-phone__bubble g-phone__bubble--sent', texte);
     }
 }

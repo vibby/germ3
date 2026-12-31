@@ -3,16 +3,16 @@
  # (contrôleur Stimulus selecteur-google). Avec avecLibelle, un champ nomme le trimestre.
  #}
 {% props action, token, ready, withLabel = false %}
-<form class="g-pile" method="post" action="{{ action }}"
-      data-controller="selecteur-google" data-selecteur-google-url-value="{{ path('google_picker') }}">
+<form class="g-stack" method="post" action="{{ action }}"
+      data-controller="google-picker" data-google-picker-url-value="{{ path('google_picker') }}">
     <input type="hidden" name="_token" value="{{ token }}">
-    <input type="hidden" name="adresse" id="sheet-id" data-selecteur-google-target="champ">
-    <div class="g-ligne">
-        <twig:Alps:Button variant="secondary" type="button" id="choisir-sheet" data-selecteur-google-target="bouton" data-action="selecteur-google#ouvrir" :disabled="not ready">{{ 'Choose in Google Drive'|trans }}</twig:Alps:Button>
-        <span id="sheet-nom" role="status" class="g-aide" data-selecteur-google-target="etat">{% if not ready %}{{ 'Connect the Google account and enter the API key in the <a href="%lien%">settings</a>.'|trans({'%lien%': path('settings') ~ '#google'})|raw }}{% endif %}</span>
+    <input type="hidden" name="adresse" id="sheet-id" data-google-picker-target="field">
+    <div class="g-row">
+        <twig:Alps:Button variant="secondary" type="button" id="choisir-sheet" data-google-picker-target="button" data-action="google-picker#open" :disabled="not ready">{{ 'Choose in Google Drive'|trans }}</twig:Alps:Button>
+        <span id="sheet-nom" role="status" class="g-help" data-google-picker-target="status">{% if not ready %}{{ 'Connect the Google account and enter the API key in the <a href="%lien%">settings</a>.'|trans({'%lien%': path('settings') ~ '#google'})|raw }}{% endif %}</span>
     </div>
     {% if withLabel %}
-        <twig:Field label="Quarter name" name="libelle" required :placeholder="'January – March 2027'|trans" data-selecteur-google-target="libelle" />
+        <twig:Field label="Quarter name" name="libelle" required :placeholder="'January – March 2027'|trans" data-google-picker-target="label" />
     {% endif %}
-    <twig:Actions><twig:Alps:Button id="relier" data-selecteur-google-target="envoi" disabled>{{ 'Link and import'|trans }}</twig:Alps:Button></twig:Actions>
+    <twig:Actions><twig:Alps:Button id="relier" data-google-picker-target="submit" disabled>{{ 'Link and import'|trans }}</twig:Alps:Button></twig:Actions>
 </form>

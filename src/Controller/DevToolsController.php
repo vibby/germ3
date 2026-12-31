@@ -56,7 +56,7 @@ final class DevToolsController extends AbstractController
         // Les comptes au mot de passe « password » en dev seulement : ailleurs, le site est public.
         $avecComptes = 'dev' === $this->environnement;
         $charge = $demo->load($avecComptes);
-        $this->addFlash('succes', new Phrases(
+        $this->addFlash('success', new Phrases(
             t('Test data reset: %personnes% people and %services% services.', ['%personnes%' => $charge['personnes'], '%services%' => $charge['services']]),
             $avecComptes
                 ? t('Login: %admin% or %responsable%, password “%mot_de_passe%”.', ['%admin%' => DemoData::SUPER_ADMIN, '%responsable%' => DemoData::DEPARTMENT_ADMIN, '%mot_de_passe%' => DemoData::PASSWORD])

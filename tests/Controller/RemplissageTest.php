@@ -92,7 +92,7 @@ final class RemplissageTest extends WebTestCase
         $formulaire = $crawler->selectButton('Écrire dans le Google Sheet')->form();
         $this->client->submit($formulaire);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', '51 place(s) remplie(s)');
+        self::assertSelectorTextContains('.is-success', '51 place(s) remplie(s)');
 
         $parDate = $this->parDate();
         self::assertCount(13, $parDate);
@@ -133,7 +133,7 @@ final class RemplissageTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Délier janvier – mars 2027')->form());
         self::assertResponseRedirects();
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'délié de son Google Sheet');
+        self::assertSelectorTextContains('.is-success', 'délié de son Google Sheet');
         self::assertSelectorTextContains('main', 'ne vit plus que dans germ');
         self::assertSelectorNotExists('a[href*="docs.google.com"]');
         self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));
@@ -152,7 +152,7 @@ final class RemplissageTest extends WebTestCase
         $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
         $this->client->submit($crawler->selectButton('Enregistrer le planning')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', '51 place(s) remplie(s) dans le planning');
+        self::assertSelectorTextContains('.is-success', '51 place(s) remplie(s) dans le planning');
         self::assertSame($feuille, $this->sheets->read($id), 'Rien n’est écrit dans le fichier.');
         $parDate = $this->parDate();
         self::assertCount(13, $parDate);
@@ -174,11 +174,11 @@ final class RemplissageTest extends WebTestCase
         };
         // Un fichier illisible : rien ne change.
         $relier('sheet-absent-0000000000');
-        self::assertSelectorTextContains('.is-erreur', 'Ce Google Sheet n’est pas relié : sa lecture a échoué');
+        self::assertSelectorTextContains('.is-error', 'Ce Google Sheet n’est pas relié : sa lecture a échoué');
         self::assertFalse($this->em->find(\App\Entity\Quarter::class, $this->trimestre->getId())->isLinked());
 
         $crawler = $relier('autre-sheet-00000000000');
-        self::assertSelectorTextContains('.is-succes', 'est relié au nouveau Google Sheet');
+        self::assertSelectorTextContains('.is-success', 'est relié au nouveau Google Sheet');
         self::assertCount(1, $crawler->filter('button:contains("Synchroniser")'));
         self::assertSame('autre-sheet-00000000000', $this->em->find(\App\Entity\Quarter::class, $this->trimestre->getId())->getSpreadsheetId());
         $parDate = $this->parDate();
@@ -194,7 +194,7 @@ final class RemplissageTest extends WebTestCase
         $this->client->submit($formulaire);
         $this->client->followRedirect();
 
-        self::assertSelectorTextContains('.is-succes', '50 place(s) remplie(s) dans le Google Sheet. 2 laissée(s) de côté');
+        self::assertSelectorTextContains('.is-success', '50 place(s) remplie(s) dans le Google Sheet. 2 laissée(s) de côté');
         self::assertSame("KARL\nLÉA", $this->sheets->read($id)[8][2]);
     }
 
@@ -224,7 +224,7 @@ final class RemplissageTest extends WebTestCase
         $this->sheets->taper($this->trimestre->getSpreadsheetId(), 'E10', "RETRAITE\nSPIRITUELLE");
         $this->synchroniser();
 
-        $lignes = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->filter('.g-proposition h2')->each(fn ($h) => $h->text());
+        $lignes = $this->client->request('GET', '/remplissage/'.$this->trimestre->getId())->filter('.g-proposal h2')->each(fn ($h) => $h->text());
 
         self::assertCount(10, $lignes);
         self::assertSame('Samedi 23 janv.', $lignes[0]);

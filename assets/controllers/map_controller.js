@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 import * as L from 'leaflet';
-import { texte } from '../textes.js';
+import { trans } from '../translations.js';
 
 /*
  * La carte de la page Personnes (présentation « Carte »). Chaque personne est
@@ -11,37 +11,37 @@ import { texte } from '../textes.js';
 const CROIX = '<svg viewBox="0 0 12 16" width="18" height="24" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg>';
 
 export default class extends Controller {
-    static targets = ['fond'];
-    static values = { points: Array, eglise: Object, tuiles: String, choisi: String };
+    static targets = ['canvas'];
+    static values = { points: Array, church: Object, tiles: String, selected: String };
 
     connect() {
-        if (!this.hasFondTarget) return;
-        this.carte = L.map(this.fondTarget, { scrollWheelZoom: false });
-        L.tileLayer(this.tuilesValue, {
+        if (!this.hasCanvasTarget) return;
+        this.carte = L.map(this.canvasTarget, { scrollWheelZoom: false });
+        L.tileLayer(this.tilesValue, {
             maxZoom: 19,
             attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
         }).addTo(this.carte);
-        const couleur = getComputedStyle(this.element).getPropertyValue('--g-brun').trim() || '#b84a17';
+        const couleur = getComputedStyle(this.element).getPropertyValue('--g-brown').trim() || '#b84a17';
         this.cercles = new Map();
         for (const p of this.pointsValue) {
             const cercle = L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: couleur, fillOpacity: 0.9 });
-            cercle.bindPopup(this.bulle(p));
+            cercle.bindPopup(this.popup(p));
             cercle.bindTooltip(p.nom);
             cercle.addTo(this.carte);
             this.cercles.set(String(p.id), cercle);
         }
         const positions = [...this.cercles.values()].map((c) => c.getLatLng());
-        if (this.egliseValue.lat !== undefined) {
-            const eglise = L.marker([this.egliseValue.lat, this.egliseValue.lon], {
-                icon: L.divIcon({ className: 'g-plan__eglise', html: CROIX, iconSize: [18, 24], iconAnchor: [9, 12] }),
-                title: texte('The church'),
+        if (this.churchValue.lat !== undefined) {
+            const eglise = L.marker([this.churchValue.lat, this.churchValue.lon], {
+                icon: L.divIcon({ className: 'g-map__church', html: CROIX, iconSize: [18, 24], iconAnchor: [9, 12] }),
+                title: trans('The church'),
                 zIndexOffset: 1000,
             });
             const bulle = document.createElement('div');
             const titre = document.createElement('strong');
-            titre.textContent = texte('The church');
+            titre.textContent = trans('The church');
             const adresse = document.createElement('div');
-            adresse.textContent = this.egliseValue.adresse;
+            adresse.textContent = this.churchValue.adresse;
             adresse.style.whiteSpace = 'pre-line';
             bulle.append(titre, adresse);
             eglise.bindPopup(bulle);
@@ -53,7 +53,7 @@ export default class extends Controller {
         } else if (positions.length > 1) {
             this.carte.fitBounds(L.latLngBounds(positions), { padding: [30, 30], maxZoom: 15 });
         }
-        const choisi = this.cercles.get(this.choisiValue);
+        const choisi = this.cercles.get(this.selectedValue);
         if (choisi) {
             this.carte.setView(choisi.getLatLng(), 16);
             choisi.openPopup();
@@ -65,7 +65,7 @@ export default class extends Controller {
         this.carte = null;
     }
 
-    bulle(p) {
+    popup(p) {
         const div = document.createElement('div');
         const nom = document.createElement('strong');
         nom.textContent = p.nom;
@@ -83,16 +83,16 @@ export default class extends Controller {
         }
         const lien = document.createElement('a');
         lien.href = p.fiche;
-        lien.textContent = texte('See the record');
+        lien.textContent = trans('See the record');
         div.append(lien);
         return div;
     }
 
-    montrer(event) {
+    show(event) {
         const choisi = this.cercles.get(event.currentTarget.dataset.id);
         if (!choisi) return;
         this.carte.setView(choisi.getLatLng(), 16);
         choisi.openPopup();
-        this.fondTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.canvasTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 }

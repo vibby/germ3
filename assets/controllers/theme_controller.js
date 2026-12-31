@@ -6,20 +6,20 @@ import { Controller } from '@hotwired/stimulus';
  * de nouveau le système.
  */
 export default class extends Controller {
-    static targets = ['bouton'];
+    static targets = ['button'];
 
     connect() {
         this.media = window.matchMedia('(prefers-color-scheme: dark)');
-        this.suivre = () => this.afficher();
+        this.suivre = () => this.show();
         this.media.addEventListener('change', this.suivre);
-        this.afficher();
+        this.show();
     }
 
     disconnect() {
         this.media.removeEventListener('change', this.suivre);
     }
 
-    basculer() {
+    toggle() {
         const sombre = !document.body.classList.contains('u-theme--dark');
         if (sombre === this.media.matches) {
             document.cookie = 'germ_theme=; path=/; max-age=0; SameSite=Lax';
@@ -27,11 +27,11 @@ export default class extends Controller {
             document.cookie = `germ_theme=${sombre ? 'dark' : 'light'}; path=/; max-age=31536000; SameSite=Lax`;
         }
         document.body.classList.toggle('u-theme--dark', sombre);
-        this.afficher();
+        this.show();
     }
 
-    afficher() {
+    show() {
         const sombre = document.body.classList.contains('u-theme--dark');
-        this.boutonTarget.setAttribute('aria-pressed', sombre ? 'true' : 'false');
+        this.buttonTarget.setAttribute('aria-pressed', sombre ? 'true' : 'false');
     }
 }

@@ -54,7 +54,7 @@ final class FillController extends AbstractController
             }
             try {
                 $resultat = $synchroniseur->fill($trimestre, $aEcrire);
-                $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', new Phrases(
+                $this->addFlash($resultat['ecrites'] > 0 ? 'success' : 'error', new Phrases(
                     $trimestre->isLinked() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $resultat['ecrites']]),
                     $resultat['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $resultat['ignorees']]) : null,
                 ));

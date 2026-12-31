@@ -161,7 +161,7 @@ final class TelegramTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.g-message'));
         self::assertSelectorTextContains('.g-message', 'Iris');
         self::assertSelectorTextContains('.g-message', 'Telegram');
-        self::assertSelectorTextContains('.g-message__texte', 'Je serai en retard samedi');
+        self::assertSelectorTextContains('.g-message__text', 'Je serai en retard samedi');
         self::assertSelectorNotExists('#a-traiter');
         // D'une conversation inconnue, rien n'est gardé.
         $this->ecrire('700002', 'Bonjour');
@@ -216,8 +216,8 @@ final class TelegramTest extends WebTestCase
 
         // La page des rappels dit par où le message est parti.
         $this->client->request('GET', '/rappels/'.$this->trimestre->getId().'/'.self::SAMEDI);
-        self::assertSelectorTextContains('.g-rappel', 'par Telegram');
-        self::assertSelectorTextContains('.g-rappel', 'envoyé par Telegram');
+        self::assertSelectorTextContains('.g-reminder', 'par Telegram');
+        self::assertSelectorTextContains('.g-reminder', 'envoyé par Telegram');
     }
 
     /** L'admin renseigne l'e-mail et coche l'invitation ; la personne reçoit son lien. */
@@ -301,7 +301,7 @@ final class TelegramTest extends WebTestCase
         $formulaire['inviter']->tick();
         $this->client->submit($formulaire);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'adresse e-mail pour lui envoyer l’invitation');
+        self::assertSelectorTextContains('.is-error', 'adresse e-mail pour lui envoyer l’invitation');
         self::assertSame([], self::getMailerMessages());
     }
 

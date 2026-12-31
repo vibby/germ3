@@ -1,17 +1,17 @@
 import { Controller } from '@hotwired/stimulus';
-import { texte } from '../textes.js';
+import { trans } from '../translations.js';
 
 /*
  * « Choisir dans Google Drive » (Google Picker). Le fichier choisi devient
  * accessible à germ (autorisation drive.file) ; son identifiant va dans le champ caché.
- *   data-controller="selecteur-google" data-selecteur-google-url-value="…"
+ *   data-controller="google-picker" data-google-picker-url-value="…"
  *   targets : bouton, champ, etat, libelle (facultatif), envoi
  */
 export default class extends Controller {
-    static targets = ['bouton', 'champ', 'etat', 'libelle', 'envoi'];
+    static targets = ['button', 'field', 'status', 'label', 'submit'];
     static values = { url: String };
 
-    chargerGoogle() {
+    loadGoogle() {
         this.constructor.chargement ??= new Promise((ok, ko) => {
             const script = document.createElement('script');
             script.src = 'https://apis.google.com/js/api.js';
@@ -23,13 +23,13 @@ export default class extends Controller {
         return this.constructor.chargement;
     }
 
-    async ouvrir() {
-        this.boutonTarget.disabled = true;
-        this.etatTarget.textContent = texte('Opening Google Drive…');
+    async open() {
+        this.buttonTarget.disabled = true;
+        this.statusTarget.textContent = trans('Opening Google Drive…');
         try {
             const [reponse] = await Promise.all([
                 fetch(this.urlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }),
-                this.chargerGoogle(),
+                this.loadGoogle(),
             ]);
             const d = await reponse.json();
             if (!reponse.ok) throw new Error(d.erreur || 'erreur ' + reponse.status);
@@ -42,23 +42,23 @@ export default class extends Controller {
                 // La clé API peut être limitée au site : Google compare cette origine.
                 .setOrigin(window.location.protocol + '//' + window.location.host)
                 .addView(vue)
-                .setCallback((donnees) => this.choisi(donnees))
+                .setCallback((donnees) => this.picked(donnees))
                 .build()
                 .setVisible(true);
-            this.etatTarget.textContent = '';
+            this.statusTarget.textContent = '';
         } catch (e) {
-            this.etatTarget.textContent = texte('Google Drive could not open: %erreur%', { '%erreur%': e.message });
+            this.statusTarget.textContent = trans('Google Drive could not open: %erreur%', { '%erreur%': e.message });
         } finally {
-            this.boutonTarget.disabled = false;
+            this.buttonTarget.disabled = false;
         }
     }
 
-    choisi(donnees) {
+    picked(donnees) {
         if (donnees.action !== google.picker.Action.PICKED) return;
         const fichier = donnees.docs[0];
-        this.champTarget.value = fichier.id;
-        this.etatTarget.textContent = texte('Chosen: %fichier%', { '%fichier%': fichier.name });
-        if (this.hasLibelleTarget && !this.libelleTarget.value) this.libelleTarget.value = fichier.name;
-        this.envoiTarget.disabled = false;
+        this.fieldTarget.value = fichier.id;
+        this.statusTarget.textContent = trans('Chosen: %fichier%', { '%fichier%': fichier.name });
+        if (this.hasLabelTarget && !this.labelTarget.value) this.labelTarget.value = fichier.name;
+        this.submitTarget.disabled = false;
     }
 }

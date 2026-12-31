@@ -4,13 +4,13 @@
  # width : « narrow » (formulaires, 44rem) ou « full ».
  #}
 {% props title = null, id = null, intro = null, width = 'narrow', tone = null %}
-<section {{ attributes.defaults({class: 'g-section' ~ (width == 'narrow' ? ' g-etroit') ~ (tone ? ' is-' ~ tone)}) }}{% if title and id %} aria-labelledby="{{ id }}"{% endif %}>
+<section {{ attributes.defaults({class: 'g-section' ~ (width == 'narrow' ? ' g-narrow') ~ (tone ? ' is-' ~ tone)}) }}{% if title and id %} aria-labelledby="{{ id }}"{% endif %}>
     {% if title %}
-        <div class="g-section__tete">
+        <div class="g-section__head">
             <h2 class="u-font--primary--m"{% if id %} id="{{ id }}"{% endif %}>{{ title|trans }}</h2>
-            {% if block('actions') is defined and block('actions')|trim %}<div class="g-ligne">{% block actions %}{% endblock %}</div>{% endif %}
+            {% if block('actions') is defined and block('actions')|trim %}<div class="g-row">{% block actions %}{% endblock %}</div>{% endif %}
         </div>
     {% endif %}
     {% if intro %}<p class="g-section__intro u-color--gray">{{ intro|trans }}</p>{% endif %}
-    <div class="g-pile">{% block content %}{% endblock %}</div>
+    <div class="g-stack">{% block content %}{% endblock %}</div>
 </section>

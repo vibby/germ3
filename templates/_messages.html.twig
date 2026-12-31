@@ -8,9 +8,9 @@
         {% if morceaux|length == 2 and morceaux[0] ends with ':' %}
             <twig:Alert :type="type">
                 <p>{{ morceaux[0] }}</p>
-                <div class="g-copie" data-controller="copier">
-                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Link to copy'|trans }}" data-copier-target="source">
-                    <twig:Alps:Button small type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Button>
+                <div class="g-copy" data-controller="copy">
+                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Link to copy'|trans }}" data-copy-target="source">
+                    <twig:Alps:Button small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button>
                 </div>
             </twig:Alert>
         {% else %}

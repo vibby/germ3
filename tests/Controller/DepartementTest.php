@@ -82,11 +82,11 @@ final class DepartementTest extends WebTestCase
         self::assertSelectorTextContains('section[aria-labelledby="departements"]', 'Un responsable rattaché à un département');
         $this->client->submit($crawler->selectButton('Ajouter un département')->form(['nom' => '  Son   et vidéo ']));
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', '« Son et vidéo » est créé');
+        self::assertSelectorTextContains('.is-success', '« Son et vidéo » est créé');
         // Un doublon, même sans accents ni majuscules, est refusé.
         $this->client->submit($crawler->selectButton('Ajouter un département')->form(['nom' => 'SON ET VIDEO']));
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'existe déjà');
+        self::assertSelectorTextContains('.is-error', 'existe déjà');
         self::assertSame(1, $this->em->getRepository(\App\Entity\Department::class)->count([]));
         $this->client->submit($crawler->selectButton('Renommer')->form(['nom' => 'Son']));
         $this->client->followRedirect();
@@ -120,7 +120,7 @@ final class DepartementTest extends WebTestCase
         self::assertSelectorTextContains('[data-departement="'.$son->getId().'"]', 'Iris');
         $this->client->submit($crawler->filter('[data-departement="'.$son->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'a encore 1 responsable(s)');
+        self::assertSelectorTextContains('.is-error', 'a encore 1 responsable(s)');
         self::assertSame(1, $this->em->getRepository(\App\Entity\Department::class)->count([]));
 
         // Sans responsable, il se supprime ; ses postes n'ont plus de département.
@@ -131,7 +131,7 @@ final class DepartementTest extends WebTestCase
         $crawler = $this->client->request('GET', '/postes');
         $this->client->submit($crawler->filter('[data-departement="'.$son->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'est supprimé');
+        self::assertSelectorTextContains('.is-success', 'est supprimé');
         $this->em->clear();
         self::assertSame(0, $this->em->getRepository(\App\Entity\Department::class)->count([]));
         self::assertNull($this->em->find(\App\Entity\Duty::class, $sono->getId())->getDepartment());
@@ -147,7 +147,7 @@ final class DepartementTest extends WebTestCase
         // Pas de fiche à modifier : son nom mène à ses jetons d'API.
         self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');
         self::assertSelectorTextContains('header', 'Pauline');
-        $semaines = $crawler->filter('.g-semaines')->text();
+        $semaines = $crawler->filter('.g-weeks')->text();
         self::assertStringContainsString('Sonorisation', $semaines);
         self::assertStringNotContainsString('Diaporama', $semaines);
         self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));

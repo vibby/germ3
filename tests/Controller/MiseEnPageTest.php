@@ -23,7 +23,7 @@ final class MiseEnPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('.l-wrap > .l-wrap__sabbath.l-sabbath a[href="/"] svg'));
 
         // Bandeau de page ALPS, puis le fil d'Ariane jusqu'à la page courante.
-        self::assertCount(1, $crawler->filter('main .g-entete.c-page-header__simple h1'));
+        self::assertCount(1, $crawler->filter('main .g-header.c-page-header__simple h1'));
         self::assertCount(1, $crawler->filter('main .c-breadcrumbs a[href="/personnes"]'));
         self::assertCount(1, $crawler->filter('main .c-breadcrumbs [aria-current="page"]'));
 
@@ -31,7 +31,7 @@ final class MiseEnPageTest extends WebTestCase
         self::assertCount(1, $crawler->filter('#tiroir.c-drawer[inert][aria-hidden="true"]'));
         self::assertCount(1, $crawler->filter('#tiroir a[href="/personnes"][aria-current="page"]'));
         self::assertCount(1, $crawler->filter('#tiroir a[href="/deconnexion"]'));
-        self::assertCount(1, $crawler->filter('.c-header button[aria-controls="tiroir"][data-action="menu#ouvrir"]'));
+        self::assertCount(1, $crawler->filter('.c-header button[aria-controls="tiroir"][data-action="menu#open"]'));
 
         // Pied de page ALPS avec le menu.
         self::assertCount(1, $crawler->filter('footer.c-footer a[href="/postes"]'));

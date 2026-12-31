@@ -56,11 +56,11 @@ final class MessagesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/parametres/messages');
         self::assertResponseIsSuccessful();
         self::assertSame(['Rappel avant un service', 'Lien des disponibilités', 'Services du trimestre', 'Demande de remplacement', 'Réponse à un message écrit'],
-            $crawler->filter('.g-message .g-carte__titre')->each(fn ($t) => $t->text()));
-        self::assertSame(['WhatsApp', 'E-mail', 'Telegram'], $crawler->filter('#message-rappel ~ * .g-pastille, .g-message[data-code="rappel"] .g-pastille')->each(fn ($p) => $p->text()));
-        self::assertSelectorTextContains('.g-message[data-code="rappel"] .g-citation', 'Petit rappel');
+            $crawler->filter('.g-message .g-card__title')->each(fn ($t) => $t->text()));
+        self::assertSame(['WhatsApp', 'E-mail', 'Telegram'], $crawler->filter('#message-rappel ~ * .g-pill, .g-message[data-code="rappel"] .g-pill')->each(fn ($p) => $p->text()));
+        self::assertSelectorTextContains('.g-message[data-code="rappel"] .g-quote', 'Petit rappel');
         // La réponse aux messages écrits ne part pas par e-mail : on n'écrit pas à l'assistant par e-mail.
-        self::assertSame(['WhatsApp', 'Telegram'], $crawler->filter('.g-message[data-code="reponse_libre"] .g-pastille')->each(fn ($p) => $p->text()));
+        self::assertSame(['WhatsApp', 'Telegram'], $crawler->filter('.g-message[data-code="reponse_libre"] .g-pill')->each(fn ($p) => $p->text()));
 
         $this->client->request('GET', '/parametres');
         self::assertSelectorExists('#messages + * a[href="/parametres/messages"], a[href="/parametres/messages"]');
@@ -76,8 +76,8 @@ final class MessagesTest extends WebTestCase
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => str_replace("\n", "\r\n", self::NOUVEAU)]);
         self::assertResponseRedirects(self::PAGE);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'Texte enregistré. WhatsApp : soumis à Meta');
-        self::assertSelectorTextContains('.is-succes', 'E-mail : utilisé dès maintenant.');
+        self::assertSelectorTextContains('.is-success', 'Texte enregistré. WhatsApp : soumis à Meta');
+        self::assertSelectorTextContains('.is-success', 'E-mail : utilisé dès maintenant.');
         self::assertSame([[null, 'rappel_planning', 'fr', self::NOUVEAU, Reminders::EXAMPLE, self::BOUTONS]], $this->whatsapp->soumis);
         self::assertSame(self::NOUVEAU, $this->modeles->text('rappel'));
         self::assertSame("Salut Iris !\nTu es prévu le samedi 9 janv. pour son, merci.", $this->modeles->fill('rappel', ['Iris', 'samedi 9 janv.', 'son']));
@@ -107,12 +107,12 @@ final class MessagesTest extends WebTestCase
         $this->client->request('GET', self::PAGE);
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}} !']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.is-erreur', 'une fois chacun {{1}}, {{2}} et {{3}}');
+        self::assertSelectorTextContains('.is-error', 'une fois chacun {{1}}, {{2}} et {{3}}');
         self::assertSelectorTextContains('textarea', 'Bonjour {{1}} !');
 
         // Une règle de Meta : refusé pour tous, puisque le texte est commun.
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}}, le {{2}} pour {{3}}']);
-        self::assertSelectorTextContains('.is-erreur', 'commence ou finit par une variable');
+        self::assertSelectorTextContains('.is-error', 'commence ou finit par une variable');
         self::assertSame([], $this->whatsapp->soumis);
         self::assertSame(Reminders::TEXT, $this->modeles->text('rappel'));
     }
@@ -123,7 +123,7 @@ final class MessagesTest extends WebTestCase
         $this->client->request('GET', self::PAGE);
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => self::NOUVEAU]);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-erreur', 'WhatsApp : Meta n’accepte pas de modification');
+        self::assertSelectorTextContains('.is-error', 'WhatsApp : Meta n’accepte pas de modification');
         self::assertSame(self::NOUVEAU, $this->modeles->text('rappel'));
         self::assertSame([], $this->whatsapp->soumis);
 
@@ -145,7 +145,7 @@ final class MessagesTest extends WebTestCase
         $this->whatsapp->modele = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $this->etatWhatsapp();
         self::assertSelectorTextContains('body', 'approuvé. WhatsApp envoie ce texte.');
-        self::assertSelectorExists('.g-pastille.is-ok');
+        self::assertSelectorExists('.g-pill.is-ok');
 
         $this->whatsapp->modele = new WhatsappTemplate('42', 'REJECTED', 'MARKETING', Reminders::TEXT, 'INVALID_FORMAT', self::BOUTONS);
         $this->etatWhatsapp();
@@ -177,7 +177,7 @@ final class MessagesTest extends WebTestCase
 
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'à soumettre à Meta quand le compte WhatsApp sera relié');
+        self::assertSelectorTextContains('.is-success', 'à soumettre à Meta quand le compte WhatsApp sera relié');
         self::assertTrue($this->modeles->isModified('remplacement'));
         self::assertSame([], $this->whatsapp->soumis);
     }
@@ -191,10 +191,10 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorTextContains('#etat-whatsapp', 'sans modèle à faire approuver');
 
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Je ne lis pas les messages {{1}}.']);
-        self::assertSelectorTextContains('.is-erreur', 'pas de variable');
+        self::assertSelectorTextContains('.is-error', 'pas de variable');
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Je suis un assistant : je ne lis pas les messages.']);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('.is-succes', 'Telegram : utilisé dès maintenant.');
+        self::assertSelectorTextContains('.is-success', 'Telegram : utilisé dès maintenant.');
         self::assertSame([], $this->whatsapp->soumis);
     }
 

@@ -64,12 +64,12 @@ final class QuarterController extends AbstractController
         $libelle = trim((string) $request->request->get('libelle'));
         $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('adresse'));
         if ('' === $libelle || null === $id) {
-            $this->addFlash('erreur', 'Enter a name and choose the Google Sheet in Google Drive.');
+            $this->addFlash('error', 'Enter a name and choose the Google Sheet in Google Drive.');
 
             return $this->redirectToRoute('quarters');
         }
         if (null !== $this->trimestres->findOneBy(['spreadsheetId' => $id])) {
-            $this->addFlash('erreur', 'This Google Sheet is already linked to a quarter.');
+            $this->addFlash('error', 'This Google Sheet is already linked to a quarter.');
 
             return $this->redirectToRoute('quarters');
         }
@@ -78,17 +78,17 @@ final class QuarterController extends AbstractController
         $this->em->persist($trimestre);
         $this->em->flush();
         try {
-            $this->addFlash('succes', self::summary($this->synchroniseur->pull($trimestre)));
+            $this->addFlash('success', self::summary($this->synchroniseur->pull($trimestre)));
         } catch (\DomainException $e) {
             // Ses dates sont déjà celles d'un autre trimestre : il n'est pas gardé.
             $this->em->clear();
             $this->em->remove($this->trimestres->find($trimestre->getId()));
             $this->em->flush();
-            $this->addFlash('erreur', t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $this->redirectToRoute('quarters');
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
@@ -103,14 +103,14 @@ final class QuarterController extends AbstractController
         $periode = $generateur->upcomingPeriod();
         // Un double envoi du formulaire ne doit pas créer aussi le trimestre d'après.
         if ($periode->code() !== $request->request->get('periode')) {
-            $this->addFlash('erreur', 'This quarter already has a Google Sheet, or the page was out of date. Check the list before trying again.');
+            $this->addFlash('error', 'This quarter already has a Google Sheet, or the page was out of date. Check the list before trying again.');
 
             return $this->redirectToRoute('quarters');
         }
         try {
             $nouveau = $generateur->generateBlank($periode);
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('The blank Google Sheet could not be created: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('The blank Google Sheet could not be created: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $this->redirectToRoute('quarters');
         }
@@ -126,7 +126,7 @@ final class QuarterController extends AbstractController
         }
         $actif = '1' === $request->request->get('actif');
         $cycle->activate($actif);
-        $this->addFlash('succes', $actif
+        $this->addFlash('success', $actif
             ? 'Automation on: the hourly task will run the steps on their date.'
             : 'Automation suspended: the steps now only run by hand.');
 
@@ -141,9 +141,9 @@ final class QuarterController extends AbstractController
         }
         [$annee, $numero] = explode('-T', $periode);
         try {
-            $this->addFlash('succes', $cycle->launch($etape, new QuarterPeriod((int) $annee, (int) $numero)));
+            $this->addFlash('success', $cycle->launch($etape, new QuarterPeriod((int) $annee, (int) $numero)));
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('The step did not succeed: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('The step did not succeed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirect($this->generateUrl('quarters').'#cycle');
@@ -160,7 +160,7 @@ final class QuarterController extends AbstractController
             // Les copies des cellules ne servaient qu'à comparer avec le Sheet.
             $this->em->createQuery('DELETE FROM App\Entity\SyncedCell c WHERE c.quarter = :t')->setParameter('t', $trimestre)->execute();
             $this->em->flush();
-            $this->addFlash('succes', t('%trimestre% is unlinked from its Google Sheet: the schedule stays in germ, and nothing more is read from or written to the file, which is not deleted.', ['%trimestre%' => $trimestre->getLabel()]));
+            $this->addFlash('success', t('%trimestre% is unlinked from its Google Sheet: the schedule stays in germ, and nothing more is read from or written to the file, which is not deleted.', ['%trimestre%' => $trimestre->getLabel()]));
         }
 
         return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
@@ -179,12 +179,12 @@ final class QuarterController extends AbstractController
         $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('adresse'));
         $retour = $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
         if ($trimestre->isLinked() || null === $id) {
-            $this->addFlash('erreur', $trimestre->isLinked() ? 'This quarter is already linked: unlink it first.' : 'Choose the Google Sheet in Google Drive.');
+            $this->addFlash('error', $trimestre->isLinked() ? 'This quarter is already linked: unlink it first.' : 'Choose the Google Sheet in Google Drive.');
 
             return $retour;
         }
         if (null !== $this->trimestres->findOneBy(['spreadsheetId' => $id])) {
-            $this->addFlash('erreur', 'This Google Sheet is already linked to a quarter.');
+            $this->addFlash('error', 'This Google Sheet is already linked to a quarter.');
 
             return $retour;
         }
@@ -198,7 +198,7 @@ final class QuarterController extends AbstractController
             $this->em->clear();
             $this->trimestres->find($trimestre->getId())->unlink();
             $this->em->flush();
-            $this->addFlash('erreur', $e instanceof \DomainException ? t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Translatable::of($e)]) : t('This Google Sheet is not linked: reading it failed, %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', $e instanceof \DomainException ? t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Translatable::of($e)]) : t('This Google Sheet is not linked: reading it failed, %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $retour;
         }
@@ -210,7 +210,7 @@ final class QuarterController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', new Phrases(t('%trimestre% is linked to the new Google Sheet.', ['%trimestre%' => $trimestre->getLabel()]), self::summary($rapport)));
+        $this->addFlash('success', new Phrases(t('%trimestre% is linked to the new Google Sheet.', ['%trimestre%' => $trimestre->getLabel()]), self::summary($rapport)));
 
         return $retour;
     }
@@ -234,7 +234,7 @@ final class QuarterController extends AbstractController
         try {
             $nouveau = $generateur->generate($trimestre);
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('The next quarter’s Google Sheet could not be prepared: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('The next quarter’s Google Sheet could not be prepared: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);
         }
@@ -244,7 +244,7 @@ final class QuarterController extends AbstractController
 
     private function announceNew(\App\Entity\Quarter $nouveau): Response
     {
-        $this->addFlash('succes', t(
+        $this->addFlash('success', t(
             'The Google Sheet “%trimestre%” is ready, at the root of your Google Drive. File it with the others and share it with the coordinators.',
             ['%trimestre%' => $nouveau->getLabel()],
         ));
@@ -255,9 +255,9 @@ final class QuarterController extends AbstractController
     private function syncAndReturn(\App\Entity\Quarter $trimestre): Response
     {
         try {
-            $this->addFlash('succes', self::summary($this->synchroniseur->pull($trimestre)));
+            $this->addFlash('success', self::summary($this->synchroniseur->pull($trimestre)));
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('schedule', ['trimestre' => $trimestre->getId()]);

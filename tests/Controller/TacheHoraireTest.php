@@ -92,6 +92,6 @@ final class TacheHoraireTest extends WebTestCase
         self::mockTime('2027-01-02 14:00');
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('[aria-labelledby="tache"] .g-aide', 'peut-être désactivée');
+        self::assertSelectorTextContains('[aria-labelledby="tache"] .g-help', 'peut-être désactivée');
     }
 }

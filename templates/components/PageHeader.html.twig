@@ -8,21 +8,21 @@
  # titre, surtitre et intro sont traduits ici (clés : le texte français, translations/messages.*.yaml).
  #}
 {% props title, kicker = null, intro = null, back = null, messages = true %}
-<header {{ attributes.defaults({class: 'g-entete c-page-header c-page-header__simple u-theme--background-color--darker'}) }}>
-    <div class="c-page-header__simple--inner g-entete__texte">
-        {% if kicker %}<twig:Alps:Kicker class="g-entete__surtitre" color="u-theme--color--lighter">{{ kicker|trans }}</twig:Alps:Kicker>{% endif %}
+<header {{ attributes.defaults({class: 'g-header c-page-header c-page-header__simple u-theme--background-color--darker'}) }}>
+    <div class="c-page-header__simple--inner g-header__text">
+        {% if kicker %}<twig:Alps:Kicker class="g-header__kicker" color="u-theme--color--lighter">{{ kicker|trans }}</twig:Alps:Kicker>{% endif %}
         <h1 class="u-font--primary--xl u-color--white">{{ title|trans }}</h1>
-        {% if intro %}<p class="g-entete__intro">{{ intro|trans }}</p>{% endif %}
+        {% if intro %}<p class="g-header__intro">{{ intro|trans }}</p>{% endif %}
         {% block content %}{% endblock %}
     </div>
 </header>
 {% set actions = block('actions') is defined ? block('actions')|trim : '' %}
 {% if back or actions %}
-    <div class="g-entete__barre">
+    <div class="g-header__bar">
         {% if back %}
-            <twig:Alps:Breadcrumb class="g-entete__retour" :links="[back]" :current="title" />
+            <twig:Alps:Breadcrumb class="g-header__back" :links="[back]" :current="title" />
         {% endif %}
-        {% if actions %}<div class="g-entete__actions">{% block actions %}{% endblock %}</div>{% endif %}
+        {% if actions %}<div class="g-header__actions">{% block actions %}{% endblock %}</div>{% endif %}
     </div>
 {% endif %}
 {% if messages %}{{ include('_messages.html.twig') }}{% endif %}

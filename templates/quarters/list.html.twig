@@ -10,15 +10,15 @@
     <twig:PageHeader title="Quarters" intro="Each quarter is a Google Sheet file. germ reads the grid, keeps the schedule up to date and writes to the file when someone is replaced." />
 
 
-    <div class="g-avec-cote">
-    <aside class="g-avec-cote__cote" aria-label="{{ 'Schedules and Google account'|trans }}">
+    <div class="g-with-sidebar">
+    <aside class="g-with-sidebar__sidebar" aria-label="{{ 'Schedules and Google account'|trans }}">
         {% if trimestres is not empty %}
             <twig:Section id="liste" title="Schedules">
-                <ul class="g-liste">
+                <ul class="g-list">
                     {% for t in trimestres %}
-                        <li class="g-liste__item g-liste__item--ligne">
+                        <li class="g-list__item g-list__item--row">
                             <a href="{{ path('schedule', {trimestre: t.id}) }}">{{ t.label }}</a>
-                            <twig:Badge :tone="t.isLinked ? 'neutre' : 'attention'">{{ not t.isLinked ? 'unlinked from the Google Sheet'|trans : t.lastSync ? 'synchronised on %date%'|trans({'%date%': t.lastSync|date('d/m/Y', 'Europe/Paris')}) : 'never synchronised'|trans }}</twig:Badge>
+                            <twig:Badge :tone="t.isLinked ? 'neutral' : 'warning'">{{ not t.isLinked ? 'unlinked from the Google Sheet'|trans : t.lastSync ? 'synchronised on %date%'|trans({'%date%': t.lastSync|date('d/m/Y', 'Europe/Paris')}) : 'never synchronised'|trans }}</twig:Badge>
                         </li>
                     {% endfor %}
                 </ul>
@@ -38,30 +38,30 @@
             {% endif %}
         </twig:Section>
     </aside>
-    <div class="g-avec-cote__principal">
+    <div class="g-with-sidebar__main">
         {% set etats = {
             faite: ['Done', 'ok'],
-            erreur: ['Error', 'erreur'],
+            erreur: ['Error', 'error'],
             due: ['To run', 'accent'],
-            a_venir: ['Upcoming', 'neutre'],
-            manquee: ['Date passed', 'attention'],
-            bientot: ['Not scheduled yet', 'neutre'],
+            a_venir: ['Upcoming', 'neutral'],
+            manquee: ['Date passed', 'warning'],
+            bientot: ['Not scheduled yet', 'neutral'],
         } %}
         <twig:Section id="cycle" :title="'Preparing %trimestre%'|trans({'%trimestre%': cycle.periode.labelIn(app.request.locale)})"
             :intro="cycle.actif
                 ? 'Automation on: the hourly task runs each step on its date, in order, and catches up a step missed by at most %jours% days.'|trans({'%jours%': cycle.rattrapage})
                 : 'Automation suspended: nothing runs on its own. You can run each step by hand.'">
             <twig:block name="actions">
-                <twig:Badge :tone="cycle.actif ? 'ok' : 'attention'">{{ (cycle.actif ? 'on' : 'suspended')|trans }}</twig:Badge>
+                <twig:Badge :tone="cycle.actif ? 'ok' : 'warning'">{{ (cycle.actif ? 'on' : 'suspended')|trans }}</twig:Badge>
             </twig:block>
-            <table class="g-table g-cartes">
+            <table class="g-table g-cards">
                 <thead><tr><th scope="col">{{ 'Date'|trans }}</th><th scope="col">{{ 'Step'|trans }}</th><th scope="col">{{ 'Status'|trans }}</th><th scope="col">{{ '<span class="g-sr">Action</span>'|trans|raw }}</th></tr></thead>
                 <tbody>
                 {% for etape in cycle.etapes %}
                     <tr data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
                         <td class="u-no-wrap" data-label="{{ 'Date'|trans }}">{{ etape.date|date('d/m/Y') }}</td>
-                        <td data-label="{{ 'Step'|trans }}">{{ etape.libelle|trans }}{% if etape.detail %}<br><span class="g-aide{{ etape.etat == 'erreur' ? ' u-color--error' }}">{{ etape.detail }}</span>{% endif %}</td>
-                        <td data-label="{{ 'Status'|trans }}"><twig:Badge :tone="etats[etape.etat][1]">{{ etats[etape.etat][0]|trans }}</twig:Badge>{% if etape.le %}<br><span class="g-aide">{{ 'on %date%'|trans({'%date%': etape.le|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) }}</span>{% endif %}</td>
+                        <td data-label="{{ 'Step'|trans }}">{{ etape.libelle|trans }}{% if etape.detail %}<br><span class="g-help{{ etape.etat == 'erreur' ? ' u-color--error' }}">{{ etape.detail }}</span>{% endif %}</td>
+                        <td data-label="{{ 'Status'|trans }}"><twig:Badge :tone="etats[etape.etat][1]">{{ etats[etape.etat][0]|trans }}</twig:Badge>{% if etape.le %}<br><span class="g-help">{{ 'on %date%'|trans({'%date%': etape.le|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) }}</span>{% endif %}</td>
                         <td class="u-text-align--right">
                             {% if etape.etat not in ['faite', 'bientot'] %}
                                 <twig:Form :action="path('cycle_launch', {periode: cycle.periode.code, etape: etape.code})" token="cycle"><twig:Alps:Button variant="secondary" small>{{ 'Run'|trans }}</twig:Alps:Button></twig:Form>

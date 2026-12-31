@@ -507,7 +507,7 @@
 "Noted": "Noted"
 "A created person receives the positions held under that name. “Keep as text”: it is not a person (a programme, a group…); the text is shown as is and no longer flagged. For a simple typo, you can also correct the Google Sheet.": "A created person receives the positions held under that name. “Keep as text”: it is not a person (a programme, a group…); the text is shown as is and no longer flagged. For a simple typo, you can also correct the Google Sheet."
 "No position is attached to the department %nom% yet. A super admin does this from the Positions page.": "No position is attached to the department %nom% yet. A super admin does this from the Positions page."
-"<span class=\"g-point is-ok\"></span> confirmed <span class=\"g-point is-wait\"></span> no reply <span class=\"g-point is-empty\"></span> to fill <span class=\"g-point is-note\"></span> text": "<span class=\"g-point is-ok\"></span> confirmed <span class=\"g-point is-wait\"></span> no reply <span class=\"g-point is-empty\"></span> to fill <span class=\"g-point is-note\"></span> text"
+"<span class=\"g-dot is-ok\"></span> confirmed <span class=\"g-dot is-wait\"></span> no reply <span class=\"g-dot is-empty\"></span> to fill <span class=\"g-dot is-note\"></span> text": "<span class=\"g-dot is-ok\"></span> confirmed <span class=\"g-dot is-wait\"></span> no reply <span class=\"g-dot is-empty\"></span> to fill <span class=\"g-dot is-note\"></span> text"
 "Expand all": "Expand all"
 "{1} %count% past week, not shown.|[0,Inf[ %count% past weeks, not shown.": "{1} %count% past week, not shown.|[0,Inf[ %count% past weeks, not shown."
 "All the weeks of this quarter are past.": "All the weeks of this quarter are past."

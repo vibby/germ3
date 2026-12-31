@@ -15,7 +15,7 @@ test.describe('Page d’accueil', () => {
 
   test('le choix de langue s’ouvre, se ferme et change la langue', async ({ page }) => {
     await page.goto('/');
-    const entree = page.locator('.g-langues');
+    const entree = page.locator('.g-languages');
     // Le lien « Langue » d'ALPS, qui ouvre son sous-menu.
     const bouton = entree.getByRole('link', { name: 'Langue', exact: true });
     const anglais = entree.getByRole('link', { name: 'English' });
@@ -49,18 +49,18 @@ test.describe('Page d’accueil', () => {
     test.setTimeout(90_000);
     await page.goto('/langue/de');
     await page.goto('/#parcours');
-    const etapes = page.locator('#parcours .g-etapes__bouton');
+    const etapes = page.locator('#parcours .g-steps__button');
     await expect(etapes).toHaveCount(6);
 
     // Étape 2 : le lien des disponibilités arrive dans le fil, en allemand.
     await etapes.nth(1).click();
     // La démo ne joue que téléphone visible : sur un petit écran, les étapes sont dessous.
-    await page.locator('.g-tel').first().scrollIntoViewIfNeeded();
+    await page.locator('.g-phone').first().scrollIntoViewIfNeeded();
     // L'étape jouée est marquée sur son élément de liste.
-    await expect(page.locator('#parcours .g-etapes > li').nth(1)).toHaveAttribute('aria-current', 'step');
-    await expect(page.locator('.g-tel__fil')).toContainText('Hallo Camille', { timeout: 20_000 });
+    await expect(page.locator('#parcours .g-steps > li').nth(1)).toHaveAttribute('aria-current', 'step');
+    await expect(page.locator('.g-phone__thread')).toContainText('Hallo Camille', { timeout: 20_000 });
     // Puis la page s'ouvre : la capture allemande.
-    await expect(page.locator('.g-tel__vue img')).toHaveAttribute('src', /\/images\/demo\/de\/dispos/, { timeout: 45_000 });
+    await expect(page.locator('.g-phone__view img')).toHaveAttribute('src', /\/images\/demo\/de\/dispos/, { timeout: 45_000 });
 
     // Pause, puis lecture.
     const pause = page.getByRole('button', { name: 'Pause' });

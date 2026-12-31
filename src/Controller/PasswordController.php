@@ -59,7 +59,7 @@ final class PasswordController extends AbstractController
             };
             if (null === $erreur) {
                 $personne = $this->oubli->change($trouve, $motDePasse);
-                $this->addFlash('succes', 'Password changed. Log in with the new one.');
+                $this->addFlash('success', 'Password changed. Log in with the new one.');
 
                 return $this->redirectToRoute('login', ['identifiant' => $personne->getEmail()]);
             }

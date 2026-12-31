@@ -53,13 +53,13 @@ final class TelegramController extends AbstractController
         }
         if ($request->request->getBoolean('oublier')) {
             $this->reglages->forget();
-            $this->addFlash('succes', 'The Telegram bot is disconnected from germ.');
+            $this->addFlash('success', 'The Telegram bot is disconnected from germ.');
 
             return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
         }
         $jeton = trim((string) $request->request->get('jeton')) ?: $this->reglages->token();
         if ('' === $jeton) {
-            $this->addFlash('erreur', 'Paste the token given by @BotFather.');
+            $this->addFlash('error', 'Paste the token given by @BotFather.');
 
             return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
         }
@@ -68,9 +68,9 @@ final class TelegramController extends AbstractController
             $secret = bin2hex(random_bytes(24));
             $client->enableReception($jeton, $this->generateUrl('webhook_telegram', [], UrlGeneratorInterface::ABSOLUTE_URL), $secret);
             $this->reglages->save($jeton, $nom, $secret);
-            $this->addFlash('succes', t('Telegram bot @%nom% linked to germ.', ['%nom%' => $nom]));
+            $this->addFlash('success', t('Telegram bot @%nom% linked to germ.', ['%nom%' => $nom]));
         } catch (SendRefused $e) {
-            $this->addFlash('erreur', Translatable::of($e));
+            $this->addFlash('error', Translatable::of($e));
         }
 
         return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
@@ -84,11 +84,11 @@ final class TelegramController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (!$this->reglages->isConfigured()) {
-            $this->addFlash('erreur', 'First link a Telegram bot in the settings.');
+            $this->addFlash('error', 'First link a Telegram bot in the settings.');
         } elseif ($request->request->getBoolean('delier')) {
             $personne->unlinkTelegram();
             $em->flush();
-            $this->addFlash('succes', t('Telegram is no longer linked to %nom%.', ['%nom%' => $personne->getFullName()]));
+            $this->addFlash('success', t('Telegram is no longer linked to %nom%.', ['%nom%' => $personne->getFullName()]));
         } else {
             $jeton = $personne->createTelegramToken($horloge->now());
             $em->flush();

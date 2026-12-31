@@ -6,40 +6,40 @@ import { Controller } from '@hotwired/stimulus';
  * Sans JavaScript, le tiroir reste fermé et le menu de l'en-tête reste affiché (classe g-js absente).
  */
 export default class extends Controller {
-    static targets = ['bouton', 'tiroir'];
+    static targets = ['button', 'drawer'];
 
     connect() {
         this.element.classList.add('g-js');
     }
 
-    ouvrir() {
-        if (!this.hasTiroirTarget) {
+    open() {
+        if (!this.hasDrawerTarget) {
             return;
         }
-        this.basculer(true);
-        const premier = this.tiroirTarget.querySelector('.c-drawer__nav a');
+        this.toggle(true);
+        const premier = this.drawerTarget.querySelector('.c-drawer__nav a');
         if (premier) {
             setTimeout(() => premier.focus(), 50);
         }
     }
 
-    fermer() {
-        if (!this.hasTiroirTarget || !this.tiroirTarget.classList.contains('this-is-active')) {
+    close() {
+        if (!this.hasDrawerTarget || !this.drawerTarget.classList.contains('this-is-active')) {
             return;
         }
-        this.basculer(false);
-        if (this.hasBoutonTarget) {
-            this.boutonTarget.focus();
+        this.toggle(false);
+        if (this.hasButtonTarget) {
+            this.buttonTarget.focus();
         }
     }
 
-    basculer(ouvert) {
-        this.tiroirTarget.classList.toggle('this-is-active', ouvert);
-        this.tiroirTarget.toggleAttribute('inert', !ouvert);
-        this.tiroirTarget.setAttribute('aria-hidden', ouvert ? 'false' : 'true');
+    toggle(ouvert) {
+        this.drawerTarget.classList.toggle('this-is-active', ouvert);
+        this.drawerTarget.toggleAttribute('inert', !ouvert);
+        this.drawerTarget.setAttribute('aria-hidden', ouvert ? 'false' : 'true');
         this.element.classList.toggle('menu-is-active', ouvert);
-        if (this.hasBoutonTarget) {
-            this.boutonTarget.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
+        if (this.hasButtonTarget) {
+            this.buttonTarget.setAttribute('aria-expanded', ouvert ? 'true' : 'false');
         }
     }
 }

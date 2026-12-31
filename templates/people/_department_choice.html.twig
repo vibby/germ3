@@ -6,4 +6,4 @@
         {% for d in departements %}<option value="{{ d.id }}" {{ choisi == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
     </select>
 </twig:Field>
-{% if departements is empty %}<p class="g-aide">{{ 'To limit a coordinator to a department, first create the departments on the page'|trans }} <a href="{{ path('duties') }}#departements">{{ 'Positions'|trans }}</a>.</p>{% endif %}
+{% if departements is empty %}<p class="g-help">{{ 'To limit a coordinator to a department, first create the departments on the page'|trans }} <a href="{{ path('duties') }}#departements">{{ 'Positions'|trans }}</a>.</p>{% endif %}

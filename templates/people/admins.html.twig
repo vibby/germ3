@@ -9,19 +9,19 @@
 
     <twig:Section id="groupe-admin" title="Admin group">
         {% if responsables is empty %}
-            <p class="g-aide">{{ 'No coordinators yet: only the emergency account logs in. Invite one below.'|trans }}</p>
+            <p class="g-help">{{ 'No coordinators yet: only the emergency account logs in. Invite one below.'|trans }}</p>
         {% else %}
-            <ul class="g-liste">
+            <ul class="g-list">
                 {% for p in responsables %}
-                    <li class="g-liste__item g-liste__item--ligne" data-responsable>
+                    <li class="g-list__item g-list__item--row" data-responsable>
                         <span>
                             <a href="{{ path('person_edit', {id: p.id}) }}#acces">{{ p.fullName }}</a>
                             · {{ p.department ? 'department %nom%'|trans({'%nom%': p.department.name}) : 'super admin'|trans }}
-                            {% if not p.canLogIn %} <twig:Badge tone="attente">{{ 'no password'|trans }}</twig:Badge>{% endif %}
+                            {% if not p.canLogIn %} <twig:Badge tone="pending">{{ 'no password'|trans }}</twig:Badge>{% endif %}
                             {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
                         </span>
                         {% if app.user.id is defined and app.user.id == p.id %}
-                            <span class="g-aide" data-soi-meme>{{ 'That’s you'|trans }}</span>
+                            <span class="g-help" data-soi-meme>{{ 'That’s you'|trans }}</span>
                         {% else %}
                         <twig:Form :action="path('person_demote', {id: p.id})" :token="'declasser_' ~ p.id">
                             <twig:Alps:Button variant="secondary" small :confirm="'Demote %nom% to a plain member? Their password will be erased and their sessions closed.'|trans({'%nom%': p.fullName})">{{ 'Demote to plain member'|trans }}</twig:Alps:Button>
@@ -34,7 +34,7 @@
     </twig:Section>
 
     <twig:Section id="inviter" title="Invite a coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They join the admin group and can log in to germ.">
-        <form method="post" action="{{ path('invitation_send') }}" class="g-pile">
+        <form method="post" action="{{ path('invitation_send') }}" class="g-stack">
             <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
             <twig:Field label="E-mail address" name="email" type="email" required maxlength="180" autocomplete="off" />
             {% if sans_compte is not empty %}
@@ -54,10 +54,10 @@
             <twig:Actions><twig:Alps:Button>{{ 'Send the invitation'|trans }}</twig:Alps:Button></twig:Actions>
         </form>
         {% if invitations is not empty %}
-            <h3 class="g-sous-titre">{{ 'Pending'|trans }}</h3>
-            <ul class="g-liste">
+            <h3 class="g-subtitle">{{ 'Pending'|trans }}</h3>
+            <ul class="g-list">
                 {% for i in invitations %}
-                    <li class="g-liste__item g-liste__item--ligne" data-invitation>
+                    <li class="g-list__item g-list__item--row" data-invitation>
                         <span>{{ i.email }}{% if i.person %} ({{ i.person.fullName }}){% endif %} · {{ i.department ? 'department %nom%'|trans({'%nom%': i.department.name}) : 'super admin'|trans }} <span class="u-color--gray">· {{ 'by %qui%, until %date%'|trans({'%qui%': i.invitedBy, '%date%': i.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</span></span>
                         <twig:Form :action="path('invitation_cancel', {id: i.id})" :token="'invitation_annuler_' ~ i.id"><twig:Alps:Button variant="secondary" small>{{ 'Cancel'|trans }}</twig:Alps:Button></twig:Form>
                     </li>

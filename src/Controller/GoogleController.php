@@ -30,7 +30,7 @@ final class GoogleController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         if (!$this->autorisation->isConfigured()) {
-            $this->addFlash('erreur', 'First fill in the Google application credentials.');
+            $this->addFlash('error', 'First fill in the Google application credentials.');
 
             return $this->redirectToRoute('settings');
         }
@@ -51,19 +51,19 @@ final class GoogleController extends AbstractController
         $clientId = trim((string) $request->request->get('client_id'));
         $secret = trim((string) $request->request->get('client_secret'));
         if (!preg_match('/^[\w.-]+\.apps\.googleusercontent\.com$/', $clientId)) {
-            $this->addFlash('erreur', 'The client ID must end with .apps.googleusercontent.com.');
+            $this->addFlash('error', 'The client ID must end with .apps.googleusercontent.com.');
 
             return $this->redirectToRoute('settings');
         }
         if ('' === $secret && !$this->autorisation->hasSecret()) {
-            $this->addFlash('erreur', 'Enter the client secret.');
+            $this->addFlash('error', 'Enter the client secret.');
 
             return $this->redirectToRoute('settings');
         }
         $avait = $this->autorisation->isConnected();
         $this->autorisation->changeCredentials($clientId, $secret);
         $this->autorisation->saveApiKey((string) $request->request->get('cle_api'));
-        $this->addFlash('succes', $avait && !$this->autorisation->isConnected()
+        $this->addFlash('success', $avait && !$this->autorisation->isConnected()
             ? 'Google credentials saved. The client ID has changed: reconnect the Google account.'
             : 'Google credentials saved.');
 
@@ -77,21 +77,21 @@ final class GoogleController extends AbstractController
         $vers = $request->getSession()->remove('google_retour_vers');
         $vers = \in_array($vers, self::RETURN_ROUTES, true) ? $vers : 'quarters';
         if (!$etat || !hash_equals($etat, (string) $request->query->get('state'))) {
-            $this->addFlash('erreur', 'The connection to Google did not succeed. Start again.');
+            $this->addFlash('error', 'The connection to Google did not succeed. Start again.');
 
             return $this->redirectToRoute($vers);
         }
         if ($request->query->has('error')) {
-            $this->addFlash('erreur', t('Google refused the authorisation: %erreur%', ['%erreur%' => (string) $request->query->get('error')]));
+            $this->addFlash('error', t('Google refused the authorisation: %erreur%', ['%erreur%' => (string) $request->query->get('error')]));
 
             return $this->redirectToRoute($vers);
         }
 
         try {
             $this->autorisation->saveCode((string) $request->query->get('code'), $this->callbackUrl());
-            $this->addFlash('succes', 'The Google account is connected.');
+            $this->addFlash('success', 'The Google account is connected.');
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('Google refused the code exchange: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('Google refused the code exchange: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute($vers);

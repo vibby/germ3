@@ -3,11 +3,11 @@
 {% block contenu %}
     {% if envoye %}
         <twig:PageHeader title="Forgotten password" />
-        <twig:Alert type="succes">{{ 'If this address belongs to a coordinator, an e-mail has just been sent. The link it contains works once, for one hour. Remember to check your spam folder.'|trans }}</twig:Alert>
+        <twig:Alert type="success">{{ 'If this address belongs to a coordinator, an e-mail has just been sent. The link it contains works once, for one hour. Remember to check your spam folder.'|trans }}</twig:Alert>
     {% else %}
         <twig:PageHeader title="Forgotten password" intro="Enter your account’s e-mail address: you will receive a link to choose a new password." />
-        {% if erreur %}<twig:Alert type="erreur">{{ erreur|trans }}</twig:Alert>{% endif %}
-        <form method="post" class="g-section g-pile">
+        {% if erreur %}<twig:Alert type="error">{{ erreur|trans }}</twig:Alert>{% endif %}
+        <form method="post" class="g-section g-stack">
             <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_oublie') }}">
             <twig:Field label="E-mail" name="email" type="email" required autocomplete="username" autocapitalize="none" spellcheck="false" autofocus />
             <twig:Actions><twig:Alps:Button>{{ 'Get the link'|trans }}</twig:Alps:Button></twig:Actions>
