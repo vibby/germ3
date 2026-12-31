@@ -47,6 +47,12 @@
             <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">{{ 'Accepte de recevoir des messages WhatsApp'|trans }}{% if personne and personne.accordWhatsappLe %} <span class="u-color--gray">({{ 'accord du %date%'|trans({'%date%': personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris')}) }})</span>{% endif %}</twig:Coche>
             <twig:Champ libelle="E-mail" nom="email" type="email" :valeur="saisie.email" maxlength="180" autocomplete="off" spellcheck="false"
                 aide="Pour les messages par e-mail, et pour se connecter si la personne est admin." />
+            <twig:Champ libelle="Langue des e-mails" nom="langue" aide="Pour l’invitation à choisir ses messages et l’invitation comme responsable. Retenue quand la personne se sert de ses pages personnelles. Les messages de l’assistant restent ceux de Paramètres › Messages.">
+                <select name="langue" id="champ-langue" aria-describedby="champ-langue-aide">
+                    <option value="" {{ saisie.langue == '' ? 'selected' }}>{{ 'Pas encore connue (français)'|trans }}</option>
+                    {% for code, nom in constant('App\\Langue\\Langues::NOMS') %}<option value="{{ code }}" lang="{{ code }}" {{ saisie.langue == code ? 'selected' }}>{{ nom }}</option>{% endfor %}
+                </select>
+            </twig:Champ>
             <twig:Coche nom="inviter" :coche="saisie.inviter">{{ (personne and personne.inviteeLe ? 'Renvoyer à cette adresse une invitation à choisir elle-même comment recevoir les messages (canal, téléphone, Telegram)' : 'Envoyer à cette adresse une invitation à choisir elle-même comment recevoir les messages (canal, téléphone, Telegram)')|trans }}</twig:Coche>
             {% if personne and (personne.inviteeLe or personne.inscriteLe) %}
                 <p class="g-aide" id="etat-inscription">

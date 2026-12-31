@@ -61,6 +61,30 @@ final class InvitationTest extends WebTestCase
         return $lien;
     }
 
+    public function testLInvitationPartDansLaLangueDeLaFiche(): void
+    {
+        $marc = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'MARC']);
+        $marc->setLangue('es');
+        $this->em->flush();
+
+        // Le responsable lit l'interface en anglais : l'e-mail part tout de même en espagnol.
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'en'));
+        self::connecter($this->client);
+        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $form = $crawler->selectButton('Send the invitation')->form(['email' => 'marc@example.org']);
+        $form['personne']->select((string) $marc->getId());
+        $this->client->submit($form);
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(Email::class, $email);
+        self::assertSame('germ: cree su cuenta', $email->getSubject());
+        self::assertStringContainsString('<html lang="es">', (string) $email->getHtmlBody());
+
+        // Une adresse sans fiche : en français.
+        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $this->client->submit($crawler->selectButton('Send the invitation')->form(['email' => 'nouveau@example.org']));
+        self::assertSame('germ : créer votre compte', self::getMailerMessage()?->getSubject());
+    }
+
     private ?Email $email = null;
 
     private function lienRecu(): string

@@ -30,6 +30,7 @@ final class MesServicesController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly Agenda $agenda,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
+        private readonly \App\Langue\LangueDeLaPersonne $langue,
     ) {
     }
 
@@ -47,6 +48,7 @@ final class MesServicesController extends AbstractController
             return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
         $personne = $lien->getPersonne();
+        $this->langue->suivre($request, $personne);
 
         if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
             $personne->renouvelerAgenda();

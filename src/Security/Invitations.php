@@ -4,6 +4,7 @@ namespace App\Security;
 
 use App\Entity\Invitation;
 use App\Entity\Personne;
+use App\Langue\EnLangue;
 use App\Repository\AffectationRepository;
 use App\Repository\InvitationRepository;
 use App\Repository\PersonneRepository;
@@ -14,6 +15,7 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -36,6 +38,8 @@ final class Invitations
         private readonly Environment $twig,
         private readonly PasswordHasherFactoryInterface $hachage,
         private readonly \App\Personnes\NomDuPlanning $nomDuPlanning,
+        private readonly EnLangue $enLangue,
+        private readonly TranslatorInterface $traducteur,
     ) {
     }
 
@@ -82,16 +86,19 @@ final class Invitations
         $this->em->persist($invitation);
         $this->em->flush();
 
+        // Dans la langue de la personne invitée, pas dans celle du responsable.
+        $langue = EnLangue::de($personne);
         $variables = [
             'prenom' => null === $personne ? null : $personne->getPrenom(),
             'invite_par' => $invitePar,
             'lien' => $this->urls->generate('invitation', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+            'langue' => $langue,
         ];
-        $this->mailer->send((new Email())
+        $this->mailer->send($this->enLangue->faire($langue, fn () => (new Email())
             ->to($email)
-            ->subject('germ : créer votre compte')
+            ->subject($this->traducteur->trans('germ : créer votre compte'))
             ->text($this->twig->render('invitation/email.txt.twig', $variables))
-            ->html($this->twig->render('invitation/email.html.twig', $variables)));
+            ->html($this->twig->render('invitation/email.html.twig', $variables))));
 
         return $invitation;
     }
@@ -143,7 +150,7 @@ final class Invitations
     }
 
     /** Crée le compte (ou complète la fiche prévue) ; le lien ne sert plus. */
-    public function accepter(Invitation $invitation, string $prenom, string $nomDeFamille, string $motDePasse): Personne
+    public function accepter(Invitation $invitation, string $prenom, string $nomDeFamille, string $motDePasse, ?string $langue = null): Personne
     {
         $personne = $invitation->getPersonne() ?? $this->personnes->findOneBy(['email' => $invitation->getEmail()]);
         if (null === $personne) {
@@ -160,6 +167,7 @@ final class Invitations
         }
         $personne->setEmail($invitation->getEmail());
         $personne->setAdmin(true);
+        $personne->setLangue($langue ?? $personne->getLangue());
         $personne->setDepartement($invitation->getDepartement());
         $personne->definirMotDePasse($this->hachage->getPasswordHasher(Responsable::class)->hash($motDePasse));
         $invitation->utiliser($this->horloge->now());

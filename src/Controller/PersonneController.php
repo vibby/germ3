@@ -183,6 +183,7 @@ final class PersonneController extends AbstractController
             'admin' => $personne?->estAdmin() ?? false,
             'departement' => $personne?->getDepartement()?->getId() ?? 0,
             'email' => $personne?->getEmail() ?? '',
+            'langue' => $personne?->getLangue() ?? '',
             'canal' => $personne?->getCanal() ?? Personne::CANAL_WHATSAPP,
             'inviter' => false,
         ];
@@ -210,6 +211,7 @@ final class PersonneController extends AbstractController
                 'admin' => $personne?->estAdmin() ?? false,
                 'departement' => (int) $request->request->get('departement'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
+                'langue' => (string) $request->request->get('langue'),
                 'canal' => (string) $request->request->get('canal', Personne::CANAL_WHATSAPP),
                 'inviter' => $request->request->getBoolean('inviter'),
             ];
@@ -236,7 +238,7 @@ final class PersonneController extends AbstractController
             $probleme = null === $erreur ? $this->localisation->completer($saisie) : null;
             $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($saisie);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps, $prenom, $famille);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps, $prenom, $famille, $saisie['langue']);
             }
         }
 
@@ -319,7 +321,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, array $adresse = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null, string $prenom = '', string $nomDeFamille = ''): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, array $adresse = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null, string $prenom = '', string $nomDeFamille = '', string $langue = ''): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -339,6 +341,7 @@ final class PersonneController extends AbstractController
         $lieu = $this->lieux->find($idLieu);
         $personne->setLieu(null === $lieu || $lieu->estParDefaut() ? null : $lieu);
         $personne->setEmail($email);
+        $personne->setLangue('' === $langue ? null : $langue);
         $personne->choisirCanal($canal);
         $personne->setAdmin($admin);
         // Le département ne compte que pour un admin ; sans département, un admin est super admin.

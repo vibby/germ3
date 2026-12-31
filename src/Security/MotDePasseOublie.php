@@ -14,6 +14,7 @@ use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -34,6 +35,7 @@ final class MotDePasseOublie
         private readonly Environment $twig,
         private readonly PasswordHasherFactoryInterface $hachage,
         private readonly RateLimiterFactory $motDePasseOublieLimiter,
+        private readonly TranslatorInterface $traducteur,
     ) {
     }
 
@@ -58,10 +60,11 @@ final class MotDePasseOublie
         $this->em->flush();
 
         $lien = $this->urls->generate('mot_de_passe_nouveau', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL);
-        $variables = ['prenom' => $personne->getPrenom(), 'lien' => $lien];
+        // Dans la langue de la page où la personne l'a demandé.
+        $variables = ['prenom' => $personne->getPrenom(), 'lien' => $lien, 'langue' => $this->traducteur->getLocale()];
         $this->mailer->send((new Email())
             ->to($email)
-            ->subject('germ : choisir un nouveau mot de passe')
+            ->subject($this->traducteur->trans('germ : choisir un nouveau mot de passe'))
             ->text($this->twig->render('mot_de_passe/email.txt.twig', $variables))
             ->html($this->twig->render('mot_de_passe/email.html.twig', $variables)));
     }

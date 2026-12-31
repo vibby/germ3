@@ -3,6 +3,7 @@
 namespace App\Messagerie;
 
 use App\Entity\Personne;
+use App\Langue\EnLangue;
 use App\Repository\PersonneRepository;
 use App\Telegram\ReglagesTelegram;
 use App\Whatsapp\EnvoiRefuse;
@@ -13,6 +14,7 @@ use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
@@ -32,6 +34,8 @@ final class Inscriptions
         private readonly Environment $twig,
         private readonly ReglagesWhatsapp $whatsapp,
         private readonly ReglagesTelegram $telegram,
+        private readonly EnLangue $enLangue,
+        private readonly TranslatorInterface $traducteur,
     ) {
     }
 
@@ -52,13 +56,15 @@ final class Inscriptions
             'invite_par' => $invitePar,
             'lien' => $this->urls->generate('inscription', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
             'canaux' => array_values($this->canaux()),
+            'langue' => EnLangue::de($personne),
         ];
         try {
-            $this->mailer->send((new Email())
+            // Dans la langue de la personne, pas dans celle du responsable qui l'invite.
+            $this->mailer->send($this->enLangue->faire($variables['langue'], fn () => (new Email())
                 ->to($personne->getEmail())
-                ->subject('Planning : comment veux-tu recevoir tes messages ?')
+                ->subject($this->traducteur->trans('Planning : comment veux-tu recevoir tes messages ?'))
                 ->text($this->twig->render('inscription/email.txt.twig', $variables))
-                ->html($this->twig->render('inscription/email.html.twig', $variables)));
+                ->html($this->twig->render('inscription/email.html.twig', $variables))));
         } catch (TransportExceptionInterface $e) {
             throw new EnvoiRefuse('E-mail refusé : '.$e->getMessage(), previous: $e);
         }

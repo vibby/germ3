@@ -134,6 +134,13 @@ class Personne
     #[ORM\Column(length: 180, unique: true, nullable: true)]
     private ?string $email = null;
 
+    /**
+     * Langue de ses e-mails (fr, en, de, es, pt), retenue quand la personne se
+     * sert de ses pages personnelles ou choisie sur sa fiche ; null : français.
+     */
+    #[ORM\Column(length: 5, nullable: true)]
+    private ?string $langue = null;
+
     /** Empreinte du mot de passe (jamais le mot de passe lui-même). */
     #[ORM\Column(nullable: true)]
     private ?string $motDePasse = null;
@@ -148,6 +155,19 @@ class Personne
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function getLangue(): ?string
+    {
+        return $this->langue;
+    }
+
+    /** Une langue qui n'est pas proposée est ignorée. */
+    public function setLangue(?string $langue): void
+    {
+        if (null === $langue || \App\Langue\Langues::estProposee($langue)) {
+            $this->langue = $langue;
+        }
     }
 
     public function getNom(): string

@@ -33,6 +33,7 @@ final class ReponseController extends AbstractController
         private readonly EntityManagerInterface $em,
         private readonly Coordonnees $coordonnees,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
+        private readonly \App\Langue\LangueDeLaPersonne $langue,
     ) {
     }
 
@@ -51,6 +52,7 @@ final class ReponseController extends AbstractController
         }
 
         $personne = $message->getPersonne();
+        $this->langue->suivre($request, $personne);
         $date = Synchroniseur::dateLisible($message->getDate()->format('Y-m-d'));
         $passe = $this->repondeur->estPasse($message, $reponse);
         $resultat = null;

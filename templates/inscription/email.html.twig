@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request ? app.request.locale : 'fr' }}">
+<html lang="{{ langue|default('fr') }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
     <p>{{ 'Bonjour %prenom%,'|trans({'%prenom%': prenom}) }}</p>
     <p>{{ '%qui% te propose de recevoir les messages du planning : rappels avant tes services, demande de tes disponibilités chaque trimestre, demandes de remplacement. Tu choisis comment les recevoir (%canaux%).'|trans({'%qui%': invite_par, '%canaux%': canaux|join(', ')|lower}) }}</p>

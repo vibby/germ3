@@ -143,7 +143,7 @@ final class InvitationController extends AbstractController
                 default => null,
             };
             if (null === $erreur) {
-                $personne = $this->invitations->accepter($invitation, $prenom, $famille, $motDePasse);
+                $personne = $this->invitations->accepter($invitation, $prenom, $famille, $motDePasse, $request->getLocale());
                 // Une adresse laissée vide ne retire pas celle de la fiche.
                 if ('' !== implode('', $adresse)) {
                     $this->localisation->situer($personne, $adresse);

@@ -34,6 +34,7 @@ final class InscriptionController extends AbstractController
         private readonly \App\Agenda\Agenda $agenda,
         private readonly \App\Carte\Localisation $localisation,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
+        private readonly \App\Langue\LangueDeLaPersonne $langue,
     ) {
     }
 
@@ -74,6 +75,7 @@ final class InscriptionController extends AbstractController
 
     private function reglages(Personne $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
     {
+        $this->langue->suivre($request, $personne);
         $canaux = $this->inscriptions->canaux();
         $saisie = [
             'canal' => isset($canaux[$personne->getCanal()]) ? $personne->getCanal() : array_key_first($canaux),

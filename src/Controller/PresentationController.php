@@ -44,7 +44,7 @@ final class PresentationController extends AbstractController
                 if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
                     $erreur = 'Trop de demandes depuis cette connexion. Réessaie dans une heure.';
                 } else {
-                    $demandes->demander($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email']);
+                    $demandes->demander($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email'], $request->getLocale());
                 }
             }
             if (null === $erreur) {

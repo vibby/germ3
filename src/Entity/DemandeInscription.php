@@ -33,8 +33,13 @@ class DemandeInscription
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
 
-    public function __construct(string $prenom, string $nomDeFamille, string $email, \DateTimeImmutable $creeLe)
+    /** Langue de la page où la personne a fait sa demande. */
+    #[ORM\Column(length: 5, nullable: true)]
+    private ?string $langue = null;
+
+    public function __construct(string $prenom, string $nomDeFamille, string $email, \DateTimeImmutable $creeLe, ?string $langue = null)
     {
+        $this->langue = $langue;
         $this->prenom = $prenom;
         $this->nomDeFamille = $nomDeFamille;
         $this->nom = trim($prenom.' '.$nomDeFamille);
@@ -71,5 +76,10 @@ class DemandeInscription
     public function getCreeLe(): \DateTimeImmutable
     {
         return $this->creeLe;
+    }
+
+    public function getLangue(): ?string
+    {
+        return $this->langue;
     }
 }

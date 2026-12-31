@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ app.request ? app.request.locale : 'fr' }}">
+<html lang="{{ langue|default('fr') }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
     <p>{{ 'Bonjour %prenom%,'|trans({'%prenom%': prenom}) }}</p>
     <p>{{ 'Pour choisir un nouveau mot de passe pour germ, cliquez ici :'|trans }}</p>

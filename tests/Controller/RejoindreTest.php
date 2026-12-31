@@ -86,6 +86,37 @@ final class RejoindreTest extends WebTestCase
         self::assertSame([], $this->demandes());
     }
 
+    public function testLesEMailsPartentDansLaLangueDeLaPersonne(): void
+    {
+        // Zoé fait sa demande sur la page en anglais ; le responsable valide en allemand.
+        $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
+        $crawler = $this->client->request('GET', '/');
+        $this->client->submit($crawler->selectButton('Send my request')->form(['prenom' => 'Zoé', 'nom_de_famille' => 'Garnier', 'email' => 'zoe@example.org']));
+        self::assertSame('en', $this->demandes()[0]->getLangue());
+
+        self::connecter($this->client);
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'de'));
+        $crawler = $this->client->request('GET', '/personnes');
+        $this->client->submit($crawler->selectButton('Bestätigen')->form());
+        $courriel = self::getMailerMessages()[0];
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $courriel);
+        self::assertSame('Schedule: how do you want to receive your messages?', $courriel->getSubject());
+        self::assertStringContainsString('<html lang="en">', (string) $courriel->getHtmlBody());
+        self::assertStringContainsString('Choose how to receive my messages', (string) $courriel->getHtmlBody());
+
+        // Son lien s'ouvre en anglais, même dans un navigateur en français, tant qu'elle ne choisit pas une autre langue.
+        self::assertSame(1, preg_match('#https?://[^\s"]+/inscription/[A-Za-z0-9_-]+#', (string) $courriel->getTextBody(), $lien));
+        $this->client->getCookieJar()->clear();
+        $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'fr');
+        $crawler = $this->client->request('GET', $lien[0]);
+        self::assertSame('en', $crawler->filter('html')->attr('lang'));
+        $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'pt'));
+        $crawler = $this->client->request('GET', $lien[0]);
+        self::assertSame('pt', $crawler->filter('html')->attr('lang'));
+        $this->em->clear();
+        self::assertSame('pt', $this->em->getRepository(Personne::class)->findOneBy(['email' => 'zoe@example.org'])->getLangue());
+    }
+
     public function testRattacherAUneFicheExistanteOuRefuser(): void
     {
         $karl = new Personne('KARL');

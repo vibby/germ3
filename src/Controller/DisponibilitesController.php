@@ -28,6 +28,7 @@ final class DisponibilitesController extends AbstractController
         private readonly Coordonnees $coordonnees,
         private readonly \App\Whatsapp\Reponses $reponses,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
+        private readonly \App\Langue\LangueDeLaPersonne $langue,
     ) {
     }
 
@@ -48,6 +49,7 @@ final class DisponibilitesController extends AbstractController
         [$annee, $numero] = explode('-T', $lien->getPeriode());
         $periode = new PeriodeTrimestre((int) $annee, (int) $numero);
         $personne = $lien->getPersonne();
+        $this->langue->suivre($request, $personne);
 
         if ($request->isMethod('POST')) {
             // Un samedi sans choix reste disponible.

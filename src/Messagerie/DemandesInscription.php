@@ -42,14 +42,14 @@ final class DemandesInscription
     }
 
     /** Enregistre la demande ; une adresse déjà connue, ou déjà en attente, n'en crée pas une deuxième. */
-    public function demander(string $prenom, string $nomDeFamille, string $email): void
+    public function demander(string $prenom, string $nomDeFamille, string $email, ?string $langue = null): void
     {
         $email = mb_strtolower(trim($email));
         if (null !== $this->personnes->findOneBy(['email' => $email]) || null !== $this->depot()->findOneBy(['email' => $email])) {
             return;
         }
         $propre = static fn (string $t) => trim((string) preg_replace('/\s+/u', ' ', $t));
-        $this->em->persist(new DemandeInscription($propre($prenom), $propre($nomDeFamille), $email, $this->horloge->now()));
+        $this->em->persist(new DemandeInscription($propre($prenom), $propre($nomDeFamille), $email, $this->horloge->now(), $langue));
         $this->em->flush();
     }
 
@@ -103,6 +103,9 @@ final class DemandesInscription
             throw new \InvalidArgumentException(sprintf('%s a déjà une autre adresse e-mail (%s) : changez-la dans sa fiche si c’est bien elle.', $fiche->getNomComplet(), $fiche->getEmail()));
         }
         $fiche->setEmail($demande->getEmail());
+        if (null === $fiche->getLangue()) {
+            $fiche->setLangue($demande->getLangue());
+        }
         // Une fiche déjà complétée garde le prénom et le nom choisis par les responsables.
         if (null !== $demande->getPrenom() && !$fiche->estIdentifiee()) {
             $fiche->identifier($demande->getPrenom(), (string) $demande->getNomDeFamille());

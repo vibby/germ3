@@ -729,6 +729,19 @@ textes des messages envoyés aux personnes) ne se traduisent pas.
   texte, `php bin/console debug:translation en --only-missing` liste ce qui
   manque. `LangueTest` vérifie que chaque traduction garde les variables et le
   balisage du texte français.
+- **Langue de chaque personne** (`Personne::langue`, null : français) : elle
+  est retenue quand la personne choisit une langue avec le sélecteur sur ses
+  pages personnelles (disponibilités, réglages, services, réponse), ou, sans
+  choix, celle de son navigateur quand elle y répond ; une demande
+  d’inscription garde la langue de la page, et la création d’un compte de
+  responsable celle de son formulaire. Elle se choisit aussi sur la fiche
+  (« Langue des e-mails »). Ses pages personnelles s’ouvrent dans cette langue
+  quand le navigateur n’a pas de choix, et ses e-mails partent dans cette
+  langue (`EnLangue`), quelle que soit celle du responsable qui les envoie :
+  invitation à choisir ses messages, invitation comme responsable. L’e-mail
+  « mot de passe oublié » part dans la langue de la page où il est demandé.
+  Les messages de l’assistant (rappels, disponibilités…) restent les textes de
+  Paramètres › Messages, en une seule langue.
 - **Ajouter une langue** : son code dans `enabled_locales`
   (`config/packages/translation.yaml`), dans `Langues::NOMS`, dans la route de
   `LangueController` et dans `security.yaml`, puis son catalogue.
