@@ -1,0 +1,11 @@
+{
+  "name": "germ-e2e",
+  "private": true,
+  "description": "Tests de bout en bout des pages publiques de germ (Playwright).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

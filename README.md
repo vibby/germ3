@@ -769,3 +769,29 @@ l'efface, et la page suit de nouveau le système (de même, à l'inverse, avec
 ```bash
 php bin/phpunit
 ```
+
+### Bout en bout (pages publiques)
+
+`e2e/` joue les pages publiques dans un vrai navigateur avec
+[Playwright](https://playwright.dev), sur ordinateur et sur téléphone :
+la page d'accueil (choix de langue, démonstration, demande d'inscription),
+la politique de confidentialité et les pages des liens personnels
+(réglages, disponibilités, mes services). Avant chaque scénario,
+`e2e/preparer.php` remet la base `germ_e2e` à zéro avec des données
+inventées ; le serveur intégré de PHP sert l'application en dev.
+
+```bash
+mysql -uroot -e "CREATE DATABASE germ_e2e; GRANT ALL ON germ_e2e.* TO 'germ'@'localhost'"
+```
+
+```bash
+cd e2e && npm ci && npx playwright install chromium
+```
+
+```bash
+npx playwright test
+```
+
+Une autre base se donne par `E2E_DATABASE_URL`, un autre port par
+`E2E_PORT`. La CI les lance dans le job `e2e` ; le déploiement attend qu'ils
+passent.

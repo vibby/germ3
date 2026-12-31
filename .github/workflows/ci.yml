@@ -38,10 +38,56 @@ jobs:
           php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
       - run: php bin/phpunit
 
+  e2e:
+    # Les pages publiques dans un vrai navigateur (Playwright), sur ordinateur et sur téléphone.
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: germ_e2e
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    env:
+      E2E_DATABASE_URL: "mysql://root:root@127.0.0.1:3306/germ_e2e?serverVersion=8.4.0&charset=utf8mb4"
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_mysql
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+        working-directory: .
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - name: Rapport en cas d'échec
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-playwright
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
   deploiement:
     # Part de main. S'arrête en erreur, avec la liste de ce qui manque, tant
     # que l'hébergement n'est pas configuré dans les réglages du dépôt.
-    needs: tests
+    needs: [tests, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # Les secrets et variables du déploiement sont dans cet environnement GitHub.
@@ -126,6 +172,7 @@ jobs:
             .github/**
             var/**
             tests/**
+            e2e/**
             docker/**
             docs/**
             Dockerfile
