@@ -31,3 +31,6 @@ __pycache__/
 /public/assets/
 # Stimulus est gardé dans le dépôt : le déploiement ne télécharge rien.
 ###< symfony/asset-mapper ###
+
+# Captures de vérification faites à la racine
+/*.png
