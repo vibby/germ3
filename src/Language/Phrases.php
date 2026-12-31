@@ -24,6 +24,11 @@ final class Phrases implements TranslatableInterface
         return implode(' ', array_map(static fn ($p): string => $p instanceof TranslatableInterface ? $p->trans($translator, $locale) : $translator->trans($p, [], null, $locale), $this->phrases));
     }
 
+    public function inEnglish(): string
+    {
+        return implode(' ', array_map(Translatable::inEnglish(...), $this->phrases));
+    }
+
     public function inFrench(): string
     {
         return implode(' ', array_map(Translatable::inFrench(...), $this->phrases));

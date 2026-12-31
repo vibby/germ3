@@ -28,11 +28,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Yaml\Yaml;
 
 /**
- * API v1, en lecture seule. Chaque réponse est {"donnees": …}, avec
- * {"pagination": …} pour une liste paginée. Les droits sont ceux du titulaire
- * du jeton : un responsable de département ne lit que les postes de son
- * département et leurs affectations ; les fiches des personnes sont pour les
- * super admins.
+ * API v1, read only. Each response is {"data": …}, with {"pagination": …}
+ * for a paged list. The rights are those of the token's holder: a department
+ * coordinator reads only their department's duties and their assignments;
+ * people's records are for super admins.
  */
 #[Route('/api/v1', methods: ['GET'])]
 final class ApiController extends AbstractController
@@ -58,21 +57,21 @@ final class ApiController extends AbstractController
         return new JsonResponse($doc);
     }
 
-    #[Route('/moi', name: 'api_moi')]
+    #[Route('/me', name: 'api_me')]
     public function me(): JsonResponse
     {
         $personne = $this->owner();
 
         return self::data([
             'id' => $personne->getId(),
-            'nom_complet' => $personne->getFullName(),
+            'full_name' => $personne->getFullName(),
             'super_admin' => $this->perimetre->isSuperAdmin(),
-            'departement' => Output::department($personne->getDepartment()),
+            'department' => Output::department($personne->getDepartment()),
         ]);
     }
 
-    /** Les services à venir du titulaire du jeton, sauf ceux dont il s'est désisté. */
-    #[Route('/moi/services', name: 'api_mes_services')]
+    /** The token holder's upcoming services, except those they withdrew from. */
+    #[Route('/me/services', name: 'api_my_services')]
     public function myServices(): JsonResponse
     {
         $affectations = $this->em->createQueryBuilder()
@@ -88,34 +87,34 @@ final class ApiController extends AbstractController
         return self::data(array_map(Output::assignment(...), $affectations));
     }
 
-    #[Route('/trimestres', name: 'api_trimestres')]
+    #[Route('/quarters', name: 'api_quarters')]
     public function quarters(): JsonResponse
     {
         return self::data(array_map(Output::quarter(...), $this->em->getRepository(\App\Entity\Quarter::class)->findBy([], ['id' => 'DESC'])));
     }
 
-    #[Route('/trimestres/{id}', name: 'api_trimestre', requirements: ['id' => '\d+'])]
+    #[Route('/quarters/{id}', name: 'api_quarter', requirements: ['id' => '\d+'])]
     public function quarter(int $id): JsonResponse
     {
         return self::data(Output::quarter($this->find(\App\Entity\Quarter::class, $id)));
     }
 
     /**
-     * Les affectations d'un trimestre (le plus récent par défaut), dans le
-     * périmètre du jeton. Filtres : poste, depuis, jusqua (AAAA-MM-JJ).
+     * A quarter's assignments (the latest by default), within the token's
+     * scope. Filters: quarter, duty, from, to (YYYY-MM-DD).
      */
-    #[Route('/planning', name: 'api_planning')]
+    #[Route('/schedule', name: 'api_schedule')]
     public function schedule(Request $request): JsonResponse
     {
-        $idTrimestre = $this->integer($request, 'trimestre');
+        $idTrimestre = $this->integer($request, 'quarter');
         $trimestre = null === $idTrimestre
             ? $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([], ['id' => 'DESC'])
             : $this->find(\App\Entity\Quarter::class, $idTrimestre);
         if (null === $trimestre) {
-            return self::data(['trimestre' => null, 'affectations' => []]);
+            return self::data(['quarter' => null, 'assignments' => []]);
         }
         $postes = $this->perimetre->duties($this->postes->enOrdre());
-        $idPoste = $this->integer($request, 'poste');
+        $idPoste = $this->integer($request, 'duty');
         if (null !== $idPoste) {
             $postes = array_values(array_filter($postes, fn (\App\Entity\Duty $p) => $p->getId() === $idPoste));
         }
@@ -125,25 +124,25 @@ final class ApiController extends AbstractController
             ->where('a.quarter = :trimestre')->andWhere('a.duty IN (:postes)')
             ->setParameter('trimestre', $trimestre)->setParameter('postes', [] === $postes ? [0] : $postes)
             ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')->addOrderBy('a.position');
-        foreach (['depuis' => '>=', 'jusqua' => '<='] as $parametre => $comparaison) {
+        foreach (['from' => '>=', 'to' => '<='] as $parametre => $comparaison) {
             if (null !== $date = $this->date($request, $parametre)) {
                 $requete->andWhere("a.date $comparaison :$parametre")->setParameter($parametre, $date, Types::DATE_IMMUTABLE);
             }
         }
 
         return self::data([
-            'trimestre' => Output::quarter($trimestre),
-            'affectations' => array_map(Output::assignment(...), $requete->getQuery()->getResult()),
+            'quarter' => Output::quarter($trimestre),
+            'assignments' => array_map(Output::assignment(...), $requete->getQuery()->getResult()),
         ]);
     }
 
-    #[Route('/postes', name: 'api_postes')]
+    #[Route('/duties', name: 'api_duties')]
     public function duties(): JsonResponse
     {
         return self::data(array_map(Output::duty(...), $this->perimetre->duties($this->postes->enOrdre())));
     }
 
-    #[Route('/postes/{id}', name: 'api_poste', requirements: ['id' => '\d+'])]
+    #[Route('/duties/{id}', name: 'api_duty', requirements: ['id' => '\d+'])]
     public function duty(int $id): JsonResponse
     {
         $poste = $this->find(\App\Entity\Duty::class, $id);
@@ -160,46 +159,46 @@ final class ApiController extends AbstractController
         return self::data(array_map(Output::role(...), $this->em->getRepository(Role::class)->findBy([], ['label' => 'ASC'])));
     }
 
-    #[Route('/evenements', name: 'api_evenements')]
+    #[Route('/events', name: 'api_events')]
     public function events(): JsonResponse
     {
         return self::data(array_map(Output::event(...), $this->em->getRepository(\App\Entity\Event::class)->findBy([], ['rank' => 'ASC'])));
     }
 
-    #[Route('/lieux', name: 'api_lieux')]
+    #[Route('/venues', name: 'api_venues')]
     public function venues(): JsonResponse
     {
         return self::data(array_map(Output::venue(...), $this->em->getRepository(\App\Entity\Venue::class)->findBy([], ['rank' => 'ASC'])));
     }
 
-    #[Route('/departements', name: 'api_departements')]
+    #[Route('/departments', name: 'api_departments')]
     public function departments(): JsonResponse
     {
         return self::data(array_map(Output::department(...), $this->em->getRepository(\App\Entity\Department::class)->findBy([], ['name' => 'ASC'])));
     }
 
     /**
-     * Super admins seulement. Filtres : nom, role ; page (50 par page).
-     * Téléphone, e-mail et adresse seulement si demandés : champs=contact,adresse.
+     * Super admins only. Filters: name, role; page (50 per page).
+     * Phone, e-mail and address only on request: fields=contact,address.
      */
-    #[Route('/personnes', name: 'api_personnes')]
+    #[Route('/people', name: 'api_people')]
     public function people(Request $request): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
         $page = $this->integer($request, 'page') ?? 1;
         if ($page < 1) {
-            throw new BadRequestHttpException('« page » commence à 1.');
+            throw new BadRequestHttpException('"page" starts at 1.');
         }
-        $resultat = $this->personnes->rechercher((string) $request->query->get('nom', ''), $this->integer($request, 'role'), $page, self::PER_PAGE);
+        $resultat = $this->personnes->rechercher((string) $request->query->get('name', ''), $this->integer($request, 'role'), $page, self::PER_PAGE);
         $champs = $this->fields($request);
 
         return new JsonResponse([
-            'donnees' => array_map(fn (\App\Entity\Person $p) => Output::person($p, $champs), $resultat['personnes']),
-            'pagination' => ['page' => $page, 'par_page' => self::PER_PAGE, 'total' => $resultat['total'], 'pages' => max(1, (int) ceil($resultat['total'] / self::PER_PAGE))],
+            'data' => array_map(fn (\App\Entity\Person $p) => Output::person($p, $champs), $resultat['personnes']),
+            'pagination' => ['page' => $page, 'per_page' => self::PER_PAGE, 'total' => $resultat['total'], 'pages' => max(1, (int) ceil($resultat['total'] / self::PER_PAGE))],
         ]);
     }
 
-    #[Route('/personnes/{id}', name: 'api_personne', requirements: ['id' => '\d+'])]
+    #[Route('/people/{id}', name: 'api_person', requirements: ['id' => '\d+'])]
     public function person(int $id, Request $request): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
@@ -209,7 +208,7 @@ final class ApiController extends AbstractController
 
     private static function data(mixed $donnees): JsonResponse
     {
-        return new JsonResponse(['donnees' => $donnees]);
+        return new JsonResponse(['data' => $donnees]);
     }
 
     /**
@@ -221,7 +220,7 @@ final class ApiController extends AbstractController
      */
     private function find(string $classe, int $id): object
     {
-        return $this->em->find($classe, $id) ?? throw new NotFoundHttpException('Introuvable.');
+        return $this->em->find($classe, $id) ?? throw new NotFoundHttpException('Not found.');
     }
 
     private function owner(): \App\Entity\Person
@@ -238,7 +237,7 @@ final class ApiController extends AbstractController
             return null;
         }
         if (!ctype_digit($valeur)) {
-            throw new BadRequestHttpException(sprintf('« %s » doit être un nombre entier.', $nom));
+            throw new BadRequestHttpException(sprintf('"%s" must be a whole number.', $nom));
         }
 
         return (int) $valeur;
@@ -252,7 +251,7 @@ final class ApiController extends AbstractController
         }
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur);
         if (false === $date || $date->format('Y-m-d') !== $valeur) {
-            throw new BadRequestHttpException(sprintf('« %s » est une date AAAA-MM-JJ.', $nom));
+            throw new BadRequestHttpException(sprintf('"%s" is a YYYY-MM-DD date.', $nom));
         }
 
         return $date;
@@ -261,9 +260,9 @@ final class ApiController extends AbstractController
     /** @return list<string> */
     private function fields(Request $request): array
     {
-        $champs = array_values(array_filter(array_map('trim', explode(',', (string) $request->query->get('champs', '')))));
-        if ([] !== $inconnus = array_diff($champs, ['contact', 'adresse'])) {
-            throw new BadRequestHttpException(sprintf('Champs inconnus : %s. Possibles : contact, adresse.', implode(', ', $inconnus)));
+        $champs = array_values(array_filter(array_map('trim', explode(',', (string) $request->query->get('fields', '')))));
+        if ([] !== $inconnus = array_diff($champs, ['contact', 'address'])) {
+            throw new BadRequestHttpException(sprintf('Unknown fields: %s. Possible: contact, address.', implode(', ', $inconnus)));
         }
 
         return $champs;

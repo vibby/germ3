@@ -10,53 +10,62 @@ use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Role;
 use App\Entity\Quarter;
+use App\Planning\Status;
 
 /**
- * Ce que l'API montre de chaque objet, champ par champ : rien ne sort par
- * défaut (pas de sérialisation des entités). Dates ISO 8601, identifiants
- * numériques, jamais de HTML.
+ * What the API shows of each object, field by field: nothing comes out by
+ * default (entities are never serialized). ISO 8601 dates, numeric ids,
+ * never HTML.
  */
 final class Output
 {
+    /** The API's words for a status; the stored values stay as they are. */
+    public const STATUSES = ['planned' => Status::Planned, 'confirmed' => Status::Confirmed, 'refused' => Status::Refused];
+
+    public static function status(Status $statut): string
+    {
+        return (string) array_search($statut, self::STATUSES, true);
+    }
+
     public static function quarter(\App\Entity\Quarter $t): array
     {
         $samedis = $t->getSaturdays();
 
         return [
             'id' => $t->getId(),
-            'libelle' => $t->getLabel(),
-            'samedis' => $samedis,
-            'debut' => $samedis[0] ?? null,
-            'fin' => [] === $samedis ? null : end($samedis),
-            'relie_au_google_sheet' => $t->isLinked(),
-            'derniere_synchro' => $t->getLastSync()?->format(\DATE_ATOM),
+            'label' => $t->getLabel(),
+            'saturdays' => $samedis,
+            'start' => $samedis[0] ?? null,
+            'end' => [] === $samedis ? null : end($samedis),
+            'linked_to_google_sheet' => $t->isLinked(),
+            'last_sync' => $t->getLastSync()?->format(\DATE_ATOM),
         ];
     }
 
     public static function venue(\App\Entity\Venue $l): array
     {
-        return ['id' => $l->getId(), 'nom' => $l->getName(), 'par_defaut' => $l->isDefault()];
+        return ['id' => $l->getId(), 'name' => $l->getName(), 'default' => $l->isDefault()];
     }
 
     public static function role(Role $r): array
     {
-        return ['id' => $r->getId(), 'libelle' => $r->getLabel()];
+        return ['id' => $r->getId(), 'label' => $r->getLabel()];
     }
 
     public static function department(?\App\Entity\Department $d): ?array
     {
-        return null === $d ? null : ['id' => $d->getId(), 'nom' => $d->getName()];
+        return null === $d ? null : ['id' => $d->getId(), 'name' => $d->getName()];
     }
 
     public static function event(\App\Entity\Event $e): array
     {
         return [
             'id' => $e->getId(),
-            'libelle' => $e->getLabel(),
-            'lieu' => self::venue($e->getVenue()),
-            // Jours après le samedi de la semaine : 0 samedi, 1 dimanche, 4 mercredi.
-            'decalage_jours' => $e->getDayOffset(),
-            'heure' => $e->getTime(),
+            'label' => $e->getLabel(),
+            'venue' => self::venue($e->getVenue()),
+            // Days after the week's Saturday: 0 Saturday, 1 Sunday, 4 Wednesday.
+            'day_offset' => $e->getDayOffset(),
+            'time' => $e->getTime(),
         ];
     }
 
@@ -64,19 +73,19 @@ final class Output
     {
         return [
             'id' => $p->getId(),
-            'cle' => $p->getKey(),
-            'libelle' => $p->getLabel(),
-            'places' => $p->getPlaces(),
+            'key' => $p->getKey(),
+            'label' => $p->getLabel(),
+            'slots' => $p->getPlaces(),
             'role' => self::role($p->getRole()),
-            'evenement_id' => $p->getEvent()->getId(),
-            'departement' => self::department($p->getDepartment()),
+            'event_id' => $p->getEvent()->getId(),
+            'department' => self::department($p->getDepartment()),
         ];
     }
 
-    /** Une personne telle qu'elle apparaît au planning : son nom, pas ses coordonnées. */
+    /** A person as they appear in the schedule: their name, not their contact details. */
     public static function schedulePerson(?\App\Entity\Person $p): ?array
     {
-        return null === $p ? null : ['id' => $p->getId(), 'nom' => $p->getName(), 'nom_complet' => $p->getFullName()];
+        return null === $p ? null : ['id' => $p->getId(), 'name' => $p->getName(), 'full_name' => $p->getFullName()];
     }
 
     public static function assignment(\App\Entity\Assignment $a): array
@@ -84,40 +93,40 @@ final class Output
         return [
             'id' => $a->getId(),
             'date' => $a->getDate()->format('Y-m-d'),
-            'heure' => $a->getDuty()->getEvent()->getTime(),
-            'poste_id' => $a->getDuty()->getId(),
-            'poste' => $a->getDuty()->getLabel(),
-            'evenement' => $a->getDuty()->getEvent()->getLabel(),
-            'lieu' => $a->getDuty()->getEvent()->getVenue()->getName(),
-            'place' => $a->getPosition() + 1,
-            // Une note (un programme, un horaire) n'est pas une personne.
+            'time' => $a->getDuty()->getEvent()->getTime(),
+            'duty_id' => $a->getDuty()->getId(),
+            'duty' => $a->getDuty()->getLabel(),
+            'event' => $a->getDuty()->getEvent()->getLabel(),
+            'venue' => $a->getDuty()->getEvent()->getVenue()->getName(),
+            'position' => $a->getPosition() + 1,
+            // A note (a programme, a time) is not a person.
             'note' => $a->isNote(),
-            'texte_du_sheet' => $a->getNameInSheet(),
-            'personne' => self::schedulePerson($a->getPerson()),
-            'statut' => $a->getStatus()->value,
+            'sheet_text' => $a->getNameInSheet(),
+            'person' => self::schedulePerson($a->getPerson()),
+            'status' => self::status($a->getStatus()),
         ];
     }
 
-    /** @param list<string> $champs « contact », « adresse » : seulement sur demande */
+    /** @param list<string> $champs "contact", "address": only on request */
     public static function person(\App\Entity\Person $p, array $champs = []): array
     {
         $sortie = [
             'id' => $p->getId(),
-            'nom' => $p->getName(),
-            'prenom' => $p->getEnteredFirstName(),
-            'nom_de_famille' => $p->getLastName(),
-            'nom_complet' => $p->getFullName(),
-            'autres_orthographes' => $p->getAlias(),
-            'lieu' => null === $p->getVenue() ? null : self::venue($p->getVenue()),
+            'name' => $p->getName(),
+            'first_name' => $p->getEnteredFirstName(),
+            'last_name' => $p->getLastName(),
+            'full_name' => $p->getFullName(),
+            'aliases' => $p->getAlias(),
+            'venue' => null === $p->getVenue() ? null : self::venue($p->getVenue()),
             'roles' => array_map(self::role(...), $p->getRoles()),
-            'responsable' => $p->isAdmin(),
-            'departement' => $p->isAdmin() ? self::department($p->getDepartment()) : null,
+            'admin' => $p->isAdmin(),
+            'department' => $p->isAdmin() ? self::department($p->getDepartment()) : null,
         ];
         if (\in_array('contact', $champs, true)) {
-            $sortie['contact'] = ['canal' => $p->getChannel(), 'telephone' => $p->getPhone(), 'email' => $p->getEmail()];
+            $sortie['contact'] = ['channel' => $p->getChannel(), 'phone' => $p->getPhone(), 'email' => $p->getEmail()];
         }
-        if (\in_array('adresse', $champs, true)) {
-            $sortie['adresse'] = ['rue' => $p->getStreet(), 'code_postal' => $p->getPostcode(), 'commune' => $p->getTown(), 'latitude' => $p->getLatitude(), 'longitude' => $p->getLongitude()];
+        if (\in_array('address', $champs, true)) {
+            $sortie['address'] = ['street' => $p->getStreet(), 'postcode' => $p->getPostcode(), 'town' => $p->getTown(), 'latitude' => $p->getLatitude(), 'longitude' => $p->getLongitude()];
         }
 
         return $sortie;

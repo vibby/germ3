@@ -1,65 +1,64 @@
-# Documentation de l'API germ, servie en JSON sur /api/v1/doc.
-# À tenir à jour avec src/Controller/ApiController.php et src/Api/Sortie.php.
+# germ API documentation, served as JSON on /api/v1/doc.
+# Keep it in step with src/Controller/ApiController.php, ApiWriteController.php and src/Api/Output.php.
 openapi: 3.1.0
 info:
-  title: API germ
+  title: germ API
   version: '1'
   description: |
-    En JSON. Chaque requête porte un jeton personnel :
-    `Authorization: Bearer germ_…`, créé par un responsable dans germ
-    (page « Jetons d'accès à l'API »). Le jeton donne les droits de son
-    titulaire : un super admin lit tout ; un responsable de département ne
-    lit que les postes de son département et leur planning, et pas les fiches
-    des personnes.
+    JSON. Each request carries a personal token:
+    `Authorization: Bearer germ_…`, created by a coordinator in germ
+    (page "My API access tokens"). The token gives its holder's rights: a
+    super admin reads everything; a department coordinator reads only their
+    department's duties and their schedule, not people's records.
 
-    Écriture : seulement avec un jeton qui a le droit d'écriture (case cochée
-    à sa création), corps de requête en JSON. Elle passe par le même code que
-    les pages : le Google Sheet est écrit de la même façon, et une case
-    modifiée dans le Sheet entre-temps n'est jamais écrasée (409). 422 :
-    saisie refusée, avec `erreur.champs` (le message de chaque champ en faute).
+    Writing: only with a token that has the write right (box ticked when it
+    was created), request body in JSON. It goes through the same code as the
+    pages: the Google Sheet is written the same way, and a cell edited in the
+    Sheet meanwhile is never overwritten (409). 422: input refused, with
+    `error.fields` (the message of each faulty field).
 
-    Réponses : `{"donnees": …}`, et `{"pagination": …}` pour une liste paginée.
-    Erreurs : `{"erreur": {"code": 401, "message": "…"}}` (400 paramètre
-    invalide, 401 jeton manquant ou invalide, 403 hors des droits ou jeton en
-    lecture seule, 404 introuvable, 405 méthode non permise, 409 conflit, 422
-    saisie refusée, 429 plus de 120 requêtes par minute).
-    Dates : AAAA-MM-JJ ; instants : ISO 8601.
+    Responses: `{"data": …}`, and `{"pagination": …}` for a paged list.
+    Errors: `{"error": {"code": 401, "message": "…"}}` (400 invalid parameter,
+    401 missing or invalid token, 403 outside your rights or read-only token,
+    404 not found, 405 method not allowed, 409 conflict, 410 former French
+    address, 422 input refused, 429 more than 120 requests per minute).
+    Dates: YYYY-MM-DD; instants: ISO 8601.
 security:
-  - jeton: []
+  - token: []
 paths:
-  /moi:
+  /me:
     get:
-      summary: Le titulaire du jeton et ses droits
+      summary: The token's holder and their rights
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Moi' } } } } } }
-        '401': { $ref: '#/components/responses/Erreur' }
-  /moi/services:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Me' } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /me/services:
     get:
-      summary: Les services à venir du titulaire (sans ceux dont il s'est désisté)
+      summary: The holder's upcoming services (without those they withdrew from)
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Affectation' } } } } } } }
-        '401': { $ref: '#/components/responses/Erreur' }
-  /trimestres:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Assignment' } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /quarters:
     get:
-      summary: Les trimestres, du plus récent au plus ancien
+      summary: The quarters, latest first
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Trimestre' } } } } } } }
-        '401': { $ref: '#/components/responses/Erreur' }
-  /trimestres/{id}:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Quarter' } } } } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /quarters/{id}:
     get:
-      summary: Un trimestre
+      summary: A quarter
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Trimestre' } } } } } }
-        '404': { $ref: '#/components/responses/Erreur' }
-  /planning:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Quarter' } } } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /schedule:
     get:
-      summary: Les affectations d'un trimestre, dans les droits du jeton
+      summary: A quarter's assignments, within the token's rights
       parameters:
-        - { name: trimestre, in: query, description: 'Identifiant du trimestre (par défaut le plus récent)', schema: { type: integer } }
-        - { name: poste, in: query, description: 'Seulement ce poste', schema: { type: integer } }
-        - { name: depuis, in: query, description: 'À partir de cette date', schema: { type: string, format: date } }
-        - { name: jusqua, in: query, description: "Jusqu'à cette date", schema: { type: string, format: date } }
+        - { name: quarter, in: query, description: 'Id of the quarter (the latest by default)', schema: { type: integer } }
+        - { name: duty, in: query, description: 'Only this duty', schema: { type: integer } }
+        - { name: from, in: query, description: 'From this date', schema: { type: string, format: date } }
+        - { name: to, in: query, description: 'Up to this date', schema: { type: string, format: date } }
       responses:
         '200':
           description: OK
@@ -68,35 +67,35 @@ paths:
               schema:
                 type: object
                 properties:
-                  donnees:
+                  data:
                     type: object
                     properties:
-                      trimestre: { oneOf: [{ $ref: '#/components/schemas/Trimestre' }, { type: 'null' }] }
-                      affectations: { type: array, items: { $ref: '#/components/schemas/Affectation' } }
-        '400': { $ref: '#/components/responses/Erreur' }
-        '404': { $ref: '#/components/responses/Erreur' }
-  /planning/places:
+                      quarter: { oneOf: [{ $ref: '#/components/schemas/Quarter' }, { type: 'null' }] }
+                      assignments: { type: array, items: { $ref: '#/components/schemas/Assignment' } }
+        '400': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /schedule/assignments:
     post:
-      summary: Placer une personne sur une place libre (écriture)
+      summary: Put a person on a free slot (write)
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: object
-              required: [date, poste_id, personne_id]
+              required: [date, duty_id, person_id]
               properties:
-                date: { type: string, format: date, description: "Le jour de l'événement du poste" }
-                poste_id: { type: integer }
-                personne_id: { type: integer, description: 'Elle doit avoir le rôle du poste, dans son lieu' }
+                date: { type: string, format: date, description: "The day of the duty's event" }
+                duty_id: { type: integer }
+                person_id: { type: integer, description: "They must have the duty's role, at its venue" }
       responses:
-        '201': { description: Placée, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Affectation' } } } } } }
-        '403': { $ref: '#/components/responses/Erreur' }
-        '409': { description: "Plus de place libre, la personne y est déjà, ou la case a changé dans le Sheet", content: { application/json: { schema: { $ref: '#/components/schemas/Erreur' } } } }
-        '422': { $ref: '#/components/responses/Erreur' }
-  /planning/affectations/{id}/personne:
+        '201': { description: Placed, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Assignment' } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { description: "No free slot left, the person is already there, or the cell changed in the Sheet", content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/Error' }
+  /schedule/assignments/{id}/person:
     put:
-      summary: Remplacer la personne d'une place (écriture)
+      summary: Replace the person of a slot (write)
       parameters: [{ $ref: '#/components/parameters/id' }]
       requestBody:
         required: true
@@ -104,84 +103,84 @@ paths:
           application/json:
             schema:
               type: object
-              required: [personne_id]
+              required: [person_id]
               properties:
-                personne_id: { type: integer }
-                statut: { type: string, enum: [planifie, confirme], default: planifie }
+                person_id: { type: integer }
+                status: { type: string, enum: [planned, confirmed], default: planned }
       responses:
-        '200': { description: Remplacée, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Affectation' } } } } } }
-        '409': { $ref: '#/components/responses/Erreur' }
-        '422': { $ref: '#/components/responses/Erreur' }
-  /planning/affectations/{id}/statut:
+        '200': { description: Replaced, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Assignment' } } } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /schedule/assignments/{id}/status:
     put:
-      summary: Confirmer ou désister la personne d'une place (écriture)
-      description: "Comme la réponse de la personne : un désistement (refuse) libère la place, crée une alerte et propose la place aux personnes disponibles, par leur canal."
+      summary: Confirm or withdraw the person of a slot (write)
+      description: "Like the person's own reply: a withdrawal (refused) frees the slot, creates an alert and offers the slot to available people, through their channel."
       parameters: [{ $ref: '#/components/parameters/id' }]
       requestBody:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [statut], properties: { statut: { type: string, enum: [planifie, confirme, refuse] } } }
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [planned, confirmed, refused] } } }
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Affectation' } } } } } }
-        '409': { $ref: '#/components/responses/Erreur' }
-        '422': { $ref: '#/components/responses/Erreur' }
-  /planning/affectations/{id}/remplacement:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Assignment' } } } } } }
+        '409': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+  /schedule/assignments/{id}/replacement:
     post:
-      summary: Demander un remplaçant pour une place (écriture)
-      description: Propose la place aux personnes disponibles qui ont le rôle, par leur canal (WhatsApp, e-mail, Telegram). La première qui accepte la prend.
+      summary: Ask for a replacement for a slot (write)
+      description: Offers the slot to available people who have the role, through their channel (WhatsApp, e-mail, Telegram). The first one to accept takes it.
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses:
         '202':
-          description: Demande envoyée
+          description: Request sent
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  donnees: { type: object, properties: { personnes_jointes: { type: integer }, affectation: { $ref: '#/components/schemas/Affectation' } } }
-        '409': { $ref: '#/components/responses/Erreur' }
-  /postes:
+                  data: { type: object, properties: { people_reached: { type: integer }, assignment: { $ref: '#/components/schemas/Assignment' } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /duties:
     get:
-      summary: Les postes (lignes du planning), dans les droits du jeton
+      summary: The duties (rows of the schedule), within the token's rights
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Poste' } } } } } } }
-  /postes/{id}:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Duty' } } } } } } }
+  /duties/{id}:
     get:
-      summary: Un poste
+      summary: A duty
       parameters: [{ $ref: '#/components/parameters/id' }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Poste' } } } } } }
-        '403': { $ref: '#/components/responses/Erreur' }
-        '404': { $ref: '#/components/responses/Erreur' }
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Duty' } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
   /roles:
     get:
-      summary: Les rôles (ce qu'une personne sait faire)
+      summary: The roles (what a person can do)
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Role' } } } } } } }
-  /evenements:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Role' } } } } } } }
+  /events:
     get:
-      summary: Les événements de chaque semaine (culte, après-midi…)
+      summary: Each week's events (service, afternoon…)
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Evenement' } } } } } } }
-  /lieux:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Event' } } } } } } }
+  /venues:
     get:
-      summary: Les lieux de culte
+      summary: The places of worship
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Lieu' } } } } } } }
-  /departements:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Venue' } } } } } } }
+  /departments:
     get:
-      summary: Les départements
+      summary: The departments
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Departement' } } } } } } }
-  /personnes:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Department' } } } } } } }
+  /people:
     get:
-      summary: Les personnes, par pages de 50 (super admins seulement)
+      summary: The people, in pages of 50 (super admins only)
       parameters:
-        - { name: nom, in: query, description: 'Le nom, le prénom ou le nom de famille contient ce texte', schema: { type: string } }
-        - { name: role, in: query, description: 'A ce rôle', schema: { type: integer } }
+        - { name: name, in: query, description: 'The name, first name or last name contains this text', schema: { type: string } }
+        - { name: role, in: query, description: 'Has this role', schema: { type: integer } }
         - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
-        - { $ref: '#/components/parameters/champs' }
+        - { $ref: '#/components/parameters/fields' }
       responses:
         '200':
           description: OK
@@ -190,22 +189,22 @@ paths:
               schema:
                 type: object
                 properties:
-                  donnees: { type: array, items: { $ref: '#/components/schemas/Personne' } }
+                  data: { type: array, items: { $ref: '#/components/schemas/Person' } }
                   pagination:
                     type: object
-                    properties: { page: { type: integer }, par_page: { type: integer }, total: { type: integer }, pages: { type: integer } }
-        '403': { $ref: '#/components/responses/Erreur' }
-  /personnes/{id}:
+                    properties: { page: { type: integer }, per_page: { type: integer }, total: { type: integer }, pages: { type: integer } }
+        '403': { $ref: '#/components/responses/Error' }
+  /people/{id}:
     get:
-      summary: Une personne (super admins seulement)
-      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/champs' }]
+      summary: A person (super admins only)
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/fields' }]
       responses:
-        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Personne' } } } } } }
-        '403': { $ref: '#/components/responses/Erreur' }
-        '404': { $ref: '#/components/responses/Erreur' }
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Person' } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
     patch:
-      summary: Modifier une fiche (écriture, super admins)
-      description: "Seuls les champs envoyés changent. Le nom du planning est tiré du prénom et du nom de famille. Un nouveau téléphone retire l'accord WhatsApp, sauf accord_whatsapp: true envoyé avec. Le groupe admin et le département ne se changent pas par l'API."
+      summary: Edit a record (write, super admins)
+      description: "Only the fields sent change. The schedule name is drawn from the first and last names. A new phone removes the WhatsApp consent, unless whatsapp_consent: true is sent with it. The admin group and the department are not changed through the API."
       parameters: [{ $ref: '#/components/parameters/id' }]
       requestBody:
         required: true
@@ -215,132 +214,132 @@ paths:
               type: object
               additionalProperties: false
               properties:
-                prenom: { type: string }
-                nom_de_famille: { type: string }
-                telephone: { type: [string, 'null'] }
-                accord_whatsapp: { type: boolean }
+                first_name: { type: string }
+                last_name: { type: string }
+                phone: { type: [string, 'null'] }
+                whatsapp_consent: { type: boolean }
                 email: { type: [string, 'null'] }
-                canal: { type: string, enum: [whatsapp, email, telegram] }
+                channel: { type: string, enum: [whatsapp, email, telegram] }
                 roles: { type: array, items: { type: integer } }
-                lieu_id: { type: [integer, 'null'], description: 'null : le lieu par défaut' }
-                adresse: { type: object, properties: { rue: { type: string }, code_postal: { type: string }, commune: { type: string } } }
+                venue_id: { type: [integer, 'null'], description: 'null: the default venue' }
+                address: { type: object, properties: { street: { type: string }, postcode: { type: string }, town: { type: string } } }
       responses:
-        '200': { description: 'La fiche, avec contact et adresse', content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Personne' } } } } } }
-        '403': { $ref: '#/components/responses/Erreur' }
-        '404': { $ref: '#/components/responses/Erreur' }
-        '422': { $ref: '#/components/responses/Erreur' }
+        '200': { description: 'The record, with contact and address', content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Person' } } } } } }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /doc:
     get:
-      summary: Cette documentation (sans jeton)
+      summary: This documentation (no token)
       security: []
       responses:
         '200': { description: OK }
 components:
   securitySchemes:
-    jeton: { type: http, scheme: bearer, description: 'Jeton personnel germ_…' }
+    token: { type: http, scheme: bearer, description: 'Personal token germ_…' }
   parameters:
     id: { name: id, in: path, required: true, schema: { type: integer } }
-    champs: { name: champs, in: query, description: 'Données personnelles, seulement si demandées : contact (canal, téléphone, e-mail), adresse ; séparées par des virgules', schema: { type: string, example: 'contact,adresse' } }
+    fields: { name: fields, in: query, description: 'Personal data, only on request: contact (channel, phone, e-mail), address; comma-separated', schema: { type: string, example: 'contact,address' } }
   responses:
-    Erreur:
-      description: Erreur
+    Error:
+      description: Error
       content:
         application/json:
-          schema: { $ref: '#/components/schemas/Erreur' }
+          schema: { $ref: '#/components/schemas/Error' }
   schemas:
-    Erreur:
+    Error:
       type: object
       properties:
-        erreur:
+        error:
           type: object
           properties:
             code: { type: integer }
             message: { type: string }
-            champs: { type: object, additionalProperties: { type: string }, description: 'Pour une 422 : le message de chaque champ en faute' }
-    Moi:
+            fields: { type: object, additionalProperties: { type: string }, description: 'For a 422: the message of each faulty field' }
+    Me:
       type: object
       properties:
         id: { type: integer }
-        nom_complet: { type: string }
+        full_name: { type: string }
         super_admin: { type: boolean }
-        departement: { oneOf: [{ $ref: '#/components/schemas/Departement' }, { type: 'null' }] }
-    Trimestre:
+        department: { oneOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
+    Quarter:
       type: object
       properties:
         id: { type: integer }
-        libelle: { type: string, example: 'Janvier – mars 2027' }
-        samedis: { type: array, items: { type: string, format: date } }
-        debut: { type: [string, 'null'], format: date }
-        fin: { type: [string, 'null'], format: date }
-        relie_au_google_sheet: { type: boolean }
-        derniere_synchro: { type: [string, 'null'], format: date-time }
-    Affectation:
+        label: { type: string, example: 'Janvier – mars 2027' }
+        saturdays: { type: array, items: { type: string, format: date } }
+        start: { type: [string, 'null'], format: date }
+        end: { type: [string, 'null'], format: date }
+        linked_to_google_sheet: { type: boolean }
+        last_sync: { type: [string, 'null'], format: date-time }
+    Assignment:
       type: object
-      description: Une place d'un poste, à une date
+      description: A slot of a duty, on a date
       properties:
         id: { type: integer }
         date: { type: string, format: date }
-        heure: { type: [string, 'null'], example: '10:00' }
-        poste_id: { type: integer }
-        poste: { type: string }
-        evenement: { type: string }
-        lieu: { type: string }
-        place: { type: integer, description: 'Numéro de la place, à partir de 1' }
-        note: { type: boolean, description: "Un texte qui n'est pas une personne (programme, horaire)" }
-        texte_du_sheet: { type: string }
-        personne: { oneOf: [{ $ref: '#/components/schemas/PersonneDuPlanning' }, { type: 'null' }] }
-        statut: { type: string, enum: [planifie, confirme, refuse] }
-    PersonneDuPlanning:
+        time: { type: [string, 'null'], example: '10:00' }
+        duty_id: { type: integer }
+        duty: { type: string }
+        event: { type: string }
+        venue: { type: string }
+        position: { type: integer, description: 'Number of the slot, from 1' }
+        note: { type: boolean, description: 'A text that is not a person (programme, time)' }
+        sheet_text: { type: string }
+        person: { oneOf: [{ $ref: '#/components/schemas/SchedulePerson' }, { type: 'null' }] }
+        status: { type: string, enum: [planned, confirmed, refused] }
+    SchedulePerson:
       type: object
       properties:
         id: { type: integer }
-        nom: { type: string, description: 'Nom dans le planning et le Google Sheet', example: 'LÉA D.' }
-        nom_complet: { type: string, example: 'Léa Durand' }
-    Poste:
+        name: { type: string, description: 'Name in the schedule and the Google Sheet', example: 'LÉA D.' }
+        full_name: { type: string, example: 'Léa Durand' }
+    Duty:
       type: object
       properties:
         id: { type: integer }
-        cle: { type: string, example: sonorisation }
-        libelle: { type: string }
-        places: { type: integer }
+        key: { type: string, example: sonorisation }
+        label: { type: string }
+        slots: { type: integer }
         role: { $ref: '#/components/schemas/Role' }
-        evenement_id: { type: integer }
-        departement: { oneOf: [{ $ref: '#/components/schemas/Departement' }, { type: 'null' }] }
+        event_id: { type: integer }
+        department: { oneOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
     Role:
       type: object
-      properties: { id: { type: integer }, libelle: { type: string } }
-    Evenement:
+      properties: { id: { type: integer }, label: { type: string } }
+    Event:
       type: object
       properties:
         id: { type: integer }
-        libelle: { type: string }
-        lieu: { $ref: '#/components/schemas/Lieu' }
-        decalage_jours: { type: integer, description: 'Jours après le samedi de la semaine' }
-        heure: { type: [string, 'null'] }
-    Lieu:
+        label: { type: string }
+        venue: { $ref: '#/components/schemas/Venue' }
+        day_offset: { type: integer, description: "Days after the week's Saturday" }
+        time: { type: [string, 'null'] }
+    Venue:
       type: object
-      properties: { id: { type: integer }, nom: { type: string }, par_defaut: { type: boolean } }
-    Departement:
+      properties: { id: { type: integer }, name: { type: string }, default: { type: boolean } }
+    Department:
       type: object
-      properties: { id: { type: integer }, nom: { type: string } }
-    Personne:
+      properties: { id: { type: integer }, name: { type: string } }
+    Person:
       type: object
       properties:
         id: { type: integer }
-        nom: { type: string, description: 'Nom dans le planning' }
-        prenom: { type: [string, 'null'] }
-        nom_de_famille: { type: [string, 'null'] }
-        nom_complet: { type: string }
-        autres_orthographes: { type: array, items: { type: string } }
-        lieu: { oneOf: [{ $ref: '#/components/schemas/Lieu' }, { type: 'null' }], description: 'null : le lieu par défaut' }
+        name: { type: string, description: 'Name in the schedule' }
+        first_name: { type: [string, 'null'] }
+        last_name: { type: [string, 'null'] }
+        full_name: { type: string }
+        aliases: { type: array, items: { type: string } }
+        venue: { oneOf: [{ $ref: '#/components/schemas/Venue' }, { type: 'null' }], description: 'null: the default venue' }
         roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
-        responsable: { type: boolean }
-        departement: { oneOf: [{ $ref: '#/components/schemas/Departement' }, { type: 'null' }] }
+        admin: { type: boolean }
+        department: { oneOf: [{ $ref: '#/components/schemas/Department' }, { type: 'null' }] }
         contact:
           type: object
-          description: 'Avec champs=contact'
-          properties: { canal: { type: string, enum: [whatsapp, email, telegram] }, telephone: { type: [string, 'null'] }, email: { type: [string, 'null'] } }
-        adresse:
+          description: 'With fields=contact'
+          properties: { channel: { type: string, enum: [whatsapp, email, telegram] }, phone: { type: [string, 'null'] }, email: { type: [string, 'null'] } }
+        address:
           type: object
-          description: 'Avec champs=adresse'
-          properties: { rue: { type: [string, 'null'] }, code_postal: { type: [string, 'null'] }, commune: { type: [string, 'null'] }, latitude: { type: [number, 'null'] }, longitude: { type: [number, 'null'] } }
+          description: 'With fields=address'
+          properties: { street: { type: [string, 'null'] }, postcode: { type: [string, 'null'] }, town: { type: [string, 'null'] }, latitude: { type: [number, 'null'] }, longitude: { type: [number, 'null'] } }

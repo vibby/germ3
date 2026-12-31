@@ -56,10 +56,10 @@
 
         <twig:Section id="utiliser" title="Using the API">
             <p>{{ 'Each request sends the token in the <code>Authorization</code> header:'|trans|raw }}</p>
-            <pre class="g-code"><code>curl -H "Authorization: Bearer germ_…" {{ url('api_trimestres') }}</code></pre>
+            <pre class="g-code"><code>curl -H "Authorization: Bearer germ_…" {{ url('api_quarters') }}</code></pre>
             <p>{{ 'The list of addresses and their responses is in the <a href="%lien%">OpenAPI documentation</a>.'|trans({'%lien%': path('api_doc')})|raw }} {{ (is_granted('ROLE_SUPER_ADMIN') ? 'You see the whole schedule and the people.' : 'You see the schedule for your department’s positions; people’s records are reserved for super admins.')|trans }} {{ 'At most 120 requests per minute per token.'|trans }}</p>
             <p>{{ 'To write (write token), the request body is JSON:'|trans }}</p>
-            <pre class="g-code"><code>curl -X PUT -H "Authorization: Bearer germ_…" -H "Content-Type: application/json" -d '{"statut": "confirme"}' {{ url('api_trimestres')|replace({'/trimestres': '/planning/affectations/123/statut'}) }}</code></pre>
+            <pre class="g-code"><code>curl -X PUT -H "Authorization: Bearer germ_…" -H "Content-Type: application/json" -d '{"status": "confirmed"}' {{ url('api_status', {id: 123}) }}</code></pre>
         </twig:Section>
     {% endif %}
 </div>

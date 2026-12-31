@@ -665,33 +665,36 @@ lit ; un jeton qui a le droit d'écriture peut aussi remplir le planning.
   département lit les postes de son département et leur planning, pas les
   fiches des personnes. Un titulaire déclassé, ou sans mot de passe, perd
   l'accès.
-- **Appel** : `curl -H "Authorization: Bearer germ_…" https://…/api/v1/planning`.
-  Réponse `{"donnees": …}`, erreurs `{"erreur": {"code", "message"}}` (400,
-  401, 403, 404, 405, 409, 422, 429). 120 requêtes par minute et par jeton. Pas de
+- **Appel** : `curl -H "Authorization: Bearer germ_…" https://…/api/v1/schedule`.
+  Réponse `{"data": …}`, erreurs `{"error": {"code", "message"}}` (400,
+  401, 403, 404, 405, 409, 410, 422, 429). L'API est en anglais : ses
+  anciennes adresses françaises (`/api/v1/planning`…) répondent 410 en
+  donnant la nouvelle. 120 requêtes par minute et par jeton. Pas de
   session ni de cookie.
-- **Lecture** : `moi`, `moi/services`, `trimestres`, `planning` (filtres
-  `trimestre`, `poste`, `depuis`, `jusqua`), `postes`, `roles`, `evenements`,
-  `lieux`, `departements`, `personnes` (50 par page, filtres `nom`, `role`).
+- **Lecture** : `me`, `me/services`, `quarters`, `schedule` (filtres
+  `quarter`, `duty`, `from`, `to`), `duties`, `roles`, `events`,
+  `venues`, `departments`, `people` (50 par page, filtres `name`, `role`).
   Le téléphone, l'e-mail et l'adresse d'une personne ne sortent que demandés :
-  `?champs=contact,adresse`.
+  `?fields=contact,address`.
 - **Écriture** (jeton en écriture, corps en JSON) :
-  - `POST /planning/places` `{"date", "poste_id", "personne_id"}` : place une
-    personne qui a le rôle sur une place libre (201) ;
-  - `PUT /planning/affectations/{id}/personne` `{"personne_id", "statut"?}` :
+  - `POST /schedule/assignments` `{"date", "duty_id", "person_id"}` : place
+    une personne qui a le rôle sur une place libre (201) ;
+  - `PUT /schedule/assignments/{id}/person` `{"person_id", "status"?}` :
     remplace la personne d'une place ;
-  - `PUT /planning/affectations/{id}/statut` `{"statut"}` : `confirme`,
-    `refuse` ou `planifie`. Un désistement fait comme la réponse de la
+  - `PUT /schedule/assignments/{id}/status` `{"status"}` : `confirmed`,
+    `refused` ou `planned`. Un désistement fait comme la réponse de la
     personne : alerte, et la place proposée aux personnes disponibles ;
-  - `POST /planning/affectations/{id}/remplacement` : demande un remplaçant
-    (202, nombre de personnes jointes) ;
-  - `PATCH /personnes/{id}` (super admins) : prénom, nom de famille,
-    téléphone, accord WhatsApp, e-mail, canal, rôles, lieu, adresse. Le groupe
-    admin et le département ne se changent pas par l'API.
+  - `POST /schedule/assignments/{id}/replacement` : demande un remplaçant
+    (202, `people_reached`) ;
+  - `PATCH /people/{id}` (super admins) : `first_name`, `last_name`, `phone`,
+    `whatsapp_consent`, `email`, `channel`, `roles`, `venue_id`, `address`
+    `{street, postcode, town}`. Le groupe admin et le département ne se
+    changent pas par l'API.
 
   Le Google Sheet est écrit par le même code que les pages : une case
   modifiée dans le Sheet entre-temps n'est pas écrasée (409, et une alerte).
   Une saisie refusée répond 422 avec le message de chaque champ
-  (`erreur.champs`). Un responsable de département n'écrit que ses postes.
+  (`error.fields`), en anglais comme toute l'API. Un responsable de département n'écrit que ses postes.
 - **Documentation** : OpenAPI 3.1 sur `/api/v1/doc` (publique), écrite dans
   `config/api/openapi.yaml`. Ce qui sort de chaque objet est choisi champ par
   champ dans `src/Api/Output.php` : aucune entité n'est sérialisée telle quelle.

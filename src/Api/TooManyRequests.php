@@ -4,7 +4,7 @@ namespace App\Api;
 
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
 
-/** Le débit du jeton est dépassé. */
+/** The token's rate is exceeded. */
 final class TooManyRequests extends AuthenticationException
 {
 }

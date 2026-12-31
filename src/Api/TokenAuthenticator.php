@@ -20,14 +20,14 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
 use Symfony\Component\Security\Http\EntryPoint\AuthenticationEntryPointInterface;
 
 /**
- * « Authorization: Bearer germ_… » sur /api : le jeton donne les droits de
- * son titulaire, tant qu'il est responsable. Sans session, donc sans cookie
- * ni CSRF. Chaque jeton a un débit limité.
+ * "Authorization: Bearer germ_…" on /api: the token gives its holder's
+ * rights, as long as they are a coordinator. No session, so no cookie nor
+ * CSRF. Each token has a limited rate.
  */
 final class TokenAuthenticator extends AbstractAuthenticator implements AuthenticationEntryPointInterface
 {
-    /** Attribut de la requête : le jeton a le droit d'écriture. */
-    public const WRITE = '_jeton_api_ecriture';
+    /** Request attribute: the token may write. */
+    public const WRITE = '_api_token_write';
 
     public function __construct(
         private readonly \App\Repository\ApiTokenRepository $tokens,
@@ -39,30 +39,30 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
 
     public function supports(Request $request): ?bool
     {
-        // La documentation est publique ; ailleurs, sans jeton, start() répond 401.
+        // The documentation is public; elsewhere, without a token, start() answers 401.
         return '/api/v1/doc' !== $request->getPathInfo() && $request->headers->has('Authorization');
     }
 
     public function authenticate(Request $request): Passport
     {
         if (!preg_match('/^Bearer\s+(\S+)$/', (string) $request->headers->get('Authorization'), $m)) {
-            throw new CustomUserMessageAuthenticationException('En-tête Authorization attendu : « Bearer <jeton> ».');
+            throw new CustomUserMessageAuthenticationException('Authorization header expected: "Bearer <token>".');
         }
         $jeton = $this->tokens->parJeton($m[1]);
         $maintenant = $this->clock->now();
         if (null === $jeton || !$jeton->isValid($maintenant)) {
-            throw new CustomUserMessageAuthenticationException('Jeton inconnu, révoqué ou expiré.');
+            throw new CustomUserMessageAuthenticationException('Unknown, revoked or expired token.');
         }
         $personne = $jeton->getPerson();
         if (!$personne->canLogIn()) {
-            throw new CustomUserMessageAuthenticationException('Le titulaire de ce jeton n’est plus responsable.');
+            throw new CustomUserMessageAuthenticationException('The holder of this token is no longer a coordinator.');
         }
         if (!$this->apiLimiter->create('jeton-'.$jeton->getId())->consume()->isAccepted()) {
             throw new TooManyRequests();
         }
-        // Lu par les routes d'écriture (ApiWriteController).
+        // Read by the write routes (ApiWriteController).
         $request->attributes->set(self::WRITE, $jeton->canWrite());
-        // Le dernier usage, à la minute près : pas une écriture par requête.
+        // The last use, to the minute: not one write per request.
         if (null === $jeton->getUsedAt() || $jeton->getUsedAt() < $maintenant->modify('-1 minute')) {
             $jeton->use($maintenant);
             $this->em->flush();
@@ -79,7 +79,7 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
     {
         if ($exception instanceof TooManyRequests) {
-            return ApiError::response(Response::HTTP_TOO_MANY_REQUESTS, 'Trop de requêtes avec ce jeton : réessayez dans une minute.', ['Retry-After' => '60']);
+            return ApiError::response(Response::HTTP_TOO_MANY_REQUESTS, 'Too many requests with this token: try again in a minute.', ['Retry-After' => '60']);
         }
 
         return ApiError::response(Response::HTTP_UNAUTHORIZED, strtr($exception->getMessageKey(), $exception->getMessageData()), ['WWW-Authenticate' => 'Bearer']);
@@ -87,6 +87,6 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
 
     public function start(Request $request, ?AuthenticationException $authException = null): Response
     {
-        return ApiError::response(Response::HTTP_UNAUTHORIZED, 'Jeton manquant : « Authorization: Bearer <jeton> ». Un responsable crée ses jetons dans germ, page « Jetons d’accès à l’API ».', ['WWW-Authenticate' => 'Bearer']);
+        return ApiError::response(Response::HTTP_UNAUTHORIZED, 'Missing token: "Authorization: Bearer <token>". A coordinator creates their tokens in germ, page "My API access tokens".', ['WWW-Authenticate' => 'Bearer']);
     }
 }

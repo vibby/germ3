@@ -92,13 +92,13 @@ final class ApiEcritureTest extends WebTestCase
         $this->demo();
         $jeton = $this->jeton(DemoData::SUPER_ADMIN, false);
         $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy([]);
-        $reponse = $this->envoyer('PUT', '/planning/affectations/'.$place->getId().'/statut', $jeton, ['statut' => 'confirme']);
+        $reponse = $this->envoyer('PUT', '/schedule/assignments/'.$place->getId().'/status', $jeton, ['status' => 'confirmed']);
         self::assertSame(403, $this->code());
-        self::assertStringContainsString('lecture seule', $reponse['erreur']['message']);
-        $this->envoyer('PATCH', '/personnes/'.$place->getPerson()?->getId(), $jeton, ['prenom' => 'X']);
+        self::assertStringContainsString('read only', $reponse['error']['message']);
+        $this->envoyer('PATCH', '/people/'.$place->getPerson()?->getId(), $jeton, ['first_name' => 'X']);
         self::assertContains($this->code(), [403, 405]);
         // Une méthode inconnue sur une adresse en lecture.
-        $this->envoyer('DELETE', '/postes', $jeton);
+        $this->envoyer('DELETE', '/duties', $jeton);
         self::assertSame(405, $this->code());
     }
 
@@ -108,9 +108,9 @@ final class ApiEcritureTest extends WebTestCase
         $jeton = $this->jeton(DemoData::SUPER_ADMIN);
         [$date, $poste] = $this->placeLibre();
         $sans = $this->personne(['name' => 'SACHA']); // aucun rôle
-        $reponse = $this->envoyer('POST', '/planning/places', $jeton, ['date' => $date, 'poste_id' => $poste->getId(), 'personne_id' => $sans->getId()]);
+        $reponse = $this->envoyer('POST', '/schedule/assignments', $jeton, ['date' => $date, 'duty_id' => $poste->getId(), 'person_id' => $sans->getId()]);
         self::assertSame(422, $this->code());
-        self::assertArrayHasKey('personne_id', $reponse['erreur']['champs']);
+        self::assertArrayHasKey('person_id', $reponse['error']['fields']);
 
         $qui = null;
         foreach ($this->em->getRepository(\App\Entity\Person::class)->findAll() as $p) {
@@ -118,20 +118,20 @@ final class ApiEcritureTest extends WebTestCase
                 $qui = $p;
             }
         }
-        $reponse = $this->envoyer('POST', '/planning/places', $jeton, ['date' => $date, 'poste_id' => $poste->getId(), 'personne_id' => $qui->getId()]);
+        $reponse = $this->envoyer('POST', '/schedule/assignments', $jeton, ['date' => $date, 'duty_id' => $poste->getId(), 'person_id' => $qui->getId()]);
         self::assertSame(201, $this->code(), json_encode($reponse));
-        self::assertSame([$date, $poste->getId(), $qui->getId(), 'planifie'], [$reponse['donnees']['date'], $reponse['donnees']['poste_id'], $reponse['donnees']['personne']['id'], $reponse['donnees']['statut']]);
+        self::assertSame([$date, $poste->getId(), $qui->getId(), 'planned'], [$reponse['data']['date'], $reponse['data']['duty_id'], $reponse['data']['person']['id'], $reponse['data']['status']]);
         // Une deuxième fois : déjà placée.
-        $this->envoyer('POST', '/planning/places', $jeton, ['date' => $date, 'poste_id' => $poste->getId(), 'personne_id' => $qui->getId()]);
+        $this->envoyer('POST', '/schedule/assignments', $jeton, ['date' => $date, 'duty_id' => $poste->getId(), 'person_id' => $qui->getId()]);
         self::assertSame(409, $this->code());
 
         // Mauvais jour, mauvaise saisie.
         $lendemain = (new \DateTimeImmutable($date))->modify('+1 day')->format('Y-m-d');
-        $this->envoyer('POST', '/planning/places', $jeton, ['date' => $lendemain, 'poste_id' => $poste->getId(), 'personne_id' => $qui->getId()]);
+        $this->envoyer('POST', '/schedule/assignments', $jeton, ['date' => $lendemain, 'duty_id' => $poste->getId(), 'person_id' => $qui->getId()]);
         self::assertSame(422, $this->code());
-        $this->envoyer('POST', '/planning/places', $jeton, ['date' => '9 janvier', 'poste_id' => '3']);
+        $this->envoyer('POST', '/schedule/assignments', $jeton, ['date' => '9 janvier', 'duty_id' => '3']);
         self::assertSame(422, $this->code());
-        $this->client->request('POST', '/api/v1/planning/places', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton], content: '{pas du json');
+        $this->client->request('POST', '/api/v1/schedule/assignments', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton], content: '{pas du json');
         self::assertSame(400, $this->code());
     }
 
@@ -148,21 +148,21 @@ final class ApiEcritureTest extends WebTestCase
             }
         }
         $id = $place->getId();
-        self::assertSame('confirme', $this->envoyer('PUT', "/planning/affectations/$id/statut", $jeton, ['statut' => 'confirme'])['donnees']['statut']);
-        $this->envoyer('PUT', "/planning/affectations/$id/statut", $jeton, ['statut' => 'peut-être']);
+        self::assertSame('confirmed', $this->envoyer('PUT', "/schedule/assignments/$id/status", $jeton, ['status' => 'confirmed'])['data']['status']);
+        $this->envoyer('PUT', "/schedule/assignments/$id/status", $jeton, ['status' => 'peut-être']);
         self::assertSame(422, $this->code());
 
         // Un désistement : comme la réponse de la personne, une alerte et une demande de remplacement.
-        self::assertSame('refuse', $this->envoyer('PUT', "/planning/affectations/$id/statut", $jeton, ['statut' => 'refuse'])['donnees']['statut']);
+        self::assertSame('refused', $this->envoyer('PUT', "/schedule/assignments/$id/status", $jeton, ['status' => 'refused'])['data']['status']);
         $this->em->clear();
         self::assertSame(1, $this->em->getRepository(\App\Entity\Alert::class)->count([]));
         // Le désistement a déjà demandé un remplaçant (ou personne n'était joignable) : pas de deuxième demande.
         $enCours = $this->em->getRepository(\App\Entity\ReplacementRequest::class)->count(['state' => \App\Entity\ReplacementRequest::OPEN]);
-        $reponse = $this->envoyer('POST', "/planning/affectations/$id/remplacement", $jeton);
+        $reponse = $this->envoyer('POST', "/schedule/assignments/$id/replacement", $jeton);
         self::assertSame(409, $this->code());
-        self::assertStringContainsString($enCours > 0 ? 'déjà en cours' : 'Aucune demande envoyée', $reponse['erreur']['message']);
+        self::assertStringContainsString($enCours > 0 ? 'already under way' : 'No request sent', $reponse['error']['message']);
         self::assertSame($enCours, $this->em->getRepository(\App\Entity\ReplacementRequest::class)->count(['state' => \App\Entity\ReplacementRequest::OPEN]));
-        self::assertSame('planifie', $this->envoyer('PUT', "/planning/affectations/$id/statut", $jeton, ['statut' => 'planifie'])['donnees']['statut']);
+        self::assertSame('planned', $this->envoyer('PUT', "/schedule/assignments/$id/status", $jeton, ['status' => 'planned'])['data']['status']);
     }
 
     public function testUnResponsableDeDepartementNEcritQueSesPostes(): void
@@ -178,11 +178,11 @@ final class ApiEcritureTest extends WebTestCase
         $this->em->flush();
         $jeton = $this->jeton(DemoData::DEPARTMENT_ADMIN);
 
-        $this->envoyer('PUT', '/planning/affectations/'.$hors->getId().'/statut', $jeton, ['statut' => 'confirme']);
+        $this->envoyer('PUT', '/schedule/assignments/'.$hors->getId().'/status', $jeton, ['status' => 'confirmed']);
         self::assertSame(403, $this->code());
-        $this->envoyer('POST', '/planning/places', $jeton, ['date' => $trimestre->getSaturdays()[0], 'poste_id' => $accueil->getId(), 'personne_id' => $this->personne(['name' => 'SACHA'])->getId()]);
+        $this->envoyer('POST', '/schedule/assignments', $jeton, ['date' => $trimestre->getSaturdays()[0], 'duty_id' => $accueil->getId(), 'person_id' => $this->personne(['name' => 'SACHA'])->getId()]);
         self::assertSame(403, $this->code());
-        $this->envoyer('PATCH', '/personnes/'.$this->personne(['name' => 'SACHA'])->getId(), $jeton, ['prenom' => 'Sasha']);
+        $this->envoyer('PATCH', '/people/'.$this->personne(['name' => 'SACHA'])->getId(), $jeton, ['first_name' => 'Sasha']);
         self::assertSame(403, $this->code());
     }
 
@@ -196,25 +196,25 @@ final class ApiEcritureTest extends WebTestCase
         $brouzils = $this->em->getRepository(\App\Entity\Venue::class)->findOneBy(['name' => 'Les Brouzils']);
         self::assertNotNull($sacha->getWhatsappConsentAt());
 
-        $reponse = $this->envoyer('PATCH', "/personnes/$id", $jeton, ['nom_de_famille' => 'roussel', 'telephone' => '06 39 98 00 77', 'roles' => [$son->getId()], 'lieu_id' => $brouzils->getId(), 'adresse' => ['rue' => '', 'code_postal' => '', 'commune' => '']]);
+        $reponse = $this->envoyer('PATCH', "/people/$id", $jeton, ['last_name' => 'roussel', 'phone' => '06 39 98 00 77', 'roles' => [$son->getId()], 'venue_id' => $brouzils->getId(), 'address' => ['street' => '', 'postcode' => '', 'town' => '']]);
         self::assertSame(200, $this->code(), json_encode($reponse));
-        $donnees = $reponse['donnees'];
-        self::assertSame(['SACHA', 'Sacha Roussel', '+33639980077', ['Sonorisation'], 'Les Brouzils'], [$donnees['nom'], $donnees['nom_complet'], $donnees['contact']['telephone'], array_column($donnees['roles'], 'libelle'), $donnees['lieu']['nom']]);
+        $donnees = $reponse['data'];
+        self::assertSame(['SACHA', 'Sacha Roussel', '+33639980077', ['Sonorisation'], 'Les Brouzils'], [$donnees['name'], $donnees['full_name'], $donnees['contact']['phone'], array_column($donnees['roles'], 'label'), $donnees['venue']['name']]);
         $this->em->clear();
         self::assertNull($this->em->find(\App\Entity\Person::class, $id)->getWhatsappConsentAt(), 'un nouveau numéro demande un nouvel accord');
 
         // Le prénom change : le nom du planning suit, l'ancien reste reconnu.
-        $donnees = $this->envoyer('PATCH', "/personnes/$id", $jeton, ['prenom' => 'Sasha', 'accord_whatsapp' => true])['donnees'];
-        self::assertSame(['SASHA', ['SACHA']], [$donnees['nom'], $donnees['autres_orthographes']]);
+        $donnees = $this->envoyer('PATCH', "/people/$id", $jeton, ['first_name' => 'Sasha', 'whatsapp_consent' => true])['data'];
+        self::assertSame(['SASHA', ['SACHA']], [$donnees['name'], $donnees['aliases']]);
 
-        $reponse = $this->envoyer('PATCH', "/personnes/$id", $jeton, ['prenom' => '', 'email' => 'claire@example.org', 'telephone' => '12', 'canal' => 'pigeon', 'roles' => [999999], 'admin' => true]);
+        $reponse = $this->envoyer('PATCH', "/people/$id", $jeton, ['first_name' => '', 'email' => 'claire@example.org', 'phone' => '12', 'channel' => 'pigeon', 'roles' => [999999], 'admin' => true]);
         self::assertSame(422, $this->code());
-        self::assertSame(['admin'], array_keys($reponse['erreur']['champs']), 'un champ non modifiable est refusé d’abord');
-        $reponse = $this->envoyer('PATCH', "/personnes/$id", $jeton, ['prenom' => '', 'email' => 'claire@example.org', 'telephone' => '12', 'canal' => 'pigeon', 'roles' => [999999]]);
-        self::assertEqualsCanonicalizing(['prenom', 'email', 'telephone', 'canal', 'roles'], array_keys($reponse['erreur']['champs']));
+        self::assertSame(['admin'], array_keys($reponse['error']['fields']), 'un champ non modifiable est refusé d’abord');
+        $reponse = $this->envoyer('PATCH', "/people/$id", $jeton, ['first_name' => '', 'email' => 'claire@example.org', 'phone' => '12', 'channel' => 'pigeon', 'roles' => [999999]]);
+        self::assertEqualsCanonicalizing(['first_name', 'email', 'phone', 'channel', 'roles'], array_keys($reponse['error']['fields']));
         $this->em->clear();
         self::assertSame('Sasha', $this->em->find(\App\Entity\Person::class, $id)->getEnteredFirstName(), 'rien n’est enregistré');
-        self::assertSame(404, $this->envoyer('PATCH', '/personnes/999999', $jeton, ['prenom' => 'X'])['erreur']['code']);
+        self::assertSame(404, $this->envoyer('PATCH', '/people/999999', $jeton, ['first_name' => 'X'])['error']['code']);
     }
 
     public function testLeGoogleSheetEstEcritEtUneModificationDuSheetGagne(): void
@@ -246,9 +246,9 @@ final class ApiEcritureTest extends WebTestCase
         $this->em->flush();
         $sheets->ecritures = [];
 
-        $reponse = $this->envoyer('PUT', '/planning/affectations/'.$place->getId().'/personne', $jeton, ['personne_id' => $remplacant->getId(), 'statut' => 'confirme']);
+        $reponse = $this->envoyer('PUT', '/schedule/assignments/'.$place->getId().'/person', $jeton, ['person_id' => $remplacant->getId(), 'status' => 'confirmed']);
         self::assertSame(200, $this->code(), json_encode($reponse));
-        self::assertSame(['ARTHUR', 'confirme'], [$reponse['donnees']['personne']['nom'], $reponse['donnees']['statut']]);
+        self::assertSame(['ARTHUR', 'confirmed'], [$reponse['data']['person']['name'], $reponse['data']['status']]);
         self::assertNotEmpty($sheets->ecritures, 'le Google Sheet est écrit');
         self::assertStringContainsString('ARTHUR', json_encode($sheets->ecritures));
 
@@ -259,7 +259,7 @@ final class ApiEcritureTest extends WebTestCase
         $hugo = $this->personne(['name' => 'HUGO']);
         $hugo->setRoles([...$hugo->getRoles(), $this->em->find(\App\Entity\Assignment::class, $place->getId())->getDuty()->getRole()]);
         $this->em->flush();
-        $reponse = $this->envoyer('PUT', '/planning/affectations/'.$place->getId().'/personne', $jeton, ['personne_id' => $hugo->getId()]);
+        $reponse = $this->envoyer('PUT', '/schedule/assignments/'.$place->getId().'/person', $jeton, ['person_id' => $hugo->getId()]);
         self::assertSame(409, $this->code(), json_encode($reponse));
         self::assertSame([], $sheets->ecritures);
     }

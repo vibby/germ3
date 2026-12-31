@@ -6,16 +6,16 @@ use App\Language\Translatable;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
-/** 422 : la saisie est refusée ; chaque champ en faute a son message, en français comme toute l'API. */
+/** 422: the input is refused; each faulty field has its message, in English like the whole API. */
 final class InvalidInput extends HttpException
 {
     /** @var array<string, string> */
     public readonly array $fields;
 
-    /** @param array<string, string|TranslatableInterface> $fields les messages des pages, traduisibles, servent tels quels */
+    /** @param array<string, string|TranslatableInterface> $fields the pages' translatable messages serve as they are */
     public function __construct(array $fields, ?string $message = null)
     {
-        $this->fields = array_map(Translatable::inFrench(...), $fields);
+        $this->fields = array_map(Translatable::inEnglish(...), $fields);
         parent::__construct(422, $message ?? implode(' ', $this->fields));
     }
 

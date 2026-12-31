@@ -6,6 +6,7 @@ use App\Api\TokenAuthenticator;
 use App\Api\Conflict;
 use App\Api\InvalidInput;
 use App\Api\Output;
+use App\Language\Translatable;
 use App\Map\Locator;
 use App\Entity\Assignment;
 use App\Entity\Venue;
@@ -33,10 +34,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * API v1, écriture : il faut un jeton qui a le droit d'écriture. Chaque route
- * passe par le même code que les pages de germ : le Google Sheet est écrit de
- * la même façon, avec les mêmes garde-fous (une case modifiée dans le Sheet
- * entre-temps n'est pas écrasée : 409). Le corps des requêtes est du JSON.
+ * API v1, writing: it takes a token with the write right. Each route goes
+ * through the same code as germ's pages: the Google Sheet is written the same
+ * way, with the same safeguards (a cell edited in the Sheet meanwhile is not
+ * overwritten: 409). Request bodies are JSON.
  */
 #[Route('/api/v1')]
 final class ApiWriteController extends AbstractController
@@ -55,17 +56,17 @@ final class ApiWriteController extends AbstractController
     }
 
     /**
-     * Place une personne sur une place libre d'un poste, à une date :
-     * {"date": "2027-01-09", "poste_id": 3, "personne_id": 12}. 201 avec
-     * l'affectation ; 409 si plus aucune place n'est libre, si la personne y
-     * est déjà, ou si la case a été modifiée dans le Sheet.
+     * Puts a person on a free slot of a duty, on a date:
+     * {"date": "2027-01-09", "duty_id": 3, "person_id": 12}. 201 with the
+     * assignment; 409 if no slot is free any more, if the person is already
+     * there, or if the cell was edited in the Sheet.
      */
-    #[Route('/planning/places', name: 'api_placer', methods: ['POST'])]
+    #[Route('/schedule/assignments', name: 'api_assign', methods: ['POST'])]
     public function assign(Request $request): JsonResponse
     {
         $corps = $this->body($request);
         $poste = $this->duty($corps);
-        $personne = $this->personFromBody($corps, 'personne_id');
+        $personne = $this->personFromBody($corps, 'person_id');
         $date = $this->date($corps, 'date');
         $samedi = $poste->saturdayOf($date);
         $trimestre = null;
@@ -74,59 +75,59 @@ final class ApiWriteController extends AbstractController
                 $trimestre = $t;
             }
         }
-        // Le jour de l'événement du poste : son samedi est bien un samedi, d'un trimestre connu.
+        // The day of the duty's event: its Saturday is indeed a Saturday, of a known quarter.
         if (null === $trimestre || '6' !== (new \DateTimeImmutable($samedi))->format('N')) {
-            throw InvalidInput::field('date', sprintf('Le poste « %s » n’a pas lieu le %s dans un trimestre de germ.', $poste->getLabel(), $date));
+            throw InvalidInput::field('date', sprintf('The duty “%s” does not take place on %s in a quarter of germ.', $poste->getLabel(), $date));
         }
         if (!$personne->canHold($poste)) {
-            throw InvalidInput::field('personne_id', sprintf('%s n’a pas le rôle « %s » dans ce lieu.', $personne->getFullName(), $poste->getLabel()));
+            throw InvalidInput::field('person_id', sprintf('%s does not have the role “%s” at this venue.', $personne->getFullName(), $poste->getLabel()));
         }
         $resultat = $this->synchroniseur->fill($trimestre, [$date => [$poste->getId() => [$personne]]]);
         if (0 === $resultat['ecrites']) {
-            throw new Conflict('Rien n’est écrit : plus de place libre, la personne y est déjà, ou la case a été modifiée dans le Google Sheet entre-temps.');
+            throw new Conflict('Nothing is written: no free slot left, the person is already there, or the cell was edited in the Google Sheet meanwhile.');
         }
         $affectation = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['quarter' => $trimestre, 'date' => new \DateTimeImmutable($date), 'duty' => $poste, 'person' => $personne], ['id' => 'DESC']);
 
-        return new JsonResponse(['donnees' => Output::assignment($affectation)], Response::HTTP_CREATED);
+        return new JsonResponse(['data' => Output::assignment($affectation)], Response::HTTP_CREATED);
     }
 
     /**
-     * Remplace la personne d'une place par une autre : {"personne_id": 12}.
-     * Le statut repart à « planifie », sauf {"statut": "confirme"}.
+     * Replaces the person of a slot with another: {"person_id": 12}.
+     * The status goes back to "planned", unless {"status": "confirmed"}.
      */
-    #[Route('/planning/affectations/{id}/personne', name: 'api_remplacer', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    #[Route('/schedule/assignments/{id}/person', name: 'api_replace', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function replace(int $id, Request $request): JsonResponse
     {
         $place = $this->slot($id);
         $corps = $this->body($request);
-        $personne = $this->personFromBody($corps, 'personne_id');
+        $personne = $this->personFromBody($corps, 'person_id');
         $statut = $this->statusFromBody($corps, Status::Planned);
         if (Status::Refused === $statut) {
-            throw InvalidInput::field('statut', 'Une personne qu’on place n’est pas désistée : « planifie » ou « confirme ».');
+            throw InvalidInput::field('status', 'A person being placed has not withdrawn: "planned" or "confirmed".');
         }
         if (!$this->synchroniseur->replace($place, $personne, $statut)) {
-            throw new Conflict('La case a été modifiée dans le Google Sheet entre-temps : rien n’est écrit, la modification du Sheet est gardée (une alerte le signale dans germ).');
+            throw new Conflict('The cell was edited in the Google Sheet meanwhile: nothing is written, the Sheet’s edit is kept (an alert reports it in germ).');
         }
 
-        return new JsonResponse(['donnees' => Output::assignment($place)]);
+        return new JsonResponse(['data' => Output::assignment($place)]);
     }
 
     /**
-     * Confirme ou désiste la personne d'une place : {"statut": "confirme"},
-     * « refuse » ou « planifie ». Comme sa propre réponse : un désistement
-     * libère la place, prévient les responsables (alerte) et propose la place
-     * aux personnes disponibles par leur canal.
+     * Confirms or withdraws the person of a slot: {"status": "confirmed"},
+     * "refused" or "planned". Like their own reply: a withdrawal frees the
+     * slot, tells the coordinators (alert) and offers the slot to available
+     * people through their channel.
      */
-    #[Route('/planning/affectations/{id}/statut', name: 'api_statut', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    #[Route('/schedule/assignments/{id}/status', name: 'api_status', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function status(int $id, Request $request): JsonResponse
     {
         $place = $this->slot($id);
         $statut = $this->statusFromBody($this->body($request));
         if (null === $statut) {
-            throw InvalidInput::field('statut', 'Indiquez « statut » : planifie, confirme ou refuse.');
+            throw InvalidInput::field('status', 'Give "status": planned, confirmed or refused.');
         }
         if (null === $place->getPerson()) {
-            throw new Conflict('Personne n’est placé ici : rien à confirmer ni à désister.');
+            throw new Conflict('Nobody is placed here: nothing to confirm or withdraw.');
         }
         if (Status::Planned === $statut) {
             $place->setStatus($statut);
@@ -135,46 +136,46 @@ final class ApiWriteController extends AbstractController
         }
         $this->em->flush();
 
-        return new JsonResponse(['donnees' => Output::assignment($place)]);
+        return new JsonResponse(['data' => Output::assignment($place)]);
     }
 
     /**
-     * Propose la place aux personnes disponibles (WhatsApp, e-mail, Telegram).
-     * 202 avec le nombre de personnes jointes ; 409 si une demande est déjà en
-     * cours, si la date est passée ou si personne n'est disponible.
+     * Offers the slot to available people (WhatsApp, e-mail, Telegram).
+     * 202 with the number of people reached; 409 if a request is already
+     * under way, if the date has passed or if nobody is available.
      */
-    #[Route('/planning/affectations/{id}/remplacement', name: 'api_demander_remplacement', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/schedule/assignments/{id}/replacement', name: 'api_request_replacement', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function requestReplacement(int $id, Request $request): JsonResponse
     {
         $this->requireWrite($request);
         $place = $this->slot($id);
         if (null !== $this->demandes->enCoursPour($place)) {
-            throw new Conflict('Une demande de remplacement est déjà en cours pour cette place.');
+            throw new Conflict('A replacement request is already under way for this slot.');
         }
         $joints = $this->remplacements->request($place);
         if (0 === $joints) {
-            throw new Conflict('Aucune demande envoyée : la date est passée, ou personne de disponible n’a pu être joint.');
+            throw new Conflict('No request sent: the date has passed, or nobody available could be reached.');
         }
 
-        return new JsonResponse(['donnees' => ['personnes_jointes' => $joints, 'affectation' => Output::assignment($place)]], Response::HTTP_ACCEPTED);
+        return new JsonResponse(['data' => ['people_reached' => $joints, 'assignment' => Output::assignment($place)]], Response::HTTP_ACCEPTED);
     }
 
     /**
-     * Modifie une fiche (super admins) : seuls les champs envoyés changent.
-     * prenom, nom_de_famille, telephone, accord_whatsapp, email, canal,
-     * roles (identifiants), lieu_id (null : lieu par défaut), adresse
-     * {rue, code_postal, commune}. Le groupe admin ne se change pas ici.
+     * Edits a record (super admins): only the fields sent change.
+     * first_name, last_name, phone, whatsapp_consent, email, channel,
+     * roles (ids), venue_id (null: default venue), address
+     * {street, postcode, town}. The admin group is not changed here.
      */
-    #[Route('/personnes/{id}', name: 'api_modifier_personne', requirements: ['id' => '\d+'], methods: ['PATCH'])]
+    #[Route('/people/{id}', name: 'api_update_person', requirements: ['id' => '\d+'], methods: ['PATCH'])]
     public function updatePerson(int $id, Request $request): JsonResponse
     {
         $this->requireWrite($request);
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
-        $personne = $this->em->find(\App\Entity\Person::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
+        $personne = $this->em->find(\App\Entity\Person::class, $id) ?? throw new NotFoundHttpException('Not found.');
         $corps = $this->body($request);
-        $connus = ['prenom', 'nom_de_famille', 'telephone', 'accord_whatsapp', 'email', 'canal', 'roles', 'lieu_id', 'adresse'];
+        $connus = ['first_name', 'last_name', 'phone', 'whatsapp_consent', 'email', 'channel', 'roles', 'venue_id', 'address'];
         if ([] !== $inconnus = array_diff(array_keys($corps), $connus)) {
-            throw new InvalidInput(array_fill_keys($inconnus, 'Champ inconnu ou non modifiable par l’API.'));
+            throw new InvalidInput(array_fill_keys($inconnus, 'Unknown field, or one the API cannot change.'));
         }
         $erreurs = [];
         $texte = function (string $champ, int $max) use ($corps, &$erreurs): ?string {
@@ -182,33 +183,33 @@ final class ApiWriteController extends AbstractController
                 return null;
             }
             if (!\is_string($corps[$champ]) && null !== $corps[$champ]) {
-                $erreurs[$champ] = 'Un texte est attendu.';
+                $erreurs[$champ] = 'A text is expected.';
 
                 return null;
             }
             $valeur = trim((string) preg_replace('/\s+/u', ' ', (string) $corps[$champ]));
             if (mb_strlen($valeur) > $max) {
-                $erreurs[$champ] = sprintf('Au plus %d caractères.', $max);
+                $erreurs[$champ] = sprintf('At most %d characters.', $max);
             }
 
             return $valeur;
         };
 
-        $prenom = $texte('prenom', 100) ?? $personne->getEnteredFirstName();
-        $famille = $texte('nom_de_famille', 100) ?? $personne->getLastName();
-        if (\array_key_exists('prenom', $corps) || \array_key_exists('nom_de_famille', $corps)) {
+        $prenom = $texte('first_name', 100) ?? $personne->getEnteredFirstName();
+        $famille = $texte('last_name', 100) ?? $personne->getLastName();
+        if (\array_key_exists('first_name', $corps) || \array_key_exists('last_name', $corps)) {
             if ('' === (string) $prenom) {
-                $erreurs['prenom'] = 'Le prénom est obligatoire.';
+                $erreurs['first_name'] = 'The first name is required.';
             }
             if ('' === (string) $famille) {
-                $erreurs['nom_de_famille'] = 'Le nom de famille est obligatoire.';
+                $erreurs['last_name'] = 'The last name is required.';
             }
         }
         $telephone = $personne->getPhone();
-        if (null !== $saisi = $texte('telephone', 30)) {
+        if (null !== $saisi = $texte('phone', 30)) {
             $telephone = '' === $saisi ? null : Phone::normalize($saisi);
             if ('' !== $saisi && null === $telephone) {
-                $erreurs['telephone'] = 'This phone number is not valid.';
+                $erreurs['phone'] = 'This phone number is not valid.';
             }
         }
         $email = $personne->getEmail();
@@ -217,54 +218,56 @@ final class ApiWriteController extends AbstractController
             if (null !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
                 $erreurs['email'] = 'This e-mail address is not valid.';
             } elseif (null !== $email && null !== ($autre = $this->personnes->findOneBy(['email' => $email])) && $autre !== $personne) {
-                $erreurs['email'] = sprintf('Cette adresse e-mail est déjà celle de %s.', $autre->getFullName());
+                $erreurs['email'] = sprintf('This e-mail address already belongs to %s.', $autre->getFullName());
             } elseif (null === $email && $personne->isAdmin()) {
-                $erreurs['email'] = 'Un responsable garde son adresse e-mail : elle sert à se connecter.';
+                $erreurs['email'] = 'A coordinator keeps their e-mail address: it is used to log in.';
             }
         }
         $canal = $personne->getChannel();
-        if (\array_key_exists('canal', $corps)) {
-            $canal = (string) $corps['canal'];
+        if (\array_key_exists('channel', $corps)) {
+            $canal = (string) $corps['channel'];
             if (!isset(\App\Entity\Person::CHANNELS[$canal])) {
-                $erreurs['canal'] = 'Canal inconnu : '.implode(', ', array_keys(\App\Entity\Person::CHANNELS)).'.';
+                $erreurs['channel'] = 'Unknown channel: '.implode(', ', array_keys(\App\Entity\Person::CHANNELS)).'.';
             }
         }
         if (\App\Entity\Person::CHANNEL_EMAIL === $canal && null === $email) {
-            $erreurs['canal'] = 'Une adresse e-mail est nécessaire pour recevoir les messages par e-mail.';
+            $erreurs['channel'] = 'An e-mail address is needed to receive messages by e-mail.';
         }
-        $accord = \array_key_exists('accord_whatsapp', $corps) ? $corps['accord_whatsapp'] : null;
+        $accord = \array_key_exists('whatsapp_consent', $corps) ? $corps['whatsapp_consent'] : null;
         if (null !== $accord && !\is_bool($accord)) {
-            $erreurs['accord_whatsapp'] = 'true ou false.';
+            $erreurs['whatsapp_consent'] = 'true or false.';
         }
         $roles = null;
         if (\array_key_exists('roles', $corps)) {
             $ids = $corps['roles'];
             if (!\is_array($ids) || [] !== array_filter($ids, fn ($i) => !\is_int($i))) {
-                $erreurs['roles'] = 'Une liste d’identifiants de rôles est attendue.';
+                $erreurs['roles'] = 'A list of role ids is expected.';
             } else {
                 $roles = [] === $ids ? [] : $this->em->getRepository(Role::class)->findBy(['id' => $ids]);
                 if (\count($roles) !== \count(array_unique($ids))) {
-                    $erreurs['roles'] = 'Un de ces rôles n’existe pas.';
+                    $erreurs['roles'] = 'One of these roles does not exist.';
                 }
             }
         }
         $lieu = $personne->getVenue();
-        if (\array_key_exists('lieu_id', $corps)) {
-            $lieu = null === $corps['lieu_id'] ? null : (\is_int($corps['lieu_id']) ? $this->em->find(\App\Entity\Venue::class, $corps['lieu_id']) : null);
-            if (null !== $corps['lieu_id'] && null === $lieu) {
-                $erreurs['lieu_id'] = 'Ce lieu n’existe pas.';
+        if (\array_key_exists('venue_id', $corps)) {
+            $lieu = null === $corps['venue_id'] ? null : (\is_int($corps['venue_id']) ? $this->em->find(\App\Entity\Venue::class, $corps['venue_id']) : null);
+            if (null !== $corps['venue_id'] && null === $lieu) {
+                $erreurs['venue_id'] = 'This venue does not exist.';
             }
         }
         $adresse = null;
-        if (\array_key_exists('adresse', $corps)) {
-            $saisie = \is_array($corps['adresse']) ? $corps['adresse'] : null;
-            if (null === $saisie || [] !== array_diff(array_keys($saisie), ['rue', 'code_postal', 'commune'])) {
-                $erreurs['adresse'] = 'Un objet {rue, code_postal, commune} est attendu.';
+        if (\array_key_exists('address', $corps)) {
+            $saisie = \is_array($corps['address']) ? $corps['address'] : null;
+            if (null === $saisie || [] !== array_diff(array_keys($saisie), ['street', 'postcode', 'town'])) {
+                $erreurs['address'] = 'An object {street, postcode, town} is expected.';
             } else {
-                $adresse = array_map(fn ($v) => trim((string) $v), $saisie + ['rue' => '', 'code_postal' => '', 'commune' => '']);
+                // Locator reads the page form's keys.
+                $saisie += ['street' => '', 'postcode' => '', 'town' => ''];
+                $adresse = array_map(fn ($v) => trim((string) $v), ['rue' => $saisie['street'], 'code_postal' => $saisie['postcode'], 'commune' => $saisie['town']]);
                 $probleme = $this->localisation->complete($adresse);
                 if (null !== $message = $probleme['message'] ?? Locator::error($adresse)) {
-                    $erreurs['adresse'] = $message;
+                    $erreurs['address'] = Translatable::inEnglish($message);
                 }
             }
         }
@@ -272,7 +275,7 @@ final class ApiWriteController extends AbstractController
         if ([] === $erreurs && null !== $prenom && null !== $famille && '' !== $prenom && '' !== $famille) {
             $nom = $this->nomDuPlanning->for($prenom, $famille, $personne);
             if (null !== $refus = $this->personnes->refusDuNom($nom, $personne)) {
-                $erreurs['prenom'] = $refus;
+                $erreurs['first_name'] = $refus;
             }
         }
         if ([] !== $erreurs) {
@@ -286,7 +289,7 @@ final class ApiWriteController extends AbstractController
             $personne->identify($prenom, $famille);
         }
         if ($telephone !== $personne->getPhone()) {
-            // Un nouveau numéro demande un nouvel accord, sauf s'il est donné avec.
+            // A new number needs a new consent, unless it is given with it.
             $personne->setPhone($telephone);
             $personne->giveWhatsappConsent(true === $accord);
         } elseif (null !== $accord) {
@@ -303,17 +306,17 @@ final class ApiWriteController extends AbstractController
         }
         $this->em->flush();
 
-        return new JsonResponse(['donnees' => Output::person($personne, ['contact', 'adresse'])]);
+        return new JsonResponse(['data' => Output::person($personne, ['contact', 'address'])]);
     }
 
     private function requireWrite(Request $request): void
     {
         if (true !== $request->attributes->get(TokenAuthenticator::WRITE)) {
-            throw new AccessDeniedHttpException('Ce jeton est en lecture seule : créez un jeton avec le droit d’écriture.');
+            throw new AccessDeniedHttpException('This token is read only: create a token with the write right.');
         }
     }
 
-    /** Le corps JSON, et le droit d'écriture (vérifié d'abord). @return array<string, mixed> */
+    /** The JSON body, and the write right (checked first). @return array<string, mixed> */
     private function body(Request $request): array
     {
         $this->requireWrite($request);
@@ -323,24 +326,24 @@ final class ApiWriteController extends AbstractController
         try {
             $corps = json_decode($request->getContent(), true, 16, \JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
-            throw new BadRequestHttpException('Le corps de la requête n’est pas du JSON valable.');
+            throw new BadRequestHttpException('The request body is not valid JSON.');
         }
         if (!\is_array($corps) || array_is_list($corps) && [] !== $corps) {
-            throw new BadRequestHttpException('Le corps de la requête est un objet JSON.');
+            throw new BadRequestHttpException('The request body is a JSON object.');
         }
 
         return $corps;
     }
 
-    /** Une place du planning, dans le périmètre du jeton, qui n'est pas une note. */
+    /** A slot of the schedule, within the token's scope, that is not a note. */
     private function slot(int $id): \App\Entity\Assignment
     {
-        $place = $this->em->find(\App\Entity\Assignment::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
+        $place = $this->em->find(\App\Entity\Assignment::class, $id) ?? throw new NotFoundHttpException('Not found.');
         if (!$this->perimetre->covers($place->getDuty())) {
             throw $this->createAccessDeniedException();
         }
         if ($place->isNote()) {
-            throw new Conflict('Cette case contient une note du Google Sheet, pas une personne : corrigez-la dans le Sheet.');
+            throw new Conflict('This cell holds a note from the Google Sheet, not a person: correct it in the Sheet.');
         }
 
         return $place;
@@ -349,10 +352,10 @@ final class ApiWriteController extends AbstractController
     /** @param array<string, mixed> $corps */
     private function duty(array $corps): \App\Entity\Duty
     {
-        if (!\is_int($corps['poste_id'] ?? null)) {
-            throw InvalidInput::field('poste_id', 'L’identifiant du poste (un nombre) est obligatoire.');
+        if (!\is_int($corps['duty_id'] ?? null)) {
+            throw InvalidInput::field('duty_id', 'The duty’s id (a number) is required.');
         }
-        $poste = $this->em->find(\App\Entity\Duty::class, $corps['poste_id']) ?? throw InvalidInput::field('poste_id', 'Ce poste n’existe pas.');
+        $poste = $this->em->find(\App\Entity\Duty::class, $corps['duty_id']) ?? throw InvalidInput::field('duty_id', 'This duty does not exist.');
         if (!$this->perimetre->covers($poste)) {
             throw $this->createAccessDeniedException();
         }
@@ -364,10 +367,10 @@ final class ApiWriteController extends AbstractController
     private function personFromBody(array $corps, string $champ): \App\Entity\Person
     {
         if (!\is_int($corps[$champ] ?? null)) {
-            throw InvalidInput::field($champ, 'L’identifiant de la personne (un nombre) est obligatoire.');
+            throw InvalidInput::field($champ, 'The person’s id (a number) is required.');
         }
 
-        return $this->em->find(\App\Entity\Person::class, $corps[$champ]) ?? throw InvalidInput::field($champ, 'Cette personne n’existe pas.');
+        return $this->em->find(\App\Entity\Person::class, $corps[$champ]) ?? throw InvalidInput::field($champ, 'This person does not exist.');
     }
 
     /** @param array<string, mixed> $corps */
@@ -376,7 +379,7 @@ final class ApiWriteController extends AbstractController
         $valeur = $corps[$champ] ?? null;
         $date = \is_string($valeur) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur) : false;
         if (false === $date || $date->format('Y-m-d') !== $valeur) {
-            throw InvalidInput::field($champ, 'Une date AAAA-MM-JJ est attendue.');
+            throw InvalidInput::field($champ, 'A YYYY-MM-DD date is expected.');
         }
 
         return $valeur;
@@ -385,10 +388,10 @@ final class ApiWriteController extends AbstractController
     /** @param array<string, mixed> $corps */
     private function statusFromBody(array $corps, ?Status $parDefaut = null): ?Status
     {
-        if (!\array_key_exists('statut', $corps)) {
+        if (!\array_key_exists('status', $corps)) {
             return $parDefaut;
         }
 
-        return Status::tryFrom((string) $corps['statut']) ?? throw InvalidInput::field('statut', 'planifie, confirme ou refuse.');
+        return Output::STATUSES[(string) $corps['status']] ?? throw InvalidInput::field('status', 'planned, confirmed or refused.');
     }
 }
