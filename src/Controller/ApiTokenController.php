@@ -57,7 +57,7 @@ final class ApiTokenController extends AbstractController
             }
         }
 
-        $reponse = $this->render('jetons_api/liste.html.twig', [
+        $reponse = $this->render('api_tokens/list.html.twig', [
             'jetons' => null === $personne ? [] : $this->jetons->de($personne),
             'sans_fiche' => null === $personne,
             'nouveau' => $nouveau,

@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Assistant messages'|trans }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader title="Assistant messages" intro="Each message has a single text, sent on the channel each person has chosen: WhatsApp, e-mail or Telegram. Edit it once, it changes everywhere." :back="{text: 'Settings', href: path('settings')}" />
+    <div class="g-pile g-etroit">
+        {% for m in messages %}
+            <twig:Card :title="m.modele.title" :id="'message-' ~ m.modele.code" class="g-message" data-code="{{ m.modele.code }}">
+                <p class="g-aide">{{ m.modele.when|trans }}</p>
+                <p class="g-citation">{{ m.texte }}</p>
+                <p class="g-ligne g-ligne--serree">
+                    {% if m.modifie %}<twig:Badge tone="accent">{{ 'text changed'|trans }}</twig:Badge>{% endif %}
+                    {% for canal in m.canaux %}<twig:Badge :tone="canal.isConfigured ? 'ok' : 'neutre'">{{ canal.label }}</twig:Badge>{% endfor %}
+                </p>
+                {% for canal in m.canaux|filter(c => c.statusIsSlow(m.modele)) %}
+                    <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('settings_message_status', {code: m.modele.code, canal: canal.code}) }}" data-url="{{ path('settings_message_status', {code: m.modele.code, canal: canal.code}) }}"><p class="g-aide">{{ 'Reading the status at Meta…'|trans }}</p></div>
+                {% endfor %}
+                <p><a href="{{ path('settings_message', {code: m.modele.code}) }}">{{ 'Edit the text'|trans }}</a></p>
+            </twig:Card>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

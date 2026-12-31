@@ -1,0 +1,9 @@
+{#
+ # ALPS · organisms/global/header — un lien de la navigation principale (c-primary-nav__list-item, this-is-active).
+ # Source : github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
+ #   <twig:Alps:MenuLink :href="path('schedule')" :active="true">Planning</twig:Alps:MenuLink>
+ #}
+{% props href, active = false %}
+<li class="c-primary-nav__list-item{{ active ? ' this-is-active' }}">
+    <a {{ attributes.defaults({href: href, class: 'c-primary-nav__link u-font--primary-nav u-theme--link-hover--base u-theme--border-color--base u-color--gray--dark' ~ (active ? ' this-is-active'), 'aria-current': active ? 'page' : false}) }}>{% block content %}{% endblock %}</a>
+</li>

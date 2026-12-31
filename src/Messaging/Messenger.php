@@ -161,8 +161,8 @@ final class Messenger
             $this->mailer->send((new Email())
                 ->to((string) $personne->getEmail())
                 ->subject($objet)
-                ->text($this->twig->render('messagerie/email.txt.twig', $variables))
-                ->html($this->twig->render('messagerie/email.html.twig', $variables)));
+                ->text($this->twig->render('messaging/email.txt.twig', $variables))
+                ->html($this->twig->render('messaging/email.html.twig', $variables)));
         } catch (TransportExceptionInterface $e) {
             throw SendRefused::translatable('E-mail refused: %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }

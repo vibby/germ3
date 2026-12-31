@@ -1,0 +1,13 @@
+{#
+ # Partie repliable (details/summary natif, comme c-accordion d'ALPS) :
+ #   <twig:Accordion title="Accès à l'API" status="to fill in" :open="true">…</twig:Accordion>
+ # etat : court texte à droite du titre ; ton (attention, ok) le colore.
+ #}
+{% props title, open = false, status = null, tone = null %}
+<details {{ attributes.defaults({class: 'g-accordeon'}) }}{{ open ? ' open' }}>
+    <summary class="g-accordeon__titre">
+        <span>{{ title|trans }}</span>
+        {% if status %}<span class="g-pastille{{ tone ? ' is-' ~ tone }}">{{ status|trans }}</span>{% endif %}
+    </summary>
+    <div class="g-accordeon__contenu g-pile">{% block content %}{% endblock %}</div>
+</details>

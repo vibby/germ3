@@ -1,0 +1,132 @@
+{% extends 'public.html.twig' %}
+
+{# Preuve de propriété du domaine pour Google Search Console (validation de l'application Google). #}
+{% block meta %}<meta name="google-site-verification" content="fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q" />{% endblock %}
+
+{% block bandeau %}
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'The church service schedule'|trans }}</h1>
+    {% if coordonnees.controller %}<twig:Alps:Kicker color="u-theme--color--lighter">{{ coordonnees.controller }}</twig:Alps:Kicker>{% endif %}
+    <p class="u-font--primary--m">{{ 'Sound, projection, video, preaching, music… germ organises who carries out each church service and tells everyone their dates, directly in WhatsApp, by e-mail or on Telegram. Nothing to install.'|trans }}</p>
+    <div class="g-ligne u-space--double--top">
+        <twig:Alps:Button variant="white" href="#rejoindre">{{ 'Receive the schedule messages'|trans }}</twig:Alps:Button>
+        <twig:Alps:Button variant="outline-white" href="#parcours">{{ 'See how it works'|trans }}</twig:Alps:Button>
+    </div>
+{% endblock %}
+
+{% block contenu %}
+    <section id="parcours" class="u-space--double--bottom" aria-labelledby="titre-parcours"
+        data-controller="demo" data-demo-etapes-value="{{ etapes|json_encode }}" data-demo-images-value="{{ asset('images/demo/' ~ app.request.locale)|trim('/', 'right') }}" data-demo-lecture-value="{{ 'Play'|trans }}" data-demo-pause-value="{{ 'Pause'|trans }}">
+        <h2 id="titre-parcours" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Your journey, from the invitation to Saturday'|trans }}</h2>
+        <p class="g-etroit u-space--bottom">{{ 'Here, on the phone of Camille (a made-up person), is what you receive and what you do. The messages are the ones the assistant really sends, translated here: it writes in French. The pages are the application’s.'|trans }}</p>
+        <div class="g-demo">
+            <div class="g-tel" aria-hidden="true">
+                <div class="g-tel__ecran" data-demo-target="ecran">
+                    <div class="g-tel__chat" data-demo-target="chat">
+                        <div class="g-tel__entete"><span class="g-tel__avatar">O</span><span><strong>{{ 'Onésime'|trans }}</strong><br><small>{{ 'schedule assistant'|trans }}</small></span></div>
+                        <div class="g-tel__fil" data-demo-target="fil"></div>
+                        <div class="g-tel__saisie"><span data-demo-target="saisie"></span><span class="g-tel__envoyer">➤</span></div>
+                    </div>
+                    <div class="g-tel__page" data-demo-target="page" hidden>
+                        <div class="g-tel__barre"><span class="g-tel__cadenas">🔒</span><span data-demo-target="adresse"></span><span class="g-tel__chargement" data-demo-target="chargement"></span></div>
+                        <div class="g-tel__vue" data-demo-target="vue"><img data-demo-target="image" alt="" width="360" loading="lazy" src="{{ asset('images/demo/' ~ app.request.locale ~ '/reglages.webp') }}"></div>
+                    </div>
+                    <span class="g-tel__doigt" data-demo-target="doigt"></span>
+                </div>
+            </div>
+            <div class="g-demo__etapes">
+                <ol class="g-etapes">
+                    {% for etape in etapes %}
+                        <li data-demo-target="etape">
+                            <button type="button" class="g-etapes__bouton" data-action="demo#choisir" data-index="{{ loop.index0 }}">
+                                <span class="g-etapes__num" aria-hidden="true">{{ loop.index }}</span>
+                                <span class="g-etapes__quand">{{ etape.quand }}</span>
+                                <strong class="g-etapes__titre">{{ etape.titre }}</strong>
+                                <span class="g-etapes__texte">{{ etape.texte }}</span>
+                            </button>
+                        </li>
+                    {% endfor %}
+                </ol>
+                <p><twig:Alps:Button variant="secondary" type="button" data-demo-target="pause" data-action="demo#basculer" aria-pressed="false">{{ 'Pause'|trans }}</twig:Alps:Button></p>
+            </div>
+        </div>
+    </section>
+
+    <section id="rejoindre" class="g-rejoindre u-space--double--bottom" aria-labelledby="titre-rejoindre">
+        <div class="g-rejoindre__texte u-spacing--half">
+            <twig:Alps:Kicker color="u-theme--color--base">{{ 'No account, no app'|trans }}</twig:Alps:Kicker>
+            <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">{{ 'Receive the schedule messages'|trans }}</h2>
+            <p>{{ 'Do you carry out services at church (sound, projection, video, music…)? Give your name and e-mail.'|trans }}</p>
+            <ol class="g-rejoindre__etapes">
+                <li>{{ 'A schedule coordinator confirms your request.'|trans }}</li>
+                <li>{{ 'You receive an e-mail to choose WhatsApp, e-mail or Telegram.'|trans }}</li>
+                <li>{{ 'Reminders of your services arrive where you chose.'|trans }}</li>
+            </ol>
+        </div>
+        <div class="g-rejoindre__carte">
+            {% if envoye %}
+                <twig:Alert id="merci" type="succes">{{ 'Thank you, your request is saved! A schedule coordinator will confirm it: you will then receive an e-mail. Remember to check your spam folder.'|trans }}</twig:Alert>
+            {% else %}
+                {% if erreur %}<twig:Alert type="erreur">{{ erreur|trans }}</twig:Alert>{% endif %}
+                <form method="post" action="{{ path('home') }}#rejoindre" class="g-pile">
+                    <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
+                    <div class="g-identite">
+                        <twig:Field label="Your first name" name="prenom" :value="saisie.prenom" required maxlength="100" autocomplete="given-name" />
+                        <twig:Field label="Your surname" name="nom_de_famille" :value="saisie.nom_de_famille" required maxlength="100" autocomplete="family-name" />
+                    </div>
+                    <twig:Field label="Your e-mail" name="email" type="email" :value="saisie.email" required maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
+                    {# Invisible : seuls les robots le remplissent. #}
+                    <div class="g-sr" aria-hidden="true"><label>{{ 'Website'|trans }} <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+                    <twig:Actions><twig:Alps:Button>{{ 'Send my request'|trans }}</twig:Alps:Button></twig:Actions>
+                </form>
+            {% endif %}
+            {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+            <p class="g-aide">{{ 'Your first name, surname and e-mail are used only to tell you about your services. Without confirmation, the request is deleted after 90 days (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
+        </div>
+    </section>
+
+    <section class="u-space--double--bottom" aria-labelledby="titre-messages">
+        <h2 id="titre-messages" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'The assistant’s messages'|trans }}</h2>
+        <p class="g-etroit u-space--bottom">{{ 'They are signed Onésime, the schedule assistant: it is not a person. Each message offers its replies as buttons; a coordinator reads everything it does not understand.'|trans }}</p>
+        <div class="g-defile g-accueil-tableau">
+            <table class="g-table g-cartes">
+                <thead><tr><th scope="col">{{ 'When'|trans }}</th><th scope="col">{{ 'What you receive'|trans }}</th><th scope="col">{{ 'What you can do'|trans }}</th></tr></thead>
+                <tbody>
+                    <tr><th scope="row">{{ 'One month before each quarter'|trans }}</th><td data-label="{{ 'What you receive'|trans }}">{{ 'The link to your Saturdays of the quarter'|trans }}</td><td data-label="{{ 'What you can do'|trans }}">{{ 'Say, Saturday by Saturday: available, not available, or I don’t know yet'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'Two weeks before the quarter'|trans }}</th><td data-label="{{ 'What you receive'|trans }}">{{ 'The list of your services'|trans }}</td><td data-label="{{ 'What you can do'|trans }}">{{ '“All good” confirms everything; otherwise, change your availability'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'Two weeks, then three days before a service'|trans }}</th><td data-label="{{ 'What you receive'|trans }}">{{ 'A reminder: the date and the position'|trans }}</td><td data-label="{{ 'What you can do'|trans }}">{{ '“I confirm” or “I’m no longer available”: your place is then offered to others'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'When someone can’t make it'|trans }}</th><td data-label="{{ 'What you receive'|trans }}">{{ 'A replacement request, if you are available and have the role'|trans }}</td><td data-label="{{ 'What you can do'|trans }}">{{ '“I’ll replace them” or “Not this time”; the first to accept takes the place'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'When you write to the assistant'|trans }}</th><td data-label="{{ 'What you receive'|trans }}">{{ 'Your two personal links'|trans }}</td><td data-label="{{ 'What you can do'|trans }}">{{ 'See your upcoming services and say you’re unavailable; change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <h2 class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'For coordinators'|trans }}</h2>
+    <ul class="g-grille u-space--double--bottom">
+        <li class="u-padding u-background-color--gray--light u-spacing--half">
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">{{ 'The schedule stays in Google Sheets'|trans }}</h3>
+            <p>{{ 'germ reads each quarter’s spreadsheet, suggests who to put in the free places according to roles and availability, and writes the replacements into it.'|trans }}</p>
+        </li>
+        <li class="u-padding u-background-color--gray--light u-spacing--half">
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">{{ 'Replies arrive by themselves'|trans }}</h3>
+            <p>{{ 'Confirmations, withdrawals and replacements update the schedule; an alert tells the coordinator when they need to act.'|trans }}</p>
+        </li>
+        <li class="u-padding u-background-color--gray--light u-spacing--half">
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">{{ 'Everyone chooses their channel'|trans }}</h3>
+            <p>{{ 'WhatsApp, e-mail or Telegram: the same messages, the same buttons. A person can sign up themselves; a coordinator confirms.'|trans }}</p>
+        </li>
+    </ul>
+
+    <div class="g-moities">
+    <section class="g-etroit u-spacing--half u-space--double--bottom">
+        <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Access to Google'|trans }}</h2>
+        {% set politique_google %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}#google">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        <p>{{ 'germ connects to the church’s Google account with only the permission to access the Google Sheets it is pointed to and those it creates. It uses them only for the schedule spreadsheets: it reads neither e-mails nor other files, and shares them only with the providers needed for the service (see the %politique%).'|trans({'%politique%': politique_google})|raw }}</p>
+    </section>
+
+    <section class="g-etroit u-spacing--half u-space--double--bottom">
+        <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Who uses it'|trans }}</h2>
+        <p>{{ 'Only the schedule coordinators have access to the application. People who carry out services have nothing to install: they receive the messages in WhatsApp, by e-mail or on Telegram, and open their personal pages through the links they receive.'|trans }}{% if coordonnees.isComplete %} <a href="{{ path('privacy') }}">{{ 'Privacy policy'|trans }}</a>.{% endif %}</p>
+    </section>
+    </div>
+{% endblock %}

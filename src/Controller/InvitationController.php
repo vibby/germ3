@@ -64,7 +64,7 @@ final class InvitationController extends AbstractController
     {
         $toutes = $personnes->findBy([], ['name' => 'ASC']);
 
-        return $this->render('personnes/responsables.html.twig', [
+        return $this->render('people/admins.html.twig', [
             'responsables' => array_values(array_filter($toutes, fn ($p) => $p->isAdmin())),
             'sans_compte' => array_values(array_filter($toutes, fn ($p) => !$p->canLogIn())),
             'departements' => $departements->enOrdre(),
@@ -127,7 +127,7 @@ final class InvitationController extends AbstractController
     {
         $invitation = $this->invitations->find($jeton);
         if (null === $invitation) {
-            return self::protect($this->render('invitation/expiree.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
+            return self::protect($this->render('invitation/expired.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
         $prenom = trim((string) $request->request->get('prenom'));
         $famille = trim((string) $request->request->get('nom_de_famille'));
@@ -158,7 +158,7 @@ final class InvitationController extends AbstractController
             }
         }
 
-        return self::protect($this->render('invitation/compte.html.twig', [
+        return self::protect($this->render('invitation/account.html.twig', [
             'invitation' => $invitation,
             'prenom' => $invitation->getPerson()?->getFirstName(),
             // Le prénom et le nom ne sont demandés que s'ils manquent.

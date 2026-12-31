@@ -36,7 +36,7 @@ final class PasswordController extends AbstractController
             }
         }
 
-        return self::protect($this->render('mot_de_passe/oublie.html.twig', ['envoye' => $envoye, 'erreur' => $erreur]));
+        return self::protect($this->render('password/forgot.html.twig', ['envoye' => $envoye, 'erreur' => $erreur]));
     }
 
     #[Route(['fr' => '/mot-de-passe/{jeton}', 'en' => '/en/password/{jeton}', 'de' => '/de/passwort/{jeton}', 'es' => '/es/contrasena/{jeton}', 'pt' => '/pt/senha/{jeton}'], name: 'new_password', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
@@ -44,7 +44,7 @@ final class PasswordController extends AbstractController
     {
         $trouve = $this->oubli->find($jeton);
         if (null === $trouve) {
-            return self::protect($this->render('mot_de_passe/expire.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
+            return self::protect($this->render('password/expired.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -65,7 +65,7 @@ final class PasswordController extends AbstractController
             }
         }
 
-        return self::protect($this->render('mot_de_passe/nouveau.html.twig', [
+        return self::protect($this->render('password/new.html.twig', [
             'prenom' => $trouve->getPerson()->getFirstName(),
             'email' => $trouve->getPerson()->getEmail(),
             'erreur' => $erreur,

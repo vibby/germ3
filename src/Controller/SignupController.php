@@ -49,7 +49,7 @@ final class SignupController extends AbstractController
         if (null === $personne) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
+            return self::protect($this->render('signup/expired.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
         return $this->settings($personne, $request, 'signup', $jeton, $personne->getSignupExpiresAt(), false);
@@ -67,7 +67,7 @@ final class SignupController extends AbstractController
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
+            return self::protect($this->render('signup/expired.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
 
         return $this->settings($lien->getPerson(), $request, 'my_account', $jeton, $lien->getExpiresAt(), true);
@@ -125,7 +125,7 @@ final class SignupController extends AbstractController
             $this->em->flush();
         }
 
-        return self::protect($this->render('inscription/page.html.twig', [
+        return self::protect($this->render('signup/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
             'personne' => $personne,

@@ -1,0 +1,43 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Reminders for %date%'|trans({'%date%': date}) }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader :title="'Reminders for %date%'|trans({'%date%': date})" :back="{text: trimestre.label, href: path('schedule', {trimestre: trimestre.id})}"
+        intro="Everyone receives their reminder by WhatsApp, e-mail or Telegram, according to their record. Reminders also go out on their own, two weeks then three days before, if automation is on. Meta charges for each WhatsApp message." />
+    {% if passe %}
+        <twig:Alert type="attention" class="g-etroit">{{ 'This Saturday is past: reminders can no longer be sent.'|trans }}</twig:Alert>
+    {% elseif not configure %}
+        <twig:Alert type="attention" class="g-etroit">{{ 'Only e-mail reminders can be sent: for WhatsApp, set it up in the'|trans }} <a href="{{ path('settings') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alert>
+    {% endif %}
+
+    {% if rappels is empty %}
+        <twig:Empty>{{ 'No one is on the schedule this Saturday.'|trans }}</twig:Empty>
+    {% else %}
+        <form method="post" class="g-pile g-etroit">
+            <input type="hidden" name="_token" value="{{ csrf_token('rappels') }}">
+            <twig:Section>
+                {% for id, r in rappels %}
+                    <label class="g-rappel">
+                        <input type="checkbox" name="personnes[]" value="{{ id }}" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
+                        <span class="g-rappel__texte">
+                            <span class="g-ligne g-ligne--serree">
+                                <strong>{{ r.personne.fullName }}</strong>
+                                <span class="g-aide">{{ 'by %canal%'|trans({'%canal%': {whatsapp: 'WhatsApp', email: 'e-mail'|trans, telegram: 'Telegram'}[r.personne.channel]}) }}</span>
+                                {% if r.statut.value != 'planifie' %}<twig:Badge :tone="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.label|trans }}</twig:Badge>{% endif %}
+                                {% if r.empechement %}<twig:Badge tone="attention">{{ r.empechement|trans }}</twig:Badge>{% elseif r.dernier %}<span class="g-aide">{{ 'already sent on %date% (%etat%)'|trans({'%date%': r.dernier.createdAt|date('d/m/Y, H:i'|trans, 'Europe/Paris'), '%etat%': r.dernier.readableState|trans}) }}</span>{% endif %}
+                            </span>
+                            {% if r.echec %}<span class="g-aide u-color--error">{{ 'Last attempt:'|trans }} {{ r.echec|trans }}</span>{% endif %}
+                            <span class="g-aide">{{ r.texte }}</span>
+                        </span>
+                    </label>
+                    <input type="hidden" name="derniers[{{ id }}]" value="{{ r.dernier ? r.dernier.id : 0 }}">
+                {% endfor %}
+                <p class="g-aide">{{ 'Channel, number, consent and e-mail are entered in'|trans }} <a href="{{ path('people') }}">{{ 'People'|trans }}</a>.</p>
+            </twig:Section>
+            <twig:Actions><twig:Alps:Button :disabled="passe">{{ 'Send to the ticked people'|trans }}</twig:Alps:Button></twig:Actions>
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'password/_frame.html.twig' %}
+
+{% block title %}{{ 'Login'|trans }} · germ{% endblock %}
+{% block messages %}{% endblock %}
+
+{% block contenu %}
+    <twig:PageHeader title="Login" intro="For schedule coordinators only." :messages="false" />
+    {% for message in app.flashes('succes') %}<twig:Alert type="succes">{{ message|trans }}</twig:Alert>{% endfor %}
+    {% if erreur %}<twig:Alert type="erreur">{{ erreur|trans }}</twig:Alert>{% endif %}
+    <form method="post" action="{{ path('login') }}" class="g-section g-pile">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+        <twig:Field label="E-mail" name="identifiant" :value="identifiant" required autocomplete="username" autocapitalize="none" spellcheck="false" :autofocus="not identifiant" />
+        <twig:Field label="Password" name="mot_de_passe" type="password" required autocomplete="current-password" :autofocus="identifiant ? true : false" />
+        <twig:Actions><twig:Alps:Button>{{ 'Log in'|trans }}</twig:Alps:Button></twig:Actions>
+    </form>
+{% endblock %}
+
+{% block pied %}<p class="g-aide"><a href="{{ path('forgot_password') }}">{{ 'Forgot your password?'|trans }}</a></p>{% endblock %}

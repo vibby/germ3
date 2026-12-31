@@ -15,11 +15,11 @@
     <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
     {% block stylesheets %}{% endblock %}
-    {{ include('_textes_js.html.twig') }}
+    {{ include('_js_texts.html.twig') }}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="body" data-controller="menu" data-action="keydown.esc->menu#fermer">
-    {{ include('_theme_sombre.html.twig') }}
+    {{ include('_dark_theme.html.twig') }}
     {# Mise en page ALPS en 7 colonnes : le contenu sur 6 (l-wrap__content), la colonne du sabbat sur la 7e (l-wrap__sabbath). #}
     <div class="l-wrap">
     <div class="l-wrap__content l-content">
@@ -41,29 +41,29 @@
     {% endif %}
     {% block entete %}
     {# En-tête ALPS : components/Alps/EnTeteDuSite. Le bouton « Menu » ouvre le tiroir (c-drawer) sur téléphone. #}
-    <twig:Alps:EnTeteDuSite>
-        <twig:block name="compte">
-            <twig:Alps:LienDuCompte bouton classeItem="g-menu-bouton" aria-expanded="false" aria-controls="tiroir" data-menu-target="bouton" data-action="menu#ouvrir"><svg class="g-icone-menu" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:LienDuCompte>
-            <twig:Alps:ChoixDeLangue dansUneListe />
-            <twig:Alps:BasculeTheme />
+    <twig:Alps:SiteHeader>
+        <twig:block name="account">
+            <twig:Alps:AccountLink button itemClass="g-menu-bouton" aria-expanded="false" aria-controls="tiroir" data-menu-target="bouton" data-action="menu#ouvrir"><svg class="g-icone-menu" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:AccountLink>
+            <twig:Alps:LanguageChoice inList />
+            <twig:Alps:ThemeToggle />
             {% if app.user %}
                 {% if compte %}
-                    <twig:Alps:LienDuCompte :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.name }}</twig:Alps:LienDuCompte>
+                    <twig:Alps:AccountLink :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.name }}</twig:Alps:AccountLink>
                 {% else %}
-                    <twig:Alps:LienDuCompte>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
+                    <twig:Alps:AccountLink>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:AccountLink>
                 {% endif %}
-                <twig:Alps:LienDuCompte :href="path('logout')" :title="'Log out'|trans"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="g-libelle-sortie">{{ 'Logout'|trans }}</span></twig:Alps:LienDuCompte>
+                <twig:Alps:AccountLink :href="path('logout')" :title="'Log out'|trans"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="g-libelle-sortie">{{ 'Logout'|trans }}</span></twig:Alps:AccountLink>
             {% endif %}
         </twig:block>
         <twig:block name="logo">
-            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-brand-sous-titre">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
+            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-brand-sous-titre">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
         </twig:block>
         <twig:block name="menu">
             {% for item in menu %}
-                <twig:Alps:LienDuMenu :href="path(item.route)" :actif="item.actif">{{ item.texte }}</twig:Alps:LienDuMenu>
+                <twig:Alps:MenuLink :href="path(item.route)" :active="item.actif">{{ item.texte }}</twig:Alps:MenuLink>
             {% endfor %}
         </twig:block>
-    </twig:Alps:EnTeteDuSite>
+    </twig:Alps:SiteHeader>
     {% endblock %}
     {# Le contenu est rendu avant les messages flash : une page avec un en-tête (EnTete) les affiche sous son bandeau, les autres en haut du contenu. #}
     {% set contenu %}{{ block('body') is defined ? block('body') }}{% endset %}
@@ -87,7 +87,7 @@
     </div>
     {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel, mène à la page publique. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbat">
-        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
+        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decoratif: true} %}</a>
     </div>
     </div>
 

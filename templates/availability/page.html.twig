@@ -1,0 +1,36 @@
+{% extends 'public.html.twig' %}
+
+{% block title %}{{ 'Your availability'|trans }} · germ{% endblock %}
+
+{% block bandeau %}
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'Your availability'|trans }}</h1>
+    <p class="u-font--primary--m">{{ 'Hello %prenom%. For the %trimestre% schedule, tell us for each Saturday whether you are available. “I don’t know yet”: we will avoid putting you on that day. Without a reply from you, you are counted as available for the whole quarter.'|trans({'%prenom%': prenom, '%trimestre%': periode.labelIn(app.request.locale)}) }}</p>
+{% endblock %}
+
+{% block contenu %}
+    <div class="g-etroit g-pile">
+        {% if enregistre %}
+            <twig:Alert id="merci" type="succes">{{ 'Saved, thank you! You can come back to this page to change your answers until %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alert>
+        {% elseif reponse %}
+            <twig:Alert id="merci">{{ 'You replied on %date%. You can change your answers below.'|trans({'%date%': reponse.reponduLe|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alert>
+        {% endif %}
+
+        <form method="post" class="g-pile">
+            {% for samedi in samedis %}
+                <fieldset class="g-samedi" data-samedi="{{ samedi.date }}">
+                    <legend class="g-sr">{{ samedi.libelle }}</legend>
+                    <span aria-hidden="true" class="g-samedi__date">{{ samedi.libelle }}</span>
+                    <span class="g-ligne g-choix-trois">
+                        {% for valeur, libelle in {oui: 'Available', non: 'Not available', peut_etre: 'I don’t know yet'} %}
+                            <label class="g-choix"><input type="radio" name="reponse[{{ samedi.date }}]" value="{{ valeur }}" {{ samedi.etat == valeur ? 'checked' }}> {{ libelle|trans }}</label>
+                        {% endfor %}
+                    </span>
+                </fieldset>
+            {% endfor %}
+            <twig:Actions><twig:Alps:Button>{{ 'Save'|trans }}</twig:Alps:Button></twig:Actions>
+        </form>
+
+        {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        <p class="g-aide">{{ 'This link is personal: do not share it. Your answers are used only to draw up the schedule (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
+    </div>
+{% endblock %}

@@ -74,7 +74,7 @@ final class PersonController extends AbstractController
         }
         $demandes = $this->demandesInscription->pending();
 
-        $reponse = $this->render('personnes/liste.html.twig', [
+        $reponse = $this->render('people/list.html.twig', [
             'vue' => $carte ? 'carte' : 'liste',
             'carte' => $carte ? $plan->of($resultat['personnes']) : null,
             'personnes' => $resultat['personnes'],
@@ -245,7 +245,7 @@ final class PersonController extends AbstractController
             }
         }
 
-        return $this->render('personnes/formulaire.html.twig', [
+        return $this->render('people/form.html.twig', [
             'personne' => $personne,
             'saisie' => $saisie,
             'erreur' => $erreur,

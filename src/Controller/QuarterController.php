@@ -38,7 +38,7 @@ final class QuarterController extends AbstractController
         // Le trimestre juste avant, s'il est relié : le nouveau Sheet peut reprendre sa mise en page et ses responsables.
         $precedent = $generateur->quarterOf($prochain->previous());
 
-        return $this->render('trimestres/liste.html.twig', [
+        return $this->render('quarters/list.html.twig', [
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
             'prochain' => $prochain,

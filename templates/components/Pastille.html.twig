@@ -1,6 +1,0 @@
-{#
- # Petite étiquette d'état : neutre, ok, attente, vide, accent.
- #   <twig:Pastille ton="ok">Approuvé</twig:Pastille>
- #}
-{% props ton = 'neutre' %}
-<span {{ attributes.defaults({class: 'g-pastille is-' ~ ton}) }}>{% block content %}{% endblock %}</span>

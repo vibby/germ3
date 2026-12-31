@@ -1,8 +1,0 @@
-{#
- # Carte d'une grille (une date, une personne…). titre en h2 ou h3 (niveau).
- #}
-{% props titre = null, niveau = 3, id = null %}
-<article {{ attributes.defaults({class: 'g-carte'}) }}{% if titre and id %} aria-labelledby="{{ id }}"{% endif %}>
-    {% if titre %}<h{{ niveau }} class="g-carte__titre"{% if id %} id="{{ id }}"{% endif %}>{{ titre|trans }}</h{{ niveau }}>{% endif %}
-    {% block content %}{% endblock %}
-</article>

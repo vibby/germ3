@@ -37,7 +37,7 @@ final class MessagesController extends AbstractController
             $messages[] = ['modele' => $modele, 'texte' => $this->modeles->text($code), 'modifie' => $this->modeles->isModified($code), 'canaux' => $this->channelsOf($modele)];
         }
 
-        return $this->render('parametres/messages/liste.html.twig', ['messages' => $messages]);
+        return $this->render('settings/messages/list.html.twig', ['messages' => $messages]);
     }
 
     #[Route(['fr' => '/parametres/messages/{code}', 'en' => '/en/settings/messages/{code}', 'de' => '/de/einstellungen/nachrichten/{code}', 'es' => '/es/ajustes/mensajes/{code}', 'pt' => '/pt/definicoes/mensagens/{code}'], name: 'settings_message', methods: ['GET', 'POST'])]
@@ -73,7 +73,7 @@ final class MessagesController extends AbstractController
             }
         }
 
-        return $this->render('parametres/messages/modifier.html.twig', [
+        return $this->render('settings/messages/edit.html.twig', [
             'modele' => $modele,
             'texte' => $texte,
             'modifie' => $texte !== $modele->default,
@@ -88,7 +88,7 @@ final class MessagesController extends AbstractController
     {
         $modele = $this->template($code);
 
-        return $this->render('parametres/messages/_etat.html.twig', [
+        return $this->render('settings/messages/_status.html.twig', [
             'modele' => $modele,
             'canal' => $this->channelOf($modele, $canal),
             'etat' => $this->channelOf($modele, $canal)->status($modele, $this->modeles->text($code)),

@@ -1,6 +1,0 @@
-{% extends 'mot_de_passe/_cadre.html.twig' %}
-{% block title %}{{ 'Link expired'|trans }} · germ{% endblock %}
-{% block contenu %}
-    <twig:EnTete titre="This link has stopped working" intro="It has already been used, or is more than one hour old." />
-    <twig:Actions><twig:Alps:Bouton :href="path('forgot_password')">{{ 'Request a new link'|trans }}</twig:Alps:Bouton></twig:Actions>
-{% endblock %}

@@ -45,7 +45,7 @@ final class MyServicesController extends AbstractController
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
+            return self::protect($this->render('signup/expired.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
         $personne = $lien->getPerson();
         $this->langue->follow($request, $personne);
@@ -65,7 +65,7 @@ final class MyServicesController extends AbstractController
             return self::protect($this->redirectToRoute('my_services', ['jeton' => $jeton, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));
         }
 
-        return self::protect($this->render('mes_services/page.html.twig', [
+        return self::protect($this->render('my_services/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
             'agenda' => $this->agenda->links($personne),

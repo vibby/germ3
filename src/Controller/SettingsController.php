@@ -21,7 +21,7 @@ final class SettingsController extends AbstractController
     #[Route(['fr' => '/parametres', 'en' => '/en/settings', 'de' => '/de/einstellungen', 'es' => '/es/ajustes', 'pt' => '/pt/definicoes'], name: 'settings', methods: ['GET'])]
     public function index(\App\Repository\DepartmentRepository $listeDepartements, GoogleAuthorization $google, Departments $departements, WhatsappSettings $whatsapp, ContactDetails $coordonnees, HourlyTask $tache, KnownNotes $notes, \App\Telegram\TelegramSettings $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
-        return $this->render('parametres/index.html.twig', [
+        return $this->render('settings/index.html.twig', [
             'google_client_id' => $google->clientId(),
             'google_a_un_secret' => $google->hasSecret(),
             'google_cle_api' => $google->apiKey(),

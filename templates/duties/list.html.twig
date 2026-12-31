@@ -1,0 +1,91 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Positions'|trans }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader title="Positions" intro="Each position is a row of the Google Sheet, in the section of its event; only these rows are read. Each position requires a role: a person is proposed for the positions of their roles, in the events of their place.">
+        <twig:block name="actions"><twig:Alps:Button :href="path('duty_new')">{{ 'Add a position'|trans }}</twig:Alps:Button></twig:block>
+    </twig:PageHeader>
+
+    {% if postes is empty %}
+        <twig:Empty>{{ 'No positions: the schedule reads no row of the Google Sheet.'|trans }}</twig:Empty>
+    {% else %}
+        <div class="g-defile">
+            <table class="g-table g-cartes">
+                <thead><tr><th scope="col">{{ 'Position'|trans }}</th><th scope="col">{{ 'Event'|trans }}</th><th scope="col">{{ 'Department'|trans }}</th><th scope="col">{{ 'Sheet row'|trans }}</th><th scope="col">{{ 'People per week'|trans }}</th><th scope="col">{{ 'People with this role'|trans }}</th></tr></thead>
+                <tbody>
+                    {% for r in postes %}
+                        <tr>
+                            <th scope="row"><a href="{{ path('duty_edit', {id: r.id}) }}">{{ r.label }}</a></th>
+                            <td data-label="{{ 'Event'|trans }}">{{ r.event.label }} · {{ r.event.venue.name }}</td>
+                            <td data-label="{{ 'Department'|trans }}">{% if r.department %}{{ r.department.name }}{% else %}<span class="u-color--gray">{{ 'none'|trans }}</span>{% endif %}</td>
+                            <td data-label="{{ 'Sheet row'|trans }}"><code>{{ r.sheetLabel }}</code></td>
+                            <td data-label="{{ 'People per week'|trans }}">{{ r.places }}</td>
+                            <td data-label="{{ 'People with this role'|trans }}">{% set n = nombre[r.role.id] ?? 0 %}{% if n == 0 %}<twig:Badge tone="vide">0</twig:Badge>{% else %}{{ n }}{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+
+    <twig:Section id="departements" title="Departments" width="full" intro="A coordinator attached to a department sees in the schedule only the positions of their department, and can only fill them. A coordinator without a department is a super admin: they also manage people, positions, quarters and settings.">
+        {% if departements is not empty %}
+            <div class="g-defile">
+                <table class="g-table g-cartes">
+                    <thead><tr><th scope="col">{{ 'Department'|trans }}</th><th scope="col">{{ 'Positions'|trans }}</th><th scope="col">{{ 'Coordinators'|trans }}</th><th scope="col">{{ '<span class="g-sr">Actions</span>'|trans|raw }}</th></tr></thead>
+                    <tbody>
+                        {% for d in departements %}
+                            {% set siens = postes|filter(p => p.department is same as(d)) %}
+                            {% set chefs = responsables[d.id] ?? [] %}
+                            <tr data-departement="{{ d.id }}">
+                                <th scope="row">
+                                    <form method="post" action="{{ path('department_rename', {id: d.id}) }}" class="g-saisie-courte">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
+                                        <input type="text" name="nom" value="{{ d.name }}" required maxlength="{{ departement_max }}" aria-label="{{ 'Name of the department %nom%'|trans({'%nom%': d.name}) }}">
+                                        <twig:Alps:Button variant="secondary" small>{{ 'Rename'|trans }}</twig:Alps:Button>
+                                    </form>
+                                </th>
+                                <td data-label="{{ 'Positions'|trans }}">{% if siens is empty %}<twig:Badge tone="vide">{{ 'none'|trans }}</twig:Badge>{% else %}{{ siens|map(p => p.label)|join(', ') }}{% endif %}</td>
+                                <td data-label="{{ 'Coordinators'|trans }}">{% if chefs is empty %}<twig:Badge tone="vide">{{ 'none'|trans }}</twig:Badge>{% else %}{% for c in chefs %}<a href="{{ path('person_edit', {id: c.id}) }}#acces">{{ c.fullName }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
+                                <td data-label="{{ 'Actions'|trans }}">
+                                    <twig:Form :action="path('department_delete', {id: d.id})" token="departement">
+                                        <twig:Alps:Button variant="danger" small :confirm="'Delete the department %nom%? Its positions will no longer have a department.'|trans({'%nom%': d.name})">{{ 'Delete'|trans }}</twig:Alps:Button>
+                                    </twig:Form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+        <form method="post" action="{{ path('department_add') }}" class="g-saisie-courte">
+            <input type="hidden" name="_token" value="{{ csrf_token('departement') }}">
+            <input type="text" name="nom" required maxlength="{{ departement_max }}" placeholder="{{ 'New department: Welcome…'|trans }}" aria-label="{{ 'Name of the new department'|trans }}">
+            <twig:Alps:Button variant="secondary">{{ 'Add a department'|trans }}</twig:Alps:Button>
+        </form>
+        <p class="g-aide">{{ 'A position’s department is chosen on the position; a coordinator’s, on their record (Admin group section).'|trans }}</p>
+    </twig:Section>
+
+    <twig:Section id="evenements" title="Events" width="full" intro="Each week of the Sheet (one column per Saturday) has these events. The offset gives their day: 0 Saturday, 1 Sunday, 4 Wednesday.">
+        <div class="g-defile">
+            <table class="g-table g-cartes">
+                <thead><tr><th scope="col">{{ 'Event'|trans }}</th><th scope="col">{{ 'Place'|trans }}</th><th scope="col">{{ 'Day'|trans }}</th><th scope="col">{{ 'Sheet section'|trans }}</th><th scope="col">{{ 'Positions'|trans }}</th></tr></thead>
+                <tbody>
+                    {% set jours = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
+                    {% for e in evenements %}
+                        <tr>
+                            <th scope="row">{{ e.label }}</th>
+                            <td data-label="{{ 'Place'|trans }}">{{ e.venue.name }}</td>
+                            <td data-label="{{ 'Day'|trans }}">{{ jours[e.dayOffset % 7]|trans }}{% if e.time %} · {{ e.time|replace({':': ' h '}) }}{% endif %}</td>
+                            <td data-label="{{ 'Sheet section'|trans }}">{{ e.section ?? 'top of the Sheet, with the service'|trans }}</td>
+                            <td data-label="{{ 'Positions'|trans }}">{{ postes|filter(p => p.event is same as(e))|length }} · <a href="{{ path('duty_new', {evenement: e.id}) }}">{{ 'add'|trans }}</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </twig:Section>
+</div>
+{% endblock %}

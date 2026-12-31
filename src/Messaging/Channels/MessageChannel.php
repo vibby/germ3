@@ -12,7 +12,7 @@ use Symfony\Contracts\Translation\TranslatableInterface;
  * Un moyen d'envoyer les messages du planning (WhatsApp, e-mail, Telegram…).
  *
  * Pour en ajouter un : une classe qui implémente cette interface (elle est
- * reconnue toute seule), son aperçu dans templates/parametres/messages/apercu/<code>.html.twig,
+ * reconnue toute seule), son aperçu dans templates/settings/messages/preview/<code>.html.twig,
  * le canal dans Personne::CANAUX et l'envoi dans Messagerie.
  */
 #[AutoconfigureTag(self::TAG)]

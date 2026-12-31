@@ -1,0 +1,6 @@
+{#
+ # Case à cocher sur toute une ligne (grande zone de clic, aussi sur téléphone).
+ #   <twig:Checkbox name="roles[]" :value="r.id" :checked="…">Sonorisation <span>…</span></twig:Checkbox>
+ #}
+{% props name, value = '1', checked = false %}
+<label {{ attributes.defaults({class: 'g-dispo'}) }}><input type="checkbox" name="{{ name }}" value="{{ value }}" {{ checked ? 'checked' }}> <span>{% block content %}{% endblock %}</span></label>

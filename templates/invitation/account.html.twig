@@ -1,0 +1,21 @@
+{% extends 'password/_frame.html.twig' %}
+{% block title %}{{ 'Create your account'|trans }} · germ{% endblock %}
+{% block contenu %}
+    <twig:PageHeader title="Create your account" :intro="(prenom ? 'Hello %prenom%, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.' : 'Hello, %qui% invites you to manage the schedule in germ. You will log in with the address %email%.')|trans({'%prenom%': prenom, '%qui%': invitation.invitedBy, '%email%': invitation.email})" />
+    {% if erreur %}<twig:Alert type="erreur">{{ erreur|trans }}</twig:Alert>{% endif %}
+    <form method="post" class="g-section g-pile">
+        <input type="hidden" name="_token" value="{{ csrf_token('invitation_compte') }}">
+        <input type="text" name="identifiant" value="{{ invitation.email }}" autocomplete="username" hidden>
+        {% if not identifiee %}
+            <div class="g-identite">
+                <twig:Field label="First name" name="prenom" :value="saisie.prenom" required maxlength="100" autocomplete="given-name" autofocus />
+                <twig:Field label="Surname" name="nom_de_famille" :value="saisie.nom_de_famille" required maxlength="100" autocomplete="family-name" />
+            </div>
+        {% endif %}
+        <twig:Field label="Password" name="mot_de_passe" type="password" required :minlength="minimum" autocomplete="new-password" :autofocus="identifiee" :help="'At least %nombre% characters.'|trans({'%nombre%': minimum})" />
+        <twig:Field label="Once again" name="confirmation" type="password" required :minlength="minimum" autocomplete="new-password" />
+        {{ include('people/_address.html.twig', {saisie: adresse, probleme: probleme_adresse, aide: 'Facultative. Elle vous place sur la carte des personnes du planning.'}) }}
+        <twig:Actions><twig:Alps:Button>{{ 'Create my account'|trans }}</twig:Alps:Button></twig:Actions>
+    </form>
+    <p class="g-aide">{{ 'This link is for you alone: it works once, until %date%.'|trans({'%date%': invitation.expiresAt|date('d/m/Y H:i', 'Europe/Paris')}) }}</p>
+{% endblock %}

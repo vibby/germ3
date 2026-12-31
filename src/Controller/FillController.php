@@ -98,7 +98,7 @@ final class FillController extends AbstractController
             $dates[$date] = Synchronizer::readableDate($date, $request->getLocale());
         }
 
-        return $this->render('remplissage/apercu.html.twig', [
+        return $this->render('fill/preview.html.twig', [
             'trimestre' => $trimestre,
             'postes' => $listePostes,
             'personnes' => $listePersonnes,

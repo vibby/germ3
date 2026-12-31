@@ -1,0 +1,14 @@
+{# État d'un message sur un canal ; chargé après la page pour WhatsApp. #}
+<span class="g-etat-canal">
+    <twig:Badge :tone="{ok: 'ok', attention: 'attention', erreur: 'erreur'}[etat.tone] ?? 'neutre'">{{ canal.label }}</twig:Badge>
+    <span>{{ etat.summary|trans }}{% if etat.detail %} {{ etat.detail|trans }}{% endif %}</span>
+</span>
+{% if etat.outdated %}
+    <details class="g-etat-canal__ancien"><summary>{{ 'Text that %canal% still sends'|trans({'%canal%': canal.label}) }}</summary><p class="g-citation">{{ etat.outdated }}</p></details>
+{% endif %}
+{% if etat.action %}
+    <form method="post" action="{{ path('settings_message_publish', {code: modele.code, canal: canal.code}) }}" class="g-ligne">
+        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
+        <twig:Alps:Button variant="secondary" small>{{ etat.action|trans }}</twig:Alps:Button>
+    </form>
+{% endif %}

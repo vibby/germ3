@@ -1,0 +1,7 @@
+{#
+ # ALPS · atoms/text — o-kicker (surtitre en petites capitales).
+ # Source : github.com/adventistchurch/alps, source/patterns/00-atoms/text (version 3.12.2).
+ #   <twig:Alps:Kicker color="u-theme--color--lighter">Sans compte</twig:Alps:Kicker>
+ #}
+{% props color = 'u-color--gray' %}
+<p {{ attributes.defaults({class: 'o-kicker ' ~ color}) }}>{% block content %}{% endblock %}</p>

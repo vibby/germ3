@@ -1,0 +1,17 @@
+{# Abonnement de l'agenda à ses services ; attend agenda (Agenda::liens) et jeton (lien personnel). #}
+<section id="agenda" class="g-section g-pile" aria-labelledby="titre-agenda">
+    <h2 id="titre-agenda" class="u-font--primary--m u-theme--color--darker">{{ 'My services in my calendar'|trans }}</h2>
+    <p>{{ 'Subscribe your calendar to your services: they appear on their own and update when the schedule changes. A service you withdraw from disappears.'|trans }}</p>
+    <div class="g-ligne">
+        <twig:Alps:Button :href="agenda.google" variant="secondary" small target="_blank" rel="noreferrer">{{ 'Add to Google Calendar'|trans }}</twig:Alps:Button>
+        <twig:Alps:Button :href="agenda.webcal" variant="secondary" small>{{ 'iPhone, Mac or Outlook'|trans }}</twig:Alps:Button>
+    </div>
+    <div class="g-champ">
+        <span class="g-champ__libelle">{{ 'Or copy this link into your calendar (“add by URL”)'|trans }}</span>
+        <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda.https }}" aria-label="{{ 'Calendar link'|trans }}" data-copier-target="source"><twig:Alps:Button variant="secondary" small type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Button></div>
+    </div>
+    <form method="post" action="{{ path('my_services', {jeton: jeton}) }}">
+        <input type="hidden" name="renouveler_agenda" value="1">
+        <p class="g-aide">{{ 'This calendar link does not expire: do not share it. If it has been shared,'|trans }} <button class="g-lien" type="submit">{{ 'create a new link'|trans }}</button> {{ ': the old one will stop working.'|trans }}</p>
+    </form>
+</section>

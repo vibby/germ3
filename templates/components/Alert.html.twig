@@ -1,0 +1,9 @@
+{#
+ # Message mis en avant : info, succes, erreur, attention.
+ #   <twig:Alert type="erreur">Le Google Sheet n'a pas pu être lu.</twig:Alert>
+ #}
+{% props type = 'info', title = null %}
+<div {{ attributes.defaults({class: 'g-flash is-' ~ type, role: type == 'erreur' ? 'alert' : 'status'}) }}>
+    {% if title %}<p class="u-font-weight--bold">{{ title|trans }}</p>{% endif %}
+    {% block content %}{% endblock %}
+</div>

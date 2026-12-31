@@ -1,0 +1,54 @@
+{#
+ # La présentation « Carte » de la page Personnes : les personnes du filtre
+ # qui ont des coordonnées, et l'église (adresse des Paramètres, Politique de
+ # confidentialité). Données : carte (voir App\Map\MapView).
+ #}
+<div class="g-plan" data-controller="carte"
+     data-carte-points-value="{{ carte.points|json_encode }}"
+     data-carte-eglise-value="{{ carte.eglise ? carte.eglise|json_encode : '{}' }}"
+     data-carte-tuiles-value="{{ carte.tuiles }}/{z}/{x}/{y}.png"
+     data-carte-choisi-value="{{ app.request.query.get('personne')|default('') }}">
+    {% if carte.points is empty %}
+        <p class="g-aide" id="carte-vide">
+            {%- if personnes is empty -%}
+                {{ 'No one to place.'|trans }}
+            {%- else -%}
+                {{ 'None of these people has GPS coordinates yet. Enter a postal address on a record: its coordinates are found when it is saved.'|trans }}
+            {%- endif -%}
+        </p>
+    {% endif %}
+    {% if carte.points is not empty or carte.eglise %}
+        <div class="g-plan__fond" data-carte-target="fond" role="region" aria-label="{{ 'Map of people'|trans }}"></div>
+        <p class="g-aide g-ligne">
+            <span><span class="g-plan__pastille" aria-hidden="true"></span> {{ 'a person'|trans }}</span>
+            {% if carte.eglise %}<span id="carte-eglise"><svg class="g-plan__croix" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'the church, %adresse%'|trans({'%adresse%': carte.eglise.adresse|replace({"\n": ', '})}) }}</span>
+            {% else %}<span id="carte-sans-eglise">{{ 'To place the church, enter its postal address in the'|trans }} <a href="{{ path('settings') }}#confidentialite">{{ 'Settings'|trans }}</a> {{ '(Privacy policy).'|trans }}</span>{% endif %}
+        </p>
+    {% endif %}
+    {% if carte.points is not empty %}
+        <details class="g-plan__liste">
+            <summary>{{ 'List of people on the map'|trans }}</summary>
+            <ul class="g-liste" id="carte-personnes">
+                {% for p in carte.points %}
+                    <li class="g-liste__item">
+                        <button type="button" class="g-lien" data-action="carte#montrer" data-id="{{ p.id }}">{{ p.nom }}</button>
+                        {% if p.adresse %}<span class="u-color--gray"> · {{ p.adresse }}</span>{% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        </details>
+    {% endif %}
+</div>
+
+{% if carte.sans_position is not empty %}
+    <twig:Section id="sans-position" title="Addresses not found" tone="attention" intro="These records have an address but no GPS coordinates: correct the address or enter the coordinates.">
+        <ul class="g-liste">
+            {% for p in carte.sans_position %}
+                <li class="g-liste__item"><a href="{{ path('person_edit', {id: p.id}) }}#gps">{{ p.fullName }}</a> <span class="u-color--gray">· {{ p.address }}</span></li>
+            {% endfor %}
+        </ul>
+    </twig:Section>
+{% endif %}
+{% if carte.sans_adresse > 0 %}
+    <p class="g-aide" id="carte-sans-adresse">{{ '{1} %count% person has no postal address.|[0,Inf[ %count% people have no postal address.'|trans({'%count%': carte.sans_adresse}) }}</p>
+{% endif %}

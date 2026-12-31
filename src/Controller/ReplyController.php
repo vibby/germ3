@@ -48,7 +48,7 @@ final class ReplyController extends AbstractController
         if (null === $message || !\in_array($reponse, $this->repondeur->possible($message), true)) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('reponse/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordonnees], new Response('', 404)));
+            return self::protect($this->render('reply/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
         $personne = $message->getPerson();
@@ -61,7 +61,7 @@ final class ReplyController extends AbstractController
             $this->em->flush();
         }
 
-        return self::protect($this->render('reponse/page.html.twig', [
+        return self::protect($this->render('reply/page.html.twig', [
             'introuvable' => false,
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),

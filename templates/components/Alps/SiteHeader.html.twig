@@ -1,0 +1,25 @@
+{#
+ # ALPS · organisms/global/header — c-header : navigation secondaire (compte), logo, navigation principale.
+ # Source : github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
+ #   <twig:Alps:SiteHeader data-controller="menu">
+ #       <twig:block name="account"><twig:Alps:AccountLink …/></twig:block>
+ #       <twig:block name="logo"><a class="c-logo__link" href="/">…</a></twig:block>
+ #       <twig:block name="menu"><twig:Alps:MenuLink …/></twig:block>
+ #   </twig:Alps:SiteHeader>
+ # germ ajoute le bouton « Menu » (contrôleur Stimulus menu) et ses règles mobiles dans germ.css.
+ #}
+<header {{ attributes.defaults({class: 'c-header u-border--bottom', role: 'banner', id: 'header'}) }}>
+    <div class="c-header--inner">
+        <div class="c-header__nav-secondary">
+            <nav class="c-secondary-nav" aria-label="{{ 'Account'|trans }}">
+                <ul class="c-secondary-nav__list">{% block account %}{% endblock %}</ul>
+            </nav>
+        </div>
+        <div class="c-header__logo c-logo">{% block logo %}{% endblock %}</div>
+        <div class="c-header__nav-primary">
+            <nav class="c-primary-nav" aria-label="{{ 'Navigation'|trans }}" id="menu-principal">
+                <ul class="c-primary-nav__list">{% block menu %}{% endblock %}</ul>
+            </nav>
+        </div>
+    </div>
+</header>

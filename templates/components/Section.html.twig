@@ -1,13 +1,13 @@
 {#
  # Bloc de contenu encadré, avec son titre (h2) relié par aria-labelledby.
- #   <twig:Section id="ajout" titre="Link a quarter" intro="…">…</twig:Section>
- # largeur : « etroite » (formulaires, 44rem) ou « pleine ».
+ #   <twig:Section id="ajout" title="Link a quarter" intro="…">…</twig:Section>
+ # width : « narrow » (formulaires, 44rem) ou « full ».
  #}
-{% props titre = null, id = null, intro = null, largeur = 'etroite', ton = null %}
-<section {{ attributes.defaults({class: 'g-section' ~ (largeur == 'etroite' ? ' g-etroit') ~ (ton ? ' is-' ~ ton)}) }}{% if titre and id %} aria-labelledby="{{ id }}"{% endif %}>
-    {% if titre %}
+{% props title = null, id = null, intro = null, width = 'narrow', tone = null %}
+<section {{ attributes.defaults({class: 'g-section' ~ (width == 'narrow' ? ' g-etroit') ~ (tone ? ' is-' ~ tone)}) }}{% if title and id %} aria-labelledby="{{ id }}"{% endif %}>
+    {% if title %}
         <div class="g-section__tete">
-            <h2 class="u-font--primary--m"{% if id %} id="{{ id }}"{% endif %}>{{ titre|trans }}</h2>
+            <h2 class="u-font--primary--m"{% if id %} id="{{ id }}"{% endif %}>{{ title|trans }}</h2>
             {% if block('actions') is defined and block('actions')|trim %}<div class="g-ligne">{% block actions %}{% endblock %}</div>{% endif %}
         </div>
     {% endif %}

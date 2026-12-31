@@ -51,7 +51,7 @@ final class DutyController extends AbstractController
             }
         }
 
-        return $this->render('postes/liste.html.twig', [
+        return $this->render('duties/list.html.twig', [
             'postes' => $this->postes->enOrdre(),
             'evenements' => $this->evenements->enOrdre(),
             'nombre' => $nombre,
@@ -121,7 +121,7 @@ final class DutyController extends AbstractController
             }
         }
 
-        return $this->render('postes/formulaire.html.twig', [
+        return $this->render('duties/form.html.twig', [
             'poste' => $poste,
             'saisie' => $saisie,
             'evenements' => $evenements,

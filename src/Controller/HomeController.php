@@ -55,7 +55,7 @@ final class HomeController extends AbstractController
             }
         }
 
-        return $this->render('presentation/page.html.twig', [
+        return $this->render('home/page.html.twig', [
             'coordonnees' => $coordonnees,
             'etapes' => self::journey($modeles, $traducteur),
             'saisie' => $saisie,

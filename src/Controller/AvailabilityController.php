@@ -43,7 +43,7 @@ final class AvailabilityController extends AbstractController
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
-            return $this->protect($this->render('disponibilites/introuvable.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
+            return $this->protect($this->render('availability/not_found.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
         [$annee, $numero] = explode('-T', $lien->getPeriod());
@@ -69,7 +69,7 @@ final class AvailabilityController extends AbstractController
 
         $reponse = $this->disponibilites->response($personne, $periode);
 
-        return $this->protect($this->render('disponibilites/page.html.twig', [
+        return $this->protect($this->render('availability/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
             'periode' => $periode,

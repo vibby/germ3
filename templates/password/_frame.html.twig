@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+{% block entete %}{% endblock %}
+{% block body %}
+    <div class="g-cadre">
+        <twig:Alps:LanguageChoice class="g-cadre__langues" />
+        <a class="g-brand" href="{{ path('home') }}">{% include 'home/_symbol.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
+        {% block contenu %}{% endblock %}
+        {% block pied %}<p class="g-aide"><a href="{{ path('login') }}">{{ 'Back to login'|trans }}</a></p>{% endblock %}
+    </div>
+{% endblock %}

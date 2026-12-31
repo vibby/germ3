@@ -42,7 +42,7 @@ final class AvailabilityTrackingController extends AbstractController
             $samedis[] = ['libelle' => Synchronizer::readableDate($samedi, $request->getLocale()), 'libres' => \count($libres) - \count($incertains), 'incertains' => \count($incertains)];
         }
 
-        return $this->render('disponibilites/suivi.html.twig', [
+        return $this->render('availability/tracking.html.twig', [
             'periode' => $periode,
             'personnes' => array_map(fn (\App\Entity\Person $p) => [
                 'personne' => $p,

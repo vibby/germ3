@@ -1,0 +1,6 @@
+{% extends 'password/_frame.html.twig' %}
+{% block title %}{{ 'Link expired'|trans }} · germ{% endblock %}
+{% block contenu %}
+    <twig:PageHeader title="This link has stopped working" intro="It has already been used, or is more than one hour old." />
+    <twig:Actions><twig:Alps:Button :href="path('forgot_password')">{{ 'Request a new link'|trans }}</twig:Alps:Button></twig:Actions>
+{% endblock %}

@@ -65,8 +65,8 @@ final class PasswordReset
         $this->mailer->send((new Email())
             ->to($email)
             ->subject($this->translator->trans('germ: choose a new password'))
-            ->text($this->twig->render('mot_de_passe/email.txt.twig', $variables))
-            ->html($this->twig->render('mot_de_passe/email.html.twig', $variables)));
+            ->text($this->twig->render('password/email.txt.twig', $variables))
+            ->html($this->twig->render('password/email.html.twig', $variables)));
     }
 
     /** La personne du lien, s'il est encore valable. */

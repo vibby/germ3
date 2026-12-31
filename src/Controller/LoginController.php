@@ -18,7 +18,7 @@ final class LoginController extends AbstractController
         }
         $erreur = $authentification->getLastAuthenticationError();
 
-        $reponse = $this->render('connexion/connexion.html.twig', [
+        $reponse = $this->render('login/login.html.twig', [
             'identifiant' => $authentification->getLastUsername() ?: (string) $request->query->get('identifiant'),
             'erreur' => match (true) {
                 null === $erreur => null,

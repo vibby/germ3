@@ -92,7 +92,7 @@ final class ScheduleController extends AbstractController
 
         $suivant = null === $trimestre ? null : $generateur->nextPeriod($trimestre);
 
-        return $this->render('planning/accueil.html.twig', [
+        return $this->render('schedule/home.html.twig', [
             'trimestre' => $trimestre,
             'postes' => $listePostes,
             'suivant' => $suivant,

@@ -1,0 +1,22 @@
+{#
+ # Champ de formulaire : libellé, contrôle, aide.
+ #   <twig:Field label="Name" name="nom" :value="personne.nom" required />
+ #   <twig:Field label="Role" help="…"><select name="role">…</select></twig:Field>
+ # Les attributs en plus (placeholder, autocomplete, maxlength…) vont sur l'input.
+ # erreur : message affiché sous le champ, qui est marqué invalide.
+ #}
+{% props label, name = null, type = 'text', value = null, help = null, required = false, id = null, error = null %}
+{% set describedBy = ([help ? id ~ '-aide' : null, error ? id ~ '-erreur' : null]|filter(d => d)|join(' ')) ?: false %}
+{% set id = id ?? (name ? 'champ-' ~ name|replace({'[': '-', ']': ''}) : null) %}
+<div class="g-champ">
+    <label class="g-champ__libelle"{% if id %} for="{{ id }}"{% endif %}>{{ label|trans }}{% if required %}<span class="g-sr"> ({{ 'required'|trans }})</span>{% endif %}</label>
+    {% if block('content') is defined and block('content')|trim %}
+        {% block content %}{% endblock %}
+    {% elseif type == 'textarea' %}
+        <textarea {{ attributes.defaults({name: name, id: id, rows: 4, required: required, 'aria-describedby': describedBy, 'aria-invalid': error ? 'true' : false}) }}>{{ value }}</textarea>
+    {% else %}
+        <input {{ attributes.defaults({type: type, name: name, id: id, value: value ?? false, required: required, 'aria-describedby': describedBy, 'aria-invalid': error ? 'true' : false}) }}>
+    {% endif %}
+    {% if help %}<p class="g-champ__aide" id="{{ id }}-aide">{{ help|trans }}</p>{% endif %}
+    {% if error %}<p class="g-champ__erreur" id="{{ id }}-erreur">{{ error|trans }}</p>{% endif %}
+</div>

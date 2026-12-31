@@ -22,7 +22,7 @@ final class PrivacyController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $this->render('confidentialite/page.html.twig', ['coordonnees' => $this->coordonnees]);
+        return $this->render('privacy/page.html.twig', ['coordonnees' => $this->coordonnees]);
     }
 
     /** Mentions légales (éditeur, directeur de la publication, hébergeur). Absentes tant qu'elles ne sont pas toutes saisies. */
@@ -33,7 +33,7 @@ final class PrivacyController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $this->render('confidentialite/mentions_legales.html.twig', ['coordonnees' => $this->coordonnees]);
+        return $this->render('privacy/legal_notice.html.twig', ['coordonnees' => $this->coordonnees]);
     }
 
     #[Route(['fr' => '/parametres/mentions-legales', 'en' => '/en/settings/legal-notice', 'de' => '/de/einstellungen/impressum', 'es' => '/es/ajustes/aviso-legal', 'pt' => '/pt/definicoes/aviso-legal'], name: 'settings_legal_notice', methods: ['POST'])]

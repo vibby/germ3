@@ -269,7 +269,7 @@ l'église : l'appartenance religieuse est une donnée sensible.
 
 Un nouveau canal s'ajoute avec une classe qui implémente
 `App\Messagerie\Canaux\CanalDeMessages` (reconnue toute seule), un aperçu
-dans `templates/parametres/messages/apercu/<code>.html.twig`, et son envoi
+dans `templates/settings/messages/preview/<code>.html.twig`, et son envoi
 dans `Messagerie`.
 
 ### Messages par e-mail

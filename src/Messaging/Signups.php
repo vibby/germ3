@@ -63,8 +63,8 @@ final class Signups
             $this->mailer->send($this->inLanguage->run($variables['langue'], fn () => (new Email())
                 ->to($personne->getEmail())
                 ->subject($this->translator->trans('Schedule: how do you want to receive your messages?'))
-                ->text($this->twig->render('inscription/email.txt.twig', $variables))
-                ->html($this->twig->render('inscription/email.html.twig', $variables))));
+                ->text($this->twig->render('signup/email.txt.twig', $variables))
+                ->html($this->twig->render('signup/email.html.twig', $variables))));
         } catch (TransportExceptionInterface $e) {
             throw SendRefused::translatable('E-mail refused: %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }

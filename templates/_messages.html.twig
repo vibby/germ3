@@ -6,15 +6,15 @@
         {% set texte = message|trans %}
         {% set morceaux = texte|split(' http', 2) %}
         {% if morceaux|length == 2 and morceaux[0] ends with ':' %}
-            <twig:Alerte :type="type">
+            <twig:Alert :type="type">
                 <p>{{ morceaux[0] }}</p>
                 <div class="g-copie" data-controller="copier">
                     <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Link to copy'|trans }}" data-copier-target="source">
-                    <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Bouton>
+                    <twig:Alps:Button small type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copy'|trans }}</twig:Alps:Button>
                 </div>
-            </twig:Alerte>
+            </twig:Alert>
         {% else %}
-            <twig:Alerte :type="type">{{ texte }}</twig:Alerte>
+            <twig:Alert :type="type">{{ texte }}</twig:Alert>
         {% endif %}
     {% endfor %}
 {% endfor %}

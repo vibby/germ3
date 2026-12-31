@@ -15,26 +15,26 @@
     <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
-    {{ include('_textes_js.html.twig') }}
+    {{ include('_js_texts.html.twig') }}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="body">
-    {{ include('_theme_sombre.html.twig') }}
+    {{ include('_dark_theme.html.twig') }}
     {# Même grille ALPS en 7 colonnes que les pages des responsables (base.html.twig), sans leur menu. #}
     <div class="l-wrap">
     <div class="l-wrap__content l-content">
     <header class="c-header u-border--bottom g-entete-public" role="banner">
         <div class="c-header--inner g-ligne u-flex--justify-between">
             <a class="g-brand" href="{{ path('home') }}">
-                <span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span>
+                <span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decoratif: true} %}germ</span>
                 <span class="g-brand-sous-titre">{{ 'Seventh-day Adventist Church'|trans }}</span>
             </a>
             <div class="c-header__nav-secondary g-entete-public__droite">
             <nav class="c-secondary-nav" aria-label="{{ 'Account'|trans }}">
                 <ul class="c-secondary-nav__list">
-                    <twig:Alps:ChoixDeLangue dansUneListe />
-                    <twig:Alps:BasculeTheme />
-                    <twig:Alps:LienDuCompte :href="path('schedule')" :title="'Administration panel'|trans" >{# Icône « settings » d'ALPS #}<span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="gray" aria-hidden="true" focusable="false"><path d="M12.767 8.343c-0.735-1.272-0.293-2.903 0.986-3.643l-1.376-2.383c-0.393 0.23-0.85 0.363-1.338 0.363-1.47 0-2.662-1.2-2.662-2.68h-2.752c0.004 0.457-0.11 0.92-0.355 1.343-0.735 1.272-2.367 1.705-3.649 0.967l-1.376 2.383c0.396 0.225 0.739 0.555 0.983 0.977 0.733 1.27 0.294 2.897-0.98 3.64l1.376 2.383c0.392-0.228 0.847-0.359 1.332-0.359 1.466 0 2.654 1.192 2.662 2.665h2.752c-0.001-0.452 0.113-0.91 0.355-1.329 0.733-1.27 2.362-1.703 3.642-0.971l1.376-2.383c-0.393-0.225-0.734-0.554-0.977-0.974zM7 9.835c-1.566 0-2.835-1.269-2.835-2.835s1.269-2.835 2.835-2.835c1.566 0 2.835 1.269 2.835 2.835s-1.269 2.835-2.835 2.835z"/></svg></span>{{ 'Admin'|trans }}</twig:Alps:LienDuCompte>
+                    <twig:Alps:LanguageChoice inList />
+                    <twig:Alps:ThemeToggle />
+                    <twig:Alps:AccountLink :href="path('schedule')" :title="'Administration panel'|trans" >{# Icône « settings » d'ALPS #}<span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="gray" aria-hidden="true" focusable="false"><path d="M12.767 8.343c-0.735-1.272-0.293-2.903 0.986-3.643l-1.376-2.383c-0.393 0.23-0.85 0.363-1.338 0.363-1.47 0-2.662-1.2-2.662-2.68h-2.752c0.004 0.457-0.11 0.92-0.355 1.343-0.735 1.272-2.367 1.705-3.649 0.967l-1.376 2.383c0.396 0.225 0.739 0.555 0.983 0.977 0.733 1.27 0.294 2.897-0.98 3.64l1.376 2.383c0.392-0.228 0.847-0.359 1.332-0.359 1.466 0 2.654 1.192 2.662 2.665h2.752c-0.001-0.452 0.113-0.91 0.355-1.329 0.733-1.27 2.362-1.703 3.642-0.971l1.376-2.383c-0.393-0.225-0.734-0.554-0.977-0.974zM7 9.835c-1.566 0-2.835-1.269-2.835-2.835s1.269-2.835 2.835-2.835c1.566 0 2.835 1.269 2.835 2.835s-1.269 2.835-2.835 2.835z"/></svg></span>{{ 'Admin'|trans }}</twig:Alps:AccountLink>
                 </ul>
             </nav>
             </div>
@@ -45,10 +45,10 @@
         <section id="bandeau" class="g-entete g-entete--public c-page-header c-page-header__simple u-theme--background-color--darker">
             <div class="c-page-header__simple--inner g-ligne u-flex--justify-between">
                 <div class="g-etroit u-color--white u-spacing">
-                    <twig:Alps:Surtitre couleur="u-theme--color--lighter">germ · {{ 'church service schedule'|trans }}</twig:Alps:Surtitre>
+                    <twig:Alps:Kicker color="u-theme--color--lighter">germ · {{ 'church service schedule'|trans }}</twig:Alps:Kicker>
                     {% block bandeau %}{% endblock %}
                 </div>
-                <span class="u-hide-until--m">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}</span>
+                <span class="u-hide-until--m">{% include 'home/_germ.svg.twig' with {decoratif: true} %}</span>
             </div>
         </section>
         <div class="g-contenu__public">
@@ -71,7 +71,7 @@
     </div>
     {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbat">
-        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
+        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decoratif: true} %}</a>
     </div>
     </div>
 </body>

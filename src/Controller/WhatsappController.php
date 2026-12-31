@@ -66,7 +66,7 @@ final class WhatsappController extends AbstractController
             return $this->redirectToRoute('reminders', ['id' => $trimestre->getId(), 'date' => $date]);
         }
 
-        return $this->render('rappels/apercu.html.twig', [
+        return $this->render('reminders/preview.html.twig', [
             'trimestre' => $trimestre,
             'date' => Synchronizer::readableDate($date, $request->getLocale()),
             'rappels' => $rappels->prepare($trimestre, $date),
@@ -81,7 +81,7 @@ final class WhatsappController extends AbstractController
     {
         $messages = $recus->findBy([], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX_MESSAGES);
 
-        return $this->render('messages/liste.html.twig', [
+        return $this->render('messages/list.html.twig', [
             'messages' => $messages,
             'inconnus' => $inconnus->among($messages),
             'personnes' => $personnes->findBy([], ['name' => 'ASC']),

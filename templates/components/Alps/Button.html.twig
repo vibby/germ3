@@ -1,0 +1,22 @@
+{#
+ # ALPS · atoms/buttons — o-button.
+ # Source : github.com/adventistchurch/alps, source/patterns/00-atoms/buttons (version 3.12.2, voir public/alps/LISEZMOI.md).
+ # Lien si href est donné, sinon <button>.
+ #   variant : primary (plein), secondary (contour), white et outline-white (sur fond foncé),
+ #              subtle (lien de germ), danger (contour rouge de germ)
+ #   confirm : question posée avant d'envoyer le formulaire (contrôleur Stimulus « confirmation »)
+ #}
+{% props variant = 'primary', type = 'submit', href = null, small = false, confirm = null %}
+{% set classes = {
+    primary: 'o-button',
+    secondary: 'o-button o-button--outline',
+    white: 'o-button o-button--white',
+    'outline-white': 'o-button o-button--outline--white',
+    danger: 'o-button o-button--outline g-bouton--danger',
+    subtle: 'g-lien',
+}[variant] ~ (small ? ' o-button--small') %}
+{% if href %}
+    <a {{ attributes.defaults({class: classes, href: href}) }}>{% block content %}{% endblock %}</a>
+{% else %}
+    <button {{ attributes.defaults({class: classes, type: type}|merge(confirm ? {'data-controller': 'confirmation', 'data-action': 'confirmation#demander', 'data-confirmation-question-value': confirm} : {})) }}>{{ block('content') }}</button>
+{% endif %}

@@ -1,0 +1,32 @@
+{% extends 'public.html.twig' %}
+
+{% block title %}{{ (introuvable ? 'Link expired' : 'Your reply')|trans }} · germ{% endblock %}
+
+{% block bandeau %}
+    {% if introuvable %}
+        <h1 class="u-font--primary--xxl u-color--white">{{ 'This link no longer works'|trans }}</h1>
+        <p class="u-font--primary--m">{{ 'The address is incomplete, or this message does not ask for this reply. Reply directly to your schedule coordinator.'|trans }}</p>
+    {% else %}
+        <h1 class="u-font--primary--xxl u-color--white">{{ reponse }}</h1>
+        <p class="u-font--primary--m">{{ 'Hello %prenom%.'|trans({'%prenom%': prenom}) }}</p>
+    {% endif %}
+{% endblock %}
+
+{% block contenu %}
+    {% if not introuvable %}
+        <div class="g-etroit g-pile">
+            <blockquote class="g-citation" style="white-space:pre-line">{{ question }}</blockquote>
+            {% if resultat is not null %}
+                <twig:Alert id="merci" type="succes">{{ resultat }}</twig:Alert>
+            {% elseif passe %}
+                <twig:Alert id="merci">{{ '%date% is past: there is nothing left to reply to.'|trans({'%date%': date}) }}</twig:Alert>
+            {% else %}
+                <form method="post" class="g-pile">
+                    <p>{{ 'Your reply:'|trans }} <strong>{{ reponse }}</strong>.</p>
+                    <twig:Actions><twig:Alps:Button>{{ 'Send my reply'|trans }}</twig:Alps:Button></twig:Actions>
+                </form>
+            {% endif %}
+            <p class="g-aide">{{ 'This link is personal: do not share it.'|trans }}</p>
+        </div>
+    {% endif %}
+{% endblock %}

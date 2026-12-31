@@ -1,0 +1,18 @@
+{#
+ # ALPS · molecules/navigation/breadcrumbs — c-breadcrumbs : les pages parentes, puis la page courante.
+ # Source : github.com/adventistchurch/alps, source/patterns/01-molecules/navigation (version 3.12.2).
+ #   <twig:Alps:Breadcrumb :links="[{text: 'Schedule', href: path('schedule')}]" current="Fill proposal" />
+ # Ancienne forme, un seul lien de retour : <twig:Alps:Breadcrumb text="Planning" :href="path('schedule')" />
+ #}
+{% props links = [], current = null, text = null, href = null %}
+{% set links = text ? [{text: text, href: href}] : links %}
+<nav {{ attributes.defaults({class: 'c-breadcrumbs', 'aria-label': 'Breadcrumb'|trans}) }}>
+    <ul class="c-breadcrumbs__list u-font--secondary--s">
+        {% for link in links %}
+            <li class="c-breadcrumbs__list-item"><span aria-hidden="true">›</span><a class="c-breadcrumbs__link u-color--gray--dark" href="{{ link.href }}">{{ link.text|trans }}</a></li>
+        {% endfor %}
+        {% if current %}
+            <li class="c-breadcrumbs__list-item"><span aria-hidden="true">›</span><span class="u-color--gray--dark" aria-current="page">{{ current|trans }}</span></li>
+        {% endif %}
+    </ul>
+</nav>
