@@ -11,6 +11,9 @@ use App\Whatsapp\Rappels;
 use App\Whatsapp\ReglagesWhatsapp;
 use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Les messages de l'assistant et leur texte, le même pour tous les canaux.
@@ -112,7 +115,7 @@ final class Modeles
     }
 
     /** Les règles communes à tous les canaux. */
-    public static function erreurDeTexte(ModeleDeMessage $modele, string $texte): ?string
+    public static function erreurDeTexte(ModeleDeMessage $modele, string $texte): string|TranslatableInterface|null
     {
         $n = \count($modele->variables);
         $attendues = array_map('strval', $n > 0 ? range(1, $n) : []);
@@ -120,13 +123,13 @@ final class Modeles
         $variables = $trouves[1];
         sort($variables);
         $liste = array_map(static fn (string $v) => '{{'.$v.'}}', $attendues);
-        $enMots = \count($liste) > 1 ? implode(', ', \array_slice($liste, 0, -1)).' et '.end($liste) : ($liste[0] ?? '');
+        $enMots = \count($liste) > 1 ? t('%liste% et %dernier%', ['%liste%' => implode(', ', \array_slice($liste, 0, -1)), '%dernier%' => end($liste)]) : ($liste[0] ?? '');
 
         return match (true) {
             '' === trim($texte) => 'Écrivez le texte du message.',
             0 === $n && [] !== $variables => 'Ce message n’a pas de variable : retirez les {{…}}.',
-            $n > 0 && $attendues !== $variables => sprintf('Le texte doit contenir une fois chacun %s.', $enMots),
-            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{\d+\}\}/', '', $texte)) => $n > 0 ? sprintf('Les accolades servent seulement à écrire %s.', $enMots) : 'Retirez les accolades.',
+            $n > 0 && $attendues !== $variables => t('Le texte doit contenir une fois chacun %variables%.', ['%variables%' => $enMots]),
+            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{\d+\}\}/', '', $texte)) => $n > 0 ? t('Les accolades servent seulement à écrire %variables%.', ['%variables%' => $enMots]) : 'Retirez les accolades.',
             default => null,
         };
     }

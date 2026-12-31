@@ -5,6 +5,8 @@ namespace App\Whatsapp;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
+use function Symfony\Component\Translation\t;
+
 /** API WhatsApp Cloud de Meta. */
 final class CloudApi implements ClientWhatsapp
 {
@@ -169,11 +171,12 @@ final class CloudApi implements ClientWhatsapp
         $erreur = $donnees['error'] ?? [];
         $code = $erreur['code'] ?? $statut;
 
-        return new EnvoiRefuse(rtrim(sprintf(
-            'Refusé par WhatsApp : %s (code %s). %s',
-            $erreur['error_data']['details'] ?? $erreur['error_user_msg'] ?? $erreur['message'] ?? 'réponse inattendue',
-            $code,
-            self::EXPLICATIONS[$code] ?? '',
-        )));
+        $detail = $erreur['error_data']['details'] ?? $erreur['error_user_msg'] ?? $erreur['message'] ?? null;
+        $refus = ['%detail%' => $detail ?? t('réponse inattendue'), '%code%' => $code];
+        $explication = self::EXPLICATIONS[$code] ?? null;
+
+        return null === $explication
+            ? EnvoiRefuse::traduisible('Refusé par WhatsApp : %detail% (code %code%).', $refus)
+            : EnvoiRefuse::traduisible('Refusé par WhatsApp : %detail% (code %code%). %explication%', [...$refus, '%explication%' => t($explication)]);
     }
 }

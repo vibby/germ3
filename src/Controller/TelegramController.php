@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Personne;
+use App\Langue\Traduisible;
 use App\Telegram\ClientTelegram;
 use App\Telegram\ReceptionTelegram;
 use App\Telegram\ReglagesTelegram;
@@ -14,6 +15,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+use function Symfony\Component\Translation\t;
 
 final class TelegramController extends AbstractController
 {
@@ -65,9 +68,9 @@ final class TelegramController extends AbstractController
             $secret = bin2hex(random_bytes(24));
             $client->activerLaReception($jeton, $this->generateUrl('webhook_telegram', [], UrlGeneratorInterface::ABSOLUTE_URL), $secret);
             $this->reglages->enregistrer($jeton, $nom, $secret);
-            $this->addFlash('succes', sprintf('Bot Telegram @%s relié à germ.', $nom));
+            $this->addFlash('succes', t('Bot Telegram @%nom% relié à germ.', ['%nom%' => $nom]));
         } catch (EnvoiRefuse $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            $this->addFlash('erreur', Traduisible::de($e));
         }
 
         return $this->redirectToRoute('parametres', ['_fragment' => 'telegram']);
@@ -85,11 +88,11 @@ final class TelegramController extends AbstractController
         } elseif ($request->request->getBoolean('delier')) {
             $personne->delierTelegram();
             $em->flush();
-            $this->addFlash('succes', sprintf('Telegram n’est plus relié à %s.', $personne->getNomComplet()));
+            $this->addFlash('succes', t('Telegram n’est plus relié à %nom%.', ['%nom%' => $personne->getNomComplet()]));
         } else {
             $jeton = $personne->creerJetonTelegram($horloge->now());
             $em->flush();
-            $this->addFlash('info', sprintf('Lien Telegram de %s, à lui transmettre (valable 30 jours) : %s', $personne->getNomComplet(), $this->reglages->lienDeDemarrage($jeton)));
+            $this->addFlash('info', t('Lien Telegram de %nom%, à lui transmettre (valable 30 jours) : %lien%', ['%nom%' => $personne->getNomComplet(), '%lien%' => $this->reglages->lienDeDemarrage($jeton)]));
         }
 
         return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);

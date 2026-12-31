@@ -69,7 +69,7 @@ final class MesServicesController extends AbstractController
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getPrenom(),
             'agenda' => $this->agenda->liens($personne),
-            'services' => array_map(static fn (Affectation $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'))], $this->espace->prochainsServices($personne)),
+            'services' => array_map(static fn (Affectation $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->espace->prochainsServices($personne)),
             'jeton' => $jeton,
             'expire_le' => $lien->getExpireLe(),
         ]));

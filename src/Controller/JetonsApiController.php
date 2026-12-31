@@ -13,6 +13,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
+use function Symfony\Component\Translation\t;
+
 /**
  * Les jetons d'API du responsable connecté : il les crée et les révoque.
  * Un jeton n'est montré qu'une fois, à sa création ; seule son empreinte est gardée.
@@ -76,7 +78,7 @@ final class JetonsApiController extends AbstractController
         if ($jeton->getPersonne() !== $this->titulaire() || !$this->isCsrfTokenValid('revoquer_jeton_'.$jeton->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $this->addFlash('succes', sprintf('Le jeton « %s » est révoqué : il ne donne plus accès à l’API.', $jeton->getNom()));
+        $this->addFlash('succes', t('Le jeton « %nom% » est révoqué : il ne donne plus accès à l’API.', ['%nom%' => $jeton->getNom()]));
         $this->em->remove($jeton);
         $this->em->flush();
 

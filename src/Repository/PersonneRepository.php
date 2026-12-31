@@ -6,6 +6,9 @@ use App\Entity\Personne;
 use App\Planning\Grille\Texte;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\Translation\TranslatableMessage;
+
+use function Symfony\Component\Translation\t;
 
 /** @extends ServiceEntityRepository<Personne> */
 class PersonneRepository extends ServiceEntityRepository
@@ -54,7 +57,7 @@ class PersonneRepository extends ServiceEntityRepository
     }
 
     /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */
-    public function refusDuNom(string $nom, ?Personne $personne = null): ?string
+    public function refusDuNom(string $nom, ?Personne $personne = null): string|TranslatableMessage|null
     {
         if ('' === Texte::nom($nom)) {
             return 'Indiquez un nom.';
@@ -63,11 +66,11 @@ class PersonneRepository extends ServiceEntityRepository
             return 'Un nom ne peut pas dépasser 100 caractères.';
         }
         if (!Texte::estUnePersonne($nom)) {
-            return sprintf('« %s » n’est pas un nom de personne dans le planning.', $nom);
+            return t('« %nom% » n’est pas un nom de personne dans le planning.', ['%nom%' => $nom]);
         }
         foreach ($this->findAll() as $autre) {
             if ($autre !== $personne && $autre->repondA($nom)) {
-                return sprintf('« %s » désigne déjà %s. Deux personnes ne peuvent pas avoir le même nom : ajoutez une initiale.', $nom, $autre->getNom());
+                return t('« %nom% » désigne déjà %autre%. Deux personnes ne peuvent pas avoir le même nom : ajoutez une initiale.', ['%nom%' => $nom, '%autre%' => $autre->getNom()]);
             }
         }
 

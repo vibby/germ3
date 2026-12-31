@@ -12,12 +12,15 @@ use App\Entity\MessageRecu;
 use App\Entity\MessageWhatsapp;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
+use App\Langue\Phrases;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Outils de développement, actifs seulement avec GERM_OUTILS_DEV=1.
@@ -53,13 +56,12 @@ final class OutilsDevController extends AbstractController
         // Les comptes au mot de passe « password » en dev seulement : ailleurs, le site est public.
         $avecComptes = 'dev' === $this->environnement;
         $charge = $demo->charger($avecComptes);
-        $this->addFlash('succes', sprintf(
-            'Données de test réinitialisées : %d personnes et %d services. %s Les Google Sheets n’ont pas été touchés.',
-            $charge['personnes'],
-            $charge['services'],
+        $this->addFlash('succes', new Phrases(
+            t('Données de test réinitialisées : %personnes% personnes et %services% services.', ['%personnes%' => $charge['personnes'], '%services%' => $charge['services']]),
             $avecComptes
-                ? sprintf('Connexion : %s ou %s, mot de passe « %s ».', DonneesDeDemo::SUPER_ADMIN, DonneesDeDemo::RESPONSABLE, DonneesDeDemo::MOT_DE_PASSE)
+                ? t('Connexion : %admin% ou %responsable%, mot de passe « %mot_de_passe% ».', ['%admin%' => DonneesDeDemo::SUPER_ADMIN, '%responsable%' => DonneesDeDemo::RESPONSABLE, '%mot_de_passe%' => DonneesDeDemo::MOT_DE_PASSE])
                 : 'Hors développement, les fiches de démonstration n’ont pas de mot de passe : connectez-vous avec le compte de secours.',
+            'Les Google Sheets n’ont pas été touchés.',
         ));
 
         return $this->redirectToRoute($avecComptes ? 'connexion' : 'parametres');

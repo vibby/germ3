@@ -66,7 +66,7 @@ final class Inscriptions
                 ->text($this->twig->render('inscription/email.txt.twig', $variables))
                 ->html($this->twig->render('inscription/email.html.twig', $variables))));
         } catch (TransportExceptionInterface $e) {
-            throw new EnvoiRefuse('E-mail refusé : '.$e->getMessage(), previous: $e);
+            throw EnvoiRefuse::traduisible('E-mail refusé : %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }
     }
 

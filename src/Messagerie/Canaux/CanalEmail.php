@@ -5,6 +5,7 @@ namespace App\Messagerie\Canaux;
 use App\Entity\Personne;
 use App\Messagerie\Modeles\EtatDuCanal;
 use App\Messagerie\Modeles\ModeleDeMessage;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /** E-mail : le texte part tel quel ; chaque bouton devient un lien personnel. */
 final class CanalEmail implements CanalDeMessages
@@ -24,12 +25,12 @@ final class CanalEmail implements CanalDeMessages
         return true;
     }
 
-    public function erreurDeTexte(ModeleDeMessage $modele, string $texte): ?string
+    public function erreurDeTexte(ModeleDeMessage $modele, string $texte): string|TranslatableInterface|null
     {
         return null;
     }
 
-    public function publier(ModeleDeMessage $modele, string $texte): string
+    public function publier(ModeleDeMessage $modele, string $texte): string|TranslatableInterface
     {
         return 'E-mail : utilisé dès maintenant.';
     }

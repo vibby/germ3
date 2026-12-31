@@ -66,7 +66,7 @@
             {% if envoye %}
                 <twig:Alerte id="merci" type="succes">{{ 'Merci, ta demande est enregistrée ! Un responsable du planning va la valider : tu recevras alors un e-mail. Pense à regarder dans les indésirables.'|trans }}</twig:Alerte>
             {% else %}
-                {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
+                {% if erreur %}<twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>{% endif %}
                 <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-pile">
                     <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
                     <div class="g-identite">

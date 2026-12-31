@@ -3,12 +3,16 @@
 namespace App\Controller;
 
 use App\Google\AutorisationGoogle;
+use App\Langue\Traduisible;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+
+use function Symfony\Component\Translation\t;
 
 final class GoogleController extends AbstractController
 {
@@ -78,7 +82,7 @@ final class GoogleController extends AbstractController
             return $this->redirectToRoute($vers);
         }
         if ($request->query->has('error')) {
-            $this->addFlash('erreur', 'Google a refusé l’autorisation : '.$request->query->get('error'));
+            $this->addFlash('erreur', t('Google a refusé l’autorisation : %erreur%', ['%erreur%' => (string) $request->query->get('error')]));
 
             return $this->redirectToRoute($vers);
         }
@@ -87,7 +91,7 @@ final class GoogleController extends AbstractController
             $this->autorisation->enregistrerLeCode((string) $request->query->get('code'), $this->adresseDeRetour());
             $this->addFlash('succes', 'Le compte Google est connecté.');
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', 'Google a refusé l’échange du code : '.$e->getMessage());
+            $this->addFlash('erreur', t('Google a refusé l’échange du code : %erreur%', ['%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute($vers);
@@ -95,15 +99,15 @@ final class GoogleController extends AbstractController
 
     /** Ce dont le sélecteur Google a besoin dans le navigateur. */
     #[Route('/google/selecteur', name: 'google_selecteur', methods: ['GET'])]
-    public function selecteur(): JsonResponse
+    public function selecteur(TranslatorInterface $traducteur): JsonResponse
     {
         if (!$this->autorisation->selecteurPret()) {
-            return $this->pasEnCache(new JsonResponse(['erreur' => 'Connectez le compte Google et renseignez la clé d’API dans les paramètres.'], 409));
+            return $this->pasEnCache(new JsonResponse(['erreur' => $traducteur->trans('Connectez le compte Google et renseignez la clé d’API dans les paramètres.')], 409));
         }
         try {
             $jeton = $this->autorisation->jetonAcces();
         } catch (\Throwable $e) {
-            return $this->pasEnCache(new JsonResponse(['erreur' => 'Google a refusé le jeton : '.$e->getMessage()], 502));
+            return $this->pasEnCache(new JsonResponse(['erreur' => $traducteur->trans('Google a refusé le jeton : %erreur%', ['%erreur%' => Traduisible::de($e)->trans($traducteur)])], 502));
         }
 
         return $this->pasEnCache(new JsonResponse([

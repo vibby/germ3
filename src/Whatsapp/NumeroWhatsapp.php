@@ -2,6 +2,10 @@
 
 namespace App\Whatsapp;
 
+use App\Langue\Phrases;
+
+use function Symfony\Component\Translation\t;
+
 /** Le numéro d'envoi tel que Meta le connaît, avec l'état de son nom affiché. */
 final class NumeroWhatsapp
 {
@@ -45,24 +49,21 @@ final class NumeroWhatsapp
         return !$this->peutEnvoyer() && null !== $this->statutNouveauNom && 'APPROVED' === strtoupper($this->statutNouveauNom);
     }
 
-    /** Une phrase pour le responsable. */
-    public function resume(): string
+    /** Une phrase pour le responsable, traduite à l'affichage (enFrancais() pour la lire en PHP). */
+    public function resume(): Phrases
     {
         if ($this->nomApprouveEnAttente()) {
-            return sprintf(
-                'Numéro %s : Meta a approuvé le nom « %s », mais ne l’a pas encore appliqué au numéro. En attendant, WhatsApp peut encore refuser les messages (code 131037). Revérifiez plus tard ; si rien ne change, voyez l’état du numéro dans WhatsApp Manager › Numéros de téléphone.',
-                $this->numero,
-                $this->nom,
-            );
-        }
-        $phrase = sprintf('Numéro %s, nom affiché « %s » : %s.', $this->numero, $this->nom, self::lisible($this->statutNom));
-        if (null !== $this->statutNouveauNom && !\in_array(strtoupper($this->statutNouveauNom), ['NONE', 'NON_EXISTS'], true)) {
-            $phrase .= sprintf(' Changement de nom demandé : %s.', self::lisible($this->statutNouveauNom));
-        }
-        if (!$this->peutEnvoyer()) {
-            $phrase .= ' Tant que le nom n’est pas approuvé, WhatsApp refuse les messages (code 131037).';
+            return new Phrases(t(
+                'Numéro %numero% : Meta a approuvé le nom « %nom% », mais ne l’a pas encore appliqué au numéro. En attendant, WhatsApp peut encore refuser les messages (code 131037). Revérifiez plus tard ; si rien ne change, voyez l’état du numéro dans WhatsApp Manager › Numéros de téléphone.',
+                ['%numero%' => $this->numero, '%nom%' => $this->nom],
+            ));
         }
 
-        return $phrase;
+        return new Phrases(
+            t('Numéro %numero%, nom affiché « %nom% » : %etat%.', ['%numero%' => $this->numero, '%nom%' => $this->nom, '%etat%' => t(self::lisible($this->statutNom))]),
+            null !== $this->statutNouveauNom && !\in_array(strtoupper($this->statutNouveauNom), ['NONE', 'NON_EXISTS'], true)
+                ? t('Changement de nom demandé : %etat%.', ['%etat%' => t(self::lisible($this->statutNouveauNom))]) : null,
+            $this->peutEnvoyer() ? null : 'Tant que le nom n’est pas approuvé, WhatsApp refuse les messages (code 131037).',
+        );
     }
 }

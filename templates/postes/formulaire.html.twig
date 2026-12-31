@@ -6,7 +6,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete :titre="titre" :retour="{texte: 'Postes', href: path('postes')}" />
-    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile g-etroit">
         <input type="hidden" name="_token" value="{{ csrf_token('poste') }}">

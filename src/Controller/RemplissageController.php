@@ -3,6 +3,8 @@
 namespace App\Controller;
 
 use App\Entity\Trimestre;
+use App\Langue\Phrases;
+use App\Langue\Traduisible;
 use App\Planning\Remplissage\Proposition;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\AffectationRepository;
@@ -13,6 +15,8 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 /** Aperçu modifiable d'un remplissage, puis écriture dans le Google Sheet. */
 final class RemplissageController extends AbstractController
@@ -50,13 +54,15 @@ final class RemplissageController extends AbstractController
             }
             try {
                 $resultat = $synchroniseur->remplir($trimestre, $aEcrire);
-                $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', sprintf('%d place(s) remplie(s) %s.', $resultat['ecrites'], $trimestre->estRelie() ? 'dans le Google Sheet' : 'dans le planning')
-                    .($resultat['ignorees'] > 0 ? sprintf(' %d laissée(s) de côté : la case a été remplie entre-temps, contient un autre texte, ou n’existe pas dans le Sheet.', $resultat['ignorees']) : ''));
+                $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', new Phrases(
+                    $trimestre->estRelie() ? t('%n% place(s) remplie(s) dans le Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) remplie(s) dans le planning.', ['%n%' => $resultat['ecrites']]),
+                    $resultat['ignorees'] > 0 ? t('%n% laissée(s) de côté : la case a été remplie entre-temps, contient un autre texte, ou n’existe pas dans le Sheet.', ['%n%' => $resultat['ignorees']]) : null,
+                ));
 
                 return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
             } catch (\Throwable $e) {
                 // On garde les choix à l'écran.
-                $erreur = 'Le Google Sheet n’a pas pu être rempli : '.$e->getMessage();
+                $erreur = t('Le Google Sheet n’a pas pu être rempli : %erreur%', ['%erreur%' => Traduisible::de($e)]);
             }
         } else {
             $choix = $proposition->proposer($trimestre, $aujourdhui);
@@ -89,7 +95,7 @@ final class RemplissageController extends AbstractController
         arsort($total);
         $dates = [];
         foreach (array_keys($choix) as $date) {
-            $dates[$date] = Synchroniseur::dateLisible($date);
+            $dates[$date] = Synchroniseur::dateLisible($date, $request->getLocale());
         }
 
         return $this->render('remplissage/apercu.html.twig', [

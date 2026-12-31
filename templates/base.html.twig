@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
     {% block stylesheets %}{% endblock %}
+    {{ include('_textes_js.html.twig') }}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="body" data-controller="menu" data-action="keydown.esc->menu#fermer">
@@ -43,6 +44,7 @@
     <twig:Alps:EnTeteDuSite>
         <twig:block name="compte">
             <twig:Alps:LienDuCompte bouton classeItem="g-menu-bouton" aria-expanded="false" aria-controls="tiroir" data-menu-target="bouton" data-action="menu#ouvrir"><svg class="g-icone-menu" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:LienDuCompte>
+            <twig:Alps:ChoixDeLangue dansUneListe />
             {% if app.user %}
                 {% if compte %}
                     <twig:Alps:LienDuCompte :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.nom }}</twig:Alps:LienDuCompte>

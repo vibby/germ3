@@ -15,8 +15,12 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use App\Langue\Refus;
+use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Création de compte sur invitation : un admin donne une adresse e-mail, la
@@ -44,18 +48,18 @@ final class Invitations
     }
 
     /** Pourquoi on ne peut pas inviter cette adresse, ou null. */
-    public function refus(string $email, ?Personne $personne): ?string
+    public function refus(string $email, ?Personne $personne): string|TranslatableMessage|null
     {
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'Cette adresse e-mail n’est pas valable.';
         }
         $titulaire = $this->personnes->findOneBy(['email' => $email]);
         if (null !== $titulaire && null !== $personne && $titulaire !== $personne) {
-            return sprintf('Cette adresse e-mail est déjà celle de %s.', $titulaire->getNomComplet());
+            return t('Cette adresse e-mail est déjà celle de %nom%.', ['%nom%' => $titulaire->getNomComplet()]);
         }
         $fiche = $personne ?? $titulaire;
         if (null !== $fiche && $fiche->peutSeConnecter()) {
-            return sprintf('%s a déjà un compte. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.', $fiche->getNomComplet());
+            return t('%nom% a déjà un compte. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.', ['%nom%' => $fiche->getNomComplet()]);
         }
 
         return null;
@@ -72,7 +76,7 @@ final class Invitations
         $email = mb_strtolower(trim($email));
         $personne ??= $this->personnes->findOneBy(['email' => $email]);
         if (null !== $refus = $this->refus($email, $personne)) {
-            throw new \InvalidArgumentException($refus);
+            throw $refus instanceof TranslatableMessage ? Refus::traduisible($refus->getMessage(), $refus->getParameters()) : new Refus($refus);
         }
         $maintenant = $this->horloge->now();
         foreach ($this->enAttente() as $ancienne) {
@@ -134,7 +138,7 @@ final class Invitations
     }
 
     /** Pourquoi on ne peut pas créer le compte avec ce nom, ou null. */
-    public function refusDuNom(Invitation $invitation, string $prenom, string $nomDeFamille): ?string
+    public function refusDuNom(Invitation $invitation, string $prenom, string $nomDeFamille): string|TranslatableMessage|null
     {
         if (true === $invitation->getPersonne()?->estIdentifiee()) {
             return null;

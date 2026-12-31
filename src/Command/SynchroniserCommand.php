@@ -56,7 +56,7 @@ final class SynchroniserCommand extends Command
                     continue;
                 }
                 try {
-                    $io->writeln($trimestre->getLibelle().' : '.TrimestreController::resume($this->synchroniseur->tirer($trimestre)));
+                    $io->writeln($trimestre->getLibelle().' : '.TrimestreController::resume($this->synchroniseur->tirer($trimestre))->enFrancais());
                 } catch (\Throwable $e) {
                     $erreurs[] = $trimestre->getLibelle().' : '.$e->getMessage();
                     $io->error(end($erreurs));

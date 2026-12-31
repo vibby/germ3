@@ -4,11 +4,14 @@ namespace App\Planning\Trimestre;
 
 use App\Entity\Trimestre;
 use App\Google\SheetsClient;
+use App\Langue\Echec;
 use App\Planning\Grille\GrilleLue;
 use App\Planning\Grille\LecteurGrille;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Repository\TrimestreRepository;
 use Doctrine\ORM\EntityManagerInterface;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Prépare le Google Sheet du trimestre suivant à partir de celui d'un
@@ -78,7 +81,7 @@ final class GenerateurTrimestre
         }
         $periode = $this->periodeSuivante($source) ?? throw new \RuntimeException('Synchronisez d’abord ce trimestre : ses dates ne sont pas encore connues.');
         if (null !== $this->dejaGenere($source)) {
-            throw new \RuntimeException(sprintf('Le trimestre « %s » existe déjà.', $periode->libelle()));
+            throw Echec::traduisible('Le trimestre « %trimestre% » existe déjà.', ['%trimestre%' => $periode->libelle()]);
         }
 
         $valeurs = $this->sheets->lire($source->getSpreadsheetId());
@@ -147,7 +150,7 @@ final class GenerateurTrimestre
     public function genererVierge(PeriodeTrimestre $periode): Trimestre
     {
         if (null !== $this->trimestreDe($periode)) {
-            throw new \RuntimeException(sprintf('Le trimestre « %s » existe déjà.', $periode->libelle()));
+            throw Echec::traduisible('Le trimestre « %trimestre% » existe déjà.', ['%trimestre%' => $periode->libelle()]);
         }
 
         $nouveau = $this->sheets->creer($periode->nomDeFichier());

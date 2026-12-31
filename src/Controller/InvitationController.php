@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\Invitation;
+use App\Langue\Traduisible;
 use App\Repository\PersonneRepository;
 use App\Security\Invitations;
 use App\Security\Responsable;
@@ -12,6 +13,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 /** Un admin invite une adresse e-mail ; la personne crée son compte par le lien reçu. */
 final class InvitationController extends AbstractController
@@ -44,9 +47,9 @@ final class InvitationController extends AbstractController
         }
         try {
             $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
-            $this->addFlash('succes', sprintf('Invitation envoyée à %s : le lien est valable 24 heures.', $email));
+            $this->addFlash('succes', t('Invitation envoyée à %email% : le lien est valable 24 heures.', ['%email%' => $email]));
         } catch (\InvalidArgumentException $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            $this->addFlash('erreur', Traduisible::de($e));
         } catch (TransportExceptionInterface $e) {
             $logger->error('Invitation non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
             $this->addFlash('erreur', 'L’e-mail n’a pas pu partir. Réessayez plus tard.');
@@ -93,7 +96,7 @@ final class InvitationController extends AbstractController
             $personne->setAdmin(false);
             $personne->setDepartement(null);
             $em->flush();
-            $this->addFlash('succes', sprintf('%s n’est plus responsable : simple membre, sans accès à germ.', $personne->getNomComplet()));
+            $this->addFlash('succes', t('%nom% n’est plus responsable : simple membre, sans accès à germ.', ['%nom%' => $personne->getNomComplet()]));
         }
 
         return $this->retour($request, $personne);
@@ -114,7 +117,7 @@ final class InvitationController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->invitations->annuler($invitation);
-        $this->addFlash('succes', sprintf('Le lien envoyé à %s ne sert plus.', $invitation->getEmail()));
+        $this->addFlash('succes', t('Le lien envoyé à %email% ne sert plus.', ['%email%' => $invitation->getEmail()]));
 
         return $this->retour($request, $invitation->getPersonne());
     }
@@ -138,7 +141,7 @@ final class InvitationController extends AbstractController
             $erreur = $this->invitations->refusDuNom($invitation, $prenom, $famille);
             $probleme = null === $erreur ? $this->localisation->completer($adresse) : null;
             $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
-                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => sprintf('Le mot de passe doit avoir au moins %d caractères.', PersonneController::MOT_DE_PASSE_MIN),
+                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('Le mot de passe doit avoir au moins %n% caractères.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
                 $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies du mot de passe sont différentes.',
                 default => null,
             };

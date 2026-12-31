@@ -4,12 +4,15 @@ namespace App\Messagerie;
 
 use App\Entity\DemandeInscription;
 use App\Entity\Personne;
+use App\Langue\Refus;
 use App\Planning\Grille\Texte;
 use App\Repository\PersonneRepository;
 use App\Whatsapp\EnvoiRefuse;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Inscription libre : la personne donne son nom et son e-mail, un admin
@@ -90,17 +93,17 @@ final class DemandesInscription
     {
         $titulaire = $this->personnes->findOneBy(['email' => $demande->getEmail()]);
         if (null !== $titulaire && $titulaire !== $fiche) {
-            throw new \InvalidArgumentException(sprintf('L’adresse %s est déjà celle de %s.', $demande->getEmail(), $titulaire->getNomComplet()));
+            throw Refus::traduisible('L’adresse %email% est déjà celle de %nom%.', ['%email%' => $demande->getEmail(), '%nom%' => $titulaire->getNomComplet()]);
         }
         if (null === $fiche) {
             $nom = null === $demande->getPrenom() ? $demande->getNom() : $this->nomDuPlanning->pour($demande->getPrenom(), (string) $demande->getNomDeFamille());
             if (null !== $refus = $this->personnes->refusDuNom($nom)) {
-                throw new \InvalidArgumentException($refus.' Choisissez la fiche existante, ou créez la personne à la main.');
+                throw Refus::traduisible('%refus% Choisissez la fiche existante, ou créez la personne à la main.', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
             }
             $fiche = new Personne($nom);
             $this->em->persist($fiche);
         } elseif (null !== $fiche->getEmail() && $fiche->getEmail() !== $demande->getEmail()) {
-            throw new \InvalidArgumentException(sprintf('%s a déjà une autre adresse e-mail (%s) : changez-la dans sa fiche si c’est bien elle.', $fiche->getNomComplet(), $fiche->getEmail()));
+            throw Refus::traduisible('%nom% a déjà une autre adresse e-mail (%email%) : changez-la dans sa fiche si c’est bien elle.', ['%nom%' => $fiche->getNomComplet(), '%email%' => $fiche->getEmail()]);
         }
         $fiche->setEmail($demande->getEmail());
         if (null === $fiche->getLangue()) {

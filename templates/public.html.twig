@@ -15,6 +15,7 @@
     <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
     <link rel="stylesheet" href="{{ asset('styles/germ.css') }}">
+    {{ include('_textes_js.html.twig') }}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
 <body class="body">
@@ -28,10 +29,12 @@
                 <span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span>
                 <span class="g-brand-sous-titre">{{ 'Église adventiste du septième jour'|trans }}</span>
             </a>
-            <div class="g-ligne g-entete-public__droite">
-                <twig:Alps:ChoixDeLangue />
-                <a class="u-font--secondary--s u-font-weight--bold g-entete-public__admin" href="{{ path('accueil') }}">{{ 'Panneau d’administration'|trans }}</a>
-            </div>
+            <nav class="c-secondary-nav g-entete-public__droite" aria-label="{{ 'Compte'|trans }}">
+                <ul class="c-secondary-nav__list">
+                    <twig:Alps:ChoixDeLangue dansUneListe />
+                    <twig:Alps:LienDuCompte :href="path('accueil')" :title="'Panneau d’administration'|trans">{{ 'Admin'|trans }}</twig:Alps:LienDuCompte>
+                </ul>
+            </nav>
         </div>
     </header>
 

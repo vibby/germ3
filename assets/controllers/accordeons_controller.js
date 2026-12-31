@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { texte } from '../textes.js';
 
 /* Un bouton « Tout déplier / Tout replier » pour une liste de <details>. */
 export default class extends Controller {
@@ -21,6 +22,6 @@ export default class extends Controller {
     }
 
     maj() {
-        this.boutonTarget.textContent = this.toutOuvert() ? 'Tout replier' : 'Tout déplier';
+        this.boutonTarget.textContent = this.toutOuvert() ? texte('Tout replier') : texte('Tout déplier');
     }
 }

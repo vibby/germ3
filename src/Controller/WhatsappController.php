@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Entity\MessageRecu;
 use App\Entity\Trimestre;
+use App\Langue\Phrases;
+use App\Langue\Traduisible;
 use App\Planning\Synchronisation\Synchroniseur;
 use App\Planning\Telephone;
 use App\Repository\MessageRecuRepository;
@@ -18,6 +20,8 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 final class WhatsappController extends AbstractController
 {
@@ -54,7 +58,7 @@ final class WhatsappController extends AbstractController
                 $this->addFlash('erreur', $erreur);
             }
             if ($resultat['envoyes'] > 0) {
-                $this->addFlash('succes', sprintf('%d rappel(s) envoyé(s).', $resultat['envoyes']));
+                $this->addFlash('succes', t('%n% rappel(s) envoyé(s).', ['%n%' => $resultat['envoyes']]));
             } elseif ([] === $resultat['erreurs']) {
                 $this->addFlash('erreur', 'Aucun rappel envoyé : personne n’est coché, ou ces rappels viennent déjà de partir.');
             }
@@ -64,7 +68,7 @@ final class WhatsappController extends AbstractController
 
         return $this->render('rappels/apercu.html.twig', [
             'trimestre' => $trimestre,
-            'date' => Synchroniseur::dateLisible($date),
+            'date' => Synchroniseur::dateLisible($date, $request->getLocale()),
             'rappels' => $rappels->preparer($trimestre, $date),
             'configure' => $this->reglages->estConfigure(),
             'passe' => $passe,
@@ -96,15 +100,17 @@ final class WhatsappController extends AbstractController
         try {
             if ('creer' === $request->request->get('action')) {
                 $personne = $inconnus->creer($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
-                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes. Complétez ses rôles et son lieu dans sa fiche.', $personne->getNom()));
+                $this->addFlash('succes', t('%nom% est maintenant dans la liste des personnes. Complétez ses rôles et son lieu dans sa fiche.', ['%nom%' => $personne->getNom()]));
             } else {
                 $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
                 $ancien = $inconnus->associer($message, $personne);
-                $this->addFlash('succes', sprintf('Cet expéditeur est maintenant reconnu comme %s.', $personne->getNom())
-                    .(null === $ancien ? '' : sprintf(' Son numéro remplace le %s dans sa fiche.', $ancien)));
+                $this->addFlash('succes', new Phrases(
+                    t('Cet expéditeur est maintenant reconnu comme %nom%.', ['%nom%' => $personne->getNom()]),
+                    null === $ancien ? null : t('Son numéro remplace le %numero% dans sa fiche.', ['%numero%' => $ancien]),
+                ));
             }
         } catch (\DomainException $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            $this->addFlash('erreur', Traduisible::de($e));
         }
 
         return $this->redirectToRoute('messages');
@@ -164,7 +170,7 @@ final class WhatsappController extends AbstractController
                 $numero = $client->lireNumero();
                 $this->addFlash($numero->peutEnvoyer() ? 'succes' : ($numero->nomApprouveEnAttente() ? 'attention' : 'erreur'), $numero->resume());
             } catch (EnvoiRefuse $e) {
-                $this->addFlash('erreur', $e->getMessage());
+                $this->addFlash('erreur', Traduisible::de($e));
             }
         }
 
@@ -206,7 +212,7 @@ final class WhatsappController extends AbstractController
             }
             $this->addFlash('succes', 'Message d’essai accepté par WhatsApp. Il doit arriver dans quelques secondes.');
         } catch (EnvoiRefuse $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            $this->addFlash('erreur', Traduisible::de($e));
         }
 
         return $this->redirectToRoute('parametres');

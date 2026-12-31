@@ -78,7 +78,7 @@
                         <tr>
                             <th scope="row">{{ e.libelle }}</th>
                             <td data-label="{{ 'Lieu'|trans }}">{{ e.lieu.nom }}</td>
-                            <td data-label="{{ 'Jour'|trans }}">{{ jours[e.decalage % 7] }}{% if e.heure %} · {{ e.heure|replace({':': ' h '}) }}{% endif %}</td>
+                            <td data-label="{{ 'Jour'|trans }}">{{ jours[e.decalage % 7]|trans }}{% if e.heure %} · {{ e.heure|replace({':': ' h '}) }}{% endif %}</td>
                             <td data-label="{{ 'Section du Sheet'|trans }}">{{ e.section ?? 'haut du Sheet, avec le culte'|trans }}</td>
                             <td data-label="{{ 'Postes'|trans }}">{{ postes|filter(p => p.evenement is same as(e))|length }} · <a href="{{ path('poste_nouveau', {evenement: e.id}) }}">{{ 'ajouter'|trans }}</a></td>
                         </tr>

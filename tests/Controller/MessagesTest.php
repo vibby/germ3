@@ -220,7 +220,7 @@ final class MessagesTest extends WebTestCase
             'Bonjour {{1}}, le {{2}} pour {{3}} et {{4}} merci' => 'une fois chacun',
             'Bonjour {{1}}, le {{2}} pour {3} merci {{3}}' => 'accolades',
         ] as $texte => $erreur) {
-            self::assertStringContainsString($erreur, (string) Modeles::erreurDeTexte($rappel, $texte), $texte);
+            self::assertStringContainsString($erreur, \App\Langue\Traduisible::enFrancais(Modeles::erreurDeTexte($rappel, $texte)), $texte);
         }
         self::assertNull(Modeles::erreurDeTexte($this->modeles->modele('remplacement'), Remplacements::TEXTE));
     }

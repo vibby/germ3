@@ -6,6 +6,7 @@ use App\Entity\Personne;
 use App\Messagerie\Modeles\EtatDuCanal;
 use App\Messagerie\Modeles\ModeleDeMessage;
 use App\Telegram\ReglagesTelegram;
+use Symfony\Contracts\Translation\TranslatableInterface;
 
 /** Telegram : le texte et les boutons partent tels quels, sans approbation. */
 final class CanalTelegram implements CanalDeMessages
@@ -31,12 +32,12 @@ final class CanalTelegram implements CanalDeMessages
         return $this->reglages->estConfigure();
     }
 
-    public function erreurDeTexte(ModeleDeMessage $modele, string $texte): ?string
+    public function erreurDeTexte(ModeleDeMessage $modele, string $texte): string|TranslatableInterface|null
     {
-        return mb_strlen($texte) > self::TEXTE_MAX ? sprintf('Le texte dépasse %d caractères.', self::TEXTE_MAX) : null;
+        return mb_strlen($texte) > self::TEXTE_MAX ? t('Le texte dépasse %n% caractères.', ['%n%' => self::TEXTE_MAX]) : null;
     }
 
-    public function publier(ModeleDeMessage $modele, string $texte): string
+    public function publier(ModeleDeMessage $modele, string $texte): string|TranslatableInterface
     {
         return $this->estConfigure() ? 'Telegram : utilisé dès maintenant.' : 'Telegram : sera utilisé quand le bot sera relié.';
     }

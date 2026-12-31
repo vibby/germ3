@@ -10,6 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
+use function Symfony\Component\Translation\t;
+
 final class MotDePasseController extends AbstractController
 {
     public function __construct(private readonly MotDePasseOublie $oubli)
@@ -51,7 +53,7 @@ final class MotDePasseController extends AbstractController
             }
             $motDePasse = (string) $request->request->get('mot_de_passe');
             $erreur = match (true) {
-                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => sprintf('Le mot de passe doit avoir au moins %d caractères.', PersonneController::MOT_DE_PASSE_MIN),
+                mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('Le mot de passe doit avoir au moins %n% caractères.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
                 $motDePasse !== (string) $request->request->get('confirmation') => 'Les deux saisies sont différentes.',
                 default => null,
             };

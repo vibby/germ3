@@ -4,10 +4,10 @@
         {# Un lien à transmettre (lien personnel de disponibilités) se copie d'un clic. #}
         {# Un message peut être un texte ou un TranslatableMessage (t() en PHP) : traduit ici. #}
         {% set texte = message|trans %}
-        {% set morceaux = texte|split(' : http', 2) %}
-        {% if morceaux|length == 2 %}
+        {% set morceaux = texte|split(' http', 2) %}
+        {% if morceaux|length == 2 and morceaux[0] ends with ':' %}
             <twig:Alerte :type="type">
-                <p>{{ morceaux[0] }} :</p>
+                <p>{{ morceaux[0] }}</p>
                 <div class="g-copie" data-controller="copier">
                     <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Lien à copier'|trans }}" data-copier-target="source">
                     <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copier'|trans }}</twig:Alps:Bouton>

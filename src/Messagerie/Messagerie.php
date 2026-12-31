@@ -163,7 +163,7 @@ final class Messagerie
                 ->text($this->twig->render('messagerie/email.txt.twig', $variables))
                 ->html($this->twig->render('messagerie/email.html.twig', $variables)));
         } catch (TransportExceptionInterface $e) {
-            throw new EnvoiRefuse('E-mail refusé : '.$e->getMessage(), previous: $e);
+            throw EnvoiRefuse::traduisible('E-mail refusé : %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }
     }
 

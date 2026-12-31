@@ -36,6 +36,8 @@ final class ConfidentialiteTest extends WebTestCase
     {
         $this->client->request('GET', '/confidentialite');
         self::assertResponseStatusCodeSame(404);
+        $this->client->request('GET', '/');
+        self::assertSelectorNotExists('footer a[href="/confidentialite"]');
 
         self::connecter($this->client);
         $this->client->request('GET', '/parametres');
@@ -43,6 +45,9 @@ final class ConfidentialiteTest extends WebTestCase
         self::assertResponseRedirects('/parametres');
 
         $this->client->restart();
+        // Le pied de la page d'accueil mène à la politique.
+        $this->client->request('GET', '/');
+        self::assertSelectorTextContains('footer a[href="/confidentialite"]', 'Politique de confidentialité');
         $this->client->request('GET', '/confidentialite');
         self::assertResponseIsSuccessful();
         foreach (self::SAISIE as $valeur) {

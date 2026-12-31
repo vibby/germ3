@@ -5,7 +5,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Proposition de remplissage" :retour="{texte: trimestre.libelle, href: path('accueil', {trimestre: trimestre.id})}" />
-    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     {% if choix is empty %}
         <twig:Vide>{{ 'Aucune place libre sur les samedis à venir.'|trans }}</twig:Vide>

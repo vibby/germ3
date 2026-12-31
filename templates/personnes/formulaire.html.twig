@@ -8,7 +8,7 @@
 {% set soi_meme = personne and app.user and app.user.id is defined and app.user.id == personne.id %}
 <div class="g-page">
     <twig:EnTete :titre="titre" :retour="{texte: 'Personnes', href: path('personnes')}" />
-    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
+    {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile g-etroit">
         <input type="hidden" name="_token" value="{{ csrf_token('personne') }}">
@@ -138,7 +138,7 @@
                     {% for h in historique %}
                         <article class="g-message" data-historique>
                             <header class="g-ligne g-ligne--serree">
-                                <twig:Pastille>{{ h.par }}</twig:Pastille>
+                                <twig:Pastille>{{ h.par|trans }}</twig:Pastille>
                                 {% if h.reponse %}<twig:Pastille :ton="h.reponse.value == 'confirme' ? 'ok' : (h.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% pour le %date%'|trans({'%reponse%': h.reponse.libelle|trans, '%date%': h.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
                                 <span class="g-aide">{{ h.le|date('d/m/Y à H:i'|trans, 'Europe/Paris') }}</span>
                             </header>

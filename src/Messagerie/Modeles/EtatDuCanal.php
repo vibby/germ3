@@ -2,6 +2,8 @@
 
 namespace App\Messagerie\Modeles;
 
+use Symfony\Contracts\Translation\TranslatableInterface;
+
 /** Où en est un message sur un canal : ce que la personne reçoit vraiment. */
 final class EtatDuCanal
 {
@@ -12,8 +14,9 @@ final class EtatDuCanal
      */
     public function __construct(
         public readonly string $ton,
-        public readonly string $resume,
-        public readonly ?string $detail = null,
+        /** Traduits à l'affichage. */
+        public readonly string|TranslatableInterface $resume,
+        public readonly string|TranslatableInterface|null $detail = null,
         public readonly ?string $action = null,
         public readonly ?string $ancien = null,
     ) {

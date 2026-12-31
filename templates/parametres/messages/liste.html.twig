@@ -8,7 +8,7 @@
     <div class="g-pile g-etroit">
         {% for m in messages %}
             <twig:Carte :titre="m.modele.titre" :id="'message-' ~ m.modele.code" class="g-message" data-code="{{ m.modele.code }}">
-                <p class="g-aide">{{ m.modele.quand }}</p>
+                <p class="g-aide">{{ m.modele.quand|trans }}</p>
                 <p class="g-citation">{{ m.texte }}</p>
                 <p class="g-ligne g-ligne--serree">
                     {% if m.modifie %}<twig:Pastille ton="accent">{{ 'texte modifié'|trans }}</twig:Pastille>{% endif %}

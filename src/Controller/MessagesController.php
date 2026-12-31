@@ -2,6 +2,8 @@
 
 namespace App\Controller;
 
+use App\Langue\Phrases;
+use App\Langue\Traduisible;
 use App\Messagerie\Canaux\CanalDeMessages;
 use App\Messagerie\Canaux\Canaux;
 use App\Messagerie\Modeles\ModeleDeMessage;
@@ -11,6 +13,9 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatableInterface;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * Les textes des messages de l'assistant : un seul texte par message, publié
@@ -56,10 +61,10 @@ final class MessagesController extends AbstractController
                     try {
                         $faits[] = $canal->publier($modele, $texte);
                     } catch (EnvoiRefuse $e) {
-                        $echecs[] = sprintf('%s : %s', $canal->libelle(), $e->getMessage());
+                        $echecs[] = t('%canal% : %erreur%', ['%canal%' => $canal->libelle(), '%erreur%' => Traduisible::de($e)]);
                     }
                 }
-                $this->addFlash('succes', ($request->request->has('retablir') ? 'Texte de départ rétabli. ' : 'Texte enregistré. ').implode(' ', $faits));
+                $this->addFlash('succes', new Phrases($request->request->has('retablir') ? 'Texte de départ rétabli.' : 'Texte enregistré.', ...$faits));
                 foreach ($echecs as $echec) {
                     $this->addFlash('erreur', $echec);
                 }
@@ -103,11 +108,11 @@ final class MessagesController extends AbstractController
         $erreur = Modeles::erreurDeTexte($modele, $texte) ?? $leCanal->erreurDeTexte($modele, $texte);
         try {
             if (null !== $erreur) {
-                throw new EnvoiRefuse($erreur);
+                throw EnvoiRefuse::traduisible('%erreur%', ['%erreur%' => \is_string($erreur) ? t($erreur) : $erreur]);
             }
             $this->addFlash('succes', $leCanal->publier($modele, $texte));
         } catch (EnvoiRefuse $e) {
-            $this->addFlash('erreur', sprintf('%s : %s', $leCanal->libelle(), $e->getMessage()));
+            $this->addFlash('erreur', t('%canal% : %erreur%', ['%canal%' => $leCanal->libelle(), '%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute('parametres_message', ['code' => $code]);
@@ -141,7 +146,7 @@ final class MessagesController extends AbstractController
         return $this->canauxDe($modele)[$code] ?? throw $this->createNotFoundException();
     }
 
-    private function erreurDeTexte(ModeleDeMessage $modele, string $texte): ?string
+    private function erreurDeTexte(ModeleDeMessage $modele, string $texte): string|TranslatableInterface|null
     {
         $erreur = Modeles::erreurDeTexte($modele, $texte);
         foreach ($this->canauxDe($modele) as $canal) {

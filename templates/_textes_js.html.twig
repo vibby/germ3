@@ -1,0 +1,3 @@
+{# Les textes des contrôleurs Stimulus, dans la langue de la page (assets/textes.js) : la clé est le texte français. #}
+{% set textes = ['Tout replier', 'Tout déplier', 'L’église', 'Voir la fiche', 'Copié', 'Copier', 'Ouverture de Google Drive…', 'Google Drive n’a pas pu s’ouvrir : %erreur%', 'Choisi : %fichier%'] %}
+<script type="application/json" id="textes-js">{{ textes|reduce((t, cle) => t|merge({(cle): cle|trans}), {})|json_encode|raw }}</script>

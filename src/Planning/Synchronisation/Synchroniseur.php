@@ -8,6 +8,7 @@ use App\Entity\CelluleSynchronisee;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
 use App\Google\SheetsClient;
+use App\Langue\Impossible;
 use App\Planning\Grille\GrilleLue;
 use App\Planning\Grille\LecteurGrille;
 use App\Planning\Grille\Texte;
@@ -63,7 +64,7 @@ final class Synchroniseur
         foreach ($this->trimestres->findAll() as $autre) {
             $communs = array_intersect($grille->samedis(), $autre->getSamedis());
             if ($autre !== $trimestre && [] !== $communs) {
-                throw new \DomainException(sprintf('ses dates (dont le %s) sont déjà celles du trimestre « %s ». Un seul Google Sheet par période.', self::dateLisible(reset($communs)), $autre->getLibelle()));
+                throw Impossible::traduisible('ses dates (dont le %date%) sont déjà celles du trimestre « %trimestre% ». Un seul Google Sheet par période.', ['%date%' => self::dateLisible(reset($communs)), '%trimestre%' => $autre->getLibelle()]);
             }
         }
         $trimestre->setSamedis($grille->samedis());
@@ -108,7 +109,7 @@ final class Synchroniseur
         $poste = $affectation->getPoste();
         $date = $affectation->getDate()->format('Y-m-d');
         if (!$remplacant->aLePoste($poste)) {
-            throw new \DomainException(sprintf('%s n’a pas le rôle « %s ».', $remplacant->getNom(), $poste->getLibelle()));
+            throw Impossible::traduisible('%nom% n’a pas le rôle « %poste% ».', ['%nom%' => $remplacant->getNom(), '%poste%' => $poste->getLibelle()]);
         }
         if (!$trimestre->estRelie()) {
             $affectation->placer($remplacant, $remplacant->getNom(), Affectation::PAR_AGENT, $statut);
@@ -469,8 +470,12 @@ final class Synchroniseur
         $this->em->persist(new Alerte($trimestre, $message));
     }
 
-    public static function dateLisible(string $date): string
+    /** « samedi 2 janv. » ; une autre langue de l'interface pour une page (les messages de l'assistant sont en français). */
+    public static function dateLisible(string $date, string $langue = 'fr'): string
     {
+        if ('fr' !== $langue) {
+            return \App\Langue\Dates::jour($date, $langue);
+        }
         static $mois = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
         $d = new \DateTimeImmutable($date);
 

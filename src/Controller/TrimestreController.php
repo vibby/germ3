@@ -4,6 +4,8 @@ namespace App\Controller;
 
 use App\Entity\Trimestre;
 use App\Google\AutorisationGoogle;
+use App\Langue\Phrases;
+use App\Langue\Traduisible;
 use App\Planning\Cycle\CycleTrimestre;
 use App\Planning\Trimestre\PeriodeTrimestre;
 use App\Planning\Synchronisation\Rapport;
@@ -16,6 +18,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 final class TrimestreController extends AbstractController
 {
@@ -80,11 +84,11 @@ final class TrimestreController extends AbstractController
             $this->em->clear();
             $this->em->remove($this->trimestres->find($trimestre->getId()));
             $this->em->flush();
-            $this->addFlash('erreur', 'Ce Google Sheet n’est pas relié : '.$e->getMessage());
+            $this->addFlash('erreur', t('Ce Google Sheet n’est pas relié : %erreur%', ['%erreur%' => Traduisible::de($e)]));
 
             return $this->redirectToRoute('trimestres');
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', 'La lecture du Google Sheet a échoué : '.$e->getMessage());
+            $this->addFlash('erreur', t('La lecture du Google Sheet a échoué : %erreur%', ['%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
@@ -106,7 +110,7 @@ final class TrimestreController extends AbstractController
         try {
             $nouveau = $generateur->genererVierge($periode);
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', 'Le Google Sheet vierge n’a pas pu être créé : '.$e->getMessage());
+            $this->addFlash('erreur', t('Le Google Sheet vierge n’a pas pu être créé : %erreur%', ['%erreur%' => Traduisible::de($e)]));
 
             return $this->redirectToRoute('trimestres');
         }
@@ -139,7 +143,7 @@ final class TrimestreController extends AbstractController
         try {
             $this->addFlash('succes', $cycle->lancer($etape, new PeriodeTrimestre((int) $annee, (int) $numero)));
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', 'L’étape n’a pas abouti : '.$e->getMessage());
+            $this->addFlash('erreur', t('L’étape n’a pas abouti : %erreur%', ['%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirect($this->generateUrl('trimestres').'#cycle');
@@ -156,7 +160,7 @@ final class TrimestreController extends AbstractController
             // Les copies des cellules ne servaient qu'à comparer avec le Sheet.
             $this->em->createQuery('DELETE FROM App\Entity\CelluleSynchronisee c WHERE c.trimestre = :t')->setParameter('t', $trimestre)->execute();
             $this->em->flush();
-            $this->addFlash('succes', sprintf('%s est délié de son Google Sheet : le planning reste dans germ, et plus rien n’est lu ni écrit dans le fichier, qui n’est pas supprimé.', $trimestre->getLibelle()));
+            $this->addFlash('succes', t('%trimestre% est délié de son Google Sheet : le planning reste dans germ, et plus rien n’est lu ni écrit dans le fichier, qui n’est pas supprimé.', ['%trimestre%' => $trimestre->getLibelle()]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
@@ -194,7 +198,7 @@ final class TrimestreController extends AbstractController
             $this->em->clear();
             $this->trimestres->find($trimestre->getId())->delier();
             $this->em->flush();
-            $this->addFlash('erreur', 'Ce Google Sheet n’est pas relié : '.($e instanceof \DomainException ? '' : 'sa lecture a échoué, ').$e->getMessage());
+            $this->addFlash('erreur', $e instanceof \DomainException ? t('Ce Google Sheet n’est pas relié : %erreur%', ['%erreur%' => Traduisible::de($e)]) : t('Ce Google Sheet n’est pas relié : sa lecture a échoué, %erreur%', ['%erreur%' => Traduisible::de($e)]));
 
             return $retour;
         }
@@ -206,7 +210,7 @@ final class TrimestreController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', sprintf('%s est relié au nouveau Google Sheet. ', $trimestre->getLibelle()).self::resume($rapport));
+        $this->addFlash('succes', new Phrases(t('%trimestre% est relié au nouveau Google Sheet.', ['%trimestre%' => $trimestre->getLibelle()]), self::resume($rapport)));
 
         return $retour;
     }
@@ -230,7 +234,7 @@ final class TrimestreController extends AbstractController
         try {
             $nouveau = $generateur->generer($trimestre);
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', 'Le Google Sheet du trimestre suivant n’a pas pu être préparé : '.$e->getMessage());
+            $this->addFlash('erreur', t('Le Google Sheet du trimestre suivant n’a pas pu être préparé : %erreur%', ['%erreur%' => Traduisible::de($e)]));
 
             return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
         }
@@ -240,9 +244,9 @@ final class TrimestreController extends AbstractController
 
     private function annoncerLeNouveau(Trimestre $nouveau): Response
     {
-        $this->addFlash('succes', sprintf(
-            'Le Google Sheet « %s » est prêt, à la racine de votre Google Drive. Rangez-le avec les autres et partagez-le avec les responsables.',
-            $nouveau->getLibelle(),
+        $this->addFlash('succes', t(
+            'Le Google Sheet « %trimestre% » est prêt, à la racine de votre Google Drive. Rangez-le avec les autres et partagez-le avec les responsables.',
+            ['%trimestre%' => $nouveau->getLibelle()],
         ));
 
         return $this->redirectToRoute('accueil', ['trimestre' => $nouveau->getId()]);
@@ -253,25 +257,21 @@ final class TrimestreController extends AbstractController
         try {
             $this->addFlash('succes', self::resume($this->synchroniseur->tirer($trimestre)));
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', 'La lecture du Google Sheet a échoué : '.$e->getMessage());
+            $this->addFlash('erreur', t('La lecture du Google Sheet a échoué : %erreur%', ['%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
     }
 
-    public static function resume(Rapport $rapport): string
+    public static function resume(Rapport $rapport): Phrases
     {
-        if ($rapport->premiereSynchro) {
-            $texte = 'Planning importé depuis le Google Sheet.';
-        } elseif ([] === $rapport->changements) {
-            $texte = 'Synchronisé : aucun changement dans le Google Sheet.';
-        } else {
-            $texte = sprintf('Synchronisé : %d changement(s) repris du Google Sheet.', \count($rapport->changements));
-        }
-        if ([] !== $rapport->alertes) {
-            $texte .= sprintf(' %d point(s) à vérifier.', \count($rapport->alertes));
-        }
-
-        return $texte;
+        return new Phrases(
+            match (true) {
+                $rapport->premiereSynchro => 'Planning importé depuis le Google Sheet.',
+                [] === $rapport->changements => 'Synchronisé : aucun changement dans le Google Sheet.',
+                default => t('Synchronisé : %n% changement(s) repris du Google Sheet.', ['%n%' => \count($rapport->changements)]),
+            },
+            [] === $rapport->alertes ? null : t('%n% point(s) à vérifier.', ['%n%' => \count($rapport->alertes)]),
+        );
     }
 }

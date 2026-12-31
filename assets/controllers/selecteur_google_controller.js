@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { texte } from '../textes.js';
 
 /*
  * « Choisir dans Google Drive » (Google Picker). Le fichier choisi devient
@@ -24,7 +25,7 @@ export default class extends Controller {
 
     async ouvrir() {
         this.boutonTarget.disabled = true;
-        this.etatTarget.textContent = 'Ouverture de Google Drive…';
+        this.etatTarget.textContent = texte('Ouverture de Google Drive…');
         try {
             const [reponse] = await Promise.all([
                 fetch(this.urlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }),
@@ -46,7 +47,7 @@ export default class extends Controller {
                 .setVisible(true);
             this.etatTarget.textContent = '';
         } catch (e) {
-            this.etatTarget.textContent = 'Google Drive n’a pas pu s’ouvrir : ' + e.message;
+            this.etatTarget.textContent = texte('Google Drive n’a pas pu s’ouvrir : %erreur%', { '%erreur%': e.message });
         } finally {
             this.boutonTarget.disabled = false;
         }
@@ -56,7 +57,7 @@ export default class extends Controller {
         if (donnees.action !== google.picker.Action.PICKED) return;
         const fichier = donnees.docs[0];
         this.champTarget.value = fichier.id;
-        this.etatTarget.textContent = 'Choisi : ' + fichier.name;
+        this.etatTarget.textContent = texte('Choisi : %fichier%', { '%fichier%': fichier.name });
         if (this.hasLibelleTarget && !this.libelleTarget.value) this.libelleTarget.value = fichier.name;
         this.envoiTarget.disabled = false;
     }

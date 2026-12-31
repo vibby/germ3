@@ -15,7 +15,7 @@
                 <p>{{ 'Il ne sera plus affiché. Gardez-le comme un mot de passe ; s’il est perdu ou divulgué, révoquez-le et créez-en un autre.'|trans }}</p>
             </twig:Alerte>
         {% endif %}
-        {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
+        {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur|trans }}</twig:Alerte>{% endif %}
 
         <twig:Section id="jetons" titre="Vos jetons">
             {% if jetons is empty %}

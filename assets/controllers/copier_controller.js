@@ -1,4 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
+import { texte } from '../textes.js';
 
 /* Copie le texte d'un champ (lien personnel affiché une seule fois). */
 export default class extends Controller {
@@ -12,7 +13,7 @@ export default class extends Controller {
             this.sourceTarget.select?.();
             document.execCommand('copy');
         }
-        this.boutonTarget.textContent = 'Copié';
-        setTimeout(() => { this.boutonTarget.textContent = 'Copier'; }, 2000);
+        this.boutonTarget.textContent = texte('Copié');
+        setTimeout(() => { this.boutonTarget.textContent = texte('Copier'); }, 2000);
     }
 }

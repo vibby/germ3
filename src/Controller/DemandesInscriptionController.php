@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use App\Entity\DemandeInscription;
+use App\Langue\Traduisible;
 use App\Messagerie\DemandesInscription;
 use App\Repository\PersonneRepository;
 use App\Security\Responsable;
@@ -11,6 +12,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 /** Les demandes d'inscription faites sur la page publique, validées ou refusées par un responsable. */
 final class DemandesInscriptionController extends AbstractController
@@ -30,11 +33,11 @@ final class DemandesInscriptionController extends AbstractController
         $utilisateur = $this->getUser();
         try {
             $personne = $this->demandes->valider($demande, $fiche, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
-            $this->addFlash('succes', sprintf('Demande validée : %s a reçu l’e-mail pour choisir comment recevoir les messages.', $personne->getNomComplet()));
+            $this->addFlash('succes', t('Demande validée : %nom% a reçu l’e-mail pour choisir comment recevoir les messages.', ['%nom%' => $personne->getNomComplet()]));
         } catch (\InvalidArgumentException $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            $this->addFlash('erreur', Traduisible::de($e));
         } catch (EnvoiRefuse $e) {
-            $this->addFlash('erreur', 'La fiche est enregistrée, mais l’e-mail n’est pas parti : '.$e->getMessage().' Renvoyez l’invitation depuis la fiche.');
+            $this->addFlash('erreur', t('La fiche est enregistrée, mais l’e-mail n’est pas parti : %erreur% Renvoyez l’invitation depuis la fiche.', ['%erreur%' => Traduisible::de($e)]));
         }
 
         return $this->redirectToRoute('personnes', ['_fragment' => 'demandes']);
@@ -47,7 +50,7 @@ final class DemandesInscriptionController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->demandes->refuser($demande);
-        $this->addFlash('succes', sprintf('La demande de %s est refusée et effacée. Aucun e-mail n’est envoyé.', $demande->getNom()));
+        $this->addFlash('succes', t('La demande de %nom% est refusée et effacée. Aucun e-mail n’est envoyé.', ['%nom%' => $demande->getNom()]));
 
         return $this->redirectToRoute('personnes', ['_fragment' => 'demandes']);
     }

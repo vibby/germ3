@@ -78,11 +78,11 @@ final class BotApi implements ClientTelegram
         }
         if (true !== ($donnees['ok'] ?? null)) {
             $description = \is_string($donnees['description'] ?? null) ? $donnees['description'] : 'erreur inconnue';
-            throw new EnvoiRefuse(match (true) {
-                401 === ($donnees['error_code'] ?? null) => 'Telegram refuse ce jeton : recopiez celui donné par @BotFather.',
-                403 === ($donnees['error_code'] ?? null) => 'La personne a bloqué le bot Telegram : elle doit le rouvrir et appuyer sur « Démarrer ».',
-                default => 'Refusé par Telegram : '.$description,
-            });
+            throw match (true) {
+                401 === ($donnees['error_code'] ?? null) => new EnvoiRefuse('Telegram refuse ce jeton : recopiez celui donné par @BotFather.'),
+                403 === ($donnees['error_code'] ?? null) => new EnvoiRefuse('La personne a bloqué le bot Telegram : elle doit le rouvrir et appuyer sur « Démarrer ».'),
+                default => EnvoiRefuse::traduisible('Refusé par Telegram : %erreur%', ['%erreur%' => $description]),
+            };
         }
 
         return \is_array($donnees['result'] ?? null) ? $donnees['result'] : [];

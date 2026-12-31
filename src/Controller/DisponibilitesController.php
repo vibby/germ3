@@ -78,7 +78,7 @@ final class DisponibilitesController extends AbstractController
             'expire_le' => $lien->getExpireLe()->modify('-1 day'),
             'samedis' => array_map(fn (string $samedi) => [
                 'date' => $samedi,
-                'libelle' => ucfirst(Synchroniseur::dateLisible($samedi)),
+                'libelle' => ucfirst(Synchroniseur::dateLisible($samedi, $request->getLocale())),
                 'etat' => $reponse?->etat($samedi) ?? ReponseDisponibilites::DISPONIBLE,
             ], $periode->samedis()),
         ]));

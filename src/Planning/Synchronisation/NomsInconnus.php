@@ -5,6 +5,7 @@ namespace App\Planning\Synchronisation;
 use App\Entity\Affectation;
 use App\Entity\Personne;
 use App\Entity\Trimestre;
+use App\Langue\Impossible;
 use App\Planning\Grille\Texte;
 use App\Repository\AffectationRepository;
 use App\Repository\PersonneRepository;
@@ -46,7 +47,7 @@ final class NomsInconnus
         $places = $this->places($nom);
         foreach ($this->personnes->findAll() as $personne) {
             if ($personne->repondA($nom)) {
-                throw new \DomainException(sprintf('« %s » désigne déjà %s.', $nom, $personne->getNom()));
+                throw Impossible::traduisible('« %nom% » désigne déjà %autre%.', ['%nom%' => $nom, '%autre%' => $personne->getNom()]);
             }
         }
         $personne = new Personne($nom);
@@ -65,7 +66,7 @@ final class NomsInconnus
         $places = $this->places($nom);
         foreach ($this->personnes->findAll() as $autre) {
             if ($autre !== $personne && $autre->repondA($nom)) {
-                throw new \DomainException(sprintf('« %s » désigne déjà %s.', $nom, $autre->getNom()));
+                throw Impossible::traduisible('« %nom% » désigne déjà %autre%.', ['%nom%' => $nom, '%autre%' => $autre->getNom()]);
             }
         }
         if (!$personne->repondA($nom)) {
@@ -101,7 +102,7 @@ final class NomsInconnus
             fn (Affectation $a) => Texte::cle($a->getNomDansLeSheet()) === $cle,
         ));
 
-        return $places ?: throw new \DomainException(sprintf('« %s » n’est plus un nom inconnu du planning.', $nom));
+        return $places ?: throw Impossible::traduisible('« %nom% » n’est plus un nom inconnu du planning.', ['%nom%' => $nom]);
     }
 
     /** @param list<Affectation> $places */

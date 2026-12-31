@@ -4,12 +4,15 @@ namespace App\Whatsapp;
 
 use App\Entity\MessageRecu;
 use App\Entity\Personne;
+use App\Langue\Impossible;
 use App\Planning\Grille\Texte;
 use App\Planning\Telephone;
 use App\Repository\AffectationRepository;
 use App\Repository\MessageRecuRepository;
 use App\Repository\PersonneRepository;
 use Doctrine\ORM\EntityManagerInterface;
+
+use function Symfony\Component\Translation\t;
 
 /** Ceux qui ont écrit sans être reconnus, et leur résolution. */
 final class ExpediteursInconnus
@@ -51,7 +54,7 @@ final class ExpediteursInconnus
     {
         $this->verifier($message);
         if (null !== $refus = $this->personnes->refusDuNom($nom)) {
-            throw new \DomainException($refus);
+            throw Impossible::traduisible('%refus%', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
         }
         $personne = new Personne($nom);
         $personne->donnerAccordWhatsapp($accord);
@@ -81,7 +84,7 @@ final class ExpediteursInconnus
     private function verifier(MessageRecu $message): void
     {
         if (null !== $message->getPersonne()) {
-            throw new \DomainException(sprintf('Ce message est déjà associé à %s.', $message->getPersonne()->getNom()));
+            throw Impossible::traduisible('Ce message est déjà associé à %nom%.', ['%nom%' => $message->getPersonne()->getNom()]);
         }
     }
 

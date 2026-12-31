@@ -22,11 +22,12 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class PlanningController extends AbstractController
 {
     #[Route('/planning', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes, \App\Google\AutorisationGoogle $google, Perimetre $perimetre): Response
+    public function accueil(Request $request, TrimestreRepository $trimestres, AffectationRepository $affectations, AlerteRepository $alertes, PosteRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, PersonneRepository $personnes, \App\Google\AutorisationGoogle $google, Perimetre $perimetre, TranslatorInterface $traducteur): Response
     {
         $super = $perimetre->estSuperAdmin();
         $trimestre = $request->query->has('trimestre')
@@ -56,7 +57,7 @@ final class PlanningController extends AbstractController
                 foreach ($listePostes as $poste) {
                     $evenement = $poste->getEvenement();
                     $jour = $poste->dateDuSamedi($date);
-                    $evenements[$evenement->getId()] ??= ['evenement' => $evenement, 'date' => Synchroniseur::dateLisible($jour), 'postes' => []];
+                    $evenements[$evenement->getId()] ??= ['evenement' => $evenement, 'date' => Synchroniseur::dateLisible($jour, $request->getLocale()), 'postes' => []];
                     $cases = [];
                     for ($p = 0; $p < $poste->getPlaces(); ++$p) {
                         $a = $places[$jour][$poste->getCle()][$p] ?? null;
@@ -78,8 +79,8 @@ final class PlanningController extends AbstractController
                 $ouvrir = !$ouverte && $date >= $aujourdhui->modify('-6 days')->format('Y-m-d');
                 $ouverte = $ouverte || $ouvrir;
                 $lignes[] = [
-                    'date' => Synchroniseur::dateLisible($date),
-                    'semaine' => self::semaine($date),
+                    'date' => Synchroniseur::dateLisible($date, $request->getLocale()),
+                    'semaine' => self::semaine($date, $request->getLocale(), $traducteur),
                     'jour' => $date,
                     'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
                     'ouverte' => $ouvrir,
@@ -141,8 +142,11 @@ final class PlanningController extends AbstractController
     }
 
     /** « Semaine du 2 janvier 2027 », « Semaine du 1er mai 2027 ». */
-    private static function semaine(string $samedi): string
+    private static function semaine(string $samedi, string $langue, TranslatorInterface $traducteur): string
     {
+        if ('fr' !== $langue) {
+            return $traducteur->trans('Semaine du %date%', ['%date%' => \App\Langue\Dates::complete($samedi, $langue)]);
+        }
         static $mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
         $d = new \DateTimeImmutable($samedi);
         $jour = (int) $d->format('j');

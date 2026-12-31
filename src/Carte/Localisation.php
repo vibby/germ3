@@ -4,6 +4,9 @@ namespace App\Carte;
 
 use App\Entity\Personne;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\Translation\TranslatableMessage;
+
+use function Symfony\Component\Translation\t;
 
 /**
  * L'adresse postale d'une personne, saisie en trois champs (numéro et rue,
@@ -46,9 +49,9 @@ final class Localisation
                 }
 
                 return match (\count($trouvees)) {
-                    0 => ['champ' => 'commune', 'message' => sprintf('La commune « %s » n’a pas été trouvée : %s, ou %s le code postal.', $commune, $v('vérifiez-la', 'vérifie-la'), $v('indiquez', 'indique'))],
-                    1 => ['champ' => 'code_postal', 'message' => sprintf('Plusieurs codes postaux pour %s (%s) : %s.', $trouvees[0]['commune'], implode(', ', $trouvees[0]['codes_postaux']), $v('précisez-le', 'précise-le'))],
-                    default => ['champ' => 'code_postal', 'message' => sprintf('Plusieurs communes s’appellent %s : %s le code postal.', $commune, $v('indiquez', 'indique'))],
+                    0 => ['champ' => 'commune', 'message' => t($v('La commune « %commune% » n’a pas été trouvée : vérifiez-la, ou indiquez le code postal.', 'La commune « %commune% » n’a pas été trouvée : vérifie-la, ou indique le code postal.'), ['%commune%' => $commune])],
+                    1 => ['champ' => 'code_postal', 'message' => t($v('Plusieurs codes postaux pour %commune% (%codes%) : précisez-le.', 'Plusieurs codes postaux pour %commune% (%codes%) : précise-le.'), ['%commune%' => $trouvees[0]['commune'], '%codes%' => implode(', ', $trouvees[0]['codes_postaux'])])],
+                    default => ['champ' => 'code_postal', 'message' => t($v('Plusieurs communes s’appellent %commune% : indiquez le code postal.', 'Plusieurs communes s’appellent %commune% : indique le code postal.'), ['%commune%' => $commune])],
                 };
             }
             // Un code postal étranger n'a rien à chercher en France.
@@ -66,8 +69,8 @@ final class Localisation
         }
 
         return [] === $noms
-            ? ['champ' => 'code_postal', 'message' => sprintf('Aucune commune n’a le code postal %s : %s, ou %s la commune.', $codePostal, $v('vérifiez-le', 'vérifie-le'), $v('indiquez', 'indique'))]
-            : ['champ' => 'commune', 'message' => sprintf('Plusieurs communes ont le code postal %s (%s) : %s.', $codePostal, implode(', ', $noms), $v('précisez-la', 'précise-la'))];
+            ? ['champ' => 'code_postal', 'message' => t($v('Aucune commune n’a le code postal %code% : vérifiez-le, ou indiquez la commune.', 'Aucune commune n’a le code postal %code% : vérifie-le, ou indique la commune.'), ['%code%' => $codePostal])]
+            : ['champ' => 'commune', 'message' => t($v('Plusieurs communes ont le code postal %code% (%communes%) : précisez-la.', 'Plusieurs communes ont le code postal %code% (%communes%) : précise-la.'), ['%code%' => $codePostal, '%communes%' => implode(', ', $noms)])];
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
@@ -112,7 +115,7 @@ final class Localisation
      * @param ?array{float, float}                                    $gps    les coordonnées saisies, si le formulaire en a
      * @param bool                                                    $avecGps le formulaire a des champs GPS
      *
-     * @return array{0: string, 1: string}|null un message (type, texte) pour l'administration
+     * @return array{0: string, 1: string|TranslatableMessage}|null un message (type, texte) pour l'administration
      */
     public function situer(Personne $personne, array $saisie, ?array $gps = null, bool $avecGps = false): ?array
     {
@@ -145,7 +148,7 @@ final class Localisation
         if (\is_array($trouve)) {
             $personne->placer($trouve['latitude'], $trouve['longitude']);
 
-            return ['succes', sprintf('Coordonnées GPS trouvées pour « %s ».', $trouve['libelle'])];
+            return ['succes', t('Coordonnées GPS trouvées pour « %adresse% ».', ['%adresse%' => $trouve['libelle']])];
         }
         $personne->placer(null, null);
 

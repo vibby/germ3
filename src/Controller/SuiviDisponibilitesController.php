@@ -15,6 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\Translation\t;
+
 /** Pour les responsables : qui a donné ses disponibilités, et combien de personnes sont libres chaque samedi. */
 #[Route('/trimestres/{periode}/disponibilites', requirements: ['periode' => '\d{4}-T[1-4]'])]
 final class SuiviDisponibilitesController extends AbstractController
@@ -24,7 +26,7 @@ final class SuiviDisponibilitesController extends AbstractController
     }
 
     #[Route('', name: 'suivi_disponibilites', methods: ['GET'])]
-    public function suivi(string $periode, PersonneRepository $personnes, MessageWhatsappRepository $messages): Response
+    public function suivi(string $periode, PersonneRepository $personnes, MessageWhatsappRepository $messages, Request $request): Response
     {
         $periode = self::periode($periode);
         $reponses = $this->disponibilites->reponsesDu($periode);
@@ -38,7 +40,7 @@ final class SuiviDisponibilitesController extends AbstractController
         foreach ($periode->samedis() as $samedi) {
             $libres = array_filter($liste, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estDisponible($samedi) ?? true);
             $incertains = array_filter($libres, fn (Personne $p) => ($reponses[$p->getId()] ?? null)?->estIncertain($samedi) ?? false);
-            $samedis[] = ['libelle' => Synchroniseur::dateLisible($samedi), 'libres' => \count($libres) - \count($incertains), 'incertains' => \count($incertains)];
+            $samedis[] = ['libelle' => Synchroniseur::dateLisible($samedi, $request->getLocale()), 'libres' => \count($libres) - \count($incertains), 'incertains' => \count($incertains)];
         }
 
         return $this->render('disponibilites/suivi.html.twig', [
@@ -47,8 +49,8 @@ final class SuiviDisponibilitesController extends AbstractController
                 'personne' => $p,
                 'reponse' => $reponses[$p->getId()] ?? null,
                 'envoi' => $envois[$p->getId()] ?? null,
-                'indisponible' => array_map(Synchroniseur::dateLisible(...), ($reponses[$p->getId()] ?? null)?->getIndisponible() ?? []),
-                'incertain' => array_map(Synchroniseur::dateLisible(...), ($reponses[$p->getId()] ?? null)?->getIncertain() ?? []),
+                'indisponible' => array_map(static fn (string $d) => Synchroniseur::dateLisible($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getIndisponible() ?? []),
+                'incertain' => array_map(static fn (string $d) => Synchroniseur::dateLisible($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getIncertain() ?? []),
             ], $liste),
             'samedis' => $samedis,
             'total' => \count($liste),
@@ -63,11 +65,10 @@ final class SuiviDisponibilitesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $jeton = $this->disponibilites->creerLien($personne, self::periode($periode));
-        $this->addFlash('succes', sprintf(
-            'Lien personnel de %s, à lui envoyer (il ne sera plus affiché) : %s',
-            $personne->getNomComplet(),
-            $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
-        ));
+        $this->addFlash('succes', t('Lien personnel de %nom%, à lui envoyer (il ne sera plus affiché) : %lien%', [
+            '%nom%' => $personne->getNomComplet(),
+            '%lien%' => $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+        ]));
 
         return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
     }
@@ -79,7 +80,7 @@ final class SuiviDisponibilitesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $n = $this->disponibilites->revoquer($personne, self::periode($periode));
-        $this->addFlash('succes', sprintf('%d lien(s) de %s révoqué(s).', $n, $personne->getNomComplet()));
+        $this->addFlash('succes', t('%n% lien(s) de %nom% révoqué(s).', ['%n%' => $n, '%nom%' => $personne->getNomComplet()]));
 
         return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
     }

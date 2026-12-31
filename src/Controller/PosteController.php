@@ -2,9 +2,11 @@
 
 namespace App\Controller;
 
+use Symfony\Component\Translation\TranslatableMessage;
 use App\Entity\CelluleSynchronisee;
 use App\Entity\Evenement;
 use App\Entity\Poste;
+use App\Langue\Phrases;
 use App\Planning\Grille\Texte;
 use App\Repository\EvenementRepository;
 use App\Entity\Role;
@@ -16,6 +18,8 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
 
 #[Route('/postes')]
 final class PosteController extends AbstractController
@@ -81,7 +85,7 @@ final class PosteController extends AbstractController
         $this->em->remove($poste);
         $this->em->flush();
         $this->oublierLesRolesSansPoste();
-        $this->addFlash('succes', sprintf('Le poste « %s » a été supprimé. Le Google Sheet n’a pas été touché.', $libelle));
+        $this->addFlash('succes', t('Le poste « %poste% » a été supprimé. Le Google Sheet n’a pas été touché.', ['%poste%' => $libelle]));
 
         return $this->redirectToRoute('postes');
     }
@@ -133,7 +137,7 @@ final class PosteController extends AbstractController
      * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $saisie
      * @param list<Poste>                                                                              $existants
      */
-    private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): ?string
+    private function erreur(?Poste $poste, Evenement $evenement, array $saisie, array $existants): string|TranslatableMessage|null
     {
         if ('' === $saisie['libelle'] || '' === rtrim($saisie['libelle_sheet'], '* ')) {
             return 'Indiquez le rôle du poste et le libellé de sa ligne dans le Sheet.';
@@ -142,7 +146,7 @@ final class PosteController extends AbstractController
             return 'Un libellé ne peut pas dépasser 100 caractères.';
         }
         if ($saisie['places'] < 1 || $saisie['places'] > self::PLACES_MAX) {
-            return sprintf('Le nombre de personnes va de 1 à %d.', self::PLACES_MAX);
+            return t('Le nombre de personnes va de 1 à %n%.', ['%n%' => self::PLACES_MAX]);
         }
         if ($saisie['ordre'] < 0 || $saisie['ordre'] > 1000) {
             return 'L’ordre va de 0 à 1000.';
@@ -153,7 +157,7 @@ final class PosteController extends AbstractController
         $norme = fn (Poste $r) => Texte::libelle(rtrim($r->getLibelleSheet(), '* '));
         foreach ($existants as $autre) {
             if ($autre !== $poste && !$autre->partageSaLigneAvec($candidat) && ($autre->correspondA($norme($candidat)) || $candidat->correspondA($norme($autre)))) {
-                return sprintf('Cette ligne du Sheet est déjà celle du poste « %s ». Pour partager ses cases, écrivez le même libellé : %s', $autre->getLibelle(), $autre->getLibelleSheet());
+                return t('Cette ligne du Sheet est déjà celle du poste « %poste% ». Pour partager ses cases, écrivez le même libellé : %libelle%', ['%poste%' => $autre->getLibelle(), '%libelle%' => $autre->getLibelleSheet()]);
             }
         }
 
@@ -195,7 +199,7 @@ final class PosteController extends AbstractController
         }
         $this->em->flush();
         $this->oublierLesRolesSansPoste();
-        $this->addFlash('succes', sprintf('Le poste « %s » est enregistré.%s', $poste->getLibelle(), $relire ? ' Synchronisez le trimestre pour lire sa ligne dans le Google Sheet.' : ''));
+        $this->addFlash('succes', new Phrases(t('Le poste « %poste% » est enregistré.', ['%poste%' => $poste->getLibelle()]), $relire ? 'Synchronisez le trimestre pour lire sa ligne dans le Google Sheet.' : null));
 
         return $this->redirectToRoute('postes');
     }

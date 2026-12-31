@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Entity\Personne;
 use App\Entity\Role;
+use App\Langue\Traduisible;
 use App\Planning\Grille\Texte;
 use App\Planning\Synchronisation\NomsInconnus;
 use App\Planning\Synchronisation\PostesManquants;
@@ -19,6 +20,9 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\TranslatableMessage;
+
+use function Symfony\Component\Translation\t;
 
 #[Route('/personnes')]
 final class PersonneController extends AbstractController
@@ -106,16 +110,16 @@ final class PersonneController extends AbstractController
         try {
             if (\in_array($request->request->get('action'), ['texte', 'ecarter'], true)) {
                 $inconnus->garderCommeTexte($nom);
-                $this->addFlash('succes', sprintf('« %s » est gardé comme texte au planning : ce n’est pas une personne.', $nom));
+                $this->addFlash('succes', t('« %nom% » est gardé comme texte au planning : ce n’est pas une personne.', ['%nom%' => $nom]));
             } elseif ('creer' === $request->request->get('action')) {
-                $this->addFlash('succes', sprintf('%s est maintenant dans la liste des personnes.', $inconnus->creer($nom, $request->request->getBoolean('avec_postes'))->getNom()));
+                $this->addFlash('succes', t('%nom% est maintenant dans la liste des personnes.', ['%nom%' => $inconnus->creer($nom, $request->request->getBoolean('avec_postes'))->getNom()]));
             } else {
                 $personne = $this->personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choisissez la personne à associer.');
                 $inconnus->associer($nom, $personne, $request->request->getBoolean('avec_postes'));
-                $this->addFlash('succes', sprintf('« %s » est maintenant reconnu comme %s.', $nom, $personne->getNom()));
+                $this->addFlash('succes', t('« %texte% » est maintenant reconnu comme %nom%.', ['%texte%' => $nom, '%nom%' => $personne->getNom()]));
             }
         } catch (\DomainException $e) {
-            $this->addFlash('erreur', $e->getMessage());
+            $this->addFlash('erreur', Traduisible::de($e));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $request->request->getInt('trimestre')]);
@@ -132,10 +136,10 @@ final class PersonneController extends AbstractController
         $trimestre = $trimestres->find($request->request->getInt('trimestre')) ?? throw $this->createNotFoundException();
         if ('ajouter' === $request->request->get('action')) {
             $manquants->ajouterLePoste($personne, $poste);
-            $this->addFlash('succes', sprintf('%s a maintenant le rôle « %s ».', $personne->getNom(), $poste->getLibelle()));
+            $this->addFlash('succes', t('%nom% a maintenant le rôle « %poste% ».', ['%nom%' => $personne->getNom(), '%poste%' => $poste->getLibelle()]));
         } else {
             $manquants->accepter($personne, $poste, $trimestre);
-            $this->addFlash('succes', sprintf('%s reste au planning sans avoir le rôle « %s ».', $personne->getNom(), $poste->getLibelle()));
+            $this->addFlash('succes', t('%nom% reste au planning sans avoir le rôle « %poste% ».', ['%nom%' => $personne->getNom(), '%poste%' => $poste->getLibelle()]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
@@ -160,7 +164,7 @@ final class PersonneController extends AbstractController
         }
         $this->em->remove($personne);
         $this->em->flush();
-        $this->addFlash('succes', sprintf('%s a été supprimé de la liste. Le Google Sheet n’a pas été touché.', $personne->getNom()));
+        $this->addFlash('succes', t('%nom% a été supprimé de la liste. Le Google Sheet n’a pas été touché.', ['%nom%' => $personne->getNom()]));
 
         return $this->redirectToRoute('personnes');
     }
@@ -261,7 +265,7 @@ final class PersonneController extends AbstractController
     }
 
     /** @param list<string> $alias */
-    private function erreur(?Personne $personne, string $nom, array $alias): ?string
+    private function erreur(?Personne $personne, string $nom, array $alias): string|TranslatableMessage|null
     {
         foreach ([$nom, ...$alias] as $n) {
             if (null !== $refus = $this->personnes->refusDuNom($n, $personne)) {
@@ -303,13 +307,13 @@ final class PersonneController extends AbstractController
         return 0 !== $idDepartement && null === $this->departements->find($idDepartement) ? 'Ce département n’existe plus. Choisissez-en un autre.' : null;
     }
 
-    private function erreurDeConnexion(?Personne $personne, bool $admin, string $email): ?string
+    private function erreurDeConnexion(?Personne $personne, bool $admin, string $email): string|TranslatableMessage|null
     {
         if ('' !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'Cette adresse e-mail n’est pas valable.';
         }
         if ('' !== $email && null !== ($autre = $this->personnes->findOneBy(['email' => $email])) && $autre !== $personne) {
-            return sprintf('Cette adresse e-mail est déjà celle de %s.', $autre->getNomComplet());
+            return t('Cette adresse e-mail est déjà celle de %nom%.', ['%nom%' => $autre->getNomComplet()]);
         }
         if (!$admin) {
             return null;
@@ -353,14 +357,14 @@ final class PersonneController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', sprintf('%s est enregistré (« %s » dans le planning).', $personne->getNomComplet(), $personne->getNom()));
+        $this->addFlash('succes', t('%nom% est enregistré (« %planning% » dans le planning).', ['%nom%' => $personne->getNomComplet(), '%planning%' => $personne->getNom()]));
         if ($inviter) {
             $utilisateur = $this->getUser();
             try {
                 $this->inscriptions->inviter($personne, $utilisateur instanceof \App\Security\Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
-                $this->addFlash('succes', sprintf('Invitation envoyée à %s : la personne choisit elle-même comment recevoir les messages.', $personne->getEmail()));
+                $this->addFlash('succes', t('Invitation envoyée à %email% : la personne choisit elle-même comment recevoir les messages.', ['%email%' => $personne->getEmail()]));
             } catch (\App\Whatsapp\EnvoiRefuse $e) {
-                $this->addFlash('erreur', $e->getMessage());
+                $this->addFlash('erreur', Traduisible::de($e));
             }
         }
 
