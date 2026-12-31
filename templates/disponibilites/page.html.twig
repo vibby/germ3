@@ -4,7 +4,7 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Tes disponibilités'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Bonjour %prenom%. Pour le planning de %trimestre%, dis pour chaque samedi si tu es disponible. « Je ne sais pas encore » : on évitera de te mettre ce jour-là. Sans réponse de ta part, tu es compté disponible tout le trimestre.'|trans({'%prenom%': prenom, '%trimestre%': periode.libelle|lower}) }}</p>
+    <p class="u-font--primary--m">{{ 'Bonjour %prenom%. Pour le planning de %trimestre%, dis pour chaque samedi si tu es disponible. « Je ne sais pas encore » : on évitera de te mettre ce jour-là. Sans réponse de ta part, tu es compté disponible tout le trimestre.'|trans({'%prenom%': prenom, '%trimestre%': periode.libelleDans(app.request.locale)}) }}</p>
 {% endblock %}
 
 {% block contenu %}

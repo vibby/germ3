@@ -10,6 +10,7 @@ use App\Planning\Cycle\EnvoiDesSabbats;
 use App\Whatsapp\Remplacements;
 use App\Whatsapp\Reponses;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use App\Presentation\CapturesDemo;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -86,6 +87,9 @@ final class PresentationController extends AbstractController
             ? $modeles->remplir($code, $valeurs)
             : $modeles->modele($code)->remplir($t($modeles->modele($code)->defaut), $valeurs);
         $site = 'germ.beauvivre.fr';
+        $captures = CapturesDemo::pour($traducteur->getLocale());
+        // Le centre du n-ième élément touché sur une page.
+        $touche = static fn (string $page, int $n): array => ['type' => 'toucherPage', 'x' => $captures[$page]['touches'][$n][0], 'y' => $captures[$page]['touches'][$n][1]];
 
         return [
             [
@@ -93,15 +97,15 @@ final class PresentationController extends AbstractController
                 'quand' => $t('Une fois'),
                 'texte' => $t('Un responsable t’invite par e-mail, ou tu le demandes toi-même sur cette page. Le lien reçu ouvre tes réglages : WhatsApp, e-mail ou Telegram.'),
                 'actions' => [
-                    ['type' => 'page', 'image' => 'reglages', 'hauteur' => 1352, 'adresse' => $site.'/inscription/…'],
-                    ['type' => 'toucherPage', 'x' => 53, 'y' => 607],
+                    ['type' => 'page', 'image' => 'reglages', 'hauteur' => $captures['reglages']['hauteur'], 'adresse' => $site.'/inscription/…'],
+                    $touche('reglages', 0),
                     ['type' => 'image', 'image' => 'reglages-1'],
-                    ['type' => 'toucherPage', 'x' => 180, 'y' => 850],
+                    $touche('reglages', 1),
                     ['type' => 'image', 'image' => 'reglages-2'],
-                    ['type' => 'toucherPage', 'x' => 43, 'y' => 979],
+                    $touche('reglages', 2),
                     ['type' => 'image', 'image' => 'reglages-rempli'],
-                    ['type' => 'toucherPage', 'x' => 120, 'y' => 1056],
-                    ['type' => 'charger', 'image' => 'reglages-ok', 'hauteur' => 1475],
+                    $touche('reglages', 3),
+                    ['type' => 'charger', 'image' => 'reglages-ok', 'hauteur' => $captures['reglages-ok']['hauteur']],
                 ],
             ],
             [
@@ -113,15 +117,15 @@ final class PresentationController extends AbstractController
                     ['type' => 'jour', 'texte' => $t('mercredi 2 décembre')],
                     ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('janvier – mars 2027')]), 'boutons' => [['texte' => $t(EnvoiDesLiens::BOUTON), 'lien' => true]]],
                     ['type' => 'toucher', 'bouton' => $t(EnvoiDesLiens::BOUTON)],
-                    ['type' => 'page', 'image' => 'dispos', 'hauteur' => 2741, 'adresse' => $site.'/disponibilites/…'],
-                    ['type' => 'toucherPage', 'x' => 176, 'y' => 1207],
+                    ['type' => 'page', 'image' => 'dispos', 'hauteur' => $captures['dispos']['hauteur'], 'adresse' => $site.'/disponibilites/…'],
+                    $touche('dispos', 0),
                     ['type' => 'image', 'image' => 'dispos-1'],
-                    ['type' => 'toucherPage', 'x' => 288, 'y' => 1634],
+                    $touche('dispos', 1),
                     ['type' => 'image', 'image' => 'dispos-2'],
-                    ['type' => 'toucherPage', 'x' => 176, 'y' => 1933],
+                    $touche('dispos', 2),
                     ['type' => 'image', 'image' => 'dispos-rempli'],
-                    ['type' => 'toucherPage', 'x' => 79, 'y' => 2468],
-                    ['type' => 'charger', 'image' => 'dispos-ok', 'hauteur' => 2843],
+                    $touche('dispos', 3),
+                    ['type' => 'charger', 'image' => 'dispos-ok', 'hauteur' => $captures['dispos-ok']['hauteur']],
                 ],
             ],
             [
@@ -168,9 +172,9 @@ final class PresentationController extends AbstractController
                     ['type' => 'ecrit', 'texte' => $t('Je serai en déplacement le 6 février, désolée !')],
                     ['type' => 'recu', 'texte' => $message('reponse_libre', []), 'liens' => [$t('Tes prochains services :').' https://'.$site.'/mes-services/…', $t('Modifier tes paramètres :').' https://'.$site.'/mon-compte/…']],
                     ['type' => 'toucherLien', 'lien' => 0],
-                    ['type' => 'page', 'image' => 'services', 'hauteur' => 1303, 'adresse' => $site.'/mes-services/…'],
-                    ['type' => 'toucherPage', 'x' => 75, 'y' => 827],
-                    ['type' => 'charger', 'image' => 'services-ok', 'hauteur' => 1393],
+                    ['type' => 'page', 'image' => 'services', 'hauteur' => $captures['services']['hauteur'], 'adresse' => $site.'/mes-services/…'],
+                    $touche('services', 0),
+                    ['type' => 'charger', 'image' => 'services-ok', 'hauteur' => $captures['services-ok']['hauteur']],
                 ],
             ],
         ];

@@ -47,7 +47,7 @@
             manquee: ['Date passée', 'attention'],
             bientot: ['Pas encore programmé', 'neutre'],
         } %}
-        <twig:Section id="cycle" :titre="'Préparation de %trimestre%'|trans({'%trimestre%': cycle.periode.libelle|lower})"
+        <twig:Section id="cycle" :titre="'Préparation de %trimestre%'|trans({'%trimestre%': cycle.periode.libelleDans(app.request.locale)})"
             :intro="cycle.actif
                 ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de %jours% jours au plus.'|trans({'%jours%': cycle.rattrapage})
                 : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.'">
@@ -76,7 +76,7 @@
                     <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
                     <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ (cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme')|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
-                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">{{ 'Disponibilités de %trimestre%'|trans({'%trimestre%': cycle.periode.libelle|lower}) }}</a>
+                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">{{ 'Disponibilités de %trimestre%'|trans({'%trimestre%': cycle.periode.libelleDans(app.request.locale)}) }}</a>
             </twig:Actions>
         </twig:Section>
 

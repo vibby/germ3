@@ -12,7 +12,7 @@
         {% if erreur %}
             <twig:Alerte type="erreur">{{ erreur|trans }}</twig:Alerte>
         {% elseif enregistre %}
-            <twig:Alerte id="merci" type="succes">{{ 'C’est enregistré, merci ! Tu recevras les messages par %canal%.'|trans({'%canal%': canaux[personne.canal]|trans|lower}) }} {% if expire_le %}{{ 'Tu peux revenir sur cette page pour changer tes choix jusqu’au %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alerte>
+            <twig:Alerte id="merci" type="succes">{{ 'C’est enregistré, merci ! Tu recevras les messages par %canal%.'|trans({'%canal%': 'email' == personne.canal ? canaux[personne.canal]|trans|lower : canaux[personne.canal]|trans}) }} {% if expire_le %}{{ 'Tu peux revenir sur cette page pour changer tes choix jusqu’au %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alerte>
         {% endif %}
 
         {% if lien_telegram %}

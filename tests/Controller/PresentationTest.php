@@ -43,7 +43,10 @@ final class PresentationTest extends WebTestCase
         self::assertStringNotContainsString('..', $textes);
         foreach (array_merge(...array_column($etapes, 'actions')) as $action) {
             if (isset($action['image'])) {
-                self::assertFileExists(__DIR__.'/../../public/images/demo/'.$action['image'].'.webp');
+                // Une capture par langue de l'interface.
+                foreach (array_keys(\App\Langue\Langues::NOMS) as $langue) {
+                    self::assertFileExists(__DIR__.'/../../public/images/demo/'.$langue.'/'.$action['image'].'.webp');
+                }
             }
         }
         self::assertStringNotContainsString('bénévole', $crawler->filter('body')->text());

@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="'Disponibilités de %trimestre%'|trans({'%trimestre%': periode.libelle|lower})" :retour="{texte: 'Trimestres', href: path('trimestres')}"
+    <twig:EnTete :titre="'Disponibilités de %trimestre%'|trans({'%trimestre%': periode.libelleDans(app.request.locale)})" :retour="{texte: 'Trimestres', href: path('trimestres')}"
         intro="Chaque personne répond par un lien personnel, valable jusqu’à la fin du trimestre. Sans réponse, elle est comptée disponible tous les samedis.">
         <twig:block name="actions"><twig:Pastille :ton="repondu == total ? 'ok' : 'neutre'">{{ '%repondu% sur %total% ont répondu'|trans({'%repondu%': repondu, '%total%': total}) }}</twig:Pastille></twig:block>
     </twig:EnTete>

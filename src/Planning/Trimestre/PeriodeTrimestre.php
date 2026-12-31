@@ -83,6 +83,23 @@ final class PeriodeTrimestre
         return sprintf('%s – %s %d', mb_convert_case($premier, MB_CASE_TITLE), mb_strtolower($dernier), $this->annee);
     }
 
+    /**
+     * Dans une phrase, en toutes lettres dans la langue de la page : « janvier – mars 2027 »,
+     * « January – March 2027 », « Januar – März 2027 ».
+     */
+    public function libelleDans(string $langue): string
+    {
+        if ('fr' === $langue) {
+            return mb_strtolower($this->libelle());
+        }
+        $mois = new \IntlDateFormatter($langue, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, 'LLLL');
+        $annee = $this->annee;
+        $nom = static fn (int $m): string => (string) $mois->format(new \DateTimeImmutable(sprintf('%d-%02d-15 12:00', $annee, $m), new \DateTimeZone('Europe/Paris')));
+        $premier = ($this->numero - 1) * 3 + 1;
+
+        return sprintf('%s – %s %d', $nom($premier), $nom($premier + 2), $this->annee);
+    }
+
     /** « PLANNING JANVIER FÉVRIER MARS 2027 », comme dans le Sheet. */
     public function titreDansLeSheet(): string
     {
