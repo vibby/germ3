@@ -6,6 +6,17 @@
 <div class="g-page">
     <twig:EnTete titre="Paramètres" intro="Les accès à Google, à WhatsApp et à Telegram, la tâche horaire et ce qui s’affiche publiquement. Les secrets enregistrés ici sont chiffrés." />
 
+    <div class="g-avec-sommaire">
+    <aside class="g-sommaire" aria-labelledby="titre-sommaire">
+        <p class="o-kicker u-color--gray" id="titre-sommaire">Sur cette page</p>
+        <ul class="g-sommaire__liste">
+            {% for id, texte in {messages: 'Messages de l’assistant', google: 'Compte Google', tache: 'Tâche horaire', whatsapp: 'WhatsApp', telegram: 'Telegram', api: 'API', confidentialite: 'Politique de confidentialité', departements: 'Départements du planning', textes: 'Textes qui ne sont pas des personnes'}|merge(outils_dev ? {dev: 'Outils de développement'} : {}) %}
+                <li><a href="#{{ id }}">{{ texte }}</a></li>
+            {% endfor %}
+        </ul>
+    </aside>
+    <div class="g-pile g-avec-sommaire__contenu">
+
     <twig:Section id="messages" titre="Messages de l’assistant" intro="Rappels, disponibilités, services du trimestre, remplacements, réponse aux messages écrits : un seul texte par message, envoyé sur WhatsApp, par e-mail et sur Telegram.">
         <p><a href="{{ path('parametres_messages') }}">Voir et modifier les textes des messages</a></p>
     </twig:Section>
@@ -186,5 +197,7 @@
             </twig:Formulaire>
         </twig:Section>
     {% endif %}
+</div>
+    </div>
 </div>
 {% endblock %}
