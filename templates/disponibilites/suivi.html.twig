@@ -1,35 +1,35 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Disponibilités · {{ periode.libelle }} · germ{% endblock %}
+{% block title %}{{ 'Disponibilités'|trans }} · {{ periode.libelle }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="'Disponibilités de ' ~ periode.libelle|lower" :retour="{texte: 'Trimestres', href: path('trimestres')}"
+    <twig:EnTete :titre="'Disponibilités de %trimestre%'|trans({'%trimestre%': periode.libelle|lower})" :retour="{texte: 'Trimestres', href: path('trimestres')}"
         intro="Chaque personne répond par un lien personnel, valable jusqu’à la fin du trimestre. Sans réponse, elle est comptée disponible tous les samedis.">
-        <twig:block name="actions"><twig:Pastille :ton="repondu == total ? 'ok' : 'neutre'">{{ repondu }} sur {{ total }} ont répondu</twig:Pastille></twig:block>
+        <twig:block name="actions"><twig:Pastille :ton="repondu == total ? 'ok' : 'neutre'">{{ '%repondu% sur %total% ont répondu'|trans({'%repondu%': repondu, '%total%': total}) }}</twig:Pastille></twig:block>
     </twig:EnTete>
 
     <twig:Section id="par-personne" titre="Par personne" largeur="pleine">
         <div class="g-defile">
             <table class="g-table g-cartes">
-                <thead><tr><th scope="col">Nom</th><th scope="col">Lien par WhatsApp</th><th scope="col">Réponse</th><th scope="col">Pas disponible</th><th scope="col">Ne sait pas encore</th><th scope="col"><span class="g-sr">Actions</span></th></tr></thead>
+                <thead><tr><th scope="col">{{ 'Nom'|trans }}</th><th scope="col">{{ 'Lien par WhatsApp'|trans }}</th><th scope="col">{{ 'Réponse'|trans }}</th><th scope="col">{{ 'Pas disponible'|trans }}</th><th scope="col">{{ 'Ne sait pas encore'|trans }}</th><th scope="col">{{ '<span class="g-sr">Actions</span>'|trans|raw }}</th></tr></thead>
                 <tbody>
                 {% for ligne in personnes %}
                     <tr data-personne="{{ ligne.personne.id }}">
                         <th scope="row">{{ ligne.personne.nomComplet }}</th>
-                        <td data-envoi data-label="Lien par WhatsApp">{% if ligne.envoi %}{{ ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible }}, le {{ ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris') }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}sans numéro ou accord{% else %}pas encore{% endif %}</td>
-                        <td data-label="Réponse">{% if ligne.reponse %}<twig:Pastille ton="ok">le {{ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') }}</twig:Pastille>{% else %}<span class="u-color--gray">pas de réponse</span>{% endif %}</td>
-                        <td data-label="Pas disponible">{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'disponible partout' : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
-                        <td data-label="Ne sait pas encore">{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>
+                        <td data-envoi data-label="{{ 'Lien par WhatsApp'|trans }}">{% if ligne.envoi %}{{ '%etat%, le %date%'|trans({'%etat%': (ligne.envoi.erreur ? 'refusé' : ligne.envoi.etatLisible)|trans, '%date%': ligne.envoi.creeLe|date('d/m/Y', 'Europe/Paris')}) }}{% elseif ligne.personne.roles is empty %}—{% elseif not ligne.personne.telephone or not ligne.personne.accordWhatsappLe %}{{ 'sans numéro ou accord'|trans }}{% else %}{{ 'pas encore'|trans }}{% endif %}</td>
+                        <td data-label="{{ 'Réponse'|trans }}">{% if ligne.reponse %}<twig:Pastille ton="ok">le {{ ligne.reponse.reponduLe|date('d/m/Y', 'Europe/Paris') }}</twig:Pastille>{% else %}<span class="u-color--gray">{{ 'pas de réponse'|trans }}</span>{% endif %}</td>
+                        <td data-label="{{ 'Pas disponible'|trans }}">{{ ligne.reponse ? (ligne.indisponible is empty ? (ligne.incertain is empty ? 'disponible partout'|trans : '—') : ligne.indisponible|join(', ')) : '—' }}</td>
+                        <td data-label="{{ 'Ne sait pas encore'|trans }}">{{ ligne.incertain is empty ? '—' : ligne.incertain|join(', ') }}</td>
                         <td class="u-text-align--right">
                             <span class="g-ligne g-ligne--serree u-flex--justify-end">
-                                <twig:Formulaire :action="path('suivi_disponibilites_lien', {periode: periode.code, id: ligne.personne.id})" jeton="disponibilites"><twig:Alps:Bouton variante="secondaire" petit>Créer un lien</twig:Alps:Bouton></twig:Formulaire>
-                                <twig:Formulaire :action="path('suivi_disponibilites_revoquer', {periode: periode.code, id: ligne.personne.id})" jeton="disponibilites"><twig:Alps:Bouton variante="discret" :aria-label="'Révoquer les liens de ' ~ ligne.personne.nomComplet">Révoquer</twig:Alps:Bouton></twig:Formulaire>
+                                <twig:Formulaire :action="path('suivi_disponibilites_lien', {periode: periode.code, id: ligne.personne.id})" jeton="disponibilites"><twig:Alps:Bouton variante="secondaire" petit>{{ 'Créer un lien'|trans }}</twig:Alps:Bouton></twig:Formulaire>
+                                <twig:Formulaire :action="path('suivi_disponibilites_revoquer', {periode: periode.code, id: ligne.personne.id})" jeton="disponibilites"><twig:Alps:Bouton variante="discret" :aria-label="'Révoquer les liens de %nom%'|trans({'%nom%': ligne.personne.nomComplet})">{{ 'Révoquer'|trans }}</twig:Alps:Bouton></twig:Formulaire>
                             </span>
                         </td>
                     </tr>
                 {% else %}
-                    <tr><td colspan="6">Aucune personne enregistrée.</td></tr>
+                    <tr><td colspan="6">{{ 'Aucune personne enregistrée.'|trans }}</td></tr>
                 {% endfor %}
                 </tbody>
             </table>
@@ -39,7 +39,7 @@
     <twig:Section id="par-samedi" titre="Par samedi">
         <ul class="g-liste">
             {% for samedi in samedis %}
-                <li class="g-liste__item g-liste__item--ligne"><span>{{ samedi.libelle|capitalize }}</span><span>{{ samedi.libres }} disponible{{ samedi.libres > 1 ? 's' }} sur {{ total }}{% if samedi.incertains %}, {{ samedi.incertains }} pas encore sûr{{ samedi.incertains > 1 ? 's' }}{% endif %}</span></li>
+                <li class="g-liste__item g-liste__item--ligne"><span>{{ samedi.libelle|capitalize }}</span><span>{{ '{0,1} %count% disponible sur %total%|]1,Inf[ %count% disponibles sur %total%'|trans({'%count%': samedi.libres, '%total%': total}) }}{% if samedi.incertains %}, {{ '{1} %count% pas encore sûr|]1,Inf[ %count% pas encore sûrs'|trans({'%count%': samedi.incertains}) }}{% endif %}</span></li>
             {% endfor %}
         </ul>
     </twig:Section>

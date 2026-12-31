@@ -9,7 +9,7 @@ final class DeploiementControllerTest extends WebTestCase
 {
     public function testMauvaisJetonRepond404(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $client->request('POST', '/_deploiement/migrations', server: ['HTTP_X_DEPLOIEMENT_JETON' => 'faux']);
 
         self::assertResponseStatusCodeSame(404);
@@ -17,7 +17,7 @@ final class DeploiementControllerTest extends WebTestCase
 
     public function testLesMigrationsCreentLeSchemaSurUneBaseVide(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $connexion = static::getContainer()->get(Connection::class);
         $connexion->executeStatement('SET FOREIGN_KEY_CHECKS = 0');
         foreach ($connexion->createSchemaManager()->listTableNames() as $table) {

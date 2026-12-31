@@ -43,7 +43,7 @@ final class TelegramTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient());
+        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         self::mockTime('2027-01-10 12:00');
         $c = static::getContainer();

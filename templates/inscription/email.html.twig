@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ app.request ? app.request.locale : 'fr' }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
-    <p>Bonjour {{ prenom }},</p>
-    <p>{{ invite_par }} te propose de recevoir les messages du planning : rappels avant tes services, demande de tes disponibilités chaque trimestre, demandes de remplacement. Tu choisis comment les recevoir ({{ canaux|join(', ')|lower }}).</p>
-    <p><a href="{{ lien }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">Choisir comment recevoir mes messages</a></p>
-    <p style="color:#555;font-size:14px">Ce lien est pour toi seul et reste valable 30 jours. Tu peux y revenir pour changer tes choix. Si tu ne veux rien recevoir, ignore cet e-mail.</p>
+    <p>{{ 'Bonjour %prenom%,'|trans({'%prenom%': prenom}) }}</p>
+    <p>{{ '%qui% te propose de recevoir les messages du planning : rappels avant tes services, demande de tes disponibilités chaque trimestre, demandes de remplacement. Tu choisis comment les recevoir (%canaux%).'|trans({'%qui%': invite_par, '%canaux%': canaux|join(', ')|lower}) }}</p>
+    <p><a href="{{ lien }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">{{ 'Choisir comment recevoir mes messages'|trans }}</a></p>
+    <p style="color:#555;font-size:14px">{{ 'Ce lien est pour toi seul et reste valable 30 jours. Tu peux y revenir pour changer tes choix. Si tu ne veux rien recevoir, ignore cet e-mail.'|trans }}</p>
 </body>
 </html>

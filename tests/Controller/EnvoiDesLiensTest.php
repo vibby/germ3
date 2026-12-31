@@ -32,7 +32,7 @@ final class EnvoiDesLiensTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient());
+        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         self::mockTime('2026-12-02 09:00');
         $c = static::getContainer();

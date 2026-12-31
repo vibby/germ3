@@ -538,17 +538,17 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-pages{margin:1rem 0;gap:.25rem}
 .g-jeton{font-size:1rem;user-select:all}
 
-/* ---------- Grille ALPS : 7 colonnes visibles, au plus 1600 px ---------- */
+/* ---------- Grille ALPS : 7 colonnes visibles, au plus 2000 px ---------- */
 /*
  * ALPS calcule ses colonnes sur toute la largeur de l'écran (100vw / 7), sans maximum, et dessine leurs filets
- * (has-grid) en #f5f5f5, presque invisibles. germ plafonne la grille à 1600 px, centrée, et marque chaque colonne
+ * (has-grid) en #f5f5f5, presque invisibles. germ plafonne la grille à 2000 px, centrée, et marque chaque colonne
  * d'un filet léger. Les blocs se posent sur les colonnes : texte et formulaires sur 4, tableaux sur les 6,
  * cartes par tiers (2 colonnes chacune).
  */
-:root{--g-largeur:min(100vw,1600px);--g-col:calc(var(--g-largeur) / 7);--g-grille:rgba(54,19,0,.08)}
+:root{--g-largeur:min(100vw,2000px);--g-col:calc(var(--g-largeur) / 7);--g-grille:rgba(54,19,0,.08)}
 .u-theme--dark{--g-grille:rgba(255,255,255,.07)}
 body.body{background:var(--g-fond)}
-.l-wrap{max-width:1600px;margin-inline:auto}
+.l-wrap{max-width:2000px;margin-inline:auto}
 .l-wrap__content{width:calc(var(--g-col) * 6 - .01px);background-color:var(--g-page)}
 .l-wrap__sabbath{width:calc(var(--g-col) - .01px)}
 .c-header--inner{padding-left:var(--g-gouttiere);padding-right:var(--g-gouttiere)}
@@ -607,3 +607,12 @@ body.body{background:var(--g-fond)}
   .g-planning__panneau .g-evenement{width:100%;margin:0}
   .g-planning__panneau .g-postes>div{grid-template-columns:minmax(6rem,40%) 1fr}
 }
+/* <twig:Langues> : choix de la langue (pages publiques, connexion). */
+.g-langues{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.125rem;font:600 .8125rem/1 "Noto Sans",Helvetica,Arial,sans-serif}
+.g-langues__icone{color:var(--g-gris);margin-right:.25rem}
+.g-langues a{display:inline-flex;align-items:center;justify-content:center;min-width:2.25rem;min-height:44px;padding:0 .25rem;color:var(--g-gris);text-decoration:none!important;letter-spacing:.04em}
+.g-langues a:hover{color:var(--g-brun)}
+.g-langues a[aria-current]{color:var(--g-encre);text-decoration:underline!important;text-underline-offset:.3em;text-decoration-thickness:2px}
+.g-entete-public__droite{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+.g-cadre__langues{align-self:flex-end;margin-bottom:-.75rem!important}
+.u-theme--dark .g-langues a[aria-current]{color:#fff}

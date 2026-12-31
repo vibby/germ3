@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Trimestres · germ{% endblock %}
+{% block title %}{{ 'Trimestres'|trans }} · germ{% endblock %}
 
 {# Google compare l'origine du site à la restriction de la clé API du sélecteur Drive. #}
 {% block meta %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endblock %}
@@ -11,14 +11,14 @@
 
 
     <div class="g-avec-cote">
-    <aside class="g-avec-cote__cote" aria-label="Plannings et compte Google">
+    <aside class="g-avec-cote__cote" aria-label="{{ 'Plannings et compte Google'|trans }}">
         {% if trimestres is not empty %}
             <twig:Section id="liste" titre="Plannings">
                 <ul class="g-liste">
                     {% for t in trimestres %}
                         <li class="g-liste__item g-liste__item--ligne">
                             <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
-                            <twig:Pastille :ton="t.estRelie ? 'neutre' : 'attention'">{{ not t.estRelie ? 'délié du Google Sheet' : t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</twig:Pastille>
+                            <twig:Pastille :ton="t.estRelie ? 'neutre' : 'attention'">{{ not t.estRelie ? 'délié du Google Sheet'|trans : t.derniereSynchro ? 'synchronisé le %date%'|trans({'%date%': t.derniereSynchro|date('d/m/Y', 'Europe/Paris')}) : 'jamais synchronisé'|trans }}</twig:Pastille>
                         </li>
                     {% endfor %}
                 </ul>
@@ -26,14 +26,14 @@
         {% endif %}
         <twig:Section id="compte-google" titre="Compte Google">
             {% if not google_configure %}
-                <p>Renseignez d’abord les identifiants de l’application Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
+                <p>{{ 'Renseignez d’abord les identifiants de l’application Google dans les'|trans }} <a href="{{ path('parametres') }}">{{ 'paramètres'|trans }}</a>.</p>
             {% else %}
-                <p>{{ google_connecte
+                <p>{{ (google_connecte
                     ? 'Connecté. germ n’accède qu’aux Google Sheets choisis ici et à ceux qu’il crée.'
-                    : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’il créera.' }}</p>
+                    : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’il créera.')|trans }}</p>
                 <twig:Formulaire :action="path('google_connexion')" jeton="google">
                     <input type="hidden" name="retour" value="trimestres">
-                    <twig:Alps:Bouton :variante="google_connecte ? 'secondaire' : 'principal'">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</twig:Alps:Bouton>
+                    <twig:Alps:Bouton :variante="google_connecte ? 'secondaire' : 'principal'">{{ (google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google')|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
             {% endif %}
         </twig:Section>
@@ -47,24 +47,24 @@
             manquee: ['Date passée', 'attention'],
             bientot: ['Pas encore programmé', 'neutre'],
         } %}
-        <twig:Section id="cycle" :titre="'Préparation de ' ~ cycle.periode.libelle|lower"
+        <twig:Section id="cycle" :titre="'Préparation de %trimestre%'|trans({'%trimestre%': cycle.periode.libelle|lower})"
             :intro="cycle.actif
-                ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de ' ~ cycle.rattrapage ~ ' jours au plus.'
+                ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de %jours% jours au plus.'|trans({'%jours%': cycle.rattrapage})
                 : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.'">
             <twig:block name="actions">
-                <twig:Pastille :ton="cycle.actif ? 'ok' : 'attention'">{{ cycle.actif ? 'activé' : 'suspendu' }}</twig:Pastille>
+                <twig:Pastille :ton="cycle.actif ? 'ok' : 'attention'">{{ (cycle.actif ? 'activé' : 'suspendu')|trans }}</twig:Pastille>
             </twig:block>
             <table class="g-table g-cartes">
-                <thead><tr><th scope="col">Date</th><th scope="col">Étape</th><th scope="col">État</th><th scope="col"><span class="g-sr">Action</span></th></tr></thead>
+                <thead><tr><th scope="col">{{ 'Date'|trans }}</th><th scope="col">{{ 'Étape'|trans }}</th><th scope="col">{{ 'État'|trans }}</th><th scope="col">{{ '<span class="g-sr">Action</span>'|trans|raw }}</th></tr></thead>
                 <tbody>
                 {% for etape in cycle.etapes %}
                     <tr data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
-                        <td class="u-no-wrap" data-label="Date">{{ etape.date|date('d/m/Y') }}</td>
-                        <td data-label="Étape">{{ etape.libelle }}{% if etape.detail %}<br><span class="g-aide{{ etape.etat == 'erreur' ? ' u-color--error' }}">{{ etape.detail }}</span>{% endif %}</td>
-                        <td data-label="État"><twig:Pastille :ton="etats[etape.etat][1]">{{ etats[etape.etat][0] }}</twig:Pastille>{% if etape.le %}<br><span class="g-aide">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
+                        <td class="u-no-wrap" data-label="{{ 'Date'|trans }}">{{ etape.date|date('d/m/Y') }}</td>
+                        <td data-label="{{ 'Étape'|trans }}">{{ etape.libelle|trans }}{% if etape.detail %}<br><span class="g-aide{{ etape.etat == 'erreur' ? ' u-color--error' }}">{{ etape.detail }}</span>{% endif %}</td>
+                        <td data-label="{{ 'État'|trans }}"><twig:Pastille :ton="etats[etape.etat][1]">{{ etats[etape.etat][0]|trans }}</twig:Pastille>{% if etape.le %}<br><span class="g-aide">{{ 'le %date%'|trans({'%date%': etape.le|date('d/m/Y à H:i'|trans, 'Europe/Paris')}) }}</span>{% endif %}</td>
                         <td class="u-text-align--right">
                             {% if etape.etat not in ['faite', 'bientot'] %}
-                                <twig:Formulaire :action="path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code})" jeton="cycle"><twig:Alps:Bouton variante="secondaire" petit>Lancer</twig:Alps:Bouton></twig:Formulaire>
+                                <twig:Formulaire :action="path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code})" jeton="cycle"><twig:Alps:Bouton variante="secondaire" petit>{{ 'Lancer'|trans }}</twig:Alps:Bouton></twig:Formulaire>
                             {% endif %}
                         </td>
                     </tr>
@@ -74,9 +74,9 @@
             <twig:Actions>
                 <twig:Formulaire :action="path('cycle_automatisme')" jeton="cycle">
                     <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
-                    <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</twig:Alps:Bouton>
+                    <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ (cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme')|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
-                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a>
+                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">{{ 'Disponibilités de %trimestre%'|trans({'%trimestre%': cycle.periode.libelle|lower}) }}</a>
             </twig:Actions>
         </twig:Section>
 
@@ -84,20 +84,20 @@
             <twig:ChoixSheet :action="path('trimestre_ajouter')" :jeton="csrf_token('trimestre')" :pret="selecteur_pret" avecLibelle />
         </twig:Section>
 
-        <twig:Section id="vierge" titre="Créer le Google Sheet de {{ prochain.libelle|lower }}">
-            <p>Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier.</p>
+        <twig:Section id="vierge" :titre="'Créer le Google Sheet de %trimestre%'|trans({'%trimestre%': prochain.libelle|lower})">
+            <p>{{ 'Pour %trimestre%, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="%lien%">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier.'|trans({'%trimestre%': prochain.libelle|lower|e, '%lien%': path('parametres') ~ '#departements'})|raw }}</p>
             {% if modele %}
-                <p>Ou reprenez <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.libelle }}</a>, le trimestre d’avant : sa mise en page et ses responsables, avec les nouvelles dates et une grille vide.</p>
+                <p>{{ 'Ou reprenez'|trans }} <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.libelle }}</a>{{ ', le trimestre d’avant : sa mise en page et ses responsables, avec les nouvelles dates et une grille vide.'|trans }}</p>
             {% endif %}
             <twig:Actions>
                 {% if modele %}
                     <twig:Formulaire :action="path('trimestre_suivant', {id: modele.id})" jeton="suivant">
-                        <twig:Alps:Bouton :disabled="not google_connecte">Reprendre {{ modele.libelle|lower }}</twig:Alps:Bouton>
+                        <twig:Alps:Bouton :disabled="not google_connecte">{{ 'Reprendre %trimestre%'|trans({'%trimestre%': modele.libelle|lower}) }}</twig:Alps:Bouton>
                     </twig:Formulaire>
                 {% endif %}
                 <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">
                     <input type="hidden" name="periode" value="{{ prochain.code }}">
-                    <twig:Alps:Bouton variante="secondaire" :disabled="not google_connecte">Créer un Google Sheet vierge</twig:Alps:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" :disabled="not google_connecte">{{ 'Créer un Google Sheet vierge'|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
             </twig:Actions>
         </twig:Section>

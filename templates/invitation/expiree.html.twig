@@ -1,6 +1,6 @@
 {% extends 'mot_de_passe/_cadre.html.twig' %}
-{% block title %}Lien expiré · germ{% endblock %}
+{% block title %}{{ 'Lien expiré'|trans }} · germ{% endblock %}
 {% block contenu %}
-    <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">Ce lien ne marche plus</h1>
-    <p class="u-color--gray">Il a déjà servi, il a été annulé, ou il date de plus de 24 heures. Demandez une nouvelle invitation au responsable qui vous l’a envoyée.</p>
+    <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">{{ 'Ce lien ne marche plus'|trans }}</h1>
+    <p class="u-color--gray">{{ 'Il a déjà servi, il a été annulé, ou il date de plus de 24 heures. Demandez une nouvelle invitation au responsable qui vous l’a envoyée.'|trans }}</p>
 {% endblock %}

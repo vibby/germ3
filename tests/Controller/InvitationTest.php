@@ -25,7 +25,7 @@ final class InvitationTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = static::createClient();
+        $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->client->disableReboot();
         self::mockTime('2027-01-10 12:00');
         $this->em = static::getContainer()->get(EntityManagerInterface::class);

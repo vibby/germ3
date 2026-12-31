@@ -35,7 +35,7 @@ final class MessagesTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient());
+        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         $c = static::getContainer();
         $this->viderLaBase($c->get(EntityManagerInterface::class));

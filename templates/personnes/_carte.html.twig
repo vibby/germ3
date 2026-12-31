@@ -11,23 +11,23 @@
     {% if carte.points is empty %}
         <p class="g-aide" id="carte-vide">
             {%- if personnes is empty -%}
-                Aucune personne à placer.
+                {{ 'Aucune personne à placer.'|trans }}
             {%- else -%}
-                Aucune de ces personnes n’a encore de coordonnées GPS. Indiquez une adresse postale sur une fiche : ses coordonnées sont trouvées à l’enregistrement.
+                {{ 'Aucune de ces personnes n’a encore de coordonnées GPS. Indiquez une adresse postale sur une fiche : ses coordonnées sont trouvées à l’enregistrement.'|trans }}
             {%- endif -%}
         </p>
     {% endif %}
     {% if carte.points is not empty or carte.eglise %}
-        <div class="g-plan__fond" data-carte-target="fond" role="region" aria-label="Carte des personnes"></div>
+        <div class="g-plan__fond" data-carte-target="fond" role="region" aria-label="{{ 'Carte des personnes'|trans }}"></div>
         <p class="g-aide g-ligne">
-            <span><span class="g-plan__pastille" aria-hidden="true"></span> une personne</span>
-            {% if carte.eglise %}<span id="carte-eglise"><svg class="g-plan__croix" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> l’église, {{ carte.eglise.adresse|replace({"\n": ', '}) }}</span>
-            {% else %}<span id="carte-sans-eglise">Pour placer l’église, indiquez son adresse postale dans les <a href="{{ path('parametres') }}#confidentialite">Paramètres</a> (Politique de confidentialité).</span>{% endif %}
+            <span><span class="g-plan__pastille" aria-hidden="true"></span> {{ 'une personne'|trans }}</span>
+            {% if carte.eglise %}<span id="carte-eglise"><svg class="g-plan__croix" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'l’église, %adresse%'|trans({'%adresse%': carte.eglise.adresse|replace({"\n": ', '})}) }}</span>
+            {% else %}<span id="carte-sans-eglise">{{ 'Pour placer l’église, indiquez son adresse postale dans les'|trans }} <a href="{{ path('parametres') }}#confidentialite">{{ 'Paramètres'|trans }}</a> {{ '(Politique de confidentialité).'|trans }}</span>{% endif %}
         </p>
     {% endif %}
     {% if carte.points is not empty %}
         <details class="g-plan__liste">
-            <summary>Liste des personnes sur la carte</summary>
+            <summary>{{ 'Liste des personnes sur la carte'|trans }}</summary>
             <ul class="g-liste" id="carte-personnes">
                 {% for p in carte.points %}
                     <li class="g-liste__item">
@@ -50,5 +50,5 @@
     </twig:Section>
 {% endif %}
 {% if carte.sans_adresse > 0 %}
-    <p class="g-aide" id="carte-sans-adresse">{{ carte.sans_adresse }} personne{{ carte.sans_adresse > 1 ? 's n’ont' : ' n’a' }} pas d’adresse postale.</p>
+    <p class="g-aide" id="carte-sans-adresse">{{ '{1} %count% personne n’a pas d’adresse postale.|]1,Inf[ %count% personnes n’ont pas d’adresse postale.'|trans({'%count%': carte.sans_adresse}) }}</p>
 {% endif %}

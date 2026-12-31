@@ -14,7 +14,7 @@ final class MiseEnPageTest extends WebTestCase
 
     public function testLesPagesDesResponsablesSuiventLaGrilleAlps(): void
     {
-        $client = self::connecter(static::createClient());
+        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $crawler = $client->request('GET', '/personnes/nouvelle');
         self::assertResponseIsSuccessful();
 
@@ -39,7 +39,7 @@ final class MiseEnPageTest extends WebTestCase
 
     public function testSansConnexionNiTiroirNiPied(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $crawler = $client->request('GET', '/connexion');
         self::assertResponseIsSuccessful();
         self::assertCount(1, $crawler->filter('.l-wrap__sabbath'));

@@ -4,6 +4,6 @@
  #}
 {% props type = 'info', titre = null %}
 <div {{ attributes.defaults({class: 'g-flash is-' ~ type, role: type == 'erreur' ? 'alert' : 'status'}) }}>
-    {% if titre %}<p class="u-font-weight--bold">{{ titre }}</p>{% endif %}
+    {% if titre %}<p class="u-font-weight--bold">{{ titre|trans }}</p>{% endif %}
     {% block content %}{% endblock %}
 </div>

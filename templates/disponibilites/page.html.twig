@@ -1,18 +1,18 @@
 {% extends 'public.html.twig' %}
 
-{% block title %}Tes disponibilités · germ{% endblock %}
+{% block title %}{{ 'Tes disponibilités'|trans }} · germ{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">Tes disponibilités</h1>
-    <p class="u-font--primary--m">Bonjour {{ prenom }}. Pour le planning de {{ periode.libelle|lower }}, dis pour chaque samedi si tu es disponible. « Je ne sais pas encore » : on évitera de te mettre ce jour-là. Sans réponse de ta part, tu es compté disponible tout le trimestre.</p>
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'Tes disponibilités'|trans }}</h1>
+    <p class="u-font--primary--m">{{ 'Bonjour %prenom%. Pour le planning de %trimestre%, dis pour chaque samedi si tu es disponible. « Je ne sais pas encore » : on évitera de te mettre ce jour-là. Sans réponse de ta part, tu es compté disponible tout le trimestre.'|trans({'%prenom%': prenom, '%trimestre%': periode.libelle|lower}) }}</p>
 {% endblock %}
 
 {% block contenu %}
     <div class="g-etroit g-pile">
         {% if enregistre %}
-            <twig:Alerte id="merci" type="succes">C’est enregistré, merci ! Tu peux revenir sur cette page pour changer tes réponses jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }}.</twig:Alerte>
+            <twig:Alerte id="merci" type="succes">{{ 'C’est enregistré, merci ! Tu peux revenir sur cette page pour changer tes réponses jusqu’au %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alerte>
         {% elseif reponse %}
-            <twig:Alerte id="merci">Tu as répondu le {{ reponse.reponduLe|date('d/m/Y', 'Europe/Paris') }}. Tu peux changer tes réponses ci-dessous.</twig:Alerte>
+            <twig:Alerte id="merci">{{ 'Tu as répondu le %date%. Tu peux changer tes réponses ci-dessous.'|trans({'%date%': reponse.reponduLe|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alerte>
         {% endif %}
 
         <form method="post" class="g-pile">
@@ -22,14 +22,15 @@
                     <span aria-hidden="true" class="g-samedi__date">{{ samedi.libelle }}</span>
                     <span class="g-ligne g-choix-trois">
                         {% for valeur, libelle in {oui: 'Disponible', non: 'Pas disponible', peut_etre: 'Je ne sais pas encore'} %}
-                            <label class="g-choix"><input type="radio" name="reponse[{{ samedi.date }}]" value="{{ valeur }}" {{ samedi.etat == valeur ? 'checked' }}> {{ libelle }}</label>
+                            <label class="g-choix"><input type="radio" name="reponse[{{ samedi.date }}]" value="{{ valeur }}" {{ samedi.etat == valeur ? 'checked' }}> {{ libelle|trans }}</label>
                         {% endfor %}
                     </span>
                 </fieldset>
             {% endfor %}
-            <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
+            <twig:Actions><twig:Alps:Bouton>{{ 'Enregistrer'|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>
 
-        <p class="g-aide">Ce lien est personnel : ne le transmets pas. Tes réponses servent seulement à établir le planning (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+        {% set politique %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">{{ 'politique de confidentialité'|trans }}</a>{% else %}{{ 'politique de confidentialité'|trans }}{% endif %}{% endset %}
+        <p class="g-aide">{{ 'Ce lien est personnel : ne le transmets pas. Tes réponses servent seulement à établir le planning (voir la %politique%).'|trans({'%politique%': politique})|raw }}</p>
     </div>
 {% endblock %}

@@ -4,25 +4,25 @@
 {% block meta %}<meta name="google-site-verification" content="fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q" />{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">Le planning des services de l’église</h1>
-    <twig:Alps:Surtitre couleur="u-theme--color--lighter">ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES</twig:Alps:Surtitre>
-    <p class="u-font--primary--m">Sonorisation, projection, vidéo, prédication, musique… germ organise qui assure chaque service de l’église et prévient chacun de ses dates, directement dans WhatsApp, par e-mail ou sur Telegram. Rien à installer.</p>
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'Le planning des services de l’église'|trans }}</h1>
+    <twig:Alps:Surtitre couleur="u-theme--color--lighter">{{ 'ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES'|trans }}</twig:Alps:Surtitre>
+    <p class="u-font--primary--m">{{ 'Sonorisation, projection, vidéo, prédication, musique… germ organise qui assure chaque service de l’église et prévient chacun de ses dates, directement dans WhatsApp, par e-mail ou sur Telegram. Rien à installer.'|trans }}</p>
     <div class="g-ligne u-space--double--top">
-        <twig:Alps:Bouton variante="blanc" href="#rejoindre">Recevoir les messages du planning</twig:Alps:Bouton>
-        <twig:Alps:Bouton variante="contour-blanc" href="#parcours">Voir comment ça marche</twig:Alps:Bouton>
+        <twig:Alps:Bouton variante="blanc" href="#rejoindre">{{ 'Recevoir les messages du planning'|trans }}</twig:Alps:Bouton>
+        <twig:Alps:Bouton variante="contour-blanc" href="#parcours">{{ 'Voir comment ça marche'|trans }}</twig:Alps:Bouton>
     </div>
 {% endblock %}
 
 {% block contenu %}
     <section id="parcours" class="u-space--double--bottom" aria-labelledby="titre-parcours"
         data-controller="demo" data-demo-etapes-value="{{ etapes|json_encode }}" data-demo-images-value="{{ asset('images/demo')|trim('/', 'right') }}">
-        <h2 id="titre-parcours" class="u-font--primary--l u-theme--color--darker u-space--bottom">Ton parcours, de l’invitation au samedi</h2>
-        <p class="g-etroit u-space--bottom">Voici, sur le téléphone de Camille (une personne inventée), ce que tu reçois et ce que tu fais. Les messages sont ceux que l’assistant envoie vraiment ; les pages sont celles de l’application.</p>
+        <h2 id="titre-parcours" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Ton parcours, de l’invitation au samedi'|trans }}</h2>
+        <p class="g-etroit u-space--bottom">{{ 'Voici, sur le téléphone de Camille (une personne inventée), ce que tu reçois et ce que tu fais. Les messages sont ceux que l’assistant envoie vraiment ; les pages sont celles de l’application.'|trans }}</p>
         <div class="g-demo">
             <div class="g-tel" aria-hidden="true">
                 <div class="g-tel__ecran" data-demo-target="ecran">
                     <div class="g-tel__chat" data-demo-target="chat">
-                        <div class="g-tel__entete"><span class="g-tel__avatar">O</span><span><strong>Onésime</strong><br><small>assistant du planning</small></span></div>
+                        <div class="g-tel__entete"><span class="g-tel__avatar">O</span><span><strong>{{ 'Onésime'|trans }}</strong><br><small>{{ 'assistant du planning'|trans }}</small></span></div>
                         <div class="g-tel__fil" data-demo-target="fil"></div>
                         <div class="g-tel__saisie"><span data-demo-target="saisie"></span><span class="g-tel__envoyer">➤</span></div>
                     </div>
@@ -46,25 +46,25 @@
                         </li>
                     {% endfor %}
                 </ol>
-                <p><twig:Alps:Bouton variante="secondaire" type="button" data-demo-target="pause" data-action="demo#basculer" aria-pressed="false">Pause</twig:Alps:Bouton></p>
+                <p><twig:Alps:Bouton variante="secondaire" type="button" data-demo-target="pause" data-action="demo#basculer" aria-pressed="false">{{ 'Pause'|trans }}</twig:Alps:Bouton></p>
             </div>
         </div>
     </section>
 
     <section id="rejoindre" class="g-rejoindre u-space--double--bottom" aria-labelledby="titre-rejoindre">
         <div class="g-rejoindre__texte u-spacing--half">
-            <twig:Alps:Surtitre couleur="u-theme--color--base">Sans compte, sans application</twig:Alps:Surtitre>
-            <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">Recevoir les messages du planning</h2>
-            <p>Tu assures des services à l’église (sonorisation, projection, vidéo, musique…) ? Donne ton nom et ton e-mail.</p>
+            <twig:Alps:Surtitre couleur="u-theme--color--base">{{ 'Sans compte, sans application'|trans }}</twig:Alps:Surtitre>
+            <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">{{ 'Recevoir les messages du planning'|trans }}</h2>
+            <p>{{ 'Tu assures des services à l’église (sonorisation, projection, vidéo, musique…) ? Donne ton nom et ton e-mail.'|trans }}</p>
             <ol class="g-rejoindre__etapes">
-                <li>Un responsable du planning valide ta demande.</li>
-                <li>Tu reçois un e-mail pour choisir WhatsApp, l’e-mail ou Telegram.</li>
-                <li>Les rappels de tes services arrivent là où tu l’as choisi.</li>
+                <li>{{ 'Un responsable du planning valide ta demande.'|trans }}</li>
+                <li>{{ 'Tu reçois un e-mail pour choisir WhatsApp, l’e-mail ou Telegram.'|trans }}</li>
+                <li>{{ 'Les rappels de tes services arrivent là où tu l’as choisi.'|trans }}</li>
             </ol>
         </div>
         <div class="g-rejoindre__carte">
             {% if envoye %}
-                <twig:Alerte id="merci" type="succes">Merci, ta demande est enregistrée ! Un responsable du planning va la valider : tu recevras alors un e-mail. Pense à regarder dans les indésirables.</twig:Alerte>
+                <twig:Alerte id="merci" type="succes">{{ 'Merci, ta demande est enregistrée ! Un responsable du planning va la valider : tu recevras alors un e-mail. Pense à regarder dans les indésirables.'|trans }}</twig:Alerte>
             {% else %}
                 {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
                 <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-pile">
@@ -75,54 +75,56 @@
                     </div>
                     <twig:Champ libelle="Ton e-mail" nom="email" type="email" :valeur="saisie.email" requis maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
                     {# Invisible : seuls les robots le remplissent. #}
-                    <div class="g-sr" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
-                    <twig:Actions><twig:Alps:Bouton>Envoyer ma demande</twig:Alps:Bouton></twig:Actions>
+                    <div class="g-sr" aria-hidden="true"><label>{{ 'Site web'|trans }} <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
+                    <twig:Actions><twig:Alps:Bouton>{{ 'Envoyer ma demande'|trans }}</twig:Alps:Bouton></twig:Actions>
                 </form>
             {% endif %}
-            <p class="g-aide">Ton prénom, ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+            {% set politique %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">{{ 'politique de confidentialité'|trans }}</a>{% else %}{{ 'politique de confidentialité'|trans }}{% endif %}{% endset %}
+            <p class="g-aide">{{ 'Ton prénom, ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la %politique%).'|trans({'%politique%': politique})|raw }}</p>
         </div>
     </section>
 
     <section class="u-space--double--bottom" aria-labelledby="titre-messages">
-        <h2 id="titre-messages" class="u-font--primary--l u-theme--color--darker u-space--bottom">Les messages de l’assistant</h2>
-        <p class="g-etroit u-space--bottom">Ils sont signés Onésime, l’assistant du planning : ce n’est pas une personne. Chaque message propose ses réponses en boutons ; un responsable lit tout ce qu’il ne comprend pas.</p>
+        <h2 id="titre-messages" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Les messages de l’assistant'|trans }}</h2>
+        <p class="g-etroit u-space--bottom">{{ 'Ils sont signés Onésime, l’assistant du planning : ce n’est pas une personne. Chaque message propose ses réponses en boutons ; un responsable lit tout ce qu’il ne comprend pas.'|trans }}</p>
         <div class="g-defile">
             <table class="g-table g-cartes">
-                <thead><tr><th scope="col">Quand</th><th scope="col">Ce que tu reçois</th><th scope="col">Ce que tu peux faire</th></tr></thead>
+                <thead><tr><th scope="col">{{ 'Quand'|trans }}</th><th scope="col">{{ 'Ce que tu reçois'|trans }}</th><th scope="col">{{ 'Ce que tu peux faire'|trans }}</th></tr></thead>
                 <tbody>
-                    <tr><th scope="row">Un mois avant chaque trimestre</th><td data-label="Ce que tu reçois">Le lien vers tes samedis du trimestre</td><td data-label="Ce que tu peux faire">Dire, samedi par samedi : disponible, pas disponible, ou je ne sais pas encore</td></tr>
-                    <tr><th scope="row">Quinze jours avant le trimestre</th><td data-label="Ce que tu reçois">La liste de tes services</td><td data-label="Ce que tu peux faire">« Tout est bon » confirme tout ; sinon, changer tes disponibilités</td></tr>
-                    <tr><th scope="row">Deux semaines, puis trois jours avant un service</th><td data-label="Ce que tu reçois">Un rappel : la date et le poste</td><td data-label="Ce que tu peux faire">« Je confirme » ou « Je ne suis plus disponible » : ta place est alors proposée à d’autres</td></tr>
-                    <tr><th scope="row">Quand quelqu’un est empêché</th><td data-label="Ce que tu reçois">Une demande de remplacement, si tu es disponible et que tu as le rôle</td><td data-label="Ce que tu peux faire">« Je le remplace » ou « Pas cette fois » ; le premier qui accepte prend la place</td></tr>
-                    <tr><th scope="row">Quand tu écris à l’assistant</th><td data-label="Ce que tu reçois">Tes deux liens personnels</td><td data-label="Ce que tu peux faire">Voir tes prochains services et te dire indisponible ; changer tes réglages (WhatsApp, e-mail, Telegram, téléphone)</td></tr>
+                    <tr><th scope="row">{{ 'Un mois avant chaque trimestre'|trans }}</th><td data-label="{{ 'Ce que tu reçois'|trans }}">{{ 'Le lien vers tes samedis du trimestre'|trans }}</td><td data-label="{{ 'Ce que tu peux faire'|trans }}">{{ 'Dire, samedi par samedi : disponible, pas disponible, ou je ne sais pas encore'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'Quinze jours avant le trimestre'|trans }}</th><td data-label="{{ 'Ce que tu reçois'|trans }}">{{ 'La liste de tes services'|trans }}</td><td data-label="{{ 'Ce que tu peux faire'|trans }}">{{ '« Tout est bon » confirme tout ; sinon, changer tes disponibilités'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'Deux semaines, puis trois jours avant un service'|trans }}</th><td data-label="{{ 'Ce que tu reçois'|trans }}">{{ 'Un rappel : la date et le poste'|trans }}</td><td data-label="{{ 'Ce que tu peux faire'|trans }}">{{ '« Je confirme » ou « Je ne suis plus disponible » : ta place est alors proposée à d’autres'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'Quand quelqu’un est empêché'|trans }}</th><td data-label="{{ 'Ce que tu reçois'|trans }}">{{ 'Une demande de remplacement, si tu es disponible et que tu as le rôle'|trans }}</td><td data-label="{{ 'Ce que tu peux faire'|trans }}">{{ '« Je le remplace » ou « Pas cette fois » ; le premier qui accepte prend la place'|trans }}</td></tr>
+                    <tr><th scope="row">{{ 'Quand tu écris à l’assistant'|trans }}</th><td data-label="{{ 'Ce que tu reçois'|trans }}">{{ 'Tes deux liens personnels'|trans }}</td><td data-label="{{ 'Ce que tu peux faire'|trans }}">{{ 'Voir tes prochains services et te dire indisponible ; changer tes réglages (WhatsApp, e-mail, Telegram, téléphone)'|trans }}</td></tr>
                 </tbody>
             </table>
         </div>
     </section>
 
-    <h2 class="u-font--primary--l u-theme--color--darker u-space--bottom">Pour les responsables</h2>
+    <h2 class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Pour les responsables'|trans }}</h2>
     <ul class="g-grille u-space--double--bottom">
         <li class="u-padding u-background-color--gray--light u-spacing--half">
-            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Le planning reste dans Google Sheets</h3>
-            <p>germ lit le tableau de chaque trimestre, propose qui mettre aux places libres selon les rôles et les disponibilités, et y écrit les remplacements.</p>
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">{{ 'Le planning reste dans Google Sheets'|trans }}</h3>
+            <p>{{ 'germ lit le tableau de chaque trimestre, propose qui mettre aux places libres selon les rôles et les disponibilités, et y écrit les remplacements.'|trans }}</p>
         </li>
         <li class="u-padding u-background-color--gray--light u-spacing--half">
-            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Les réponses arrivent toutes seules</h3>
-            <p>Confirmations, désistements et remplacements mettent le planning à jour ; une alerte prévient le responsable quand il doit agir.</p>
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">{{ 'Les réponses arrivent toutes seules'|trans }}</h3>
+            <p>{{ 'Confirmations, désistements et remplacements mettent le planning à jour ; une alerte prévient le responsable quand il doit agir.'|trans }}</p>
         </li>
         <li class="u-padding u-background-color--gray--light u-spacing--half">
-            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">Chacun choisit son canal</h3>
-            <p>WhatsApp, e-mail ou Telegram : les mêmes messages, les mêmes boutons. Une personne peut s’inscrire elle-même ; un responsable valide.</p>
+            <h3 class="u-font--secondary--m u-font-weight--bold u-theme--color--darker">{{ 'Chacun choisit son canal'|trans }}</h3>
+            <p>{{ 'WhatsApp, e-mail ou Telegram : les mêmes messages, les mêmes boutons. Une personne peut s’inscrire elle-même ; un responsable valide.'|trans }}</p>
         </li>
     </ul>
 
     <section class="g-etroit u-spacing--half u-space--double--bottom">
-        <h2 class="u-font--primary--l u-theme--color--darker">Accès à Google</h2>
-        <p>germ se connecte au compte Google de l’église avec la seule autorisation d’accéder aux Google Sheets qu’on lui désigne et à ceux qu’elle crée. Elle ne s’en sert que pour les tableaux du planning : elle ne lit ni les e-mails, ni les autres fichiers, et ne les partage qu’avec les prestataires nécessaires au service (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}#google">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+        <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Accès à Google'|trans }}</h2>
+        {% set politique_google %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}#google">{{ 'politique de confidentialité'|trans }}</a>{% else %}{{ 'politique de confidentialité'|trans }}{% endif %}{% endset %}
+        <p>{{ 'germ se connecte au compte Google de l’église avec la seule autorisation d’accéder aux Google Sheets qu’on lui désigne et à ceux qu’elle crée. Elle ne s’en sert que pour les tableaux du planning : elle ne lit ni les e-mails, ni les autres fichiers, et ne les partage qu’avec les prestataires nécessaires au service (voir la %politique%).'|trans({'%politique%': politique_google})|raw }}</p>
     </section>
 
     <section class="g-etroit u-spacing--half u-space--double--bottom">
-        <h2 class="u-font--primary--l u-theme--color--darker">Qui l’utilise</h2>
-        <p>Seuls les responsables du planning ont un accès à l’application. Les personnes qui assurent les services n’ont rien à installer : elles reçoivent les messages dans WhatsApp, par e-mail ou sur Telegram, et ouvrent leurs pages personnelles par les liens reçus.{% if coordonnees.sontCompletes %} <a href="{{ path('confidentialite') }}">Politique de confidentialité</a>.{% endif %}</p>
+        <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Qui l’utilise'|trans }}</h2>
+        <p>{{ 'Seuls les responsables du planning ont un accès à l’application. Les personnes qui assurent les services n’ont rien à installer : elles reçoivent les messages dans WhatsApp, par e-mail ou sur Telegram, et ouvrent leurs pages personnelles par les liens reçus.'|trans }}{% if coordonnees.sontCompletes %} <a href="{{ path('confidentialite') }}">{{ 'Politique de confidentialité'|trans }}</a>.{% endif %}</p>
     </section>
 {% endblock %}

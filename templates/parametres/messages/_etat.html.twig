@@ -4,7 +4,7 @@
     <span>{{ etat.resume }}{% if etat.detail %} {{ etat.detail }}{% endif %}</span>
 </span>
 {% if etat.ancien %}
-    <details class="g-etat-canal__ancien"><summary>Texte que {{ canal.libelle }} envoie encore</summary><p class="g-citation">{{ etat.ancien }}</p></details>
+    <details class="g-etat-canal__ancien"><summary>{{ 'Texte que %canal% envoie encore'|trans({'%canal%': canal.libelle}) }}</summary><p class="g-citation">{{ etat.ancien }}</p></details>
 {% endif %}
 {% if etat.action %}
     <form method="post" action="{{ path('parametres_message_publier', {code: modele.code, canal: canal.code}) }}" class="g-ligne">

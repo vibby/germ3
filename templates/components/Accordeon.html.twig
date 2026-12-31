@@ -6,8 +6,8 @@
 {% props titre, ouvert = false, etat = null, ton = null %}
 <details {{ attributes.defaults({class: 'g-accordeon'}) }}{{ ouvert ? ' open' }}>
     <summary class="g-accordeon__titre">
-        <span>{{ titre }}</span>
-        {% if etat %}<span class="g-pastille{{ ton ? ' is-' ~ ton }}">{{ etat }}</span>{% endif %}
+        <span>{{ titre|trans }}</span>
+        {% if etat %}<span class="g-pastille{{ ton ? ' is-' ~ ton }}">{{ etat|trans }}</span>{% endif %}
     </summary>
     <div class="g-accordeon__contenu g-pile">{% block content %}{% endblock %}</div>
 </details>

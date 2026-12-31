@@ -2,8 +2,8 @@
 {% set id_champ = id_champ ?? 'champ-departement' %}
 <twig:Champ libelle="Département" nom="departement" :id="id_champ" aide="Responsable d’un département : il ne voit au planning que les postes de son département, et ne fait que les remplir. Sans département : super admin, qui gère tout (personnes, postes, trimestres, paramètres).">
     <select name="departement" id="{{ id_champ }}">
-        <option value="0">Aucun : super admin</option>
+        <option value="0">{{ 'Aucun : super admin'|trans }}</option>
         {% for d in departements %}<option value="{{ d.id }}" {{ choisi == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
     </select>
 </twig:Champ>
-{% if departements is empty %}<p class="g-aide">Pour limiter un responsable à un département, créez d’abord les départements sur la page <a href="{{ path('postes') }}#departements">Postes</a>.</p>{% endif %}
+{% if departements is empty %}<p class="g-aide">{{ 'Pour limiter un responsable à un département, créez d’abord les départements sur la page'|trans }} <a href="{{ path('postes') }}#departements">{{ 'Postes'|trans }}</a>.</p>{% endif %}

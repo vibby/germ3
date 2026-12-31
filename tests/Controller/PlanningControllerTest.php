@@ -22,7 +22,7 @@ final class PlanningControllerTest extends WebTestCase
 
     private function connecte(): KernelBrowser
     {
-        $client = self::connecter(static::createClient());
+        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         // Garde le même conteneur, donc le même faux Sheet, d'une requête à l'autre.
         $client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
@@ -34,7 +34,7 @@ final class PlanningControllerTest extends WebTestCase
 
     public function testAccueilDemandeUneConnexion(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $client->request('GET', '/planning');
 
         self::assertResponseRedirects('/connexion');

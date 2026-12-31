@@ -24,6 +24,7 @@
         "symfony/runtime": "7.4.*",
         "symfony/security-bundle": "7.4.*",
         "symfony/stimulus-bundle": "*",
+        "symfony/translation": "7.4.*",
         "symfony/twig-bundle": "7.4.*",
         "symfony/ux-twig-component": "*",
         "symfony/validator": "7.4.*",

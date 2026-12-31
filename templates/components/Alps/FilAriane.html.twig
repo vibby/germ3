@@ -6,13 +6,13 @@
  #}
 {% props liens = [], courant = null, texte = null, href = null %}
 {% set liens = texte ? [{texte: texte, href: href}] : liens %}
-<nav {{ attributes.defaults({class: 'c-breadcrumbs', 'aria-label': 'Fil d’Ariane'}) }}>
+<nav {{ attributes.defaults({class: 'c-breadcrumbs', 'aria-label': 'Fil d’Ariane'|trans}) }}>
     <ul class="c-breadcrumbs__list u-font--secondary--s">
         {% for lien in liens %}
-            <li class="c-breadcrumbs__list-item"><span aria-hidden="true">›</span><a class="c-breadcrumbs__link u-color--gray--dark" href="{{ lien.href }}">{{ lien.texte }}</a></li>
+            <li class="c-breadcrumbs__list-item"><span aria-hidden="true">›</span><a class="c-breadcrumbs__link u-color--gray--dark" href="{{ lien.href }}">{{ lien.texte|trans }}</a></li>
         {% endfor %}
         {% if courant %}
-            <li class="c-breadcrumbs__list-item"><span aria-hidden="true">›</span><span class="u-color--gray--dark" aria-current="page">{{ courant }}</span></li>
+            <li class="c-breadcrumbs__list-item"><span aria-hidden="true">›</span><span class="u-color--gray--dark" aria-current="page">{{ courant|trans }}</span></li>
         {% endif %}
     </ul>
 </nav>

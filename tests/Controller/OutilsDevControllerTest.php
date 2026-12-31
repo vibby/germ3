@@ -22,7 +22,7 @@ final class OutilsDevControllerTest extends WebTestCase
 
     public function testReinitialiserRemplaceParLesDonneesDeTest(): void
     {
-        $client = self::connecter(static::createClient());
+        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $client->disableReboot();
         $c = static::getContainer();
         $em = $c->get(EntityManagerInterface::class);

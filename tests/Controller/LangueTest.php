@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Langue\Langues;
+use App\Tests\Support\BaseVide;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Translation\MessageCatalogueInterface;
+use Symfony\Component\Translation\TranslatorBagInterface;
+use Symfony\Component\Yaml\Yaml;
+
+final class LangueTest extends WebTestCase
+{
+    use BaseVide;
+
+    public function testLaLangueDuNavigateurPuisLeChoixDuSelecteur(): void
+    {
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'de-DE,de;q=0.9,en;q=0.5']);
+        $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+
+        $crawler = $client->request('GET', '/connexion');
+        self::assertSame('de', $crawler->filter('html')->attr('lang'));
+        self::assertSelectorTextContains('h1', 'Anmeldung');
+
+        // Le sélecteur garde la langue dans un cookie et revient sur la page.
+        $client->click($crawler->filter('.g-langues a[hreflang="es"]')->link());
+        self::assertResponseRedirects('/connexion');
+        $cookie = $client->getCookieJar()->get(Langues::COOKIE);
+        self::assertSame('es', $cookie?->getValue());
+        self::assertTrue($cookie->isHttpOnly());
+
+        $client->followRedirect();
+        self::assertSelectorTextContains('h1', 'Inicio de sesión');
+        self::assertSelectorExists('.g-langues a[hreflang="es"][aria-current]');
+
+        // Une langue inconnue n'existe pas.
+        $client->request('GET', '/langue/it');
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testUnNavigateurSansLangueProposeeEstEnFrancais(): void
+    {
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'ja']);
+        $client->request('GET', '/connexion');
+        self::assertSelectorTextContains('h1', 'Connexion');
+    }
+
+    /**
+     * Chaque traduction garde les mêmes variables (%nom%) et le même balisage que le texte français.
+     */
+    public function testLesCataloguesGardentVariablesEtBalisage(): void
+    {
+        foreach (array_diff(array_keys(Langues::NOMS), [Langues::PAR_DEFAUT]) as $langue) {
+            $catalogue = Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml');
+            self::assertNotEmpty($catalogue);
+            foreach ($catalogue as $francais => $traduction) {
+                self::assertIsString($traduction, $francais);
+                self::assertSame($this->variables((string) $francais), $this->variables($traduction), $langue.' : '.$francais);
+                self::assertSame(substr_count((string) $francais, '<'), substr_count($traduction, '<'), $langue.' : '.$francais);
+            }
+        }
+
+        $traducteur = static::getContainer()->get('translator');
+        self::assertInstanceOf(TranslatorBagInterface::class, $traducteur);
+        self::assertInstanceOf(MessageCatalogueInterface::class, $traducteur->getCatalogue('pt'));
+        self::assertSame('Iniciar sessão', $traducteur->trans('Connexion', [], null, 'pt'));
+    }
+
+    /** @return list<string> */
+    private function variables(string $texte): array
+    {
+        preg_match_all('/%\w+%/', $texte, $m);
+        $variables = array_values(array_unique($m[0]));
+        sort($variables);
+
+        return $variables;
+    }
+}

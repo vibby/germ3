@@ -14,7 +14,7 @@ final class PresentationTest extends WebTestCase
 
     public function testPagePubliqueAvecConnexionEtConfidentialite(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
 
@@ -54,7 +54,7 @@ final class PresentationTest extends WebTestCase
 
     public function testLeMenuRameneALaPagePublique(): void
     {
-        $client = self::connecter(static::createClient());
+        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $crawler = $client->request('GET', '/personnes');
         self::assertSame('/', $crawler->filter('#lien-page-publique')->attr('href'));
         // Le logo « germ » en haut à gauche ; plus dans le menu.
@@ -64,7 +64,7 @@ final class PresentationTest extends WebTestCase
 
     public function testLeNomDuResponsableMeneASaFiche(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
         $this->viderLaBase($em);
         $personne = new \App\Entity\Personne('Camille');
@@ -83,7 +83,7 @@ final class PresentationTest extends WebTestCase
 
     public function testLeCompteDeSecoursNAPasDeLien(): void
     {
-        $client = self::connecter(static::createClient());
+        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $client->request('GET', '/personnes');
         self::assertSelectorNotExists('#lien-mon-compte');
         self::assertSelectorTextContains('.c-secondary-nav', 'admin');

@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="modele.titre" :intro="modele.quand ~ ' ' ~ modele.explication" :retour="{texte: 'Messages de l’assistant', href: path('parametres_messages')}" />
+    <twig:EnTete :titre="modele.titre" :intro="modele.quand|trans ~ ' ' ~ modele.explication|trans" :retour="{texte: 'Messages de l’assistant', href: path('parametres_messages')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
 
     <form method="post" class="g-pile" data-controller="apercu" data-apercu-exemple-value="{{ modele.exemple|json_encode }}">
@@ -13,17 +13,17 @@
             <twig:Champ libelle="Texte, le même sur tous les canaux" nom="texte" id="texte">
                 <textarea id="texte" name="texte" rows="6" required aria-describedby="texte-aide" data-apercu-target="texte" data-action="input->apercu#maj">{{ texte }}</textarea>
                 <p id="texte-aide" class="g-champ__aide">
-                    {% if modele.variables %}Gardez une fois chacun : {{ modele.aideDesVariables }}.{% else %}Ce message n’a pas de variable.{% endif %}
-                    {% if modele.boutons %}Les boutons (« {{ modele.boutons|join(' », « ') }} ») sont toujours ajoutés, car germ comprend ces réponses.{% endif %}
-                    Évitez de nommer l’église : l’appartenance religieuse est une donnée sensible.
+                    {% if modele.variables %}{{ 'Gardez une fois chacun : %variables%.'|trans({'%variables%': modele.aideDesVariables}) }}{% else %}{{ 'Ce message n’a pas de variable.'|trans }}{% endif %}
+                    {% if modele.boutons %}{{ 'Les boutons (« %boutons% ») sont toujours ajoutés, car germ comprend ces réponses.'|trans({'%boutons%': modele.boutons|join(' », « ')}) }}{% endif %}
+                    {{ 'Évitez de nommer l’église : l’appartenance religieuse est une donnée sensible.'|trans }}
                 </p>
             </twig:Champ>
             {% if modele.nomWhatsapp %}
-                <p class="g-aide">Sur WhatsApp, Meta vérifie chaque nouveau texte : jusqu’à son approbation, WhatsApp envoie l’ancien. Un modèle approuvé se modifie au plus une fois par 24 heures. L’e-mail et Telegram prennent le nouveau texte tout de suite.</p>
+                <p class="g-aide">{{ 'Sur WhatsApp, Meta vérifie chaque nouveau texte : jusqu’à son approbation, WhatsApp envoie l’ancien. Un modèle approuvé se modifie au plus une fois par 24 heures. L’e-mail et Telegram prennent le nouveau texte tout de suite.'|trans }}</p>
             {% endif %}
             <twig:Actions>
-                <twig:Alps:Bouton>Enregistrer pour tous les canaux</twig:Alps:Bouton>
-                {% if modifie %}<button class="g-lien" type="submit" name="retablir" value="1" formnovalidate>Rétablir le texte de départ</button>{% endif %}
+                <twig:Alps:Bouton>{{ 'Enregistrer pour tous les canaux'|trans }}</twig:Alps:Bouton>
+                {% if modifie %}<button class="g-lien" type="submit" name="retablir" value="1" formnovalidate>{{ 'Rétablir le texte de départ'|trans }}</button>{% endif %}
             </twig:Actions>
         </twig:Section>
 
@@ -44,7 +44,7 @@
             {% for canal in canaux %}
                 <li id="etat-{{ canal.code }}">
                     {% if canal.etatEstLent(modele) %}
-                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">Lecture de l’état chez Meta…</p></div>
+                        <div class="g-pile g-pile--serree" role="status" data-controller="charger" data-charger-url-value="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}" data-url="{{ path('parametres_message_etat', {code: modele.code, canal: canal.code}) }}"><p class="g-aide">{{ 'Lecture de l’état chez Meta…'|trans }}</p></div>
                     {% else %}
                         {{ include('parametres/messages/_etat.html.twig', {canal: canal, etat: canal.etat(modele, texte)}) }}
                     {% endif %}

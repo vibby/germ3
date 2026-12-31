@@ -2,17 +2,19 @@
 {% for type, messages in app.flashes %}
     {% for message in messages %}
         {# Un lien à transmettre (lien personnel de disponibilités) se copie d'un clic. #}
-        {% set morceaux = message|split(' : http', 2) %}
+        {# Un message peut être un texte ou un TranslatableMessage (t() en PHP) : traduit ici. #}
+        {% set texte = message|trans %}
+        {% set morceaux = texte|split(' : http', 2) %}
         {% if morceaux|length == 2 %}
             <twig:Alerte :type="type">
                 <p>{{ morceaux[0] }} :</p>
                 <div class="g-copie" data-controller="copier">
-                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="Lien à copier" data-copier-target="source">
-                    <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton>
+                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="{{ 'Lien à copier'|trans }}" data-copier-target="source">
+                    <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copier'|trans }}</twig:Alps:Bouton>
                 </div>
             </twig:Alerte>
         {% else %}
-            <twig:Alerte :type="type">{{ message }}</twig:Alerte>
+            <twig:Alerte :type="type">{{ texte }}</twig:Alerte>
         {% endif %}
     {% endfor %}
 {% endfor %}

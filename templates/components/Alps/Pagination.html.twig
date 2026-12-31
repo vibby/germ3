@@ -6,9 +6,9 @@
  #}
 {% props page, pages, route, parametres = {} %}
 {% if pages > 1 %}
-    <nav {{ attributes.defaults({class: 'pagination', 'aria-label': 'Pages de la liste'}) }}>
+    <nav {{ attributes.defaults({class: 'pagination', 'aria-label': 'Pages de la liste'|trans}) }}>
         {% if page > 1 %}
-            <a class="pagination__prev" href="{{ path(route, parametres|merge({page: page - 1})) }}" rel="prev" aria-label="Page précédente">
+            <a class="pagination__prev" href="{{ path(route, parametres|merge({page: page - 1})) }}" rel="prev" aria-label="{{ 'Page précédente'|trans }}">
                 <span class="u-icon u-icon--xs u-path-fill--base"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M7 0L2 5l5 5 1-1-4-4 4-4z" fill="currentColor"/></svg></span>
             </a>
         {% endif %}
@@ -22,7 +22,7 @@
             {% endif %}
         {% endfor %}
         {% if page < pages %}
-            <a class="pagination__next" href="{{ path(route, parametres|merge({page: page + 1})) }}" rel="next" aria-label="Page suivante">
+            <a class="pagination__next" href="{{ path(route, parametres|merge({page: page + 1})) }}" rel="next" aria-label="{{ 'Page suivante'|trans }}">
                 <span class="u-icon u-icon--xs u-path-fill--base"><svg viewBox="0 0 10 10" width="10" height="10" aria-hidden="true" focusable="false"><path d="M3 0L2 1l4 4-4 4 1 1 5-5z" fill="currentColor"/></svg></span>
             </a>
         {% endif %}

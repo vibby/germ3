@@ -1,9 +1,9 @@
-Bonjour {{ prenom }},
+{{ 'Bonjour %prenom%,'|trans({'%prenom%': prenom}) }}
 
-{{ invite_par }} te propose de recevoir les messages du planning : rappels avant tes services, demande de tes disponibilités chaque trimestre, demandes de remplacement. Tu choisis comment les recevoir ({{ canaux|join(', ')|lower }}) :
+{{ '%qui% te propose de recevoir les messages du planning : rappels avant tes services, demande de tes disponibilités chaque trimestre, demandes de remplacement. Tu choisis comment les recevoir (%canaux%) :'|trans({'%qui%': invite_par, '%canaux%': canaux|join(', ')|lower}) }}
 
 {{ lien }}
 
-Ce lien est pour toi seul et reste valable 30 jours. Tu peux y revenir pour changer tes choix.
+{{ 'Ce lien est pour toi seul et reste valable 30 jours. Tu peux y revenir pour changer tes choix.'|trans }}
 
-Si tu ne veux rien recevoir, ignore cet e-mail.
+{{ 'Si tu ne veux rien recevoir, ignore cet e-mail.'|trans }}

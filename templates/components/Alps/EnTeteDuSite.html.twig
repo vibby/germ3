@@ -11,13 +11,13 @@
 <header {{ attributes.defaults({class: 'c-header u-border--bottom', role: 'banner', id: 'header'}) }}>
     <div class="c-header--inner">
         <div class="c-header__nav-secondary">
-            <nav class="c-secondary-nav" aria-label="Compte">
+            <nav class="c-secondary-nav" aria-label="{{ 'Compte'|trans }}">
                 <ul class="c-secondary-nav__list">{% block compte %}{% endblock %}</ul>
             </nav>
         </div>
         <div class="c-header__logo c-logo">{% block logo %}{% endblock %}</div>
         <div class="c-header__nav-primary">
-            <nav class="c-primary-nav" aria-label="Navigation" id="menu-principal">
+            <nav class="c-primary-nav" aria-label="{{ 'Navigation'|trans }}" id="menu-principal">
                 <ul class="c-primary-nav__list">{% block menu %}{% endblock %}</ul>
             </nav>
         </div>

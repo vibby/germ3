@@ -1,37 +1,37 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}Jetons d’accès à l’API · germ{% endblock %}
+{% block title %}{{ 'Jetons d’accès à l’API'|trans }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Jetons d’accès à l’API" intro="Un jeton permet à un script ou à une application de lire le planning avec vos droits, en JSON, sans votre mot de passe. Un jeton en écriture peut aussi remplir le planning et modifier des fiches." />
 
     {% if sans_fiche %}
-        <twig:Alerte type="info" class="g-etroit">Le compte de secours n’a pas de jetons : connectez-vous avec votre propre compte de responsable.</twig:Alerte>
+        <twig:Alerte type="info" class="g-etroit">{{ 'Le compte de secours n’a pas de jetons : connectez-vous avec votre propre compte de responsable.'|trans }}</twig:Alerte>
     {% else %}
         {% if nouveau %}
             <twig:Alerte type="succes" class="g-etroit" id="nouveau-jeton" titre="Jeton créé : copiez-le maintenant">
                 <p><code class="g-jeton">{{ nouveau }}</code></p>
-                <p>Il ne sera plus affiché. Gardez-le comme un mot de passe ; s’il est perdu ou divulgué, révoquez-le et créez-en un autre.</p>
+                <p>{{ 'Il ne sera plus affiché. Gardez-le comme un mot de passe ; s’il est perdu ou divulgué, révoquez-le et créez-en un autre.'|trans }}</p>
             </twig:Alerte>
         {% endif %}
         {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
 
         <twig:Section id="jetons" titre="Vos jetons">
             {% if jetons is empty %}
-                <p class="g-aide">Aucun jeton pour l’instant.</p>
+                <p class="g-aide">{{ 'Aucun jeton pour l’instant.'|trans }}</p>
             {% else %}
                 <ul class="g-liste">
                     {% for j in jetons %}
                         <li class="g-liste__item g-liste__item--ligne" data-jeton>
                             <span>
                                 <strong>{{ j.nom }}</strong> <span class="u-color--gray">· …{{ j.fin }}</span>
-                                {% if j.peutEcrire %} <twig:Pastille ton="attention">lecture et écriture</twig:Pastille>{% else %} <twig:Pastille>lecture seule</twig:Pastille>{% endif %}
-                                {% if not j.estValable(maintenant) %} <twig:Pastille ton="vide">expiré</twig:Pastille>{% endif %}
-                                <br><span class="g-aide">Créé le {{ j.creeLe|date('d/m/Y', 'Europe/Paris') }}, {{ j.estValable(maintenant) ? 'valable' : 'était valable' }} jusqu’au {{ j.expireLe|date('d/m/Y', 'Europe/Paris') }} · {{ j.utiliseLe ? 'utilisé le ' ~ j.utiliseLe|date('d/m/Y à H:i', 'Europe/Paris') : 'jamais utilisé' }}</span>
+                                {% if j.peutEcrire %} <twig:Pastille ton="attention">{{ 'lecture et écriture'|trans }}</twig:Pastille>{% else %} <twig:Pastille>{{ 'lecture seule'|trans }}</twig:Pastille>{% endif %}
+                                {% if not j.estValable(maintenant) %} <twig:Pastille ton="vide">{{ 'expiré'|trans }}</twig:Pastille>{% endif %}
+                                <br><span class="g-aide">{{ (j.estValable(maintenant) ? 'Créé le %cree%, valable jusqu’au %fin%' : 'Créé le %cree%, était valable jusqu’au %fin%')|trans({'%cree%': j.creeLe|date('d/m/Y', 'Europe/Paris'), '%fin%': j.expireLe|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.utiliseLe ? 'utilisé le %date%'|trans({'%date%': j.utiliseLe|date('d/m/Y à H:i'|trans, 'Europe/Paris')}) : 'jamais utilisé'|trans }}</span>
                             </span>
                             <twig:Formulaire :action="path('jeton_api_revoquer', {id: j.id})" :jeton="'revoquer_jeton_' ~ j.id">
-                                <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Révoquer le jeton « ' ~ j.nom ~ ' » ? Ce qui l’utilise n’aura plus accès.'">Révoquer</twig:Alps:Bouton>
+                                <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Révoquer le jeton « %nom% » ? Ce qui l’utilise n’aura plus accès.'|trans({'%nom%': j.nom})">{{ 'Révoquer'|trans }}</twig:Alps:Bouton>
                             </twig:Formulaire>
                         </li>
                     {% endfor %}
@@ -48,17 +48,17 @@
                         {% for jours, libelle in durees %}<option value="{{ jours }}" {{ saisie.duree == jours ? 'selected' }}>{{ libelle }}</option>{% endfor %}
                     </select>
                 </twig:Champ>
-                <label class="g-choix"><input type="checkbox" name="ecriture" value="1" {{ saisie.ecriture ? 'checked' }}> Autoriser aussi l’écriture : remplir le planning, confirmer ou désister, demander un remplaçant, modifier une fiche</label>
-                <p class="g-aide">Sans cette case, le jeton ne fait que lire. Ne la cochez que pour un outil qui en a besoin.</p>
-                <twig:Actions><twig:Alps:Bouton>Créer le jeton</twig:Alps:Bouton></twig:Actions>
+                <label class="g-choix"><input type="checkbox" name="ecriture" value="1" {{ saisie.ecriture ? 'checked' }}> {{ 'Autoriser aussi l’écriture : remplir le planning, confirmer ou désister, demander un remplaçant, modifier une fiche'|trans }}</label>
+                <p class="g-aide">{{ 'Sans cette case, le jeton ne fait que lire. Ne la cochez que pour un outil qui en a besoin.'|trans }}</p>
+                <twig:Actions><twig:Alps:Bouton>{{ 'Créer le jeton'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Section>
 
         <twig:Section id="utiliser" titre="Utiliser l’API">
-            <p>Chaque requête envoie le jeton dans l’en-tête <code>Authorization</code> :</p>
+            <p>{{ 'Chaque requête envoie le jeton dans l’en-tête <code>Authorization</code> :'|trans|raw }}</p>
             <pre class="g-code"><code>curl -H "Authorization: Bearer germ_…" {{ url('api_trimestres') }}</code></pre>
-            <p>La liste des adresses et de leurs réponses est dans la <a href="{{ path('api_doc') }}">documentation OpenAPI</a>. {{ is_granted('ROLE_SUPER_ADMIN') ? 'Vous voyez tout le planning et les personnes.' : 'Vous voyez le planning des postes de votre département ; les fiches des personnes sont réservées aux super admins.' }} Au plus 120 requêtes par minute et par jeton.</p>
-            <p>Pour écrire (jeton en écriture), le corps de la requête est en JSON :</p>
+            <p>{{ 'La liste des adresses et de leurs réponses est dans la <a href="%lien%">documentation OpenAPI</a>.'|trans({'%lien%': path('api_doc')})|raw }} {{ (is_granted('ROLE_SUPER_ADMIN') ? 'Vous voyez tout le planning et les personnes.' : 'Vous voyez le planning des postes de votre département ; les fiches des personnes sont réservées aux super admins.')|trans }} {{ 'Au plus 120 requêtes par minute et par jeton.'|trans }}</p>
+            <p>{{ 'Pour écrire (jeton en écriture), le corps de la requête est en JSON :'|trans }}</p>
             <pre class="g-code"><code>curl -X PUT -H "Authorization: Bearer germ_…" -H "Content-Type: application/json" -d '{"statut": "confirme"}' {{ url('api_trimestres')|replace({'/trimestres': '/planning/affectations/123/statut'}) }}</code></pre>
         </twig:Section>
     {% endif %}

@@ -1,6 +1,6 @@
 {# Mise en page des pages publiques : design system ALPS de l'Église adventiste (thème campfire). #}
 <!DOCTYPE html>
-<html lang="fr" class="u-theme--campfire">
+<html lang="{{ app.request.locale }}" class="u-theme--campfire">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -8,7 +8,7 @@
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
     {% block meta %}{% endblock %}
-    <title>{% block title %}germ · planning des services de l’église{% endblock %}</title>
+    <title>{% block title %}germ · {{ 'planning des services de l’église'|trans }}{% endblock %}</title>
     <link rel="preload" href="{{ asset('fonts/noto-serif-latin-400-normal.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ asset('alps/css/main-campfire.css') }}">
@@ -26,9 +26,12 @@
         <div class="c-header--inner g-ligne u-flex--justify-between">
             <a class="g-brand" href="{{ path('presentation') }}">
                 <span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span>
-                <span class="g-brand-sous-titre">Église adventiste du septième jour</span>
+                <span class="g-brand-sous-titre">{{ 'Église adventiste du septième jour'|trans }}</span>
             </a>
-            <a class="u-font--secondary--s u-font-weight--bold g-entete-public__admin" href="{{ path('accueil') }}">Panneau d’administration</a>
+            <div class="g-ligne g-entete-public__droite">
+                <twig:Langues />
+                <a class="u-font--secondary--s u-font-weight--bold g-entete-public__admin" href="{{ path('accueil') }}">{{ 'Panneau d’administration'|trans }}</a>
+            </div>
         </div>
     </header>
 
@@ -36,7 +39,7 @@
         <section id="bandeau" class="g-entete g-entete--public c-page-header c-page-header__simple u-theme--background-color--darker">
             <div class="c-page-header__simple--inner g-ligne u-flex--justify-between">
                 <div class="g-etroit u-color--white u-spacing">
-                    <twig:Alps:Surtitre couleur="u-theme--color--lighter">germ · planning des services de l’église</twig:Alps:Surtitre>
+                    <twig:Alps:Surtitre couleur="u-theme--color--lighter">germ · {{ 'planning des services de l’église'|trans }}</twig:Alps:Surtitre>
                     {% block bandeau %}{% endblock %}
                 </div>
                 <span class="u-hide-until--m">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}</span>
@@ -49,11 +52,11 @@
 
     <footer class="c-footer g-pied u-theme--background-color--darker" role="contentinfo">
         <div class="g-ligne u-flex--justify-between u-font--secondary--s">
-            <p>germ, l’assistant du planning de l’église<br>Édité par l’<span class="g-asso">ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES</span></p>
+            <p>germ, {{ 'l’assistant du planning de l’église'|trans }}<br>{{ 'Édité par l’'|trans }}<span class="g-asso">{{ 'ASSOCIATION CULTURELLE ET SOCIALE ADVENTISTE ACSA - NANTES'|trans }}</span></p>
             <ul class="g-ligne">
                 {% if coordonnees.sontCompletes %}
-                    <li><a class="u-link--white" href="{{ path('confidentialite') }}">Politique de confidentialité</a></li>
-                    <li><a class="u-link--white" href="mailto:{{ coordonnees.email }}">Contact : {{ coordonnees.email }}</a></li>
+                    <li><a class="u-link--white" href="{{ path('confidentialite') }}">{{ 'Politique de confidentialité'|trans }}</a></li>
+                    <li><a class="u-link--white" href="mailto:{{ coordonnees.email }}">{{ 'Contact'|trans }} : {{ coordonnees.email }}</a></li>
                 {% endif %}
             </ul>
         </div>
@@ -61,7 +64,7 @@
     </div>
     {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbat">
-        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('presentation') }}" aria-label="Page publique">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
+        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('presentation') }}" aria-label="{{ 'Page publique'|trans }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
     </div>
     </div>
 </body>

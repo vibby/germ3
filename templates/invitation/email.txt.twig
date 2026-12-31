@@ -1,9 +1,9 @@
-Bonjour{{ prenom ? ' ' ~ prenom }},
+{{ (prenom ? 'Bonjour %prenom%,' : 'Bonjour,')|trans({'%prenom%': prenom}) }}
 
-{{ invite_par }} vous invite à gérer le planning dans germ. Pour créer votre compte, ouvrez ce lien :
+{{ '%qui% vous invite à gérer le planning dans germ. Pour créer votre compte, ouvrez ce lien :'|trans({'%qui%': invite_par}) }}
 
 {{ lien }}
 
-Il est pour vous seul, sert une seule fois et reste valable 24 heures.
+{{ 'Il est pour vous seul, sert une seule fois et reste valable 24 heures.'|trans }}
 
-Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail.
+{{ 'Si vous ne vous attendiez pas à cette invitation, ignorez cet e-mail.'|trans }}

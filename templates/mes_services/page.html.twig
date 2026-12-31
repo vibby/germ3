@@ -1,10 +1,10 @@
 {% extends 'public.html.twig' %}
 
-{% block title %}Mes prochains services · germ{% endblock %}
+{% block title %}{{ 'Mes prochains services'|trans }} · germ{% endblock %}
 
 {% block bandeau %}
-    <h1 class="u-font--primary--xxl u-color--white">Tes prochains services</h1>
-    <p class="u-font--primary--m">Bonjour {{ prenom }}. Si tu ne peux pas assurer un service, dis-le ici : ta place est libérée, ton responsable est prévenu et un remplaçant est cherché.</p>
+    <h1 class="u-font--primary--xxl u-color--white">{{ 'Tes prochains services'|trans }}</h1>
+    <p class="u-font--primary--m">{{ 'Bonjour %prenom%. Si tu ne peux pas assurer un service, dis-le ici : ta place est libérée, ton responsable est prévenu et un remplaçant est cherché.'|trans({'%prenom%': prenom}) }}</p>
 {% endblock %}
 
 {% block contenu %}
@@ -12,7 +12,7 @@
         {% for message in app.flashes('succes') %}<twig:Alerte id="merci" type="succes">{{ message }}</twig:Alerte>{% endfor %}
 
         {% if services is empty %}
-            <twig:Vide>Tu n’as aucun service prévu pour l’instant.</twig:Vide>
+            <twig:Vide>{{ 'Tu n’as aucun service prévu pour l’instant.'|trans }}</twig:Vide>
         {% else %}
             <ul class="g-liste">
                 {% for ligne in services %}
@@ -25,13 +25,13 @@
                         </p>
                         <div class="g-ligne">
                             {% if s.statut.value == 'refuse' %}
-                                <span><twig:Pastille ton="attention">Tu t’es dit indisponible</twig:Pastille></span>
+                                <span><twig:Pastille ton="attention">{{ 'Tu t’es dit indisponible'|trans }}</twig:Pastille></span>
                             {% else %}
                                 <form method="post">
                                     <input type="hidden" name="service" value="{{ s.id }}">
-                                    <twig:Alps:Bouton variante="secondaire" petit>Je ne peux pas</twig:Alps:Bouton>
+                                    <twig:Alps:Bouton variante="secondaire" petit>{{ 'Je ne peux pas'|trans }}</twig:Alps:Bouton>
                                 </form>
-                                {% if s.statut.value == 'confirme' %}<span><twig:Pastille ton="ok">Confirmé</twig:Pastille></span>{% endif %}
+                                {% if s.statut.value == 'confirme' %}<span><twig:Pastille ton="ok">{{ 'Confirmé'|trans }}</twig:Pastille></span>{% endif %}
                             {% endif %}
                         </div>
                     </li>
@@ -41,7 +41,7 @@
 
         {{ include('agenda/_abonnement.html.twig') }}
 
-        <p><a href="{{ path('mon_compte', {jeton: jeton}) }}">Modifier tes paramètres (WhatsApp, e-mail, Telegram, téléphone)</a></p>
-        <p class="g-aide">Ce lien est personnel : ne le transmets pas. Il marche jusqu’au {{ expire_le|date('d/m/Y', 'Europe/Paris') }} ; ensuite, écris à l’assistant du planning pour en recevoir un nouveau.</p>
+        <p><a href="{{ path('mon_compte', {jeton: jeton}) }}">{{ 'Modifier tes paramètres (WhatsApp, e-mail, Telegram, téléphone)'|trans }}</a></p>
+        <p class="g-aide">{{ 'Ce lien est personnel : ne le transmets pas. Il marche jusqu’au %date% ; ensuite, écris à l’assistant du planning pour en recevoir un nouveau.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</p>
     </div>
 {% endblock %}

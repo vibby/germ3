@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% set titre = personne ? personne.nomComplet : 'Ajouter une personne' %}
+{% set titre = personne ? personne.nomComplet : 'Ajouter une personne'|trans %}
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
@@ -19,9 +19,9 @@
             </div>
             <p class="g-aide" id="nom-du-planning">
                 {%- if personne -%}
-                    Dans le planning et le Google Sheet : <strong>{{ personne.nom }}</strong>.
+                    {{ 'Dans le planning et le Google Sheet : <strong>%nom%</strong>.'|trans({'%nom%': personne.nom|e})|raw }}
                 {%- endif %}
-                Le nom du planning est le prénom ; si une autre personne l’a déjà, le prénom et l’initiale du nom (« LÉA D. »).
+                {{ 'Le nom du planning est le prénom ; si une autre personne l’a déjà, le prénom et l’initiale du nom (« LÉA D. »).'|trans }}
             </p>
             <twig:Champ libelle="Autres orthographes, séparées par des virgules" nom="alias" :valeur="saisie.alias" autocomplete="off"
                 aide="Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici." />
@@ -34,45 +34,45 @@
 
         <twig:Section id="contact" titre="Messages du planning" intro="Rappels, disponibilités, services du trimestre et demandes de remplacement.">
             <fieldset class="g-champ" id="canal">
-                <legend>Recevoir les messages par</legend>
+                <legend>{{ 'Recevoir les messages par'|trans }}</legend>
                 <span class="g-ligne">
                     {% for valeur, libelle in canaux %}
                         <label class="g-choix"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }}> {{ libelle }}</label>
                     {% endfor %}
                 </span>
-                <p class="g-aide">Par e-mail, les boutons de réponse deviennent des liens personnels vers germ. Telegram : la personne ouvre une fois le bot par son lien (ci-dessous, après l’enregistrement).</p>
+                <p class="g-aide">{{ 'Par e-mail, les boutons de réponse deviennent des liens personnels vers germ. Telegram : la personne ouvre une fois le bot par son lien (ci-dessous, après l’enregistrement).'|trans }}</p>
             </fieldset>
-            <twig:Champ libelle="Téléphone" nom="telephone" type="tel" :valeur="saisie.telephone" maxlength="30" placeholder="06 39 98 00 01" autocomplete="off"
+            <twig:Champ libelle="Téléphone" nom="telephone" type="tel" :valeur="saisie.telephone" maxlength="30" :placeholder="'06 39 98 00 01'|trans" autocomplete="off"
                 aide="Pour WhatsApp. Reste dans germ, jamais écrit dans le Google Sheet. Pour un numéro étranger, commencez par + et l’indicatif du pays." />
-            <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">Accepte de recevoir des messages WhatsApp{% if personne and personne.accordWhatsappLe %} <span class="u-color--gray">(accord du {{ personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris') }})</span>{% endif %}</twig:Coche>
+            <twig:Coche nom="accord_whatsapp" :coche="saisie.accord_whatsapp">{{ 'Accepte de recevoir des messages WhatsApp'|trans }}{% if personne and personne.accordWhatsappLe %} <span class="u-color--gray">({{ 'accord du %date%'|trans({'%date%': personne.accordWhatsappLe|date('d/m/Y', 'Europe/Paris')}) }})</span>{% endif %}</twig:Coche>
             <twig:Champ libelle="E-mail" nom="email" type="email" :valeur="saisie.email" maxlength="180" autocomplete="off" spellcheck="false"
                 aide="Pour les messages par e-mail, et pour se connecter si la personne est admin." />
-            <twig:Coche nom="inviter" :coche="saisie.inviter">{{ personne and personne.inviteeLe ? 'Renvoyer' : 'Envoyer' }} à cette adresse une invitation à choisir elle-même comment recevoir les messages (canal, téléphone, Telegram)</twig:Coche>
+            <twig:Coche nom="inviter" :coche="saisie.inviter">{{ (personne and personne.inviteeLe ? 'Renvoyer à cette adresse une invitation à choisir elle-même comment recevoir les messages (canal, téléphone, Telegram)' : 'Envoyer à cette adresse une invitation à choisir elle-même comment recevoir les messages (canal, téléphone, Telegram)')|trans }}</twig:Coche>
             {% if personne and (personne.inviteeLe or personne.inscriteLe) %}
                 <p class="g-aide" id="etat-inscription">
-                    {%- if personne.inscriteLe %}A fait ses choix le {{ personne.inscriteLe|date('d/m/Y', 'Europe/Paris') }}.{% endif %}
-                    {% if personne.inviteeLe %} Invitation envoyée le {{ personne.inviteeLe|date('d/m/Y', 'Europe/Paris') }}{{ personne.inscriptionExpireLe and personne.inscriptionExpireLe > date() ? ', lien valable jusqu’au ' ~ personne.inscriptionExpireLe|date('d/m/Y', 'Europe/Paris') : ', lien expiré' }}.{% endif %}
+                    {%- if personne.inscriteLe %}{{ 'A fait ses choix le %date%.'|trans({'%date%': personne.inscriteLe|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}
+                    {% if personne.inviteeLe %} {{ (personne.inscriptionExpireLe and personne.inscriptionExpireLe > date() ? 'Invitation envoyée le %date%, lien valable jusqu’au %fin%.' : 'Invitation envoyée le %date%, lien expiré.')|trans({'%date%': personne.inviteeLe|date('d/m/Y', 'Europe/Paris'), '%fin%': personne.inscriptionExpireLe ? personne.inscriptionExpireLe|date('d/m/Y', 'Europe/Paris') : ''}) }}{% endif %}
                 </p>
             {% endif %}
             {{ include('personnes/_adresse.html.twig', {probleme: probleme_adresse, aide: 'Pour la carte des personnes. Seule l’adresse est envoyée au service de géocodage de l’IGN, qui trouve les coordonnées GPS ; jamais le nom.'}) }}
             <fieldset class="g-champ" id="gps">
-                <legend>Coordonnées GPS</legend>
+                <legend>{{ 'Coordonnées GPS'|trans }}</legend>
                 <span class="g-ligne">
-                    <label>Latitude <input type="text" inputmode="decimal" name="latitude" value="{{ saisie.latitude }}" size="11" maxlength="20" placeholder="47.218371" autocomplete="off"></label>
-                    <label>Longitude <input type="text" inputmode="decimal" name="longitude" value="{{ saisie.longitude }}" size="11" maxlength="20" placeholder="-1.553621" autocomplete="off"></label>
+                    <label>{{ 'Latitude'|trans }} <input type="text" inputmode="decimal" name="latitude" value="{{ saisie.latitude }}" size="11" maxlength="20" placeholder="47.218371" autocomplete="off"></label>
+                    <label>{{ 'Longitude'|trans }} <input type="text" inputmode="decimal" name="longitude" value="{{ saisie.longitude }}" size="11" maxlength="20" placeholder="-1.553621" autocomplete="off"></label>
                 </span>
-                <p class="g-aide">Trouvées depuis l’adresse à l’enregistrement. Saisissez-les vous-même pour corriger la position{% if personne and personne.aDesCoordonnees %}, ou <a href="{{ path('personnes', {vue: 'carte', personne: personne.id}) }}">voyez la personne sur la carte</a>{% endif %}.</p>
+                <p class="g-aide">{{ 'Trouvées depuis l’adresse à l’enregistrement.'|trans }} {% if personne and personne.aDesCoordonnees %}{{ 'Saisissez-les vous-même pour corriger la position, ou <a href="%lien%">voyez la personne sur la carte</a>.'|trans({'%lien%': path('personnes', {vue: 'carte', personne: personne.id})})|raw }}{% else %}{{ 'Saisissez-les vous-même pour corriger la position.'|trans }}{% endif %}</p>
             </fieldset>
         </twig:Section>
 
         <twig:Section id="roles" titre="Rôles" intro="Ce que cette personne peut faire.">
             <fieldset class="g-champ">
-                <legend class="g-sr">Rôles</legend>
+                <legend class="g-sr">{{ 'Rôles'|trans }}</legend>
                 {% for r in roles %}
                     {% set evenements = postes|filter(p => p.role is same as(r))|map(p => p.evenement.libelle)|reduce((l, e) => e in l ? l : l|merge([e]), []) %}
                     <twig:Coche nom="roles[]" :valeur="r.id" :coche="r.id in saisie.roles">{{ r.libelle }} <span class="u-color--gray">({{ evenements|join(', ') }})</span></twig:Coche>
                 {% else %}
-                    <p class="g-aide">Aucun rôle : ils viennent des postes. <a href="{{ path('poste_nouveau') }}">Ajouter un poste</a></p>
+                    <p class="g-aide">{{ 'Aucun rôle : ils viennent des postes.'|trans }} <a href="{{ path('poste_nouveau') }}">{{ 'Ajouter un poste'|trans }}</a></p>
                 {% endfor %}
             </fieldset>
         </twig:Section>
@@ -82,18 +82,18 @@
                 {% if soi_meme %}
                     {# Garde-fou : on ne se déclasse pas soi-même ; le département reste celui de la fiche. #}
                     <input type="hidden" name="departement" value="{{ personne.departement.id ?? 0 }}">
-                    <p data-soi-meme>{{ personne.departement ? 'Département ' ~ personne.departement.nom : 'Super admin' }}. <span class="g-aide">C’est votre compte : pour changer votre département ou vous déclasser, demandez-le à un autre super admin.</span></p>
+                    <p data-soi-meme>{{ personne.departement ? 'Département %nom%'|trans({'%nom%': personne.departement.nom}) : 'Super admin'|trans }}. <span class="g-aide">{{ 'C’est votre compte : pour changer votre département ou vous déclasser, demandez-le à un autre super admin.'|trans }}</span></p>
                 {% else %}
                 {{ include('personnes/_choix_departement.html.twig', {choisi: saisie.departement}) }}
                 <p class="g-ligne">
-                    <twig:Alps:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nomComplet ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
-                    <span class="g-aide">Quitte le groupe admin : mot de passe effacé, sessions fermées. Pour l’y remettre, il faudra une nouvelle invitation.</span>
+                    <twig:Alps:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser %nom% en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'|trans({'%nom%': personne.nomComplet})">{{ 'Déclasser en simple membre'|trans }}</twig:Alps:Bouton>
+                    <span class="g-aide">{{ 'Quitte le groupe admin : mot de passe effacé, sessions fermées. Pour l’y remettre, il faudra une nouvelle invitation.'|trans }}</span>
                 </p>
                 {% endif %}
             </twig:Section>
         {% endif %}
 
-        <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>{{ 'Enregistrer'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
     {% if personne and personne.estAdmin and not soi_meme %}
         {# Hors du formulaire de la fiche (pas de formulaire imbriqué) : le bouton « Déclasser » s'y rattache par form="declasser". #}
@@ -106,10 +106,10 @@
     {% if personne and not personne.peutSeConnecter %}
         <twig:Section :id="personne.estAdmin ? 'invitation-admin' : 'acces'" titre="Inviter comme responsable" intro="La personne reçoit par e-mail un lien pour elle seule, valable 24 heures, pour créer son compte et choisir son mot de passe. Elle rejoint alors le groupe admin et peut se connecter à germ.">
             {% if invitation %}
-                <p data-invitation><twig:Pastille ton="attente">invitation envoyée</twig:Pastille> À {{ invitation.email }}, par {{ invitation.invitePar }} ({{ invitation.departement ? 'département ' ~ invitation.departement.nom : 'super admin' }}), valable jusqu’au {{ invitation.expireLe|date('d/m à H:i', 'Europe/Paris') }}.</p>
+                <p data-invitation><twig:Pastille ton="attente">{{ 'invitation envoyée'|trans }}</twig:Pastille> {{ 'À %email%, par %qui% (%role%), valable jusqu’au %date%.'|trans({'%email%': invitation.email, '%qui%': invitation.invitePar, '%role%': invitation.departement ? 'département %nom%'|trans({'%nom%': invitation.departement.nom}) : 'super admin'|trans, '%date%': invitation.expireLe|date('d/m à H:i'|trans, 'Europe/Paris')}) }}</p>
                 <twig:Formulaire :action="path('invitation_annuler', {id: invitation.id})" :jeton="'invitation_annuler_' ~ invitation.id">
                     <input type="hidden" name="depuis_la_fiche" value="1">
-                    <twig:Alps:Bouton variante="secondaire" petit>Annuler l’invitation</twig:Alps:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" petit>{{ 'Annuler l’invitation'|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
             {% endif %}
             <form method="post" action="{{ path('invitation_envoyer') }}" class="g-pile">
@@ -118,7 +118,7 @@
                 <input type="hidden" name="depuis_la_fiche" value="1">
                 <twig:Champ libelle="Adresse e-mail" nom="email" type="email" requis maxlength="180" autocomplete="off" :valeur="personne.email ?? ''" id="champ-email-invitation" />
                 {{ include('personnes/_choix_departement.html.twig', {choisi: personne.departement.id ?? 0, id_champ: 'champ-departement-invitation'}) }}
-                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ invitation ? 'Renvoyer l’invitation' : 'Envoyer l’invitation' }}</twig:Alps:Bouton></twig:Actions>
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ (invitation ? 'Renvoyer l’invitation' : 'Envoyer l’invitation')|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Section>
     {% endif %}
@@ -126,15 +126,15 @@
     {% if personne %}
         <twig:Section id="derniers-messages" titre="Derniers messages" intro="Ce que la personne a transmis : messages WhatsApp et Telegram, réponses par les boutons et sur la page des disponibilités.">
             {% if historique is empty %}
-                <p class="g-aide">Rien pour le moment.</p>
+                <p class="g-aide">{{ 'Rien pour le moment.'|trans }}</p>
             {% else %}
                 <div class="g-messages">
                     {% for h in historique %}
                         <article class="g-message" data-historique>
                             <header class="g-ligne g-ligne--serree">
                                 <twig:Pastille>{{ h.par }}</twig:Pastille>
-                                {% if h.reponse %}<twig:Pastille :ton="h.reponse.value == 'confirme' ? 'ok' : (h.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ h.reponse.libelle }} pour le {{ h.jour|date('d/m/Y', false) }}</twig:Pastille>{% endif %}
-                                <span class="g-aide">{{ h.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>
+                                {% if h.reponse %}<twig:Pastille :ton="h.reponse.value == 'confirme' ? 'ok' : (h.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% pour le %date%'|trans({'%reponse%': h.reponse.libelle|trans, '%date%': h.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
+                                <span class="g-aide">{{ h.le|date('d/m/Y à H:i'|trans, 'Europe/Paris') }}</span>
                             </header>
                             <p class="g-message__texte">{{ h.texte }}</p>
                         </article>
@@ -145,31 +145,31 @@
 
         <twig:Section id="telegram" titre="Telegram">
             {% if not telegram_configure %}
-                <p class="g-aide">Pour utiliser Telegram, reliez d’abord un bot dans les <a href="{{ path('parametres') }}#telegram">paramètres</a>.</p>
+                <p class="g-aide">{{ 'Pour utiliser Telegram, reliez d’abord un bot dans les'|trans }} <a href="{{ path('parametres') }}#telegram">{{ 'paramètres'|trans }}</a>.</p>
             {% else %}
                 {% if personne.telegramChat %}
-                    <p><twig:Pastille ton="ok">relié</twig:Pastille> Le {{ personne.telegramReliLe|date('d/m/Y', 'Europe/Paris') }}, {{ personne.nomComplet }} a ouvert le bot.{% if not personne.recoitParTelegram %} Ses messages partent pourtant par {{ canaux[personne.canal] }}.{% endif %}</p>
+                    <p><twig:Pastille ton="ok">{{ 'relié'|trans }}</twig:Pastille> {{ 'Le %date%, %nom% a ouvert le bot.'|trans({'%date%': personne.telegramReliLe|date('d/m/Y', 'Europe/Paris'), '%nom%': personne.nomComplet}) }}{% if not personne.recoitParTelegram %} {{ 'Ses messages partent pourtant par %canal%.'|trans({'%canal%': canaux[personne.canal]|trans}) }}{% endif %}</p>
                 {% else %}
-                    <p>Créez son lien et transmettez-le-lui. En l’ouvrant, puis en appuyant sur « Démarrer », la personne reçoit les messages par Telegram.</p>
+                    <p>{{ 'Créez son lien et transmettez-le-lui. En l’ouvrant, puis en appuyant sur « Démarrer », la personne reçoit les messages par Telegram.'|trans }}</p>
                 {% endif %}
                 <twig:Formulaire :action="path('personne_telegram', {id: personne.id})" jeton="personne_telegram" class="g-ligne">
-                    <twig:Alps:Bouton variante="secondaire" petit>{{ personne.telegramChat ? 'Nouveau lien Telegram' : 'Créer le lien Telegram' }}</twig:Alps:Bouton>
-                    {% if personne.telegramChat %}<button class="g-lien" type="submit" name="delier" value="1">Délier Telegram</button>{% endif %}
+                    <twig:Alps:Bouton variante="secondaire" petit>{{ (personne.telegramChat ? 'Nouveau lien Telegram' : 'Créer le lien Telegram')|trans }}</twig:Alps:Bouton>
+                    {% if personne.telegramChat %}<button class="g-lien" type="submit" name="delier" value="1">{{ 'Délier Telegram'|trans }}</button>{% endif %}
                 </twig:Formulaire>
             {% endif %}
         </twig:Section>
 
         {% if agenda %}
             <twig:Section id="agenda" titre="Agenda" intro="Ses services, dans son agenda (Google, iPhone, Outlook) : il se met à jour tout seul. La personne trouve aussi ce lien sur sa page « Mes prochains services ».">
-                <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda }}" aria-label="Lien de son agenda" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton></div>
-                <p class="g-aide">Lien personnel, sans date de fin : transmettez-le à elle seule.</p>
+                <div class="g-copie" data-controller="copier"><input type="text" readonly value="{{ agenda }}" aria-label="{{ 'Lien de son agenda'|trans }}" data-copier-target="source"><twig:Alps:Bouton variante="secondaire" petit type="button" data-copier-target="bouton" data-action="copier#copier">{{ 'Copier'|trans }}</twig:Alps:Bouton></div>
+                <p class="g-aide">{{ 'Lien personnel, sans date de fin : transmettez-le à elle seule.'|trans }}</p>
             </twig:Section>
         {% endif %}
 
         {% if not soi_meme %}
         <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.">
             <twig:Formulaire :action="path('personne_supprimer', {id: personne.id})" jeton="personne_supprimer">
-                <twig:Alps:Bouton variante="danger" confirmer="Supprimer cette personne ?">Supprimer</twig:Alps:Bouton>
+                <twig:Alps:Bouton variante="danger" :confirmer="'Supprimer cette personne ?'|trans">{{ 'Supprimer'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
         {% endif %}

@@ -1,9 +1,9 @@
-Bonjour {{ prenom }},
+{{ 'Bonjour %prenom%,'|trans({'%prenom%': prenom}) }}
 
-Pour choisir un nouveau mot de passe pour germ, ouvrez ce lien :
+{{ 'Pour choisir un nouveau mot de passe pour germ, ouvrez ce lien :'|trans }}
 
 {{ lien }}
 
-Il sert une seule fois, pendant une heure.
+{{ 'Il sert une seule fois, pendant une heure.'|trans }}
 
-Si vous n'avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.
+{{ 'Si vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe ne change pas.'|trans }}

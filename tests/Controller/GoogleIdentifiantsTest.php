@@ -22,7 +22,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient());
+        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
     }

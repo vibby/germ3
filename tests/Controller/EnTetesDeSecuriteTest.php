@@ -8,7 +8,7 @@ final class EnTetesDeSecuriteTest extends WebTestCase
 {
     public function testToutesLesPagesOntLesEnTetesDeSecurite(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $client->request('GET', '/connexion');
         $entetes = $client->getResponse()->headers;
         self::assertSame('DENY', $entetes->get('X-Frame-Options'));
@@ -23,7 +23,7 @@ final class EnTetesDeSecuriteTest extends WebTestCase
 
     public function testUnePageAvecUnJetonGardeSaPolitique(): void
     {
-        $client = static::createClient();
+        $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $client->request('GET', '/disponibilites/inconnu');
         self::assertSame('no-referrer', $client->getResponse()->headers->get('Referrer-Policy'));
         self::assertSame('DENY', $client->getResponse()->headers->get('X-Frame-Options'));

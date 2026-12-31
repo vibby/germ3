@@ -34,7 +34,7 @@ final class WebhookWhatsappTest extends WebTestCase
     protected function setUp(): void
     {
         // Sans compte, comme Meta.
-        $this->client = static::createClient();
+        $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);

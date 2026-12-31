@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% set titre = poste ? poste.libelle : 'Ajouter un poste' %}
+{% set titre = poste ? poste.libelle : 'Ajouter un poste'|trans %}
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
@@ -16,14 +16,14 @@
                     {% for e in evenements %}<option value="{{ e.id }}" {{ saisie.evenement == e.id ? 'selected' }}>{{ e.libelle }} · {{ e.lieu.nom }}</option>{% endfor %}
                 </select>
             </twig:Champ>
-            <twig:Champ libelle="Rôle" nom="libelle" :valeur="saisie.libelle" requis maxlength="100" placeholder="Chantres" list="roles" autocomplete="off"
+            <twig:Champ libelle="Rôle" nom="libelle" :valeur="saisie.libelle" requis maxlength="100" :placeholder="'Chantres'|trans" list="roles" autocomplete="off"
                 aide="Ce qu’il faut savoir faire. Un rôle déjà utilisé par un autre poste (par exemple « Prise de parole » à Nord Loire et aux Brouzils) : les mêmes personnes y sont proposées, chacune dans son lieu. Un nouveau nom crée un nouveau rôle." />
             <datalist id="roles">{% for r in roles %}<option value="{{ r.libelle }}">{% endfor %}</datalist>
-            <twig:Champ libelle="Libellé de sa ligne dans le Google Sheet (colonne B)" nom="libelle_sheet" :valeur="saisie.libelle_sheet" requis maxlength="100" placeholder="CHANTRES"
+            <twig:Champ libelle="Libellé de sa ligne dans le Google Sheet (colonne B)" nom="libelle_sheet" :valeur="saisie.libelle_sheet" requis maxlength="100" :placeholder="'CHANTRES'|trans"
                 aide="Les accents, les majuscules et les retours à la ligne ne comptent pas. Une étoile à la fin accepte n’importe quelle suite : DIAPORAMA* reconnaît « DIAPORAMAS PROD. VIDÉO ». Des postes qui ont le même libellé se partagent la case : les noms leur reviennent dans l’ordre du planning." />
             <twig:Champ libelle="Département" nom="departement" aide="Ses responsables remplissent ce poste au planning. Sans département, seuls les super admins (les responsables sans département) le remplissent.">
                 <select name="departement" id="champ-departement">
-                    <option value="0">Aucun</option>
+                    <option value="0">{{ 'Aucun'|trans }}</option>
                     {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.nom }}</option>{% endfor %}
                 </select>
             </twig:Champ>
@@ -32,13 +32,13 @@
                 <twig:Champ libelle="Ordre dans le planning" nom="ordre" type="number" :valeur="saisie.ordre" requis min="0" max="1000" />
             </div>
         </twig:Section>
-        <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
+        <twig:Actions><twig:Alps:Bouton>{{ 'Enregistrer'|trans }}</twig:Alps:Bouton></twig:Actions>
     </form>
 
     {% if poste %}
         <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Supprime aussi de germ le planning de ce poste et ses confirmations. Le Google Sheet n’est pas touché.">
             <twig:Formulaire :action="path('poste_supprimer', {id: poste.id})" jeton="poste_supprimer">
-                <twig:Alps:Bouton variante="danger" confirmer="Supprimer ce poste et son planning dans germ ?">Supprimer</twig:Alps:Bouton>
+                <twig:Alps:Bouton variante="danger" :confirmer="'Supprimer ce poste et son planning dans germ ?'|trans">{{ 'Supprimer'|trans }}</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
     {% endif %}

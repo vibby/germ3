@@ -698,13 +698,42 @@ lit ; un jeton qui a le droit d'écriture peut aussi remplir le planning.
 
 L’interface s’appuie sur [ALPS](https://alps.adventist.io), le design system de l’Église adventiste (thème campfire, copié dans `public/alps`, à ne pas modifier).
 
-- **Mise en page** (`templates/base.html.twig`) : la grille ALPS en 7 colonnes. Le contenu occupe les 6 premières (`l-wrap__content`) : en-tête du site (`c-header`), contenu, pied de page (`c-footer`). La 7e est la colonne du sabbat (`l-sabbath`), avec le symbole de l’Église, inchangé, qui mène à la page publique. Chaque page commence par `<twig:EnTete>` : un bandeau `c-page-header__simple` (surtitre, titre, introduction), puis le fil d’Ariane et les actions, puis les messages flash. Sur téléphone, le bouton « Menu » ouvre le tiroir de navigation d’ALPS (`c-drawer`) ; Échap le ferme. Sans JavaScript, le menu de l’en-tête reste affiché. Les pages publiques (`public.html.twig` : page d’accueil, pages personnelles, confidentialité) suivent la même grille, sans menu. La grille est plafonnée à 1600 px et ses colonnes sont marquées d’un filet léger (ALPS les calcule sur toute la largeur de l’écran) ; les blocs s’y posent : texte et formulaires sur 4 colonnes, tableaux sur 6, cartes et événements du planning par tiers. Sur grand écran, Personnes (filtres), Trimestres (plannings, compte Google) et Paramètres (sommaire) gardent un côté toujours visible dans les 2 dernières colonnes.
+- **Mise en page** (`templates/base.html.twig`) : la grille ALPS en 7 colonnes. Le contenu occupe les 6 premières (`l-wrap__content`) : en-tête du site (`c-header`), contenu, pied de page (`c-footer`). La 7e est la colonne du sabbat (`l-sabbath`), avec le symbole de l’Église, inchangé, qui mène à la page publique. Chaque page commence par `<twig:EnTete>` : un bandeau `c-page-header__simple` (surtitre, titre, introduction), puis le fil d’Ariane et les actions, puis les messages flash. Sur téléphone, le bouton « Menu » ouvre le tiroir de navigation d’ALPS (`c-drawer`) ; Échap le ferme. Sans JavaScript, le menu de l’en-tête reste affiché. Les pages publiques (`public.html.twig` : page d’accueil, pages personnelles, confidentialité) suivent la même grille, sans menu. La grille est plafonnée à 2000 px et ses colonnes sont marquées d’un filet léger (ALPS les calcule sur toute la largeur de l’écran) ; les blocs s’y posent : texte et formulaires sur 4 colonnes, tableaux sur 6, cartes et événements du planning par tiers. Sur grand écran, Personnes (filtres), Trimestres (plannings, compte Google) et Paramètres (sommaire) gardent un côté toujours visible dans les 2 dernières colonnes.
 
 - **Composants ALPS** (`templates/components/Alps/`) : tout le balisage repris d'ALPS est là, un composant par élément, et seulement là : `Alps:Bouton` (atoms/buttons, `o-button`), `Alps:Surtitre` (`o-kicker`), `Alps:FilAriane` (`c-breadcrumbs`, pages parentes puis page courante), `Alps:Pagination` (`pagination`), `Alps:EnTeteDuSite`, `Alps:LienDuCompte` et `Alps:LienDuMenu` (organisms/global/header, `c-header`). Chacun dit en tête d'où il vient dans le dépôt d'ALPS et sa version : pour suivre une nouvelle version d'ALPS, on met à jour `public/alps` puis ces fichiers. Hors de ce dossier, les pages n'emploient que les classes utilitaires d'ALPS (`u-…`, `l-container`).
 - **Composants germ** (`templates/components/`, Symfony UX Twig Component) : `EnTete`, `Section`, `Accordeon`, `Formulaire`, `Champ`, `Coche`, `Alerte`, `Pastille`, `Vide`, `Actions`, `ChoixSheet`, `EtatMeta`, avec les classes de germ (`g-…`) ; ils s'appuient sur les composants ALPS. Une page s’écrit avec eux, par exemple `<twig:Section id="ajout" titre="Relier un trimestre">…</twig:Section>`.
 - **Styles** : `assets/styles/germ.css`, avec les couleurs du thème en variables (`--g-…`).
 - **JavaScript** : contrôleurs Stimulus dans `assets/controllers/` (tiroir de navigation du téléphone, « Tout déplier », confirmation, copie d’un lien, aperçu d’un message, état d’un modèle chez Meta, sélecteur Google Drive). Les pages restent utilisables sans JavaScript.
 - **AssetMapper** sert ces fichiers sans étape de build en développement. Stimulus est copié dans `assets/vendor/` : rien n’est téléchargé au déploiement. Le déploiement lance `php bin/console asset-map:compile`, qui écrit `public/assets/` (ignoré par git).
+
+## Traduction
+
+L’interface existe en français, anglais, allemand, espagnol et portugais
+(composant Translation de Symfony). Les données (noms, postes, trimestres,
+textes des messages envoyés aux personnes) ne se traduisent pas.
+
+- **Langue** : celle du cookie `langue` si la personne l’a choisie, sinon la
+  langue préférée du navigateur parmi les cinq, sinon le français
+  (`src/Langue/`). Le sélecteur (`<twig:Langues />`) est sur les pages
+  publiques et les pages de connexion ; il passe par `/langue/{code}`, qui pose
+  le cookie (un an) et revient sur la page. Les pages d’administration suivent
+  le même choix.
+- **Clés** : le texte français lui-même. Dans un gabarit,
+  `{{ 'Enregistrer'|trans }}` ; avec une variable,
+  `{{ 'Bonjour %prenom%.'|trans({'%prenom%': prenom}) }}` ; un pluriel,
+  `'{1} %count% personne|]1,Inf[ %count% personnes'|trans({'%count%': n})`.
+  Les composants (`EnTete`, `Section`, `Champ`, `Carte`…) traduisent eux-mêmes
+  leurs titres et libellés.
+- **Catalogues** : `translations/messages.{en,de,es,pt}.yaml`. Le français n’a
+  pas de catalogue : une clé absente s’affiche en français. Après l’ajout d’un
+  texte, `php bin/console debug:translation en --only-missing` liste ce qui
+  manque. `LangueTest` vérifie que chaque traduction garde les variables et le
+  balisage du texte français.
+- **Ajouter une langue** : son code dans `enabled_locales`
+  (`config/packages/translation.yaml`), dans `Langues::NOMS`, dans la route de
+  `LangueController` et dans `security.yaml`, puis son catalogue.
+- Les tests envoient `Accept-Language: fr` : le client de test de Symfony
+  envoie sinon de l’anglais.
 
 ## Thème sombre
 
