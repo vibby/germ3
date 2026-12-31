@@ -559,18 +559,31 @@ body.body{background:var(--g-fond)}
   .g-etroit,.g-entete__intro{max-width:calc(var(--g-col) * 4 - 2 * var(--g-gouttiere))}
   .g-grille,.g-cartes-grille{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:calc(2 * var(--g-gouttiere))}
 }
-/* Sommaire d'une longue page (Paramètres) : en tête sur téléphone, dans les 2 dernières colonnes sur grand écran, toujours visible. */
-.g-avec-sommaire{display:flex;flex-direction:column;gap:1.5rem}
+/*
+ * Page en deux zones (Personnes, Trimestres, Paramètres) : sur grand écran, le principal sur 4 colonnes,
+ * le côté (filtres, sommaire, raccourcis) sur les 2 dernières, toujours visible. Sur téléphone, une seule
+ * colonne, le côté d'abord.
+ */
+.g-avec-cote{display:flex;flex-direction:column;gap:1.5rem}
+.g-avec-cote>*,.g-avec-cote__cote>*{margin:0}
+.g-avec-cote__principal,.g-avec-cote__cote{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
 .g-sommaire{border-left:3px solid var(--g-orange);padding:.25rem 0 .25rem 1rem}
 .g-sommaire .o-kicker{margin:0 0 .5rem}
 .g-sommaire__liste{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem}
 .g-sommaire__liste a{display:inline-block;padding:.375rem 0}
+.g-cote__bloc{border-left:3px solid var(--g-orange);padding:.25rem 0 .25rem 1rem;display:flex;flex-direction:column;gap:.75rem}
+.g-cote__bloc>*{margin:0}
+.g-cote__bloc .o-kicker{margin:0}
 @media (min-width:1100px){
-  .g-avec-sommaire{display:grid;grid-template-columns:minmax(0,calc(var(--g-col) * 4 - 2 * var(--g-gouttiere))) minmax(0,1fr);column-gap:calc(2 * var(--g-gouttiere));align-items:start}
-  .g-avec-sommaire__contenu{grid-column:1;grid-row:1}
-  .g-sommaire{grid-column:2;grid-row:1;position:sticky;top:1.25rem}
+  .g-avec-cote{display:grid;grid-template-columns:minmax(0,calc(var(--g-col) * 4 - 2 * var(--g-gouttiere))) minmax(0,1fr);column-gap:calc(2 * var(--g-gouttiere));align-items:start}
+  .g-avec-cote__principal{grid-column:1;grid-row:1}
+  .g-avec-cote__cote{grid-column:2;grid-row:1;position:sticky;top:1.25rem}
   .g-sommaire__liste{flex-direction:column;gap:0}
-  .g-avec-sommaire__contenu .g-etroit{max-width:none}
+  .g-avec-cote .g-etroit{max-width:none}
+  /* Les filtres, rangés l'un sous l'autre dans le côté. */
+  .g-avec-cote__cote .g-filtres{flex-direction:column;align-items:stretch;margin:0}
+  .g-avec-cote__cote .g-filtres input,.g-avec-cote__cote .g-filtres select{width:100%}
+  .g-avec-cote__cote .g-filtres .o-button{align-self:flex-start}
 }
 /* Planning : les événements d'une semaine côte à côte, par tiers de la grille (2 colonnes chacun). */
 @media (min-width:1100px){

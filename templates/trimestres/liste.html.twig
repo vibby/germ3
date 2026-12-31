@@ -9,94 +9,99 @@
 <div class="g-page">
     <twig:EnTete titre="Trimestres" intro="Chaque trimestre est un fichier Google Sheet. germ lit la grille, garde le planning à jour et écrit dans le fichier quand quelqu’un est remplacé." />
 
-    {% if trimestres is not empty %}
-        <twig:Section id="liste" titre="Plannings">
-            <ul class="g-liste">
-                {% for t in trimestres %}
-                    <li class="g-liste__item g-liste__item--ligne">
-                        <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
-                        <twig:Pastille :ton="t.estRelie ? 'neutre' : 'attention'">{{ not t.estRelie ? 'délié du Google Sheet' : t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</twig:Pastille>
-                    </li>
-                {% endfor %}
-            </ul>
-        </twig:Section>
-    {% endif %}
 
-    {% set etats = {
-        faite: ['Fait', 'ok'],
-        erreur: ['Erreur', 'erreur'],
-        due: ['À lancer', 'accent'],
-        a_venir: ['À venir', 'neutre'],
-        manquee: ['Date passée', 'attention'],
-        bientot: ['Pas encore programmé', 'neutre'],
-    } %}
-    <twig:Section id="cycle" :titre="'Préparation de ' ~ cycle.periode.libelle|lower"
-        :intro="cycle.actif
-            ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de ' ~ cycle.rattrapage ~ ' jours au plus.'
-            : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.'">
-        <twig:block name="actions">
-            <twig:Pastille :ton="cycle.actif ? 'ok' : 'attention'">{{ cycle.actif ? 'activé' : 'suspendu' }}</twig:Pastille>
-        </twig:block>
-        <table class="g-table g-cartes">
-            <thead><tr><th scope="col">Date</th><th scope="col">Étape</th><th scope="col">État</th><th scope="col"><span class="g-sr">Action</span></th></tr></thead>
-            <tbody>
-            {% for etape in cycle.etapes %}
-                <tr data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
-                    <td class="u-no-wrap" data-label="Date">{{ etape.date|date('d/m/Y') }}</td>
-                    <td data-label="Étape">{{ etape.libelle }}{% if etape.detail %}<br><span class="g-aide{{ etape.etat == 'erreur' ? ' u-color--error' }}">{{ etape.detail }}</span>{% endif %}</td>
-                    <td data-label="État"><twig:Pastille :ton="etats[etape.etat][1]">{{ etats[etape.etat][0] }}</twig:Pastille>{% if etape.le %}<br><span class="g-aide">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
-                    <td class="u-text-align--right">
-                        {% if etape.etat not in ['faite', 'bientot'] %}
-                            <twig:Formulaire :action="path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code})" jeton="cycle"><twig:Alps:Bouton variante="secondaire" petit>Lancer</twig:Alps:Bouton></twig:Formulaire>
-                        {% endif %}
-                    </td>
-                </tr>
-            {% endfor %}
-            </tbody>
-        </table>
-        <twig:Actions>
-            <twig:Formulaire :action="path('cycle_automatisme')" jeton="cycle">
-                <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
-                <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</twig:Alps:Bouton>
-            </twig:Formulaire>
-            <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a>
-        </twig:Actions>
-    </twig:Section>
-
-    <twig:Section id="ajout" titre="Relier un trimestre" intro="Choisissez un Google Sheet existant : germ importe son planning.">
-        <twig:ChoixSheet :action="path('trimestre_ajouter')" :jeton="csrf_token('trimestre')" :pret="selecteur_pret" avecLibelle />
-    </twig:Section>
-
-    <twig:Section id="vierge" titre="Créer le Google Sheet de {{ prochain.libelle|lower }}">
-        <p>Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier.</p>
-        {% if modele %}
-            <p>Ou reprenez <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.libelle }}</a>, le trimestre d’avant : sa mise en page et ses responsables, avec les nouvelles dates et une grille vide.</p>
+    <div class="g-avec-cote">
+    <aside class="g-avec-cote__cote" aria-label="Plannings et compte Google">
+        {% if trimestres is not empty %}
+            <twig:Section id="liste" titre="Plannings">
+                <ul class="g-liste">
+                    {% for t in trimestres %}
+                        <li class="g-liste__item g-liste__item--ligne">
+                            <a href="{{ path('accueil', {trimestre: t.id}) }}">{{ t.libelle }}</a>
+                            <twig:Pastille :ton="t.estRelie ? 'neutre' : 'attention'">{{ not t.estRelie ? 'délié du Google Sheet' : t.derniereSynchro ? 'synchronisé le ' ~ t.derniereSynchro|date('d/m/Y', 'Europe/Paris') : 'jamais synchronisé' }}</twig:Pastille>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </twig:Section>
         {% endif %}
-        <twig:Actions>
-            {% if modele %}
-                <twig:Formulaire :action="path('trimestre_suivant', {id: modele.id})" jeton="suivant">
-                    <twig:Alps:Bouton :disabled="not google_connecte">Reprendre {{ modele.libelle|lower }}</twig:Alps:Bouton>
+        <twig:Section id="compte-google" titre="Compte Google">
+            {% if not google_configure %}
+                <p>Renseignez d’abord les identifiants de l’application Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
+            {% else %}
+                <p>{{ google_connecte
+                    ? 'Connecté. germ n’accède qu’aux Google Sheets choisis ici et à ceux qu’il crée.'
+                    : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’il créera.' }}</p>
+                <twig:Formulaire :action="path('google_connexion')" jeton="google">
+                    <input type="hidden" name="retour" value="trimestres">
+                    <twig:Alps:Bouton :variante="google_connecte ? 'secondaire' : 'principal'">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</twig:Alps:Bouton>
                 </twig:Formulaire>
             {% endif %}
-            <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">
-                <input type="hidden" name="periode" value="{{ prochain.code }}">
-                <twig:Alps:Bouton variante="secondaire" :disabled="not google_connecte">Créer un Google Sheet vierge</twig:Alps:Bouton>
-            </twig:Formulaire>
-        </twig:Actions>
-    </twig:Section>
+        </twig:Section>
+    </aside>
+    <div class="g-avec-cote__principal">
+        {% set etats = {
+            faite: ['Fait', 'ok'],
+            erreur: ['Erreur', 'erreur'],
+            due: ['À lancer', 'accent'],
+            a_venir: ['À venir', 'neutre'],
+            manquee: ['Date passée', 'attention'],
+            bientot: ['Pas encore programmé', 'neutre'],
+        } %}
+        <twig:Section id="cycle" :titre="'Préparation de ' ~ cycle.periode.libelle|lower"
+            :intro="cycle.actif
+                ? 'Automatisme activé : la tâche horaire lance chaque étape à sa date, dans l’ordre, et rattrape une étape manquée de ' ~ cycle.rattrapage ~ ' jours au plus.'
+                : 'Automatisme suspendu : rien ne se lance seul. Vous pouvez lancer chaque étape à la main.'">
+            <twig:block name="actions">
+                <twig:Pastille :ton="cycle.actif ? 'ok' : 'attention'">{{ cycle.actif ? 'activé' : 'suspendu' }}</twig:Pastille>
+            </twig:block>
+            <table class="g-table g-cartes">
+                <thead><tr><th scope="col">Date</th><th scope="col">Étape</th><th scope="col">État</th><th scope="col"><span class="g-sr">Action</span></th></tr></thead>
+                <tbody>
+                {% for etape in cycle.etapes %}
+                    <tr data-etape="{{ etape.code }}" data-etat="{{ etape.etat }}">
+                        <td class="u-no-wrap" data-label="Date">{{ etape.date|date('d/m/Y') }}</td>
+                        <td data-label="Étape">{{ etape.libelle }}{% if etape.detail %}<br><span class="g-aide{{ etape.etat == 'erreur' ? ' u-color--error' }}">{{ etape.detail }}</span>{% endif %}</td>
+                        <td data-label="État"><twig:Pastille :ton="etats[etape.etat][1]">{{ etats[etape.etat][0] }}</twig:Pastille>{% if etape.le %}<br><span class="g-aide">le {{ etape.le|date('d/m/Y à H:i', 'Europe/Paris') }}</span>{% endif %}</td>
+                        <td class="u-text-align--right">
+                            {% if etape.etat not in ['faite', 'bientot'] %}
+                                <twig:Formulaire :action="path('cycle_lancer', {periode: cycle.periode.code, etape: etape.code})" jeton="cycle"><twig:Alps:Bouton variante="secondaire" petit>Lancer</twig:Alps:Bouton></twig:Formulaire>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            <twig:Actions>
+                <twig:Formulaire :action="path('cycle_automatisme')" jeton="cycle">
+                    <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
+                    <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ cycle.actif ? 'Suspendre l’automatisme' : 'Activer l’automatisme' }}</twig:Alps:Bouton>
+                </twig:Formulaire>
+                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">Disponibilités de {{ cycle.periode.libelle|lower }}</a>
+            </twig:Actions>
+        </twig:Section>
 
-    <twig:Section id="compte-google" titre="Compte Google">
-        {% if not google_configure %}
-            <p>Renseignez d’abord les identifiants de l’application Google dans les <a href="{{ path('parametres') }}">paramètres</a>.</p>
-        {% else %}
-            <p>{{ google_connecte
-                ? 'Connecté. germ n’accède qu’aux Google Sheets choisis ici et à ceux qu’il crée.'
-                : 'Connectez le compte Google qui possède les Google Sheets du planning. germ n’accèdera qu’aux fichiers que vous choisirez et à ceux qu’il créera.' }}</p>
-            <twig:Formulaire :action="path('google_connexion')" jeton="google">
-                <input type="hidden" name="retour" value="trimestres">
-                <twig:Alps:Bouton :variante="google_connecte ? 'secondaire' : 'principal'">{{ google_connecte ? 'Changer de compte Google' : 'Connecter le compte Google' }}</twig:Alps:Bouton>
-            </twig:Formulaire>
-        {% endif %}
-    </twig:Section>
+        <twig:Section id="ajout" titre="Relier un trimestre" intro="Choisissez un Google Sheet existant : germ importe son planning.">
+            <twig:ChoixSheet :action="path('trimestre_ajouter')" :jeton="csrf_token('trimestre')" :pret="selecteur_pret" avecLibelle />
+        </twig:Section>
+
+        <twig:Section id="vierge" titre="Créer le Google Sheet de {{ prochain.libelle|lower }}">
+            <p>Pour {{ prochain.libelle|lower }}, le prochain trimestre sans Google Sheet : la mise en page habituelle du planning, avec les dates et une grille à remplir. Les départements (colonne A) viennent des <a href="{{ path('parametres') }}#departements">paramètres</a> ; le nom de l’église et les coordonnées sont à compléter dans le fichier.</p>
+            {% if modele %}
+                <p>Ou reprenez <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.libelle }}</a>, le trimestre d’avant : sa mise en page et ses responsables, avec les nouvelles dates et une grille vide.</p>
+            {% endif %}
+            <twig:Actions>
+                {% if modele %}
+                    <twig:Formulaire :action="path('trimestre_suivant', {id: modele.id})" jeton="suivant">
+                        <twig:Alps:Bouton :disabled="not google_connecte">Reprendre {{ modele.libelle|lower }}</twig:Alps:Bouton>
+                    </twig:Formulaire>
+                {% endif %}
+                <twig:Formulaire :action="path('trimestre_vierge')" jeton="vierge">
+                    <input type="hidden" name="periode" value="{{ prochain.code }}">
+                    <twig:Alps:Bouton variante="secondaire" :disabled="not google_connecte">Créer un Google Sheet vierge</twig:Alps:Bouton>
+                </twig:Formulaire>
+            </twig:Actions>
+        </twig:Section>
+    </div>
+    </div>
 </div>
 {% endblock %}
