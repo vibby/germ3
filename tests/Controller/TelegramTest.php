@@ -262,7 +262,7 @@ final class TelegramTest extends WebTestCase
         $formulaire['accord_whatsapp']->tick();
         $this->client->submit($formulaire);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'Tu recevras les messages par whatsapp');
+        self::assertSelectorTextContains('#merci', 'Tu recevras les messages par WhatsApp');
         $karl = $this->personne('KARL');
         self::assertSame('+33639980007', $karl->getTelephone());
         self::assertNotNull($karl->getAccordWhatsappLe());
