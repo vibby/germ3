@@ -8,8 +8,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 use function Symfony\Component\Translation\t;
 
 /**
- * Qui répond des données personnelles. Saisi dans les paramètres et non dans
- * le code : le dépôt est public.
+ * Qui répond des données personnelles, et les mentions légales du site
+ * (directeur de la publication, hébergeur). Saisi dans les paramètres et non
+ * dans le code : le dépôt est public.
  */
 final class Coordonnees
 {
@@ -32,6 +33,47 @@ final class Coordonnees
     public function adresse(): string
     {
         return $this->reglages->lire('confidentialite_adresse') ?? '';
+    }
+
+    public function directeur(): string
+    {
+        return $this->reglages->lire('mentions_directeur') ?? '';
+    }
+
+    public function hebergeur(): string
+    {
+        return $this->reglages->lire('mentions_hebergeur') ?? '';
+    }
+
+    public function hebergeurAdresse(): string
+    {
+        return $this->reglages->lire('mentions_hebergeur_adresse') ?? '';
+    }
+
+    public function hebergeurTelephone(): string
+    {
+        return $this->reglages->lire('mentions_hebergeur_telephone') ?? '';
+    }
+
+    /** Les mentions légales disent aussi qui édite le site : il faut les coordonnées du responsable. */
+    public function mentionsCompletes(): bool
+    {
+        return $this->sontCompletes() && '' !== $this->directeur() && '' !== $this->hebergeur() && '' !== $this->hebergeurAdresse() && '' !== $this->hebergeurTelephone();
+    }
+
+    /** @return ?string ce qui empêche d'enregistrer */
+    public function enregistrerMentions(string $directeur, string $hebergeur, string $hebergeurAdresse, string $hebergeurTelephone): string|TranslatableMessage|null
+    {
+        $valeurs = [$directeur, $hebergeur, $hebergeurAdresse, $hebergeurTelephone];
+        if (\in_array('', $valeurs, true) || max(array_map('mb_strlen', $valeurs)) > self::LONGUEUR_MAX) {
+            return t('Indiquez le directeur de la publication et le nom, l’adresse et le téléphone de l’hébergeur, en %n% caractères au plus.', ['%n%' => self::LONGUEUR_MAX]);
+        }
+        $this->reglages->ecrire('mentions_directeur', $directeur);
+        $this->reglages->ecrire('mentions_hebergeur', $hebergeur);
+        $this->reglages->ecrire('mentions_hebergeur_adresse', $hebergeurAdresse);
+        $this->reglages->ecrire('mentions_hebergeur_telephone', $hebergeurTelephone);
+
+        return null;
     }
 
     public function sontCompletes(): bool

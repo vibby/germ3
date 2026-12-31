@@ -59,6 +59,7 @@ security:
     access_control:
         - { path: ^/$, roles: PUBLIC_ACCESS }
         - { path: ^/confidentialite$, roles: PUBLIC_ACCESS }
+        - { path: ^/mentions-legales$, roles: PUBLIC_ACCESS }
         - { path: ^/langue/(fr|en|de|es|pt)$, roles: PUBLIC_ACCESS }
         - { path: ^/connexion$, roles: PUBLIC_ACCESS }
         # Demande d'inscription libre, validée ensuite par un admin.

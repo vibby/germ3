@@ -68,6 +68,45 @@ final class ConfidentialiteTest extends WebTestCase
         }
     }
 
+    public function testMentionsLegalesUneFoisToutSaisi(): void
+    {
+        $mentions = ['directeur' => 'Dominique Exemple', 'hebergeur' => 'Hébergeur Exemple', 'hebergeur_adresse' => '2 rue de l’Hébergeur, 75000 Paris', 'hebergeur_telephone' => '01 00 00 00 00'];
+        self::connecter($this->client);
+        $this->client->request('GET', '/parametres');
+        self::assertSelectorTextContains('#confidentialite', 'Informations légales');
+
+        // Les mentions seules ne suffisent pas : l'éditeur, c'est le responsable.
+        $this->client->submitForm('Enregistrer les mentions légales', $mentions);
+        self::assertResponseRedirects('/parametres#confidentialite');
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseStatusCodeSame(404);
+
+        $this->client->request('GET', '/parametres');
+        $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
+        $this->client->restart();
+        $this->client->request('GET', '/');
+        self::assertSelectorTextContains('footer a[href="/mentions-legales"]', 'Mentions légales');
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseIsSuccessful();
+        foreach ([...array_values($mentions), ...array_values(self::SAISIE)] as $valeur) {
+            self::assertSelectorTextContains('article', $valeur);
+        }
+        self::assertSelectorExists('article a[href="/confidentialite"]');
+    }
+
+    public function testRefuseDesMentionsIncompletes(): void
+    {
+        self::connecter($this->client);
+        $this->client->request('GET', '/parametres');
+        $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
+        $this->client->request('GET', '/parametres');
+        $this->client->submitForm('Enregistrer les mentions légales', ['directeur' => 'Dominique Exemple', 'hebergeur' => '', 'hebergeur_adresse' => 'x', 'hebergeur_telephone' => 'x']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Indiquez le directeur de la publication');
+        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testRefuseUnEmailInvalide(): void
     {
         self::connecter($this->client);

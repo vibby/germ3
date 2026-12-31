@@ -62,6 +62,7 @@
             <ul class="g-ligne">
                 {% if coordonnees.sontCompletes %}
                     <li><a class="u-link--white" href="{{ path('confidentialite') }}">{{ 'Politique de confidentialité'|trans }}</a></li>
+                    {% if coordonnees.mentionsCompletes %}<li><a class="u-link--white" href="{{ path('mentions_legales') }}">{{ 'Mentions légales'|trans }}</a></li>{% endif %}
                     <li><a class="u-link--white" href="mailto:{{ coordonnees.email }}">{{ 'Contact'|trans }} : {{ coordonnees.email }}</a></li>
                 {% endif %}
             </ul>

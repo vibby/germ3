@@ -66,6 +66,7 @@ $em->flush();
 
 $reglages = new App\Reglages\Reglages($em, $conteneur->getParameter('kernel.secret'));
 (new Coordonnees($reglages))->enregistrer('Association Exemple', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
+(new Coordonnees($reglages))->enregistrerMentions('Dominique Exemple', 'Hébergeur Exemple', '2 rue de l’Hébergeur, 75000 Paris', '01 00 00 00 00');
 // WhatsApp configuré avec de faux identifiants, pour que le choix soit proposé : rien n'est envoyé par ces pages.
 (new App\Whatsapp\ReglagesWhatsapp($reglages))->enregistrer('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
 

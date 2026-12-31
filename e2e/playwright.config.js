@@ -30,7 +30,11 @@ module.exports = defineConfig({
   ],
   webServer: {
     command: `php -S 127.0.0.1:${PORT} -t ../public routeur.php`,
-    url: `http://127.0.0.1:${PORT}/`,
+    // Un fichier statique : la base n'est remplie qu'ensuite, par preparation-globale.js.
+    url: `http://127.0.0.1:${PORT}/favicon.svg`,
+    // Le journal de Symfony en dev est bavard ; E2E_JOURNAL=1 le montre.
+    stdout: 'ignore',
+    stderr: process.env.E2E_JOURNAL ? 'pipe' : 'ignore',
     reuseExistingServer: !process.env.CI,
     env: { APP_ENV: 'dev', APP_DEBUG: '1', DATABASE_URL },
     timeout: 60_000,

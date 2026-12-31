@@ -219,9 +219,12 @@ l'appeler en HTTPS) :
 2. Chez Meta, **WhatsApp › Configuration** : coller l'URL de rappel
    (`/webhook/whatsapp`) et le jeton, valider, puis s'abonner au champ
    `messages`.
-3. Dans **Paramètres › Politique de confidentialité**, saisir les coordonnées
+3. Dans **Paramètres › Informations légales**, saisir les coordonnées
    du responsable des données : la page publique `/confidentialite` s'ouvre.
-   Donner son adresse à Meta (Paramètres de l'app › Général).
+   Donner son adresse à Meta (Paramètres de l'app › Général). Au même endroit,
+   le directeur de la publication et l'hébergeur (nom, adresse, téléphone)
+   ouvrent la page des mentions légales, `/mentions-legales`, dont l'éditeur
+   est le responsable des données ; le pied des pages publiques y mène.
 4. Publier l'application Meta : avant, les vraies réponses ne sont pas
    transmises.
 
@@ -431,7 +434,7 @@ gardent les mêmes filtres (nom, rôle). La carte (super admins seulement) place
 toutes les personnes du filtre sur le plan d'OpenStreetMap (Leaflet, copié dans
 `assets/vendor/leaflet`), avec leur nom, leur adresse, leurs rôles et un lien
 vers leur fiche. **L'église** y est marquée d'une croix : sa position vient de
-l'adresse postale des Paramètres (Politique de confidentialité), géocodée par
+l'adresse postale des Paramètres (Informations légales), géocodée par
 l'IGN une fois, puis gardée tant que l'adresse ne change pas (si l'adresse
 commence par le nom de l'association, ses seules lignes chiffrées servent). Le
 navigateur ne demande à OpenStreetMap que les tuiles affichées. La carte liste

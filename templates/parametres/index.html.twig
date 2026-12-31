@@ -10,7 +10,7 @@
     <aside class="g-avec-cote__cote" aria-labelledby="titre-sommaire"><div class="g-sommaire">
         <p class="o-kicker u-color--gray" id="titre-sommaire">{{ 'Sur cette page'|trans }}</p>
         <ul class="g-sommaire__liste">
-            {% for id, texte in {messages: 'Messages de l’assistant', google: 'Compte Google', tache: 'Tâche horaire', whatsapp: 'WhatsApp', telegram: 'Telegram', api: 'API', confidentialite: 'Politique de confidentialité', departements: 'Départements du planning', textes: 'Textes qui ne sont pas des personnes'}|merge(outils_dev ? {dev: 'Outils de développement'} : {}) %}
+            {% for id, texte in {messages: 'Messages de l’assistant', google: 'Compte Google', tache: 'Tâche horaire', whatsapp: 'WhatsApp', telegram: 'Telegram', api: 'API', confidentialite: 'Informations légales', departements: 'Départements du planning', textes: 'Textes qui ne sont pas des personnes'}|merge(outils_dev ? {dev: 'Outils de développement'} : {}) %}
                 <li><a href="#{{ id }}">{{ texte|trans }}</a></li>
             {% endfor %}
         </ul>
@@ -145,8 +145,8 @@
         <p><a href="{{ path('jetons_api') }}">{{ 'Mes jetons d’accès à l’API'|trans }}</a> · <a href="{{ path('api_doc') }}">{{ 'Documentation OpenAPI'|trans }}</a></p>
     </twig:Section>
 
-    <twig:Section id="confidentialite" titre="Politique de confidentialité" intro="Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.">
-        {% if coordonnees.sontCompletes %}<p><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
+    <twig:Section id="confidentialite" titre="Informations légales" intro="Deux pages publiques : la politique de confidentialité, demandée par Meta pour publier l’application, et les mentions légales, demandées par la loi pour tout site. Ce qui est saisi ici y est visible par tous.">
+        {% if coordonnees.sontCompletes %}<p><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a>{% if coordonnees.mentionsCompletes %}<br><a href="{{ path('mentions_legales') }}">{{ url('mentions_legales') }}</a>{% endif %}</p>{% endif %}
         <twig:Accordeon titre="Coordonnées du responsable des données" :ouvert="not coordonnees.sontCompletes" :etat="coordonnees.sontCompletes ? null : 'à renseigner'" ton="attention">
             <form class="g-pile" method="post" action="{{ path('parametres_confidentialite') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('confidentialite') }}">
@@ -154,6 +154,17 @@
                 <twig:Champ libelle="E-mail de contact" nom="email" type="email" :valeur="coordonnees.email" requis :maxlength="coordonnees_max" />
                 <twig:Champ libelle="Adresse postale" nom="adresse" :valeur="coordonnees.adresse" requis :maxlength="coordonnees_max" />
                 <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les coordonnées'|trans }}</twig:Alps:Bouton></twig:Actions>
+            </form>
+        </twig:Accordeon>
+        <twig:Accordeon titre="Mentions légales" :ouvert="coordonnees.sontCompletes and not coordonnees.mentionsCompletes" :etat="coordonnees.mentionsCompletes ? null : 'à renseigner'" ton="attention">
+            <p class="g-aide">{{ 'L’éditeur du site est l’organisation responsable ci-dessus. Il reste à dire qui dirige la publication et qui héberge le site.'|trans }}</p>
+            <form class="g-pile" method="post" action="{{ path('parametres_mentions_legales') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('mentions_legales') }}">
+                <twig:Champ libelle="Directeur ou directrice de la publication" nom="directeur" :valeur="coordonnees.directeur" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Hébergeur" nom="hebergeur" :valeur="coordonnees.hebergeur" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Adresse de l’hébergeur" nom="hebergeur_adresse" :valeur="coordonnees.hebergeurAdresse" requis :maxlength="coordonnees_max" />
+                <twig:Champ libelle="Téléphone de l’hébergeur" nom="hebergeur_telephone" type="tel" :valeur="coordonnees.hebergeurTelephone" requis :maxlength="coordonnees_max" />
+                <twig:Actions><twig:Alps:Bouton variante="secondaire">{{ 'Enregistrer les mentions légales'|trans }}</twig:Alps:Bouton></twig:Actions>
             </form>
         </twig:Accordeon>
     </twig:Section>

@@ -104,3 +104,15 @@ test('la politique de confidentialité donne les coordonnées du responsable', a
   await expect(article).toContainText('contact@example.org');
   await expect(page.locator('#google')).toBeVisible();
 });
+
+test('les mentions légales donnent l’éditeur, la publication et l’hébergeur', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('footer').getByRole('link', { name: 'Mentions légales' }).click();
+  await expect(page).toHaveURL('/mentions-legales');
+  const article = page.locator('article');
+  await expect(article).toContainText('Association Exemple');
+  await expect(article).toContainText('Dominique Exemple');
+  await expect(article).toContainText('Hébergeur Exemple');
+  await article.getByRole('link', { name: 'politique de confidentialité' }).click();
+  await expect(page).toHaveURL('/confidentialite');
+});
