@@ -48,7 +48,7 @@ final class ConfidentialiteTest extends WebTestCase
         foreach (self::SAISIE as $valeur) {
             self::assertSelectorTextContains('article', $valeur);
         }
-        self::assertSelectorNotExists('nav');
+        self::assertSelectorNotExists('.c-primary-nav');
         self::assertSelectorTextContains('#google', 'Les données Google');
         self::assertSelectorTextContains('article', 'auth/drive.file');
         self::assertSelectorTextContains('article', 'including the Limited Use requirements');

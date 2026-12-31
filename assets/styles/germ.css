@@ -608,11 +608,18 @@ body.body{background:var(--g-fond)}
   .g-planning__panneau .g-postes>div{grid-template-columns:minmax(6rem,40%) 1fr}
 }
 /* <twig:Langues> : choix de la langue (pages publiques, connexion). */
-.g-langues{display:inline-flex;flex-wrap:wrap;align-items:center;gap:.125rem;font:600 .8125rem/1 "Noto Sans",Helvetica,Arial,sans-serif}
-.g-langues__icone{color:var(--g-gris);margin-right:.25rem}
-.g-langues a{display:inline-flex;align-items:center;justify-content:center;min-width:2.25rem;min-height:44px;padding:0 .25rem;color:var(--g-gris);text-decoration:none!important;letter-spacing:.04em}
-.g-langues a:hover{color:var(--g-brun)}
-.g-langues a[aria-current]{color:var(--g-encre);text-decoration:underline!important;text-underline-offset:.3em;text-decoration-thickness:2px}
 .g-entete-public__droite{margin-left:auto;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
 .g-cadre__langues{align-self:flex-end;margin-bottom:-.75rem!important}
-.u-theme--dark .g-langues a[aria-current]{color:#fff}
+/* Choix de la langue (Alps:ChoixDeLangue) : le sous-menu d'ALPS, ouvert aussi au clavier. */
+.g-langues .c-secondary-nav__list{margin:0;padding:0}
+.g-langues{position:relative;z-index:5}
+.g-langues button.c-secondary-nav__link{display:flex;min-height:44px;background:none;border:0;cursor:pointer;font-family:inherit;color:var(--g-gris)}
+.g-langues button.c-secondary-nav__link:hover,.g-langues .this-is-active>button.c-secondary-nav__link{color:var(--g-brun)}
+.g-langues .c-secondary-nav__list-item:focus-within .c-secondary-nav__subnav,.g-langues .c-secondary-nav__list-item:hover .c-secondary-nav__subnav{display:flex;visibility:visible;opacity:1;z-index:9}
+.g-langues .c-subnav{left:auto;right:0;top:100%;padding-top:0}
+.g-langues .c-subnav__link[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:.25em}
+.g-langues .u-icon{display:inline-flex;width:.625rem;height:.625rem;margin:0 .375rem 0 0}
+.g-langues .u-icon svg{position:static;width:.625rem;height:.625rem}
+.g-langues .c-subnav__link{text-decoration:none!important}
+.g-langues .c-subnav__link:hover,.g-langues .c-subnav__link[aria-current]{text-decoration:underline!important}
+.g-langues .u-icon path{fill:currentColor}

@@ -2,7 +2,7 @@
 {% block entete %}{% endblock %}
 {% block body %}
     <div class="g-cadre">
-        <twig:Langues class="g-cadre__langues" />
+        <twig:Alps:ChoixDeLangue class="g-cadre__langues" />
         <a class="g-brand" href="{{ path('presentation') }}">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span></a>
         {% block contenu %}{% endblock %}
         {% block pied %}<p class="g-aide"><a href="{{ path('connexion') }}">{{ 'Retour à la connexion'|trans }}</a></p>{% endblock %}

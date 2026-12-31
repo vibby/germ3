@@ -714,7 +714,7 @@ textes des messages envoyés aux personnes) ne se traduisent pas.
 
 - **Langue** : celle du cookie `langue` si la personne l’a choisie, sinon la
   langue préférée du navigateur parmi les cinq, sinon le français
-  (`src/Langue/`). Le sélecteur (`<twig:Langues />`) est sur les pages
+  (`src/Langue/`). Le sélecteur (`<twig:Alps:ChoixDeLangue />`, l’entrée « Langue » à sous-menu de la navigation secondaire d’ALPS) est sur les pages
   publiques et les pages de connexion ; il passe par `/langue/{code}`, qui pose
   le cookie (un an) et revient sur la page. Les pages d’administration suivent
   le même choix.
