@@ -1,0 +1,61 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Jetons d’accès à l’API · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:EnTete titre="Jetons d’accès à l’API" intro="Un jeton permet à un script ou à une application de lire le planning avec vos droits, en JSON, sans votre mot de passe. L’API est en lecture seule : elle ne modifie rien." />
+
+    {% if sans_fiche %}
+        <twig:Alerte type="info" class="g-etroit">Le compte de secours n’a pas de jetons : connectez-vous avec votre propre compte de responsable.</twig:Alerte>
+    {% else %}
+        {% if nouveau %}
+            <twig:Alerte type="succes" class="g-etroit" id="nouveau-jeton" titre="Jeton créé : copiez-le maintenant">
+                <p><code class="g-jeton">{{ nouveau }}</code></p>
+                <p>Il ne sera plus affiché. Gardez-le comme un mot de passe ; s’il est perdu ou divulgué, révoquez-le et créez-en un autre.</p>
+            </twig:Alerte>
+        {% endif %}
+        {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
+
+        <twig:Section id="jetons" titre="Vos jetons">
+            {% if jetons is empty %}
+                <p class="g-aide">Aucun jeton pour l’instant.</p>
+            {% else %}
+                <ul class="g-liste">
+                    {% for j in jetons %}
+                        <li class="g-liste__item g-liste__item--ligne" data-jeton>
+                            <span>
+                                <strong>{{ j.nom }}</strong> <span class="u-color--gray">· …{{ j.fin }}</span>
+                                {% if not j.estValable(maintenant) %} <twig:Pastille ton="vide">expiré</twig:Pastille>{% endif %}
+                                <br><span class="g-aide">Créé le {{ j.creeLe|date('d/m/Y', 'Europe/Paris') }}, {{ j.estValable(maintenant) ? 'valable' : 'était valable' }} jusqu’au {{ j.expireLe|date('d/m/Y', 'Europe/Paris') }} · {{ j.utiliseLe ? 'utilisé le ' ~ j.utiliseLe|date('d/m/Y à H:i', 'Europe/Paris') : 'jamais utilisé' }}</span>
+                            </span>
+                            <twig:Formulaire :action="path('jeton_api_revoquer', {id: j.id})" :jeton="'revoquer_jeton_' ~ j.id">
+                                <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Révoquer le jeton « ' ~ j.nom ~ ' » ? Ce qui l’utilise n’aura plus accès.'">Révoquer</twig:Alps:Bouton>
+                            </twig:Formulaire>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% endif %}
+        </twig:Section>
+
+        <twig:Section id="nouveau" titre="Créer un jeton">
+            <form method="post" class="g-pile">
+                <input type="hidden" name="_token" value="{{ csrf_token('jeton_api') }}">
+                <twig:Champ libelle="Nom" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="off" aide="À quoi il servira : « Tableau de bord », « Script de l’équipe son »…" />
+                <twig:Champ libelle="Valable" nom="duree">
+                    <select name="duree" id="champ-duree">
+                        {% for jours, libelle in durees %}<option value="{{ jours }}" {{ saisie.duree == jours ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+                    </select>
+                </twig:Champ>
+                <twig:Actions><twig:Alps:Bouton>Créer le jeton</twig:Alps:Bouton></twig:Actions>
+            </form>
+        </twig:Section>
+
+        <twig:Section id="utiliser" titre="Utiliser l’API">
+            <p>Chaque requête envoie le jeton dans l’en-tête <code>Authorization</code> :</p>
+            <pre class="g-code"><code>curl -H "Authorization: Bearer germ_…" {{ url('api_trimestres') }}</code></pre>
+            <p>La liste des adresses et de leurs réponses est dans la <a href="{{ path('api_doc') }}">documentation OpenAPI</a>. {{ is_granted('ROLE_SUPER_ADMIN') ? 'Vous voyez tout le planning et les personnes.' : 'Vous voyez le planning des postes de votre département ; les fiches des personnes sont réservées aux super admins.' }} Au plus 120 requêtes par minute et par jeton.</p>
+        </twig:Section>
+    {% endif %}
+</div>
+{% endblock %}

@@ -130,6 +130,10 @@
         </twig:Accordeon>
     </twig:Section>
 
+    <twig:Section id="api" titre="API" intro="Une API en lecture seule (JSON) donne le planning, les postes et les personnes à un script ou une application, avec un jeton personnel. Chaque responsable crée ses jetons ; un responsable de département ne lit que ses postes.">
+        <p><a href="{{ path('jetons_api') }}">Mes jetons d’accès à l’API</a> · <a href="{{ path('api_doc') }}">Documentation OpenAPI</a></p>
+    </twig:Section>
+
     <twig:Section id="confidentialite" titre="Politique de confidentialité" intro="Page publique, demandée par Meta pour publier l’application. Ces coordonnées y sont visibles par tous.">
         {% if coordonnees.sontCompletes %}<p><a href="{{ path('confidentialite') }}">{{ url('confidentialite') }}</a></p>{% endif %}
         <twig:Accordeon titre="Coordonnées du responsable des données" :ouvert="not coordonnees.sontCompletes" :etat="coordonnees.sontCompletes ? null : 'à renseigner'" ton="attention">

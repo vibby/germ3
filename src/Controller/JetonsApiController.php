@@ -1,0 +1,93 @@
+<?php
+
+namespace App\Controller;
+
+use App\Entity\JetonApi;
+use App\Entity\Personne;
+use App\Repository\JetonApiRepository;
+use App\Security\Responsable;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Clock\ClockInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Les jetons d'API du responsable connecté : il les crée et les révoque.
+ * Un jeton n'est montré qu'une fois, à sa création ; seule son empreinte est gardée.
+ */
+final class JetonsApiController extends AbstractController
+{
+    /** Durées proposées, en jours. */
+    public const DUREES = [30 => '30 jours', 90 => '3 mois', 365 => '1 an'];
+
+    public function __construct(
+        private readonly JetonApiRepository $jetons,
+        private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $horloge,
+    ) {
+    }
+
+    #[Route('/jetons-api', name: 'jetons_api', methods: ['GET', 'POST'])]
+    public function liste(Request $request): Response
+    {
+        $personne = $this->titulaire();
+        $nouveau = $erreur = null;
+        $saisie = ['nom' => '', 'duree' => 90];
+        if (null !== $personne && $request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('jeton_api', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $saisie = ['nom' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom'))), 'duree' => (int) $request->request->get('duree')];
+            $erreur = match (true) {
+                '' === $saisie['nom'] => 'Donnez un nom au jeton : à quoi servira-t-il ?',
+                mb_strlen($saisie['nom']) > 100 => 'Le nom ne dépasse pas 100 caractères.',
+                !isset(self::DUREES[$saisie['duree']]) => 'Choisissez une durée.',
+                default => null,
+            };
+            if (null === $erreur) {
+                $nouveau = JetonApi::PREFIXE.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
+                $maintenant = $this->horloge->now();
+                $this->em->persist(new JetonApi($personne, $saisie['nom'], $nouveau, $maintenant, $maintenant->modify(sprintf('+%d days', $saisie['duree']))));
+                $this->em->flush();
+                $saisie = ['nom' => '', 'duree' => 90];
+            }
+        }
+
+        $reponse = $this->render('jetons_api/liste.html.twig', [
+            'jetons' => null === $personne ? [] : $this->jetons->de($personne),
+            'sans_fiche' => null === $personne,
+            'nouveau' => $nouveau,
+            'erreur' => $erreur,
+            'saisie' => $saisie,
+            'durees' => self::DUREES,
+            'maintenant' => $this->horloge->now(),
+        ], new Response(status: null === $erreur ? 200 : 422));
+        // Le jeton affiché ne doit rester dans aucun cache.
+        $reponse->headers->set('Cache-Control', 'no-store');
+
+        return $reponse;
+    }
+
+    #[Route('/jetons-api/{id}/revoquer', name: 'jeton_api_revoquer', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function revoquer(JetonApi $jeton, Request $request): Response
+    {
+        if ($jeton->getPersonne() !== $this->titulaire() || !$this->isCsrfTokenValid('revoquer_jeton_'.$jeton->getId(), (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $this->addFlash('succes', sprintf('Le jeton « %s » est révoqué : il ne donne plus accès à l’API.', $jeton->getNom()));
+        $this->em->remove($jeton);
+        $this->em->flush();
+
+        return $this->redirectToRoute('jetons_api');
+    }
+
+    /** La fiche du responsable connecté ; null pour le compte de secours. */
+    private function titulaire(): ?Personne
+    {
+        $utilisateur = $this->getUser();
+
+        return $utilisateur instanceof Responsable ? $this->em->find(Personne::class, $utilisateur->getId()) : null;
+    }
+}

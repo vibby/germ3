@@ -15,3 +15,8 @@ framework:
             policy: fixed_window
             limit: 1
             interval: '1 hour'
+        # API : 120 requêtes par minute et par jeton.
+        api:
+            policy: sliding_window
+            limit: 120
+            interval: '1 minute'

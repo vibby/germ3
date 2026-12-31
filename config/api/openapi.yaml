@@ -1,0 +1,241 @@
+# Documentation de l'API germ, servie en JSON sur /api/v1/doc.
+# À tenir à jour avec src/Controller/ApiController.php et src/Api/Sortie.php.
+openapi: 3.1.0
+info:
+  title: API germ
+  version: '1'
+  description: |
+    Lecture seule, en JSON. Chaque requête porte un jeton personnel :
+    `Authorization: Bearer germ_…`, créé par un responsable dans germ
+    (page « Jetons d'accès à l'API »). Le jeton donne les droits de son
+    titulaire : un super admin lit tout ; un responsable de département ne
+    lit que les postes de son département et leur planning, et pas les fiches
+    des personnes.
+
+    Réponses : `{"donnees": …}`, et `{"pagination": …}` pour une liste paginée.
+    Erreurs : `{"erreur": {"code": 401, "message": "…"}}` (400 paramètre
+    invalide, 401 jeton manquant ou invalide, 403 hors des droits, 404
+    introuvable, 405 autre méthode que GET, 429 plus de 120 requêtes par minute).
+    Dates : AAAA-MM-JJ ; instants : ISO 8601.
+security:
+  - jeton: []
+paths:
+  /moi:
+    get:
+      summary: Le titulaire du jeton et ses droits
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Moi' } } } } } }
+        '401': { $ref: '#/components/responses/Erreur' }
+  /moi/services:
+    get:
+      summary: Les services à venir du titulaire (sans ceux dont il s'est désisté)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Affectation' } } } } } } }
+        '401': { $ref: '#/components/responses/Erreur' }
+  /trimestres:
+    get:
+      summary: Les trimestres, du plus récent au plus ancien
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Trimestre' } } } } } } }
+        '401': { $ref: '#/components/responses/Erreur' }
+  /trimestres/{id}:
+    get:
+      summary: Un trimestre
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Trimestre' } } } } } }
+        '404': { $ref: '#/components/responses/Erreur' }
+  /planning:
+    get:
+      summary: Les affectations d'un trimestre, dans les droits du jeton
+      parameters:
+        - { name: trimestre, in: query, description: 'Identifiant du trimestre (par défaut le plus récent)', schema: { type: integer } }
+        - { name: poste, in: query, description: 'Seulement ce poste', schema: { type: integer } }
+        - { name: depuis, in: query, description: 'À partir de cette date', schema: { type: string, format: date } }
+        - { name: jusqua, in: query, description: "Jusqu'à cette date", schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees:
+                    type: object
+                    properties:
+                      trimestre: { oneOf: [{ $ref: '#/components/schemas/Trimestre' }, { type: 'null' }] }
+                      affectations: { type: array, items: { $ref: '#/components/schemas/Affectation' } }
+        '400': { $ref: '#/components/responses/Erreur' }
+        '404': { $ref: '#/components/responses/Erreur' }
+  /postes:
+    get:
+      summary: Les postes (lignes du planning), dans les droits du jeton
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Poste' } } } } } } }
+  /postes/{id}:
+    get:
+      summary: Un poste
+      parameters: [{ $ref: '#/components/parameters/id' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Poste' } } } } } }
+        '403': { $ref: '#/components/responses/Erreur' }
+        '404': { $ref: '#/components/responses/Erreur' }
+  /roles:
+    get:
+      summary: Les rôles (ce qu'une personne sait faire)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Role' } } } } } } }
+  /evenements:
+    get:
+      summary: Les événements de chaque semaine (culte, après-midi…)
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Evenement' } } } } } } }
+  /lieux:
+    get:
+      summary: Les lieux de culte
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Lieu' } } } } } } }
+  /departements:
+    get:
+      summary: Les départements
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { type: array, items: { $ref: '#/components/schemas/Departement' } } } } } } }
+  /personnes:
+    get:
+      summary: Les personnes, par pages de 50 (super admins seulement)
+      parameters:
+        - { name: nom, in: query, description: 'Le nom, le prénom ou le nom de famille contient ce texte', schema: { type: string } }
+        - { name: role, in: query, description: 'A ce rôle', schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { $ref: '#/components/parameters/champs' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  donnees: { type: array, items: { $ref: '#/components/schemas/Personne' } }
+                  pagination:
+                    type: object
+                    properties: { page: { type: integer }, par_page: { type: integer }, total: { type: integer }, pages: { type: integer } }
+        '403': { $ref: '#/components/responses/Erreur' }
+  /personnes/{id}:
+    get:
+      summary: Une personne (super admins seulement)
+      parameters: [{ $ref: '#/components/parameters/id' }, { $ref: '#/components/parameters/champs' }]
+      responses:
+        '200': { description: OK, content: { application/json: { schema: { type: object, properties: { donnees: { $ref: '#/components/schemas/Personne' } } } } } }
+        '403': { $ref: '#/components/responses/Erreur' }
+        '404': { $ref: '#/components/responses/Erreur' }
+  /doc:
+    get:
+      summary: Cette documentation (sans jeton)
+      security: []
+      responses:
+        '200': { description: OK }
+components:
+  securitySchemes:
+    jeton: { type: http, scheme: bearer, description: 'Jeton personnel germ_…' }
+  parameters:
+    id: { name: id, in: path, required: true, schema: { type: integer } }
+    champs: { name: champs, in: query, description: 'Données personnelles, seulement si demandées : contact (canal, téléphone, e-mail), adresse ; séparées par des virgules', schema: { type: string, example: 'contact,adresse' } }
+  responses:
+    Erreur:
+      description: Erreur
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              erreur: { type: object, properties: { code: { type: integer }, message: { type: string } } }
+  schemas:
+    Moi:
+      type: object
+      properties:
+        id: { type: integer }
+        nom_complet: { type: string }
+        super_admin: { type: boolean }
+        departement: { oneOf: [{ $ref: '#/components/schemas/Departement' }, { type: 'null' }] }
+    Trimestre:
+      type: object
+      properties:
+        id: { type: integer }
+        libelle: { type: string, example: 'Janvier – mars 2027' }
+        samedis: { type: array, items: { type: string, format: date } }
+        debut: { type: [string, 'null'], format: date }
+        fin: { type: [string, 'null'], format: date }
+        relie_au_google_sheet: { type: boolean }
+        derniere_synchro: { type: [string, 'null'], format: date-time }
+    Affectation:
+      type: object
+      description: Une place d'un poste, à une date
+      properties:
+        id: { type: integer }
+        date: { type: string, format: date }
+        heure: { type: [string, 'null'], example: '10:00' }
+        poste_id: { type: integer }
+        poste: { type: string }
+        evenement: { type: string }
+        lieu: { type: string }
+        place: { type: integer, description: 'Numéro de la place, à partir de 1' }
+        note: { type: boolean, description: "Un texte qui n'est pas une personne (programme, horaire)" }
+        texte_du_sheet: { type: string }
+        personne: { oneOf: [{ $ref: '#/components/schemas/PersonneDuPlanning' }, { type: 'null' }] }
+        statut: { type: string, enum: [planifie, confirme, refuse] }
+    PersonneDuPlanning:
+      type: object
+      properties:
+        id: { type: integer }
+        nom: { type: string, description: 'Nom dans le planning et le Google Sheet', example: 'LÉA D.' }
+        nom_complet: { type: string, example: 'Léa Durand' }
+    Poste:
+      type: object
+      properties:
+        id: { type: integer }
+        cle: { type: string, example: sonorisation }
+        libelle: { type: string }
+        places: { type: integer }
+        role: { $ref: '#/components/schemas/Role' }
+        evenement_id: { type: integer }
+        departement: { oneOf: [{ $ref: '#/components/schemas/Departement' }, { type: 'null' }] }
+    Role:
+      type: object
+      properties: { id: { type: integer }, libelle: { type: string } }
+    Evenement:
+      type: object
+      properties:
+        id: { type: integer }
+        libelle: { type: string }
+        lieu: { $ref: '#/components/schemas/Lieu' }
+        decalage_jours: { type: integer, description: 'Jours après le samedi de la semaine' }
+        heure: { type: [string, 'null'] }
+    Lieu:
+      type: object
+      properties: { id: { type: integer }, nom: { type: string }, par_defaut: { type: boolean } }
+    Departement:
+      type: object
+      properties: { id: { type: integer }, nom: { type: string } }
+    Personne:
+      type: object
+      properties:
+        id: { type: integer }
+        nom: { type: string, description: 'Nom dans le planning' }
+        prenom: { type: [string, 'null'] }
+        nom_de_famille: { type: [string, 'null'] }
+        nom_complet: { type: string }
+        autres_orthographes: { type: array, items: { type: string } }
+        lieu: { oneOf: [{ $ref: '#/components/schemas/Lieu' }, { type: 'null' }], description: 'null : le lieu par défaut' }
+        roles: { type: array, items: { $ref: '#/components/schemas/Role' } }
+        responsable: { type: boolean }
+        departement: { oneOf: [{ $ref: '#/components/schemas/Departement' }, { type: 'null' }] }
+        contact:
+          type: object
+          description: 'Avec champs=contact'
+          properties: { canal: { type: string, enum: [whatsapp, email, telegram] }, telephone: { type: [string, 'null'] }, email: { type: [string, 'null'] } }
+        adresse:
+          type: object
+          description: 'Avec champs=adresse'
+          properties: { rue: { type: [string, 'null'] }, code_postal: { type: [string, 'null'] }, commune: { type: [string, 'null'] }, latitude: { type: [number, 'null'] }, longitude: { type: [number, 'null'] } }

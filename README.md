@@ -643,6 +643,35 @@ numéro et leur accord.
   tâche horaire clôt la demande et prévient le responsable (alerte).
 - Chaque étape laisse une alerte sur la page Planning.
 
+## API (lecture seule)
+
+Une API JSON sous `/api/v1` donne le planning à un script ou une application
+(tableau de bord, application mobile), sans passer par les pages. Elle ne
+modifie rien : seulement `GET`.
+
+- **Jetons** : chaque responsable crée ses jetons sur la page « Jetons d'accès
+  à l'API » (`/jetons-api`, lien depuis Paramètres, ou son nom en haut de page
+  pour un responsable de département). Un jeton a un nom et une durée (30
+  jours, 3 mois, 1 an) ; il n'est montré qu'une fois, seule son empreinte est
+  gardée ; il se révoque d'un clic. Le compte de secours n'en a pas.
+- **Droits** : ceux du titulaire. Un super admin lit tout ; un responsable de
+  département lit les postes de son département et leur planning, pas les
+  fiches des personnes. Un titulaire déclassé, ou sans mot de passe, perd
+  l'accès.
+- **Appel** : `curl -H "Authorization: Bearer germ_…" https://…/api/v1/planning`.
+  Réponse `{"donnees": …}`, erreurs `{"erreur": {"code", "message"}}` (400,
+  401, 403, 404, 405, 429). 120 requêtes par minute et par jeton. Pas de
+  session ni de cookie.
+- **Adresses** : `moi`, `moi/services`, `trimestres`, `planning` (filtres
+  `trimestre`, `poste`, `depuis`, `jusqua`), `postes`, `roles`, `evenements`,
+  `lieux`, `departements`, `personnes` (50 par page, filtres `nom`, `role`).
+  Le téléphone, l'e-mail et l'adresse d'une personne ne sortent que demandés :
+  `?champs=contact,adresse`.
+- **Documentation** : OpenAPI 3.1 sur `/api/v1/doc` (publique), écrite dans
+  `config/api/openapi.yaml`. Ce qui sort de chaque objet est choisi champ par
+  champ dans `src/Api/Sortie.php` : aucune entité n'est sérialisée telle quelle.
+  Un test vérifie que chaque route est documentée.
+
 ## Interface
 
 L’interface s’appuie sur [ALPS](https://alps.adventist.io), le design system de l’Église adventiste (thème campfire, copié dans `public/alps`, à ne pas modifier).

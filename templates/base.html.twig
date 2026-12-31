@@ -28,6 +28,8 @@
             {% if app.user %}
                 {% if app.user.id is defined and is_granted('ROLE_SUPER_ADMIN') %}
                     <twig:Alps:LienDuCompte :href="path('personne_modifier', {id: app.user.id})" id="lien-mon-compte" title="Modifier mon compte"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom }}</twig:Alps:LienDuCompte>
+                {% elseif app.user.id is defined %}
+                    <twig:Alps:LienDuCompte :href="path('jetons_api')" id="lien-mon-compte" title="Mes jetons d’accès à l’API"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom }}</twig:Alps:LienDuCompte>
                 {% else %}
                     <twig:Alps:LienDuCompte><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
                 {% endif %}

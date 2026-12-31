@@ -27,6 +27,13 @@ security:
         webhook:
             pattern: ^/webhook/(whatsapp|telegram)$
             security: false
+        # API en lecture seule : un jeton personnel par requête, sans session.
+        api:
+            pattern: ^/api/
+            stateless: true
+            provider: responsables
+            custom_authenticators: [App\Api\AuthentificationParJeton]
+            entry_point: App\Api\AuthentificationParJeton
         main:
             lazy: true
             provider: responsables
@@ -67,8 +74,11 @@ security:
         - { path: ^/reponse/, roles: PUBLIC_ACCESS }
         # Lien reçu par e-mail pour choisir ses messages : le jeton de l'adresse sert de mot de passe.
         - { path: ^/inscription/, roles: PUBLIC_ACCESS }
-        # Responsable d'un département : seulement remplir le planning de ses postes.
-        - { path: ^/(planning$|remplissage/\d+$|alertes/\d+/traiter$|deconnexion$), roles: ROLE_ADMIN }
+        # Documentation de l'API : publique ; le reste de l'API, avec un jeton de responsable.
+        - { path: ^/api/v1/doc$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/, roles: ROLE_ADMIN }
+        # Responsable d'un département : seulement remplir le planning de ses postes, et ses jetons d'API.
+        - { path: ^/(planning$|remplissage/\d+$|alertes/\d+/traiter$|deconnexion$|jetons-api(/\d+/revoquer)?$), roles: ROLE_ADMIN }
         # Le reste (personnes, postes, trimestres, paramètres, messages) : super admin, sans département.
         - { path: ^/, roles: ROLE_SUPER_ADMIN }
 
