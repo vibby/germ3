@@ -17,64 +17,94 @@
     {% block stylesheets %}{% endblock %}
     {% block importmap %}{{ importmap('app') }}{% endblock %}
 </head>
-<body>
+<body class="body" data-controller="menu" data-action="keydown.esc->menu#fermer">
     {{ include('_theme_sombre.html.twig') }}
-    {% block entete %}
+    {# Mise en page ALPS en 7 colonnes : le contenu sur 6 (l-wrap__content), la colonne du sabbat sur la 7e (l-wrap__sabbath). #}
+    <div class="l-wrap">
+    <div class="l-wrap__content l-content">
     {% set route = app.request.attributes.get('_route') %}
-    {# En-tête ALPS : components/Alps/EnTeteDuSite. #}
-    <twig:Alps:EnTeteDuSite data-controller="menu">
+    {% set super = is_granted('ROLE_SUPER_ADMIN') %}
+    {% set menu = [
+        {texte: 'Planning', route: 'accueil', actif: route == 'accueil'},
+        {texte: 'Trimestres', route: 'trimestres', actif: route starts with 'trimestre' or route starts with 'suivi_disponibilites' or route starts with 'cycle'},
+        {texte: 'Personnes', route: 'personnes', actif: route starts with 'personne' or route == 'responsables'},
+        {texte: 'Postes', route: 'postes', actif: route starts with 'poste'},
+        {texte: 'Messages', route: 'messages', actif: route == 'messages'},
+        {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres'},
+    ]|filter(item => super or item.route == 'accueil') %}
+    {% set icone_personne %}<svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{% endset %}
+    {% if app.user and app.user.id is defined %}
+        {% set compte = super ? {href: path('personne_modifier', {id: app.user.id}), titre: 'Modifier mon compte'} : {href: path('jetons_api'), titre: 'Mes jetons d’accès à l’API'} %}
+    {% else %}
+        {% set compte = null %}
+    {% endif %}
+    {% block entete %}
+    {# En-tête ALPS : components/Alps/EnTeteDuSite. Le bouton « Menu » ouvre le tiroir (c-drawer) sur téléphone. #}
+    <twig:Alps:EnTeteDuSite>
         <twig:block name="compte">
-            <twig:Alps:LienDuCompte bouton classeItem="g-menu-bouton" aria-expanded="false" aria-controls="menu-principal" data-menu-target="bouton" data-action="menu#basculer">Menu</twig:Alps:LienDuCompte>
+            <twig:Alps:LienDuCompte bouton classeItem="g-menu-bouton" aria-expanded="false" aria-controls="tiroir" data-menu-target="bouton" data-action="menu#ouvrir"><svg class="g-icone-menu" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>Menu</twig:Alps:LienDuCompte>
             {% if app.user %}
-                {% if app.user.id is defined and is_granted('ROLE_SUPER_ADMIN') %}
-                    <twig:Alps:LienDuCompte :href="path('personne_modifier', {id: app.user.id})" id="lien-mon-compte" title="Modifier mon compte"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom }}</twig:Alps:LienDuCompte>
-                {% elseif app.user.id is defined %}
-                    <twig:Alps:LienDuCompte :href="path('jetons_api')" id="lien-mon-compte" title="Mes jetons d’accès à l’API"><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom }}</twig:Alps:LienDuCompte>
+                {% if compte %}
+                    <twig:Alps:LienDuCompte :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.nom }}</twig:Alps:LienDuCompte>
                 {% else %}
-                    <twig:Alps:LienDuCompte><svg class="g-icone-personne" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
+                    <twig:Alps:LienDuCompte>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
                 {% endif %}
                 <twig:Alps:LienDuCompte :href="path('deconnexion')" title="Se déconnecter" aria-label="Se déconnecter"><svg class="g-icone-sortie" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></twig:Alps:LienDuCompte>
             {% endif %}
         </twig:block>
         <twig:block name="logo">
-            <a class="c-logo__link g-brand" href="{{ path('presentation') }}" id="lien-page-publique" title="Page publique">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}<span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-sr"> : page publique</span></a>
+            <a class="c-logo__link g-brand" href="{{ path('presentation') }}" id="lien-page-publique" title="Page publique"><span class="g-brand-germ">{% include 'presentation/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-brand-sous-titre">Planning des services</span><span class="g-sr"> : page publique</span></a>
         </twig:block>
         <twig:block name="menu">
-            {% set super = is_granted('ROLE_SUPER_ADMIN') %}
-            {% for item in [
-                {texte: 'Planning', route: 'accueil', actif: route == 'accueil'},
-                {texte: 'Trimestres', route: 'trimestres', actif: route starts with 'trimestre' or route starts with 'suivi_disponibilites' or route starts with 'cycle'},
-                {texte: 'Personnes', route: 'personnes', actif: route starts with 'personne'},
-                {texte: 'Postes', route: 'postes', actif: route starts with 'poste'},
-                {texte: 'Messages', route: 'messages', actif: route == 'messages'},
-                {texte: 'Paramètres', route: 'parametres', actif: route starts with 'parametres'},
-            ]|filter(item => super or item.route == 'accueil') %}
+            {% for item in menu %}
                 <twig:Alps:LienDuMenu :href="path(item.route)" :actif="item.actif">{{ item.texte }}</twig:Alps:LienDuMenu>
             {% endfor %}
         </twig:block>
     </twig:Alps:EnTeteDuSite>
     {% endblock %}
-    <main class="l-container u-padding--double--top u-padding--double--bottom">
-        {% block messages %}
-        {% for type, messages in app.flashes %}
-            {% for message in messages %}
-                {# Un lien à transmettre (lien personnel de disponibilités) se copie d'un clic. #}
-                {% set morceaux = message|split(' : http', 2) %}
-                {% if morceaux|length == 2 %}
-                    <twig:Alerte :type="type">
-                        <p>{{ morceaux[0] }} :</p>
-                        <div class="g-copie" data-controller="copier">
-                            <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="Lien à copier" data-copier-target="source">
-                            <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton>
-                        </div>
-                    </twig:Alerte>
-                {% else %}
-                    <twig:Alerte :type="type">{{ message }}</twig:Alerte>
-                {% endif %}
-            {% endfor %}
-        {% endfor %}
-        {% endblock %}
-        {% block body %}{% endblock %}
+    {# Le contenu est rendu avant les messages flash : une page avec un en-tête (EnTete) les affiche sous son bandeau, les autres en haut du contenu. #}
+    {% set contenu %}{{ block('body') is defined ? block('body') }}{% endset %}
+    <main class="g-contenu" id="contenu">
+        {% block messages %}{{ include('_messages.html.twig') }}{% endblock %}
+        {{ contenu }}
     </main>
+    {% block pied_de_page %}
+    {% if app.user %}
+    <footer class="c-footer g-pied u-theme--background-color--darker" role="contentinfo">
+        <nav class="c-footer__primary-nav" aria-label="Pied de page">
+            <ul class="c-footer__primary-nav__list">
+                {% for item in menu %}<li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path(item.route) }}">{{ item.texte }}</a></li>{% endfor %}
+                <li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path('presentation') }}">Page publique</a></li>
+            </ul>
+        </nav>
+        <p class="c-footer__legal u-font--secondary--xs">germ, l’assistant du planning de l’église{% if route != 'confidentialite' %} · <a href="{{ path('confidentialite') }}">Politique de confidentialité</a>{% endif %}</p>
+    </footer>
+    {% endif %}
+    {% endblock %}
+    </div>
+    {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel, mène à la page publique. #}
+    <div class="l-wrap__sabbath l-sabbath g-sabbat">
+        <a class="l-sabbath__logo g-sabbat__logo" href="{{ path('presentation') }}" aria-label="Page publique">{% include 'presentation/_symbole.svg.twig' with {decoratif: true} %}</a>
+    </div>
+    </div>
+
+    {% if app.user %}
+    {# Tiroir de navigation d'ALPS (c-drawer), ouvert par le bouton « Menu ». Sans JavaScript, le menu de l'en-tête reste affiché. #}
+    <div class="c-drawer l-wrap g-tiroir" id="tiroir" data-menu-target="tiroir" aria-hidden="true" inert>
+        <button type="button" class="c-drawer__toggle g-tiroir__fermer" data-action="menu#fermer" aria-label="Fermer le menu"><svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <div class="c-drawer__container u-theme--background-color--darker">
+            <nav class="c-drawer__nav" aria-label="Menu">
+                <ul class="c-drawer__nav-primary g-tiroir__liste">
+                    {% for item in menu %}<li><a class="u-font--primary--m" href="{{ path(item.route) }}"{% if item.actif %} aria-current="page"{% endif %}>{{ item.texte }}</a></li>{% endfor %}
+                </ul>
+                <ul class="c-drawer__nav-secondary g-tiroir__liste g-tiroir__liste--compte">
+                    {% if compte %}<li><a class="u-font--secondary--s" href="{{ compte.href }}">{{ icone_personne }}{{ app.user.nom }}</a></li>{% endif %}
+                    <li><a class="u-font--secondary--s" href="{{ path('presentation') }}">Page publique</a></li>
+                    <li><a class="u-font--secondary--s" href="{{ path('deconnexion') }}">Se déconnecter</a></li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    {% endif %}
 </body>
 </html>

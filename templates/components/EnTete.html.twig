@@ -1,21 +1,27 @@
 {#
- # En-tête de page (germ) : retour (Alps:FilAriane), surtitre (Alps:Surtitre), titre, introduction, actions.
+ # En-tête de page (germ) sur ALPS : bandeau c-page-header__simple (surtitre o-kicker, titre, introduction),
+ # puis une barre avec le fil d'Ariane (Alps:FilAriane) et les actions, puis les messages flash.
  #   <twig:EnTete titre="Personnes" intro="…" :retour="{texte: 'Planning', href: path('accueil')}">
  #       <twig:block name="actions"><twig:Alps:Bouton href="…">Ajouter</twig:Alps:Bouton></twig:block>
  #   </twig:EnTete>
+ # :messages="false" laisse la page afficher elle-même ses messages flash.
  #}
-{% props titre, surtitre = null, intro = null, retour = null %}
-<header {{ attributes.defaults({class: 'g-entete'}) }}>
-    <div class="g-entete__texte">
-        {% if retour %}
-            <twig:Alps:FilAriane class="g-entete__retour" :texte="retour.texte" :href="retour.href" />
-        {% endif %}
-        {% if surtitre %}<twig:Alps:Surtitre class="g-entete__surtitre">{{ surtitre }}</twig:Alps:Surtitre>{% endif %}
-        <h1 class="u-font--primary--xl u-theme--color--darker">{{ titre }}</h1>
-        {% if intro %}<p class="g-entete__intro u-color--gray">{{ intro }}</p>{% endif %}
+{% props titre, surtitre = null, intro = null, retour = null, messages = true %}
+<header {{ attributes.defaults({class: 'g-entete c-page-header c-page-header__simple u-theme--background-color--darker'}) }}>
+    <div class="c-page-header__simple--inner g-entete__texte">
+        {% if surtitre %}<twig:Alps:Surtitre class="g-entete__surtitre" couleur="u-theme--color--lighter">{{ surtitre }}</twig:Alps:Surtitre>{% endif %}
+        <h1 class="u-font--primary--xl u-color--white">{{ titre }}</h1>
+        {% if intro %}<p class="g-entete__intro">{{ intro }}</p>{% endif %}
         {% block content %}{% endblock %}
     </div>
-    {% if block('actions') is defined and block('actions')|trim %}
-        <div class="g-entete__actions">{% block actions %}{% endblock %}</div>
-    {% endif %}
 </header>
+{% set actions = block('actions') is defined ? block('actions')|trim : '' %}
+{% if retour or actions %}
+    <div class="g-entete__barre">
+        {% if retour %}
+            <twig:Alps:FilAriane class="g-entete__retour" :liens="[retour]" :courant="titre" />
+        {% endif %}
+        {% if actions %}<div class="g-entete__actions">{% block actions %}{% endblock %}</div>{% endif %}
+    </div>
+{% endif %}
+{% if messages %}{{ include('_messages.html.twig') }}{% endif %}

@@ -1,0 +1,18 @@
+{# Messages flash de la page, sous l'en-tête de page (EnTete) ou en haut du contenu. Les lire les retire de la session. #}
+{% for type, messages in app.flashes %}
+    {% for message in messages %}
+        {# Un lien à transmettre (lien personnel de disponibilités) se copie d'un clic. #}
+        {% set morceaux = message|split(' : http', 2) %}
+        {% if morceaux|length == 2 %}
+            <twig:Alerte :type="type">
+                <p>{{ morceaux[0] }} :</p>
+                <div class="g-copie" data-controller="copier">
+                    <input type="text" readonly value="http{{ morceaux[1] }}" aria-label="Lien à copier" data-copier-target="source">
+                    <twig:Alps:Bouton petit type="button" data-copier-target="bouton" data-action="copier#copier">Copier</twig:Alps:Bouton>
+                </div>
+            </twig:Alerte>
+        {% else %}
+            <twig:Alerte :type="type">{{ message }}</twig:Alerte>
+        {% endif %}
+    {% endfor %}
+{% endfor %}

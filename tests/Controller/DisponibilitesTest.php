@@ -97,9 +97,9 @@ final class DisponibilitesTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->suivi());
         self::assertSelectorTextContains('main', '1 sur 2 ont répondu');
         self::assertStringContainsString('pas de réponse', $crawler->filter('tr[data-personne]')->eq(1)->text(), 'Marc');
-        self::assertStringContainsString('1 disponible sur 2', $crawler->filter('main li')->eq(0)->text());
-        self::assertStringContainsString('1 disponible sur 2, 1 pas encore sûr', $crawler->filter('main li')->eq(2)->text());
-        self::assertStringContainsString('2 disponibles sur 2', $crawler->filter('main li')->eq(3)->text());
+        self::assertStringContainsString('1 disponible sur 2', $crawler->filter('main li:not(.c-breadcrumbs__list-item)')->eq(0)->text());
+        self::assertStringContainsString('1 disponible sur 2, 1 pas encore sûr', $crawler->filter('main li:not(.c-breadcrumbs__list-item)')->eq(2)->text());
+        self::assertStringContainsString('2 disponibles sur 2', $crawler->filter('main li:not(.c-breadcrumbs__list-item)')->eq(3)->text());
     }
 
     public function testSansReponseOnEstDisponible(): void

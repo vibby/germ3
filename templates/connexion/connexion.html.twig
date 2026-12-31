@@ -4,7 +4,7 @@
 {% block messages %}{% endblock %}
 
 {% block contenu %}
-    <twig:EnTete titre="Connexion" intro="Réservée aux responsables du planning." />
+    <twig:EnTete titre="Connexion" intro="Réservée aux responsables du planning." :messages="false" />
     {% for message in app.flashes('succes') %}<twig:Alerte type="succes">{{ message }}</twig:Alerte>{% endfor %}
     {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
     <form method="post" action="{{ path('connexion') }}" class="g-section g-pile">

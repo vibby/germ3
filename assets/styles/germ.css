@@ -109,12 +109,26 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-page>*{margin:0}
 .g-aide{font-size:.875rem;color:var(--g-gris)}
 
+/* ---------- Mise en page ALPS en 7 colonnes (l-wrap) ---------- */
+/* Le contenu occupe 6 colonnes (l-wrap__content), la colonne du sabbat la 7e. La gouttière suit celle d'ALPS. */
+:root{--g-gouttiere:.9375rem}
+@media (min-width:901px){:root{--g-gouttiere:1.25rem}}
+.g-contenu{display:block;padding:2.5rem var(--g-gouttiere)}
+.g-contenu:has(.g-entete){padding-top:0}
+/* Colonne du sabbat : le symbole de l'Église, tel quel, suit le défilement. */
+.g-sabbat__logo{position:sticky;top:0;color:var(--g-symbole)}
+.g-sabbat__logo svg{display:block;width:100%;height:auto}
+.u-theme--dark .g-sabbat__logo{color:#fff}
+
 /* ---------- En-tête du site (organisme c-header d'ALPS) ---------- */
-/* Marque : symbole de l'Église | feuille germ. */
+/* Marque : la feuille germ ; le symbole de l'Église est dans la colonne du sabbat. */
 .g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:var(--g-encre)}
 .g-brand svg{width:34px;height:auto;color:var(--g-symbole);flex:none}
 .g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--g-filet)}
 .g-brand .germ-marque{width:26px}
+.c-header .g-brand{flex-direction:column;align-items:flex-start;gap:4px}
+.c-header .g-brand-germ{padding-left:0;border-left:0;font-size:1.75rem}
+.g-brand-sous-titre{font:600 .6875rem/1 "Noto Sans",Helvetica,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--g-gris)}
 /* Sur grand écran, la bande de la navigation secondaire d'ALPS recouvre les liens de la principale : les clics la traversent, sauf sur ses propres liens. */
 .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
 .c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
@@ -135,32 +149,54 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
   .c-header__nav-primary{padding-right:11rem}
   .c-header__nav-primary .c-primary-nav__list{justify-content:flex-end}
 }
-/* Téléphone (sous 501 px, où ALPS masque la navigation principale) : bouton « Menu » qui déplie la liste ; sans JavaScript, elle reste affichée. */
+/* Téléphone (sous 501 px, où ALPS masque la navigation principale) : le bouton « Menu » ouvre le tiroir ; sans JavaScript, la liste reste affichée. */
 .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:none}
 .g-icone-personne{flex:none;margin-right:.35em;vertical-align:-.1em}
+.g-icone-menu{flex:none;margin-right:.4em;vertical-align:-.1em}
 .g-icone-sortie{flex:none;display:block}
-.c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:var(--g-encre);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem}
+.c-header .g-menu-bouton button,.c-header .g-menu-bouton button:hover{background:none;border:0;color:var(--g-encre);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem;min-height:44px}
 @media (max-width:500px){
-  .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:flex}
-  .c-header:not(.g-js) .c-header__nav-secondary .g-menu-bouton.is-priority{display:none}
-  .c-header:not(.g-js) .c-header__nav-primary .c-primary-nav,.c-header.is-menu-ouvert .c-header__nav-primary .c-primary-nav{display:block;width:100%}
-  .c-header.is-menu-ouvert .c-primary-nav__list{display:block}
-  .c-header.is-menu-ouvert .c-primary-nav__list-item{display:block;border-top:1px solid var(--g-filet)}
-  .c-header:not(.g-js) .c-primary-nav__list-item{display:inline-block}
+  .g-js .c-header .c-header__nav-secondary .g-menu-bouton.is-priority{display:flex}
+  .body:not(.g-js) .c-header__nav-primary .c-primary-nav{display:block;width:100%}
+  .body:not(.g-js) .c-primary-nav__list-item{display:inline-block}
   /* ALPS replie ces liens vers le haut (wrap-reverse, hauteur fixe) : un lien de trop passait sur le logo. */
   .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav__list{height:auto}
   .c-header__nav-secondary .c-secondary-nav__list{flex-wrap:wrap;column-gap:.25rem}
 }
 
+/* ---------- Tiroir de navigation (c-drawer d'ALPS) ---------- */
+.g-tiroir__fermer,.u-theme--campfire .g-tiroir__fermer:hover{display:flex;align-items:flex-start;justify-content:flex-start;padding:1rem;border:0;border-radius:0;min-height:0;background:rgba(0,0,0,.6);color:#fff}
+.g-tiroir .c-drawer__container{width:calc(100vw / 7 * 6);max-width:28rem;box-sizing:border-box;padding:1.5rem var(--g-gouttiere) 2rem}
+.g-tiroir__liste{list-style:none;margin:0;padding:0}
+.g-tiroir__liste a{display:block;padding:.75rem 0;color:#fff;text-decoration:none}
+.g-tiroir__liste a[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:.25em}
+.g-tiroir__liste--compte{margin-top:1.5rem;padding-top:1rem;border-top:1px solid rgba(255,255,255,.4)}
+.g-tiroir__liste--compte a{padding:.625rem 0}
+
+/* ---------- Pied de page (c-footer d'ALPS) ---------- */
+.g-pied{padding:2.5rem var(--g-gouttiere);color:#fff}
+.g-pied a{color:#fff}
+.g-pied .c-footer__primary-nav__list{flex-direction:row;flex-wrap:wrap;gap:.5rem 1.5rem;list-style:none;margin:0 0 1.25rem;padding:0}
+.g-pied .c-footer__legal{position:static;display:block;margin:0;opacity:.9}
+
 /* ---------- Composants ---------- */
-/* <twig:EnTete> */
-.g-entete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;padding-bottom:1rem;border-bottom:1px solid var(--g-filet)}
-.g-entete__texte{flex:1 1 28rem;display:flex;flex-direction:column;gap:.375rem}
+/* <twig:EnTete> : bandeau c-page-header__simple d'ALPS, d'un bord à l'autre de la colonne de contenu, puis la barre du fil d'Ariane et des actions. */
+.g-entete{margin:0 calc(-1 * var(--g-gouttiere));padding:2.5rem var(--g-gouttiere) 1.5rem}
+.g-entete .c-page-header__simple--inner{min-height:0;gap:.5rem}
 .g-entete__texte>*{margin:0}
-.g-entete__retour{padding:0}
-.g-entete__surtitre{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase}
-.g-entete__intro{max-width:44rem}
-.g-entete__actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.g-entete__surtitre{margin:0}
+.g-entete__intro{max-width:44rem;color:#fff}
+.g-entete__barre{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem}
+.g-entete__actions{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.g-contenu>.g-entete,.g-contenu>.g-entete__barre{margin-bottom:1.5rem}
+.g-page>.g-entete+.g-entete__barre{margin-top:-.25rem}
+.c-breadcrumbs{padding:0}
+.c-breadcrumbs__list{display:flex;flex-wrap:wrap;gap:.375rem;list-style:none;margin:0;padding:0}
+.c-breadcrumbs__list-item span[aria-hidden]{margin-right:.375rem}
+/* Pages sans menu (connexion, invitation) : l'en-tête de page reste sobre, dans le cadre. */
+.g-cadre .g-entete{margin:0;padding:0;background:none!important}
+.g-cadre .g-entete h1{color:var(--g-encre)!important}
+.g-cadre .g-entete__intro{color:var(--g-gris)}
 
 /* <twig:Section> : le bloc encadré de chaque page. */
 .g-section{border:1px solid var(--g-filet);background:var(--g-surface);padding:1.25rem}
