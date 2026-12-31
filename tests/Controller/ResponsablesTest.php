@@ -107,4 +107,60 @@ final class ResponsablesTest extends WebTestCase
         $this->em->clear();
         self::assertTrue($this->em->find(Personne::class, $marc->getId())->estAdmin());
     }
+
+    public function testUnSuperAdminNeSeDeclassePasLuiMeme(): void
+    {
+        $son = new Departement('Son');
+        $this->em->persist($son);
+        $marc = $this->responsable('MARC');
+        $this->responsable('PAULINE', $son);
+        $zoe = new Personne('ZOÉ');
+        $this->em->persist($zoe);
+        $this->em->flush();
+        $this->client->loginUser(Responsable::de($marc), 'main');
+
+        // La page des responsables ne lui propose pas de se déclasser.
+        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $lignes = $crawler->filter('[data-responsable]');
+        self::assertCount(1, $lignes->filter('[data-soi-meme]'));
+        self::assertCount(1, $lignes->filter('button'), 'Seule Pauline peut être déclassée.');
+        $jetonInvitation = $crawler->filter('form[action="/personnes/inviter"] input[name="_token"]')->attr('value');
+
+        // Ni par « Déclasser »…
+        $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
+        self::assertResponseRedirects('/personnes/responsables#inviter');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas vous déclasser vous-même');
+
+        // … ni en se rangeant dans un département depuis sa fiche…
+        $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
+        self::assertSelectorExists('[data-soi-meme]');
+        self::assertSelectorNotExists('select[name="departement"]');
+        self::assertSelectorNotExists('button[form="declasser"]');
+        self::assertSelectorNotExists('form[action$="/supprimer"]');
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $form['nom_de_famille'] = 'Martin';
+        $form['departement']->setValue((string) $son->getId());
+        $this->client->submit($form);
+        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas changer votre propre département');
+
+        // … ni en supprimant sa fiche (le jeton vient de la fiche de Zoé)…
+        $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
+        $this->client->request('POST', '/personnes/'.$marc->getId().'/supprimer', ['_token' => $crawler->filter('form[action$="/supprimer"] input[name="_token"]')->attr('value')]);
+        self::assertResponseRedirects('/personnes/'.$marc->getId());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas supprimer votre propre fiche');
+
+        // … ni en s'invitant avec un département.
+        $this->client->request('POST', '/personnes/inviter', ['_token' => $jetonInvitation, 'email' => 'marc@example.org', 'departement' => (string) $son->getId()]);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash.is-erreur', 'Vous ne pouvez pas vous inviter vous-même');
+
+        $this->em->clear();
+        $marc = $this->em->find(Personne::class, $marc->getId());
+        self::assertTrue($marc->estAdmin());
+        self::assertNull($marc->getDepartement(), 'Toujours super admin.');
+        self::assertNotNull($marc->getMotDePasse());
+        self::assertSame([], static::getContainer()->get(Invitations::class)->enAttentePour($marc));
+    }
 }

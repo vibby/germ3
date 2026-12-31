@@ -27,6 +27,15 @@ final class Responsable implements UserInterface, PasswordAuthenticatedUserInter
         return new self((int) $personne->getId(), (string) $personne->getEmail(), $personne->getNom(), $personne->getMotDePasse(), $personne->getDepartement()?->getId());
     }
 
+    /**
+     * Garde-fou : un responsable ne se déclasse pas lui-même (ni « Déclasser », ni département sur sa fiche,
+     * ni suppression de sa fiche, ni invitation à soi-même). Un autre super admin le fait pour lui.
+     */
+    public static function estSoiMeme(mixed $utilisateur, ?Personne $personne): bool
+    {
+        return $utilisateur instanceof self && null !== $personne && $utilisateur->getId() === $personne->getId();
+    }
+
     public function getId(): int
     {
         return $this->id;

@@ -37,6 +37,11 @@ final class InvitationController extends AbstractController
             return $this->retour($request, $personne);
         }
         $utilisateur = $this->getUser();
+        if (Responsable::estSoiMeme($utilisateur, $personne) || ($utilisateur instanceof Responsable && $email === mb_strtolower($utilisateur->getUserIdentifier()))) {
+            $this->addFlash('erreur', 'Vous ne pouvez pas vous inviter vous-même : votre compte existe déjà.');
+
+            return $this->retour($request, $personne);
+        }
         try {
             $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
             $this->addFlash('succes', sprintf('Invitation envoyée à %s : le lien est valable 24 heures.', $email));
@@ -72,6 +77,12 @@ final class InvitationController extends AbstractController
     #[Route('/personnes/{id}/declasser', name: 'personne_declasser', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function declasser(\App\Entity\Personne $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
+        // Garde-fou d'abord : il ne fait que refuser.
+        if (Responsable::estSoiMeme($this->getUser(), $personne)) {
+            $this->addFlash('erreur', 'Vous ne pouvez pas vous déclasser vous-même : demandez-le à un autre super admin.');
+
+            return $this->retour($request, $personne);
+        }
         if (!$this->isCsrfTokenValid('declasser_'.$personne->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }

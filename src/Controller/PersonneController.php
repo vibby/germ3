@@ -153,6 +153,11 @@ final class PersonneController extends AbstractController
         if (!$this->isCsrfTokenValid('personne_supprimer', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
+        if (\App\Security\Responsable::estSoiMeme($this->getUser(), $personne)) {
+            $this->addFlash('erreur', 'Vous ne pouvez pas supprimer votre propre fiche : demandez-le à un autre super admin.');
+
+            return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);
+        }
         $this->em->remove($personne);
         $this->em->flush();
         $this->addFlash('succes', sprintf('%s a été supprimé de la liste. Le Google Sheet n’a pas été touché.', $personne->getNom()));
@@ -223,6 +228,9 @@ final class PersonneController extends AbstractController
             $erreur ??= Personne::CANAL_EMAIL === $saisie['canal'] && '' === $saisie['email'] ? 'Indiquez une adresse e-mail pour que cette personne reçoive les messages par e-mail.' : null;
             $erreur ??= $this->erreurDeConnexion($personne, $saisie['admin'], $saisie['email']);
             $erreur ??= $this->erreurDeDepartement($saisie['departement']);
+            // Garde-fou : un super admin ne se range pas lui-même dans un département (il perdrait la gestion de l'outil).
+            $erreur ??= \App\Security\Responsable::estSoiMeme($this->getUser(), $personne) && $saisie['departement'] !== ($personne->getDepartement()?->getId() ?? 0)
+                ? 'Vous ne pouvez pas changer votre propre département : demandez-le à un autre super admin.' : null;
             [$gps, $erreurGps] = self::coordonnees($saisie['latitude'], $saisie['longitude']);
             $erreur ??= $erreurGps;
             $probleme = null === $erreur ? $this->localisation->completer($saisie) : null;

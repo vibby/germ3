@@ -4,6 +4,8 @@
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
+{# Sa propre fiche : ni « Déclasser », ni changement de département, ni suppression (garde-fou). #}
+{% set soi_meme = personne and app.user and app.user.id is defined and app.user.id == personne.id %}
 <div class="g-page">
     <twig:EnTete :titre="titre" :retour="{texte: 'Personnes', href: path('personnes')}" />
     {% if erreur %}<twig:Alerte type="erreur" class="g-etroit">{{ erreur }}</twig:Alerte>{% endif %}
@@ -77,17 +79,23 @@
 
         {% if personne and personne.estAdmin %}
             <twig:Section id="acces" titre="Groupe admin" :intro="personne.peutSeConnecter ? 'Se connecte à germ avec son e-mail (ci-dessus) et son mot de passe. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.' : 'Membre du groupe admin, sans mot de passe : envoyez-lui une invitation (ci-dessous) pour qu’il crée son compte.'">
+                {% if soi_meme %}
+                    {# Garde-fou : on ne se déclasse pas soi-même ; le département reste celui de la fiche. #}
+                    <input type="hidden" name="departement" value="{{ personne.departement.id ?? 0 }}">
+                    <p data-soi-meme>{{ personne.departement ? 'Département ' ~ personne.departement.nom : 'Super admin' }}. <span class="g-aide">C’est votre compte : pour changer votre département ou vous déclasser, demandez-le à un autre super admin.</span></p>
+                {% else %}
                 {{ include('personnes/_choix_departement.html.twig', {choisi: saisie.departement}) }}
                 <p class="g-ligne">
                     <twig:Alps:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nomComplet ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
                     <span class="g-aide">Quitte le groupe admin : mot de passe effacé, sessions fermées. Pour l’y remettre, il faudra une nouvelle invitation.</span>
                 </p>
+                {% endif %}
             </twig:Section>
         {% endif %}
 
         <twig:Actions><twig:Alps:Bouton>Enregistrer</twig:Alps:Bouton></twig:Actions>
     </form>
-    {% if personne and personne.estAdmin %}
+    {% if personne and personne.estAdmin and not soi_meme %}
         {# Hors du formulaire de la fiche (pas de formulaire imbriqué) : le bouton « Déclasser » s'y rattache par form="declasser". #}
         <form method="post" id="declasser" action="{{ path('personne_declasser', {id: personne.id}) }}" hidden>
             <input type="hidden" name="_token" value="{{ csrf_token('declasser_' ~ personne.id) }}">
@@ -158,11 +166,13 @@
             </twig:Section>
         {% endif %}
 
+        {% if not soi_meme %}
         <twig:Section id="supprimer" titre="Supprimer" ton="danger" intro="Son nom reste dans le Google Sheet et apparaîtra comme inconnu dans le planning.">
             <twig:Formulaire :action="path('personne_supprimer', {id: personne.id})" jeton="personne_supprimer">
                 <twig:Alps:Bouton variante="danger" confirmer="Supprimer cette personne ?">Supprimer</twig:Alps:Bouton>
             </twig:Formulaire>
         </twig:Section>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}

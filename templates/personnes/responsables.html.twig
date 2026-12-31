@@ -20,9 +20,13 @@
                             {% if not p.peutSeConnecter %} <twig:Pastille ton="attente">sans mot de passe</twig:Pastille>{% endif %}
                             {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
                         </span>
+                        {% if app.user.id is defined and app.user.id == p.id %}
+                            <span class="g-aide" data-soi-meme>C’est vous</span>
+                        {% else %}
                         <twig:Formulaire :action="path('personne_declasser', {id: p.id})" :jeton="'declasser_' ~ p.id">
                             <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Déclasser ' ~ p.nomComplet ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
                         </twig:Formulaire>
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>

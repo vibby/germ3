@@ -449,7 +449,10 @@ personne d'autre ne connaît. La page Responsables liste le groupe admin et les
 invitations en attente. Sur la fiche d'un admin, on change son département ;
 « Déclasser en simple membre » (sur sa fiche ou sur la page Responsables) le
 retire du groupe : son mot de passe est effacé, ses sessions sont fermées et
-ses invitations annulées ; sa fiche reste. Cinq essais manqués bloquent
+ses invitations annulées ; sa fiche reste. Garde-fou : un responsable ne se
+déclasse pas lui-même (ni « Déclasser », ni changement de son département, ni
+suppression de sa fiche, ni invitation à sa propre adresse) ; un autre super
+admin le fait pour lui. Cinq essais manqués bloquent
 l'identifiant un quart d'heure.
 
 ### Responsables de département et super admins

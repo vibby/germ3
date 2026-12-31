@@ -114,11 +114,15 @@ final class ConnexionTest extends WebTestCase
         $this->client->request('GET', '/personnes');
         self::assertResponseIsSuccessful();
 
-        // Iris se déclasse elle-même : sa session ne vaut plus rien.
+        // Iris ne peut pas se déclasser elle-même (garde-fou) : sa fiche ne le propose pas.
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        $this->client->submit($crawler->filter('form#declasser')->form());
-        self::assertResponseRedirects('/personnes/'.$iris->getId().'#acces');
+        $this->client->request('GET', '/personnes/'.$iris->getId());
+        self::assertSelectorNotExists('form#declasser');
+        // Un autre super admin la déclasse : sa session à elle ne vaut plus rien.
+        $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
+        $iris->setAdmin(false);
+        $iris->setDepartement(null);
+        $this->em->flush();
         $this->em->clear();
         $this->client->request('GET', '/personnes');
         self::assertResponseRedirects('/connexion');
