@@ -612,9 +612,13 @@ body.body{background:var(--g-fond)}
 .g-cadre__langues{align-self:flex-end;margin-bottom:-.75rem!important}
 /* Choix de la langue (Alps:ChoixDeLangue) : le sous-menu d'ALPS, ouvert aussi au clavier. */
 .g-langues-seul .c-secondary-nav__list,.g-entete-public__droite .c-secondary-nav__list{margin:0;padding:0}
-.g-langues{position:relative;z-index:5}
-.g-langues button.c-secondary-nav__link{display:flex;min-height:44px;background:none;border:0;cursor:pointer;font-family:inherit;color:var(--g-gris)}
-.g-langues button.c-secondary-nav__link:hover,.g-langues.this-is-active>button.c-secondary-nav__link{color:var(--g-brun)}
+.g-langues{position:relative;z-index:5;display:flex;align-items:center}
+/* ALPS place les span du lien en position relative : le nom de la langue courante reste réservé aux lecteurs d'écran. */
+.g-langues .c-secondary-nav__link .g-sr{position:absolute;margin:0}
+.g-langues>.c-subnav__arrow{position:relative;top:-2px;left:0;margin-left:.5rem}
+.c-header__nav-secondary .g-langues>.c-subnav__arrow{margin-left:0}
+.g-langues>.c-secondary-nav__link{min-height:44px;display:flex;align-items:center}
+.g-langues.this-is-active>.c-secondary-nav__link{color:var(--g-brun)}
 .g-langues:focus-within .c-secondary-nav__subnav,.g-langues:hover .c-secondary-nav__subnav{display:flex;visibility:visible;opacity:1;z-index:9}
 .g-langues .c-subnav{left:auto;right:0;top:100%;padding-top:0}
 .g-langues .c-subnav__link[aria-current]{font-weight:700;text-decoration:underline;text-underline-offset:.25em}
@@ -625,7 +629,7 @@ body.body{background:var(--g-fond)}
 .g-langues .u-icon path{fill:currentColor}
 /* En-tête public : « Langue » et « Admin » sur une ligne, comme les liens du compte des pages d'administration. */
 .g-entete-public__droite .c-secondary-nav__list{display:flex;align-items:center;flex-wrap:wrap;gap:0 .5rem}
-.g-langues .c-subnav__arrow{margin-left:.5rem}
+.g-langues>.c-subnav__arrow{cursor:pointer}
 /*
  * Page d'accueil sur les 6 colonnes de contenu : chaque bloc commence et finit sur un filet, avec la même
  * gouttière que les cartes (2 × gouttière, le filet au milieu). Le téléphone et les étapes en 3 + 3, puis
