@@ -58,7 +58,7 @@ final class MotDePasseOublie
         $this->em->flush();
 
         $lien = $this->urls->generate('mot_de_passe_nouveau', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL);
-        $variables = ['prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE), 'lien' => $lien];
+        $variables = ['prenom' => $personne->getPrenom(), 'lien' => $lien];
         $this->mailer->send((new Email())
             ->to($email)
             ->subject('germ : choisir un nouveau mot de passe')

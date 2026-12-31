@@ -163,6 +163,6 @@ final class ReceptionTelegram
 
     private static function prenom(Personne $personne): string
     {
-        return mb_convert_case($personne->getNom(), \MB_CASE_TITLE);
+        return $personne->getPrenom();
     }
 }

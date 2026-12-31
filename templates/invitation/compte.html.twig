@@ -6,10 +6,13 @@
     <form method="post" class="g-section g-pile">
         <input type="hidden" name="_token" value="{{ csrf_token('invitation_compte') }}">
         <input type="text" name="identifiant" value="{{ invitation.email }}" autocomplete="username" hidden>
-        {% if not prenom %}
-            <twig:Champ libelle="Votre nom, comme dans le planning" nom="nom" :valeur="nom" requis maxlength="100" autocomplete="name" autofocus aide="Le prénom suffit s’il est écrit ainsi dans le Google Sheet." />
+        {% if not identifiee %}
+            <div class="g-identite">
+                <twig:Champ libelle="Prénom" nom="prenom" :valeur="saisie.prenom" requis maxlength="100" autocomplete="given-name" autofocus />
+                <twig:Champ libelle="Nom de famille" nom="nom_de_famille" :valeur="saisie.nom_de_famille" requis maxlength="100" autocomplete="family-name" />
+            </div>
         {% endif %}
-        <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" :autofocus="prenom ? true : false" :aide="'Au moins ' ~ minimum ~ ' caractères.'" />
+        <twig:Champ libelle="Mot de passe" nom="mot_de_passe" type="password" requis :minlength="minimum" autocomplete="new-password" :autofocus="identifiee" :aide="'Au moins ' ~ minimum ~ ' caractères.'" />
         <twig:Champ libelle="Encore une fois" nom="confirmation" type="password" requis :minlength="minimum" autocomplete="new-password" />
         {{ include('personnes/_adresse.html.twig', {saisie: adresse, probleme: probleme_adresse, aide: 'Facultative. Elle vous place sur la carte des personnes du planning.'}) }}
         <twig:Actions><twig:Alps:Bouton>Créer mon compte</twig:Alps:Bouton></twig:Actions>

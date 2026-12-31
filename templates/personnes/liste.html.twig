@@ -24,7 +24,7 @@
                         <twig:Formulaire :action="path('demande_valider', {id: demande.id})" jeton="demande_inscription">
                             <select name="personne" aria-label="Fiche de {{ demande.nom }}">
                                 <option value="0">Nouvelle fiche : {{ demande.nom|upper }}</option>
-                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>C’est {{ p.nom|title }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
+                                {% for p in toutes %}<option value="{{ p.id }}" {{ d.fiche is same as(p) ? 'selected' }}>C’est {{ p.nomComplet }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
                             <twig:Alps:Bouton variante="secondaire" petit>Valider</twig:Alps:Bouton>
                         </twig:Formulaire>
@@ -79,10 +79,10 @@
                 <tbody>
                     {% for p in personnes %}
                         <tr>
-                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nom|title }}</a>{% if p.estAdmin %} <twig:Pastille ton="accent">admin</twig:Pastille>{% endif %}</th>
+                            <th scope="row"><a href="{{ path('personne_modifier', {id: p.id}) }}">{{ p.nomComplet }}</a>{% if not p.estIdentifiee %} <twig:Pastille ton="attente" title="Prénom et nom de famille à compléter">à compléter</twig:Pastille>{% elseif p.nom|lower != p.prenom|lower %} <span class="u-color--gray">({{ p.nom }})</span>{% endif %}{% if p.estAdmin %} <twig:Pastille ton="accent">admin</twig:Pastille>{% endif %}</th>
                             <td data-label="Lieu">{{ p.lieu ? p.lieu.nom : lieu_par_defaut }}</td>
                             <td data-label="Rôles"><span class="g-ligne g-ligne--serree">{% for r in p.roles %}<twig:Pastille>{{ r.libelle }}</twig:Pastille>{% else %}<span class="u-color--gray">Aucun rôle</span>{% endfor %}</span></td>
-                            <td data-label="Téléphone">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nom|title }}</span></a>{% if not p.accordWhatsappLe %} <twig:Pastille ton="attention">sans accord</twig:Pastille>{% endif %}{% endif %}</td>
+                            <td data-label="Téléphone">{% if p.telephone %}<span class="u-no-wrap">{{ p.telephoneLisible }}</span> <a href="{{ p.adresseWhatsapp }}" target="_blank" rel="noopener noreferrer">WhatsApp<span class="g-sr"> : écrire à {{ p.nomComplet }}</span></a>{% if not p.accordWhatsappLe %} <twig:Pastille ton="attention">sans accord</twig:Pastille>{% endif %}{% endif %}</td>
                             <td data-label="Autres orthographes">{{ p.alias|join(', ')|title }}</td>
                         </tr>
                     {% endfor %}

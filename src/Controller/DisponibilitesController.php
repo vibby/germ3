@@ -69,7 +69,7 @@ final class DisponibilitesController extends AbstractController
 
         return $this->proteger($this->render('disponibilites/page.html.twig', [
             'coordonnees' => $this->coordonnees,
-            'prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            'prenom' => $personne->getPrenom(),
             'periode' => $periode,
             'reponse' => $reponse,
             'enregistre' => $request->query->has('enregistre'),

@@ -34,6 +34,7 @@ final class CarteTest extends WebTestCase
     private function fiche(string $nom = 'ZOÉ'): Personne
     {
         $personne = new Personne($nom);
+        $personne->identifier(mb_convert_case($personne->getNom(), \MB_CASE_TITLE), 'Test');
         $this->em->persist($personne);
         $this->em->flush();
 
@@ -147,7 +148,7 @@ final class CarteTest extends WebTestCase
         self::assertSelectorTextNotContains('#menu-principal', 'Carte');
         self::assertSelectorExists('#filtres input[name="vue"][value="carte"]');
         $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
-        self::assertSame([['id' => $zoe->getId(), 'nom' => 'ZOÉ', 'adresse' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'fiche' => '/personnes/'.$zoe->getId()]], $points);
+        self::assertSame([['id' => $zoe->getId(), 'nom' => 'Zoé Test', 'adresse' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'fiche' => '/personnes/'.$zoe->getId()]], $points);
         self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertSelectorTextContains('#carte-sans-adresse', '1 personne n’a pas d’adresse postale');
@@ -171,11 +172,11 @@ final class CarteTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/personnes?vue=carte&role='.$sono->getId());
         $points = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true);
-        self::assertSame(['ZOÉ'], array_column($points, 'nom'));
+        self::assertSame(['Zoé Test'], array_column($points, 'nom'));
         // Passer à la liste garde le filtre.
         self::assertSelectorExists('#vues a[href="/personnes?role='.$sono->getId().'"]');
         $crawler = $this->client->request('GET', '/personnes?vue=carte&nom=noah');
-        self::assertSame(['NOAH'], array_column(json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true), 'nom'));
+        self::assertSame(['Noah Test'], array_column(json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-points-value'), true), 'nom'));
     }
 
     public function testLEgliseEstSurLaCarte(): void
@@ -232,7 +233,7 @@ final class CarteTest extends WebTestCase
         $crawler = $this->client->request('GET', $lien);
         self::assertSelectorExists('#adresse input[name="code_postal"]');
         $this->client->submit($crawler->selectButton('Créer mon compte')->form([
-            'nom' => 'Zoé', 'mot_de_passe' => 'un mot de passe assez long', 'confirmation' => 'un mot de passe assez long',
+            'prenom' => 'Zoé', 'nom_de_famille' => 'Test', 'mot_de_passe' => 'un mot de passe assez long', 'confirmation' => 'un mot de passe assez long',
             'rue' => '1 rue du Jardin', 'code_postal' => '44000', 'commune' => 'Nantes',
         ]));
         self::assertResponseRedirects();
@@ -254,6 +255,7 @@ final class CarteTest extends WebTestCase
         $son = new Departement('Son');
         $this->em->persist($son);
         $pauline = new Personne('PAULINE');
+        $pauline->identifier(mb_convert_case($pauline->getNom(), \MB_CASE_TITLE), 'Test');
         $pauline->setAdmin(true);
         $pauline->setEmail('pauline@example.org');
         $pauline->definirMotDePasse('empreinte-de-test');

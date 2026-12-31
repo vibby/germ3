@@ -69,15 +69,17 @@
                 {% if erreur %}<twig:Alerte type="erreur">{{ erreur }}</twig:Alerte>{% endif %}
                 <form method="post" action="{{ path('presentation') }}#rejoindre" class="g-pile">
                     <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
-                    <twig:Champ libelle="Ton nom, comme dans le planning" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="name"
-                        aide="Le prénom suffit souvent ; ajoute l’initiale du nom si quelqu’un d’autre porte le même prénom." />
+                    <div class="g-identite">
+                        <twig:Champ libelle="Ton prénom" nom="prenom" :valeur="saisie.prenom" requis maxlength="100" autocomplete="given-name" />
+                        <twig:Champ libelle="Ton nom de famille" nom="nom_de_famille" :valeur="saisie.nom_de_famille" requis maxlength="100" autocomplete="family-name" />
+                    </div>
                     <twig:Champ libelle="Ton e-mail" nom="email" type="email" :valeur="saisie.email" requis maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
                     {# Invisible : seuls les robots le remplissent. #}
                     <div class="g-sr" aria-hidden="true"><label>Site web <input type="text" name="site_web" tabindex="-1" autocomplete="off"></label></div>
                     <twig:Actions><twig:Alps:Bouton>Envoyer ma demande</twig:Alps:Bouton></twig:Actions>
                 </form>
             {% endif %}
-            <p class="g-aide">Ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
+            <p class="g-aide">Ton prénom, ton nom et ton e-mail servent seulement à te prévenir de tes services. Sans validation, la demande est effacée au bout de 90 jours (voir la {% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">politique de confidentialité</a>{% else %}politique de confidentialité{% endif %}).</p>
         </div>
     </section>
 

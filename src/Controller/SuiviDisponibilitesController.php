@@ -65,7 +65,7 @@ final class SuiviDisponibilitesController extends AbstractController
         $jeton = $this->disponibilites->creerLien($personne, self::periode($periode));
         $this->addFlash('succes', sprintf(
             'Lien personnel de %s, à lui envoyer (il ne sera plus affiché) : %s',
-            mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            $personne->getNomComplet(),
             $this->generateUrl('disponibilites', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
         ));
 
@@ -79,7 +79,7 @@ final class SuiviDisponibilitesController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $n = $this->disponibilites->revoquer($personne, self::periode($periode));
-        $this->addFlash('succes', sprintf('%d lien(s) de %s révoqué(s).', $n, mb_convert_case($personne->getNom(), \MB_CASE_TITLE)));
+        $this->addFlash('succes', sprintf('%d lien(s) de %s révoqué(s).', $n, $personne->getNomComplet()));
 
         return $this->redirectToRoute('suivi_disponibilites', ['periode' => $periode]);
     }

@@ -48,7 +48,7 @@
                                     </form>
                                 </th>
                                 <td data-label="Postes">{% if siens is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{{ siens|map(p => p.libelle)|join(', ') }}{% endif %}</td>
-                                <td data-label="Responsables">{% if chefs is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.nom|title }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
+                                <td data-label="Responsables">{% if chefs is empty %}<twig:Pastille ton="vide">aucun</twig:Pastille>{% else %}{% for c in chefs %}<a href="{{ path('personne_modifier', {id: c.id}) }}#acces">{{ c.nomComplet }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
                                 <td data-label="Actions">
                                     <twig:Formulaire :action="path('departement_supprimer', {id: d.id})" jeton="departement">
                                         <twig:Alps:Bouton variante="danger" petit :confirmer="'Supprimer le département ' ~ d.nom ~ ' ? Ses postes n’auront plus de département.'">Supprimer</twig:Alps:Bouton>

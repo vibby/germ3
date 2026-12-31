@@ -82,7 +82,7 @@ final class InvitationController extends AbstractController
             $personne->setAdmin(false);
             $personne->setDepartement(null);
             $em->flush();
-            $this->addFlash('succes', sprintf('%s n’est plus responsable : simple membre, sans accès à germ.', mb_convert_case($personne->getNom(), \MB_CASE_TITLE)));
+            $this->addFlash('succes', sprintf('%s n’est plus responsable : simple membre, sans accès à germ.', $personne->getNomComplet()));
         }
 
         return $this->retour($request, $personne);
@@ -115,7 +115,8 @@ final class InvitationController extends AbstractController
         if (null === $invitation) {
             return self::proteger($this->render('invitation/expiree.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
-        $nom = trim((string) $request->request->get('nom'));
+        $prenom = trim((string) $request->request->get('prenom'));
+        $famille = trim((string) $request->request->get('nom_de_famille'));
         $erreur = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('invitation_compte', (string) $request->request->get('_token'))) {
@@ -123,7 +124,7 @@ final class InvitationController extends AbstractController
             }
             $motDePasse = (string) $request->request->get('mot_de_passe');
             $adresse = \App\Carte\Localisation::saisie($request);
-            $erreur = $this->invitations->refusDuNom($invitation, $nom);
+            $erreur = $this->invitations->refusDuNom($invitation, $prenom, $famille);
             $probleme = null === $erreur ? $this->localisation->completer($adresse) : null;
             $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
                 mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => sprintf('Le mot de passe doit avoir au moins %d caractères.', PersonneController::MOT_DE_PASSE_MIN),
@@ -131,7 +132,7 @@ final class InvitationController extends AbstractController
                 default => null,
             };
             if (null === $erreur) {
-                $personne = $this->invitations->accepter($invitation, $nom, $motDePasse);
+                $personne = $this->invitations->accepter($invitation, $prenom, $famille, $motDePasse);
                 // Une adresse laissée vide ne retire pas celle de la fiche.
                 if ('' !== implode('', $adresse)) {
                     $this->localisation->situer($personne, $adresse);
@@ -145,8 +146,13 @@ final class InvitationController extends AbstractController
 
         return self::proteger($this->render('invitation/compte.html.twig', [
             'invitation' => $invitation,
-            'prenom' => null === $invitation->getPersonne() ? null : mb_convert_case($invitation->getPersonne()->getNom(), \MB_CASE_TITLE),
-            'nom' => $nom,
+            'prenom' => $invitation->getPersonne()?->getPrenom(),
+            // Le prénom et le nom ne sont demandés que s'ils manquent.
+            'identifiee' => true === $invitation->getPersonne()?->estIdentifiee(),
+            'saisie' => [
+                'prenom' => '' !== $prenom ? $prenom : ($invitation->getPersonne()?->getPrenom() ?? ''),
+                'nom_de_famille' => $famille,
+            ],
             'adresse' => $adresse ?? \App\Carte\Localisation::deLaFiche($invitation->getPersonne()),
             'probleme_adresse' => $probleme ?? null,
             'erreur' => $erreur,

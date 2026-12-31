@@ -31,11 +31,11 @@ final class RejoindreTest extends WebTestCase
         static::getContainer()->get('cache.rate_limiter')->clear();
     }
 
-    private function demander(string $nom, string $email, string $siteWeb = ''): void
+    private function demander(string $prenom, string $email, string $siteWeb = '', string $nomDeFamille = 'Test'): void
     {
         $crawler = $this->client->request('GET', '/');
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['nom' => $nom, 'email' => $email, 'site_web' => $siteWeb]));
+        $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['prenom' => $prenom, 'nom_de_famille' => $nomDeFamille, 'email' => $email, 'site_web' => $siteWeb]));
     }
 
     /** @return list<DemandeInscription> */
@@ -54,11 +54,14 @@ final class RejoindreTest extends WebTestCase
         self::assertSelectorExists('a[href="#rejoindre"]');
         self::assertSelectorExists('#rejoindre form');
 
+        $this->demander('Zoé', 'zoe@example.org', '', '');
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.g-flash', 'Indique ton nom de famille.');
         $this->demander('Zoé', 'pas-une-adresse');
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.g-flash', 'adresse e-mail n’est pas valable');
 
-        $this->demander('Zoé', 'Zoe@Example.org');
+        $this->demander('Zoé', 'Zoe@Example.org', '', 'Garnier');
         $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'ta demande est enregistrée');
         self::assertSame([], self::getMailerMessages(), 'rien avant la validation');
@@ -69,14 +72,16 @@ final class RejoindreTest extends WebTestCase
         self::connecter($this->client);
         $crawler = $this->client->request('GET', '/personnes');
         self::assertSelectorTextContains('[data-demande]', 'zoe@example.org');
+        self::assertSelectorTextContains('[data-demande]', 'Zoé Garnier');
         $this->client->submit($crawler->selectButton('Valider')->form());
         $courriel = self::getMailerMessages()[0];
         self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $courriel->getSubject());
         self::assertSame('zoe@example.org', $courriel->getTo()[0]->getAddress());
         $crawler = $this->client->followRedirect();
-        self::assertStringContainsString('Demande validée : Zoé a reçu l’e-mail', implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
+        self::assertStringContainsString('Demande validée : Zoé Garnier a reçu l’e-mail', implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
         $zoe = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'ZOÉ']);
         self::assertSame('zoe@example.org', $zoe->getEmail());
+        self::assertSame('Zoé Garnier', $zoe->getNomComplet());
         self::assertNotNull($zoe->getInviteeLe());
         self::assertSame([], $this->demandes());
     }
@@ -99,7 +104,9 @@ final class RejoindreTest extends WebTestCase
         $this->client->submit($formulaire);
         self::assertSame('karl@example.org', self::getMailerMessages()[0]->getTo()[0]->getAddress());
         $this->em->clear();
-        self::assertSame('karl@example.org', $this->em->getRepository(Personne::class)->find($karl->getId())->getEmail());
+        $karl = $this->em->getRepository(Personne::class)->find($karl->getId());
+        self::assertSame('karl@example.org', $karl->getEmail());
+        self::assertSame('Karl Test', $karl->getNomComplet(), 'la fiche à compléter prend le prénom et le nom de la demande');
         self::assertCount(1, $this->em->getRepository(Personne::class)->findAll());
 
         $crawler = $this->client->request('GET', '/personnes');

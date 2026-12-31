@@ -83,7 +83,7 @@
                     {% endfor %}
                     {% for m in manquants %}
                         <li class="g-liste__item g-liste__item--ligne">
-                            <span><strong>{{ m.personne.nom|title }}</strong> n’a pas le rôle {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                            <span><strong>{{ m.personne.nomComplet }}</strong> n’a pas le rôle {{ m.poste.libelle }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
                             <twig:Formulaire :action="path('personne_poste_manquant', {id: m.personne.id})" jeton="poste_manquant">
                                 <input type="hidden" name="trimestre" value="{{ trimestre.id }}">
                                 <input type="hidden" name="poste" value="{{ m.poste.id }}">

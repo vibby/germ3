@@ -257,7 +257,7 @@ final class Remplacements
 
     private static function prenom(Personne $personne): string
     {
-        return mb_convert_case($personne->getNom(), \MB_CASE_TITLE);
+        return $personne->getPrenom();
     }
 
     /** « sonorisation » : les postes sont libres, on évite l'article. */

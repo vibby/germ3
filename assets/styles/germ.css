@@ -480,6 +480,8 @@ fieldset.g-champ{border:0;padding:0;margin:0}
 .g-plan__fond .leaflet-popup-content a,.g-plan__fond .leaflet-control a{color:#6f2727}
 /* Adresse : le code postal, court, à côté de la commune. */
 .g-adresse__ville{display:grid;grid-template-columns:minmax(6rem,9rem) 1fr;gap:.75rem}
+.g-identite{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
+@media (max-width:500px){.g-identite{grid-template-columns:1fr}}
 
 /* Liste des personnes : filtres et pages. */
 .g-filtres{align-items:flex-end;margin:1rem 0 .5rem}

@@ -64,7 +64,7 @@ final class MotDePasseController extends AbstractController
         }
 
         return self::proteger($this->render('mot_de_passe/nouveau.html.twig', [
-            'prenom' => mb_convert_case($trouve->getPersonne()->getNom(), \MB_CASE_TITLE),
+            'prenom' => $trouve->getPersonne()->getPrenom(),
             'email' => $trouve->getPersonne()->getEmail(),
             'erreur' => $erreur,
             'minimum' => PersonneController::MOT_DE_PASSE_MIN,

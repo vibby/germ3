@@ -27,7 +27,7 @@
                                 <span class="u-color--gray">ou</span>
                                 <select name="personne" required aria-label="Personne à associer à {{ qui }}">
                                     <option value="">Choisir une personne</option>
-                                    {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nom|title }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
+                                    {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.nomComplet }}{{ p.telephone ? ' (' ~ p.telephoneLisible ~ ')' }}</option>{% endfor %}
                                 </select>
                                 <twig:Alps:Bouton variante="secondaire" petit name="action" value="associer">Associer</twig:Alps:Bouton>
                             </twig:Formulaire>
@@ -45,7 +45,7 @@
             {% for m in messages %}
                 <article class="g-message">
                     <header class="g-ligne g-ligne--serree">
-                        <strong>{{ m.personne ? m.personne.nom|title : (m.nomProfil ?: 'Inconnu') }}</strong>
+                        <strong>{{ m.personne ? m.personne.nomComplet : (m.nomProfil ?: 'Inconnu') }}</strong>
                         {% if m.canal == 'telegram' %}<twig:Pastille>Telegram</twig:Pastille>{% elseif m.canal == 'email' %}<twig:Pastille>lien d’un e-mail</twig:Pastille>{% elseif m.canal == 'web' %}<twig:Pastille>page « Mes services »</twig:Pastille>{% endif %}
                         {% if not m.personne %}<twig:Pastille ton="attention">pas dans Personnes</twig:Pastille>{% endif %}
                         {% if m.reponse %}<twig:Pastille :ton="m.reponse.value == 'confirme' ? 'ok' : (m.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ m.reponse.libelle }} pour le {{ m.jour|date('d/m/Y', false) }}</twig:Pastille>{% endif %}

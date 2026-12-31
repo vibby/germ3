@@ -125,7 +125,7 @@ final class InscriptionController extends AbstractController
 
         return self::proteger($this->render('inscription/page.html.twig', [
             'coordonnees' => $this->coordonnees,
-            'prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            'prenom' => $personne->getPrenom(),
             'personne' => $personne,
             'canaux' => $canaux,
             'saisie' => $saisie,

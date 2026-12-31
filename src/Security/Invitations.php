@@ -35,6 +35,7 @@ final class Invitations
         private readonly UrlGeneratorInterface $urls,
         private readonly Environment $twig,
         private readonly PasswordHasherFactoryInterface $hachage,
+        private readonly \App\Personnes\NomDuPlanning $nomDuPlanning,
     ) {
     }
 
@@ -46,11 +47,11 @@ final class Invitations
         }
         $titulaire = $this->personnes->findOneBy(['email' => $email]);
         if (null !== $titulaire && null !== $personne && $titulaire !== $personne) {
-            return sprintf('Cette adresse e-mail est déjà celle de %s.', mb_convert_case($titulaire->getNom(), \MB_CASE_TITLE));
+            return sprintf('Cette adresse e-mail est déjà celle de %s.', $titulaire->getNomComplet());
         }
         $fiche = $personne ?? $titulaire;
         if (null !== $fiche && $fiche->peutSeConnecter()) {
-            return sprintf('%s a déjà un compte. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.', mb_convert_case($fiche->getNom(), \MB_CASE_TITLE));
+            return sprintf('%s a déjà un compte. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.', $fiche->getNomComplet());
         }
 
         return null;
@@ -82,7 +83,7 @@ final class Invitations
         $this->em->flush();
 
         $variables = [
-            'prenom' => null === $personne ? null : mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            'prenom' => null === $personne ? null : $personne->getPrenom(),
             'invite_par' => $invitePar,
             'lien' => $this->urls->generate('invitation', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
         ];
@@ -126,23 +127,36 @@ final class Invitations
     }
 
     /** Pourquoi on ne peut pas créer le compte avec ce nom, ou null. */
-    public function refusDuNom(Invitation $invitation, string $nom): ?string
+    public function refusDuNom(Invitation $invitation, string $prenom, string $nomDeFamille): ?string
     {
-        return null === $invitation->getPersonne() ? $this->personnes->refusDuNom($nom) : null;
+        if (true === $invitation->getPersonne()?->estIdentifiee()) {
+            return null;
+        }
+
+        return match (true) {
+            '' === trim($prenom) => 'Indiquez votre prénom.',
+            '' === trim($nomDeFamille) => 'Indiquez votre nom de famille.',
+            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'Le prénom et le nom ne dépassent pas 100 caractères chacun.',
+            null !== $invitation->getPersonne() => null,
+            default => $this->personnes->refusDuNom($this->nomDuPlanning->pour($prenom, $nomDeFamille)),
+        };
     }
 
     /** Crée le compte (ou complète la fiche prévue) ; le lien ne sert plus. */
-    public function accepter(Invitation $invitation, string $nom, string $motDePasse): Personne
+    public function accepter(Invitation $invitation, string $prenom, string $nomDeFamille, string $motDePasse): Personne
     {
         $personne = $invitation->getPersonne() ?? $this->personnes->findOneBy(['email' => $invitation->getEmail()]);
         if (null === $personne) {
-            $personne = new Personne($nom);
+            $personne = new Personne($this->nomDuPlanning->pour($prenom, $nomDeFamille));
             $this->em->persist($personne);
             foreach ($this->affectations->findBy(['personne' => null, 'note' => false]) as $affectation) {
                 if ($personne->repondA($affectation->getNomDansLeSheet())) {
                     $affectation->reconnaitre($personne);
                 }
             }
+        }
+        if (!$personne->estIdentifiee() && '' !== trim($prenom) && '' !== trim($nomDeFamille)) {
+            $personne->identifier($prenom, $nomDeFamille);
         }
         $personne->setEmail($invitation->getEmail());
         $personne->setAdmin(true);

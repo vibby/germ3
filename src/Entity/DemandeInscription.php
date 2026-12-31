@@ -17,9 +17,15 @@ class DemandeInscription
     #[ORM\Column]
     private ?int $id = null;
 
-    /** Tel que la personne l'a écrit. */
-    #[ORM\Column(length: 100)]
+    /** « Prénom Nom », tel que la personne l'a écrit. */
+    #[ORM\Column(length: 201)]
     private string $nom;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $prenom = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $nomDeFamille = null;
 
     #[ORM\Column(length: 180)]
     private string $email;
@@ -27,9 +33,11 @@ class DemandeInscription
     #[ORM\Column]
     private \DateTimeImmutable $creeLe;
 
-    public function __construct(string $nom, string $email, \DateTimeImmutable $creeLe)
+    public function __construct(string $prenom, string $nomDeFamille, string $email, \DateTimeImmutable $creeLe)
     {
-        $this->nom = $nom;
+        $this->prenom = $prenom;
+        $this->nomDeFamille = $nomDeFamille;
+        $this->nom = trim($prenom.' '.$nomDeFamille);
         $this->email = $email;
         $this->creeLe = $creeLe;
     }
@@ -42,6 +50,17 @@ class DemandeInscription
     public function getNom(): string
     {
         return $this->nom;
+    }
+
+    /** Null pour une demande d'avant les prénoms : seul le nom était demandé. */
+    public function getPrenom(): ?string
+    {
+        return $this->prenom;
+    }
+
+    public function getNomDeFamille(): ?string
+    {
+        return $this->nomDeFamille;
     }
 
     public function getEmail(): string

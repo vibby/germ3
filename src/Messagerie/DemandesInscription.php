@@ -25,28 +25,31 @@ final class DemandesInscription
         private readonly PersonneRepository $personnes,
         private readonly Inscriptions $inscriptions,
         private readonly ClockInterface $horloge,
+        private readonly \App\Personnes\NomDuPlanning $nomDuPlanning,
     ) {
     }
 
     /** Pourquoi la saisie n'est pas acceptable, ou null. Ne dit jamais si l'adresse est connue. */
-    public function refus(string $nom, string $email): ?string
+    public function refus(string $prenom, string $nomDeFamille, string $email): ?string
     {
         return match (true) {
-            '' === Texte::nom($nom) => 'Indique ton nom.',
-            mb_strlen($nom) > 100 => 'Ton nom ne peut pas dépasser 100 caractères.',
+            '' === Texte::nom($prenom) => 'Indique ton prénom.',
+            '' === Texte::nom($nomDeFamille) => 'Indique ton nom de famille.',
+            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'Ton prénom et ton nom ne peuvent pas dépasser 100 caractères chacun.',
             mb_strlen($email) > 180 || false === filter_var($email, \FILTER_VALIDATE_EMAIL) => 'Cette adresse e-mail n’est pas valable.',
             default => null,
         };
     }
 
     /** Enregistre la demande ; une adresse déjà connue, ou déjà en attente, n'en crée pas une deuxième. */
-    public function demander(string $nom, string $email): void
+    public function demander(string $prenom, string $nomDeFamille, string $email): void
     {
         $email = mb_strtolower(trim($email));
         if (null !== $this->personnes->findOneBy(['email' => $email]) || null !== $this->depot()->findOneBy(['email' => $email])) {
             return;
         }
-        $this->em->persist(new DemandeInscription(trim((string) preg_replace('/\s+/u', ' ', $nom)), $email, $this->horloge->now()));
+        $propre = static fn (string $t) => trim((string) preg_replace('/\s+/u', ' ', $t));
+        $this->em->persist(new DemandeInscription($propre($prenom), $propre($nomDeFamille), $email, $this->horloge->now()));
         $this->em->flush();
     }
 
@@ -59,13 +62,19 @@ final class DemandesInscription
     /** La fiche qui a sans doute ce nom, pour la proposer à l'admin. */
     public function ficheProbable(DemandeInscription $demande): ?Personne
     {
-        foreach ($this->personnes->findAll() as $personne) {
-            if ($personne->repondA($demande->getNom())) {
-                return $personne;
+        $prenom = $demande->getPrenom();
+        $famille = (string) $demande->getNomDeFamille();
+        // Le nom du planning est souvent le prénom, ou le prénom et l'initiale.
+        $noms = null === $prenom ? [$demande->getNom()] : [$demande->getNom(), $prenom.' '.mb_substr($famille, 0, 1).'.', $prenom];
+        foreach ($noms as $nom) {
+            foreach ($this->personnes->findAll() as $personne) {
+                if ($personne->repondA($nom)) {
+                    return $personne;
+                }
             }
         }
 
-        return $this->personnes->laPlusProche($demande->getNom());
+        return $this->personnes->laPlusProche($prenom ?? $demande->getNom());
     }
 
     /**
@@ -81,18 +90,23 @@ final class DemandesInscription
     {
         $titulaire = $this->personnes->findOneBy(['email' => $demande->getEmail()]);
         if (null !== $titulaire && $titulaire !== $fiche) {
-            throw new \InvalidArgumentException(sprintf('L’adresse %s est déjà celle de %s.', $demande->getEmail(), mb_convert_case($titulaire->getNom(), \MB_CASE_TITLE)));
+            throw new \InvalidArgumentException(sprintf('L’adresse %s est déjà celle de %s.', $demande->getEmail(), $titulaire->getNomComplet()));
         }
         if (null === $fiche) {
-            if (null !== $refus = $this->personnes->refusDuNom($demande->getNom())) {
+            $nom = null === $demande->getPrenom() ? $demande->getNom() : $this->nomDuPlanning->pour($demande->getPrenom(), (string) $demande->getNomDeFamille());
+            if (null !== $refus = $this->personnes->refusDuNom($nom)) {
                 throw new \InvalidArgumentException($refus.' Choisissez la fiche existante, ou créez la personne à la main.');
             }
-            $fiche = new Personne($demande->getNom());
+            $fiche = new Personne($nom);
             $this->em->persist($fiche);
         } elseif (null !== $fiche->getEmail() && $fiche->getEmail() !== $demande->getEmail()) {
-            throw new \InvalidArgumentException(sprintf('%s a déjà une autre adresse e-mail (%s) : changez-la dans sa fiche si c’est bien elle.', mb_convert_case($fiche->getNom(), \MB_CASE_TITLE), $fiche->getEmail()));
+            throw new \InvalidArgumentException(sprintf('%s a déjà une autre adresse e-mail (%s) : changez-la dans sa fiche si c’est bien elle.', $fiche->getNomComplet(), $fiche->getEmail()));
         }
         $fiche->setEmail($demande->getEmail());
+        // Une fiche déjà complétée garde le prénom et le nom choisis par les responsables.
+        if (null !== $demande->getPrenom() && !$fiche->estIdentifiee()) {
+            $fiche->identifier($demande->getPrenom(), (string) $demande->getNomDeFamille());
+        }
         $this->em->remove($demande);
         $this->em->flush();
         $this->inscriptions->inviter($fiche, $invitePar);

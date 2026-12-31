@@ -23,7 +23,7 @@
                         <input type="checkbox" name="personnes[]" value="{{ id }}" {{ r.empechement ? 'disabled' : (r.dernier or r.statut.value == 'refuse' ? '' : 'checked') }}>
                         <span class="g-rappel__texte">
                             <span class="g-ligne g-ligne--serree">
-                                <strong>{{ r.personne.nom|title }}</strong>
+                                <strong>{{ r.personne.nomComplet }}</strong>
                                 <span class="g-aide">par {{ {whatsapp: 'WhatsApp', email: 'e-mail', telegram: 'Telegram'}[r.personne.canal] }}</span>
                                 {% if r.statut.value != 'planifie' %}<twig:Pastille :ton="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.libelle }}</twig:Pastille>{% endif %}
                                 {% if r.empechement %}<twig:Pastille ton="attention">{{ r.empechement }}</twig:Pastille>{% elseif r.dernier %}<span class="g-aide">déjà envoyé le {{ r.dernier.creeLe|date('d/m/Y à H:i', 'Europe/Paris') }} ({{ r.dernier.etatLisible }})</span>{% endif %}

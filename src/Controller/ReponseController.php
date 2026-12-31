@@ -62,7 +62,7 @@ final class ReponseController extends AbstractController
         return self::proteger($this->render('reponse/page.html.twig', [
             'introuvable' => false,
             'coordonnees' => $this->coordonnees,
-            'prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            'prenom' => $personne->getPrenom(),
             'question' => $message->getTexte(),
             'reponse' => Reponse::libelle($reponse),
             'passe' => $passe,

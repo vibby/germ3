@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% set titre = personne ? personne.nom|title : 'Ajouter une personne' %}
+{% set titre = personne ? personne.nomComplet : 'Ajouter une personne' %}
 {% block title %}{{ titre }} · germ{% endblock %}
 
 {% block body %}
@@ -11,7 +11,16 @@
     <form method="post" class="g-pile g-etroit">
         <input type="hidden" name="_token" value="{{ csrf_token('personne') }}">
         <twig:Section id="identite" titre="Identité">
-            <twig:Champ libelle="Nom, comme dans le Google Sheet" nom="nom" :valeur="saisie.nom" requis maxlength="100" autocomplete="off" />
+            <div class="g-identite">
+                <twig:Champ libelle="Prénom" nom="prenom" :valeur="saisie.prenom" requis maxlength="100" autocomplete="off" />
+                <twig:Champ libelle="Nom de famille" nom="nom_de_famille" :valeur="saisie.nom_de_famille" requis maxlength="100" autocomplete="off" />
+            </div>
+            <p class="g-aide" id="nom-du-planning">
+                {%- if personne -%}
+                    Dans le planning et le Google Sheet : <strong>{{ personne.nom }}</strong>.
+                {%- endif %}
+                Le nom du planning est le prénom ; si une autre personne l’a déjà, le prénom et l’initiale du nom (« LÉA D. »).
+            </p>
             <twig:Champ libelle="Autres orthographes, séparées par des virgules" nom="alias" :valeur="saisie.alias" autocomplete="off"
                 aide="Les accents et les majuscules ne comptent pas. Si vous changez le nom, l’ancien est gardé ici." />
             <twig:Champ libelle="Lieu de culte" nom="lieu" aide="La personne n’est proposée qu’aux postes de ses rôles, dans les événements de son lieu.">
@@ -70,7 +79,7 @@
             <twig:Section id="acces" titre="Groupe admin" :intro="personne.peutSeConnecter ? 'Se connecte à germ avec son e-mail (ci-dessus) et son mot de passe. En cas d’oubli : « Mot de passe oublié ? » sur la page de connexion.' : 'Membre du groupe admin, sans mot de passe : envoyez-lui une invitation (ci-dessous) pour qu’il crée son compte.'">
                 {{ include('personnes/_choix_departement.html.twig', {choisi: saisie.departement}) }}
                 <p class="g-ligne">
-                    <twig:Alps:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
+                    <twig:Alps:Bouton variante="secondaire" petit form="declasser" :confirmer="'Déclasser ' ~ personne.nomComplet ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
                     <span class="g-aide">Quitte le groupe admin : mot de passe effacé, sessions fermées. Pour l’y remettre, il faudra une nouvelle invitation.</span>
                 </p>
             </twig:Section>
@@ -131,7 +140,7 @@
                 <p class="g-aide">Pour utiliser Telegram, reliez d’abord un bot dans les <a href="{{ path('parametres') }}#telegram">paramètres</a>.</p>
             {% else %}
                 {% if personne.telegramChat %}
-                    <p><twig:Pastille ton="ok">relié</twig:Pastille> Le {{ personne.telegramReliLe|date('d/m/Y', 'Europe/Paris') }}, {{ personne.nom|title }} a ouvert le bot.{% if not personne.recoitParTelegram %} Ses messages partent pourtant par {{ canaux[personne.canal] }}.{% endif %}</p>
+                    <p><twig:Pastille ton="ok">relié</twig:Pastille> Le {{ personne.telegramReliLe|date('d/m/Y', 'Europe/Paris') }}, {{ personne.nomComplet }} a ouvert le bot.{% if not personne.recoitParTelegram %} Ses messages partent pourtant par {{ canaux[personne.canal] }}.{% endif %}</p>
                 {% else %}
                     <p>Créez son lien et transmettez-le-lui. En l’ouvrant, puis en appuyant sur « Démarrer », la personne reçoit les messages par Telegram.</p>
                 {% endif %}

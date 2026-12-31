@@ -26,24 +26,25 @@ final class PresentationController extends AbstractController
     #[Route('/', name: 'presentation', methods: ['GET', 'POST'])]
     public function page(Request $request, Coordonnees $coordonnees, Modeles $modeles, DemandesInscription $demandes, RateLimiterFactory $rejoindreLimiter): Response
     {
-        $saisie = ['nom' => '', 'email' => ''];
+        $saisie = ['prenom' => '', 'nom_de_famille' => '', 'email' => ''];
         $erreur = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('rejoindre', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $saisie = [
-                'nom' => trim((string) $request->request->get('nom')),
+                'prenom' => trim((string) $request->request->get('prenom')),
+                'nom_de_famille' => trim((string) $request->request->get('nom_de_famille')),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
             ];
-            $erreur = $demandes->refus($saisie['nom'], $saisie['email']);
+            $erreur = $demandes->refus($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email']);
             // Champ invisible : seuls les robots le remplissent. Ils croient avoir réussi.
             $robot = '' !== (string) $request->request->get('site_web');
             if (null === $erreur && !$robot) {
                 if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
                     $erreur = 'Trop de demandes depuis cette connexion. Réessaie dans une heure.';
                 } else {
-                    $demandes->demander($saisie['nom'], $saisie['email']);
+                    $demandes->demander($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email']);
                 }
             }
             if (null === $erreur) {

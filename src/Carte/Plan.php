@@ -35,7 +35,7 @@ final class Plan
             if ($p->aDesCoordonnees()) {
                 $points[] = [
                     'id' => $p->getId(),
-                    'nom' => $p->getNom(),
+                    'nom' => $p->getNomComplet(),
                     'adresse' => $p->getAdresse(),
                     'roles' => array_map(fn ($r) => $r->getLibelle(), $p->getRoles()),
                     'lat' => $p->getLatitude(),

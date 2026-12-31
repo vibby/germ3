@@ -142,7 +142,7 @@ final class Rappels
         $rappels = [];
         foreach ($personnes as $id => $personne) {
             ksort($postes[$id], \SORT_NATURAL);
-            $parametres = [mb_convert_case($personne->getNom(), \MB_CASE_TITLE), Synchroniseur::dateLisible($date), implode(' et ', array_unique($postes[$id]))];
+            $parametres = [$personne->getPrenom(), Synchroniseur::dateLisible($date), implode(' et ', array_unique($postes[$id]))];
             $plusRecent = $this->messages->findOneBy(['personne' => $personne, 'date' => $jour], ['id' => 'DESC']);
             $rappels[$id] = [
                 'personne' => $personne,

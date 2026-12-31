@@ -49,6 +49,9 @@ final class DonneesDeDemo
         ['TIMÉO', ['Musique'], null, null, null, null, null, 'email'],
     ];
 
+    /** Noms de famille inventés, dans l'ordre de PERSONNES. */
+    private const FAMILLES = ['Morel', 'Durand', 'Lefort', 'Garnier', 'Rivière', 'Fontaine', 'Barbier', 'Chevalier', 'Masson', 'Perrin', 'Colin', 'Leclerc', 'Roussel', 'Gautier'];
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly PasswordHasherFactoryInterface $hachage,
@@ -83,6 +86,7 @@ final class DonneesDeDemo
 
         $empreinte = $avecComptes ? $this->hachage->getPasswordHasher(Responsable::class)->hash(self::MOT_DE_PASSE) : null;
         $admin = new Personne('ALEX');
+        $admin->identifier('Alex', 'Bertin');
         $admin->setEmail(self::SUPER_ADMIN);
         $admin->setAdmin(true);
         $admin->definirMotDePasse($empreinte);
@@ -92,6 +96,7 @@ final class DonneesDeDemo
         $parNom = [];
         foreach (self::PERSONNES as $i => [$nom, $sesRoles, $rue, $codePostal, $commune, $latitude, $longitude, $canal]) {
             $personne = new Personne($nom);
+            $personne->identifier(mb_convert_case($nom, \MB_CASE_TITLE), self::FAMILLES[$i]);
             $personne->setRoles(array_values(array_filter(array_map(fn ($r) => $roles[$r] ?? null, $sesRoles))));
             $personne->domicilier($rue, $codePostal, $commune);
             $personne->placer($latitude, $longitude);

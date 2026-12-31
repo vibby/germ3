@@ -36,6 +36,7 @@ final class CompletionAdresseTest extends WebTestCase
     private function zoe(): Personne
     {
         $zoe = new Personne('ZOÉ');
+        $zoe->identifier(mb_convert_case($zoe->getNom(), \MB_CASE_TITLE), 'Test');
         $this->em->persist($zoe);
         $this->em->flush();
 

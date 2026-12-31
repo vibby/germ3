@@ -369,6 +369,14 @@ redéployant ; à retirer avant d'y mettre de vraies données.
 
 ### Personnes, rôles et postes
 
+- **Prénom et nom de famille** : obligatoires pour enregistrer une fiche, une
+  demande d'inscription ou un compte de responsable. Le **nom du planning**,
+  celui du Google Sheet, en est tiré : le prénom (« LÉA ») ; s'il est pris, le
+  prénom et l'initiale (« LÉA D. ») ; sinon le nom entier. Une fiche garde son
+  nom du planning tant qu'il est l'un de ceux-là ; s'il change, l'ancien reste
+  dans les autres orthographes. Une fiche créée d'après le Sheet ou un message
+  est « à compléter » dans la liste : son nom est proposé comme prénom. Les
+  messages saluent par le prénom ; les listes montrent le prénom et le nom.
 - **Lieux et événements** : chaque semaine du Sheet (une colonne par samedi)
   compte plusieurs événements : culte du samedi matin, samedi après-midi,
   dimanche, mercredi soir à Nantes, cultes de Nord Loire et des Brouzils. Un

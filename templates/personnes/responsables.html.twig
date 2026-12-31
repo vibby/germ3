@@ -15,13 +15,13 @@
                 {% for p in responsables %}
                     <li class="g-liste__item g-liste__item--ligne" data-responsable>
                         <span>
-                            <a href="{{ path('personne_modifier', {id: p.id}) }}#acces">{{ p.nom|title }}</a>
+                            <a href="{{ path('personne_modifier', {id: p.id}) }}#acces">{{ p.nomComplet }}</a>
                             · {{ p.departement ? 'département ' ~ p.departement.nom : 'super admin' }}
                             {% if not p.peutSeConnecter %} <twig:Pastille ton="attente">sans mot de passe</twig:Pastille>{% endif %}
                             {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
                         </span>
                         <twig:Formulaire :action="path('personne_declasser', {id: p.id})" :jeton="'declasser_' ~ p.id">
-                            <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Déclasser ' ~ p.nom|title ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
+                            <twig:Alps:Bouton variante="secondaire" petit :confirmer="'Déclasser ' ~ p.nomComplet ~ ' en simple membre ? Son mot de passe sera effacé et ses sessions fermées.'">Déclasser en simple membre</twig:Alps:Bouton>
                         </twig:Formulaire>
                     </li>
                 {% endfor %}
@@ -37,7 +37,7 @@
                 <twig:Champ libelle="Pour la fiche" nom="personne">
                     <select name="personne" id="champ-personne">
                         <option value="">Nouvelle personne (elle indiquera son nom)</option>
-                        {% for p in sans_compte %}<option value="{{ p.id }}">{{ p.nom|title }}</option>{% endfor %}
+                        {% for p in sans_compte %}<option value="{{ p.id }}">{{ p.nomComplet }}</option>{% endfor %}
                     </select>
                 </twig:Champ>
             {% endif %}
@@ -54,7 +54,7 @@
             <ul class="g-liste">
                 {% for i in invitations %}
                     <li class="g-liste__item g-liste__item--ligne" data-invitation>
-                        <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nom|title }}){% endif %} · {{ i.departement ? 'département ' ~ i.departement.nom : 'super admin' }} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
+                        <span>{{ i.email }}{% if i.personne %} ({{ i.personne.nomComplet }}){% endif %} · {{ i.departement ? 'département ' ~ i.departement.nom : 'super admin' }} <span class="u-color--gray">· par {{ i.invitePar }}, jusqu’au {{ i.expireLe|date('d/m à H:i', 'Europe/Paris') }}</span></span>
                         <twig:Formulaire :action="path('invitation_annuler', {id: i.id})" :jeton="'invitation_annuler_' ~ i.id"><twig:Alps:Bouton variante="secondaire" petit>Annuler</twig:Alps:Bouton></twig:Formulaire>
                     </li>
                 {% endfor %}

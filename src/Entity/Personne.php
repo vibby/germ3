@@ -22,6 +22,18 @@ class Personne
     #[ORM\Column(length: 100, unique: true)]
     private string $nom;
 
+    /**
+     * Prénom et nom de famille, tels que la personne les écrit. Obligatoires
+     * à l'enregistrement d'une fiche ; null sur une fiche créée d'après le
+     * Google Sheet ou un message, à compléter. Le nom du planning ($nom) en
+     * est tiré (voir App\Personnes\NomDuPlanning).
+     */
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $prenom = null;
+
+    #[ORM\Column(length: 100, nullable: true)]
+    private ?string $nomDeFamille = null;
+
     /** Autres orthographes rencontrées dans le Sheet. @var list<string> */
     #[ORM\Column(type: Types::JSON)]
     private array $alias = [];
@@ -141,6 +153,52 @@ class Personne
     public function getNom(): string
     {
         return $this->nom;
+    }
+
+    /** Le prénom, ou à défaut le nom du planning, pour s'adresser à la personne (« Bonjour Léa »). */
+    public function getPrenom(): string
+    {
+        return $this->prenom ?? mb_convert_case($this->nom, \MB_CASE_TITLE);
+    }
+
+    /** Le prénom saisi, null s'il manque encore. */
+    public function getPrenomSaisi(): ?string
+    {
+        return $this->prenom;
+    }
+
+    public function getNomDeFamille(): ?string
+    {
+        return $this->nomDeFamille;
+    }
+
+    /** « Léa Durand », ou le nom du planning tant que la fiche n'est pas complétée. */
+    public function getNomComplet(): string
+    {
+        return $this->estIdentifiee() ? $this->prenom.' '.$this->nomDeFamille : mb_convert_case($this->nom, \MB_CASE_TITLE);
+    }
+
+    /** Le prénom et le nom de famille sont renseignés. */
+    public function estIdentifiee(): bool
+    {
+        return null !== $this->prenom && null !== $this->nomDeFamille;
+    }
+
+    public function identifier(string $prenom, string $nomDeFamille): void
+    {
+        $this->prenom = self::propre($prenom);
+        $this->nomDeFamille = self::propre($nomDeFamille);
+    }
+
+    private static function propre(string $texte): ?string
+    {
+        $texte = trim((string) preg_replace('/\s+/u', ' ', $texte));
+        // Tout en minuscules ou tout en majuscules : « Léa », « Durand ». Une casse mêlée est gardée (« de La Fontaine »).
+        if (\in_array($texte, [mb_strtolower($texte), mb_strtoupper($texte)], true)) {
+            $texte = mb_convert_case($texte, \MB_CASE_TITLE);
+        }
+
+        return '' === $texte ? null : mb_substr($texte, 0, 100);
     }
 
     /** L'ancien nom reste reconnu : il est peut-être encore dans le Sheet. */

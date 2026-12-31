@@ -31,7 +31,7 @@
             <ul class="g-liste" id="carte-personnes">
                 {% for p in carte.points %}
                     <li class="g-liste__item">
-                        <button type="button" class="g-lien" data-action="carte#montrer" data-id="{{ p.id }}">{{ p.nom|title }}</button>
+                        <button type="button" class="g-lien" data-action="carte#montrer" data-id="{{ p.id }}">{{ p.nom }}</button>
                         {% if p.adresse %}<span class="u-color--gray"> · {{ p.adresse }}</span>{% endif %}
                     </li>
                 {% endfor %}
@@ -44,7 +44,7 @@
     <twig:Section id="sans-position" titre="Adresses non trouvées" ton="attention" intro="Ces fiches ont une adresse, mais pas de coordonnées GPS : corrigez l’adresse ou saisissez les coordonnées.">
         <ul class="g-liste">
             {% for p in carte.sans_position %}
-                <li class="g-liste__item"><a href="{{ path('personne_modifier', {id: p.id}) }}#gps">{{ p.nom|title }}</a> <span class="u-color--gray">· {{ p.adresse }}</span></li>
+                <li class="g-liste__item"><a href="{{ path('personne_modifier', {id: p.id}) }}#gps">{{ p.nomComplet }}</a> <span class="u-color--gray">· {{ p.adresse }}</span></li>
             {% endfor %}
         </ul>
     </twig:Section>

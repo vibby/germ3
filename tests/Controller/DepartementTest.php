@@ -44,6 +44,7 @@ final class DepartementTest extends WebTestCase
         }
         foreach (['IRIS' => 'sonorisation', 'JULES' => 'sonorisation', 'KARL' => 'sonorisation', 'FÉLIX' => 'diaporama', 'HUGO' => 'diaporama', 'OLGA' => 'diaporama'] as $nom => $cle) {
             $personne = new Personne($nom);
+        $personne->identifier(mb_convert_case($personne->getNom(), \MB_CASE_TITLE), 'Test');
             $personne->setRoles([$this->postes[$cle]->getRole()]);
             $this->em->persist($personne);
         }
@@ -58,6 +59,7 @@ final class DepartementTest extends WebTestCase
         $this->em->persist($son);
         $this->em->find(Poste::class, $this->postes['sonorisation']->getId())->setDepartement($son);
         $pauline = new Personne('PAULINE');
+        $pauline->identifier(mb_convert_case($pauline->getNom(), \MB_CASE_TITLE), 'Test');
         $pauline->setAdmin(true);
         $pauline->setEmail('pauline@example.org');
         $pauline->definirMotDePasse('empreinte-de-test');

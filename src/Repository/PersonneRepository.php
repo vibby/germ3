@@ -44,7 +44,7 @@ class PersonneRepository extends ServiceEntityRepository
         if ('' !== $nom) {
             $motif = '%'.addcslashes($nom, '%_\\').'%';
             // Les autres orthographes sont du JSON, comparé tel quel : en majuscules, comme le Sheet.
-            $requete->andWhere('p.nom LIKE :nom OR p.alias LIKE :alias')->setParameter('nom', $motif)->setParameter('alias', mb_strtoupper($motif));
+            $requete->andWhere("p.nom LIKE :nom OR p.alias LIKE :alias OR p.prenom LIKE :nom OR p.nomDeFamille LIKE :nom OR CONCAT(p.prenom, ' ', p.nomDeFamille) LIKE :nom")->setParameter('nom', $motif)->setParameter('alias', mb_strtoupper($motif));
         }
         if (null !== $idRole) {
             $requete->andWhere(':role MEMBER OF p.roles')->setParameter('role', $idRole);

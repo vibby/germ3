@@ -65,7 +65,7 @@ final class CreationDuSheet implements EtapeDuCycle
                 $this->mailer->send((new Email())
                     ->to($admin->getEmail())
                     ->subject(sprintf('germ : le planning %s est créé', mb_strtolower($nouveau->getLibelle())))
-                    ->text(sprintf("Bonjour %s,\n\n%s\n\n%s\n\n— germ", mb_convert_case($admin->getNom(), \MB_CASE_TITLE), $texte, 'Vous pourrez ensuite y inscrire les responsables ; chaque personne au planning recevra le lien de leurs disponibilités un mois avant le trimestre.')));
+                    ->text(sprintf("Bonjour %s,\n\n%s\n\n%s\n\n— germ", $admin->getPrenom(), $texte, 'Vous pourrez ensuite y inscrire les responsables ; chaque personne au planning recevra le lien de leurs disponibilités un mois avant le trimestre.')));
                 ++$prevenus;
             } catch (\Throwable $e) {
                 // Le Sheet est créé : un e-mail refusé ne doit pas faire refaire l'étape.

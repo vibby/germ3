@@ -26,8 +26,11 @@ final class ConnexionTest extends WebTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
-        $this->em->persist(new Personne('IRIS'));
-        $this->em->persist(new Personne('MARC'));
+        foreach (['IRIS', 'MARC'] as $nom) {
+            $personne = new Personne($nom);
+            $personne->identifier(mb_convert_case($nom, \MB_CASE_TITLE), 'Test');
+            $this->em->persist($personne);
+        }
         $this->em->flush();
     }
 
@@ -64,7 +67,7 @@ final class ConnexionTest extends WebTestCase
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="mot_de_passe"], input[name="admin"]'));
         self::assertSelectorTextContains('section[aria-labelledby="acces"]', 'Inviter comme responsable');
-        $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'nom' => 'IRIS', 'admin' => '1', 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
+        $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'prenom' => 'Iris', 'nom_de_famille' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
         $this->em->clear();
         $iris = $this->em->getRepository(Personne::class)->findOneBy(['nom' => 'IRIS']);
         self::assertFalse($iris->estAdmin(), 'Une saisie forgée ne fait pas entrer au groupe.');

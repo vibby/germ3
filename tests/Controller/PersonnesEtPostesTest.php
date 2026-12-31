@@ -32,8 +32,16 @@ final class PersonnesEtPostesTest extends WebTestCase
         $this->viderLaBase($this->em);
     }
 
+    /** « nom » est le prénom ; sans nom de famille donné, la fiche s'appelle « Test ». */
     private function enregistrer(string $adresse, array $champs): void
     {
+        if (str_starts_with($adresse, '/personnes/')) {
+            if (isset($champs['nom'])) {
+                $champs['prenom'] = $champs['nom'];
+                unset($champs['nom']);
+            }
+            $champs += ['nom_de_famille' => 'Test'];
+        }
         $crawler = $this->client->request('GET', $adresse);
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $champs);
     }
@@ -73,7 +81,7 @@ final class PersonnesEtPostesTest extends WebTestCase
 
         $zoe = $this->personne('ZOÉ');
         self::assertSame(['ZOZO', 'ZO'], $zoe->getAlias());
-        $formulaire = $this->client->request('GET', '/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['nom' => 'Zélie', 'alias' => '']);
+        $formulaire = $this->client->request('GET', '/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['prenom' => 'Zélie', 'nom_de_famille' => 'Test', 'alias' => '']);
         self::assertTrue($formulaire['roles'][1]->hasValue());
         $formulaire['roles'][1]->untick();
         $this->client->submit($formulaire);
@@ -123,12 +131,46 @@ final class PersonnesEtPostesTest extends WebTestCase
 
     public function testDeuxPersonnesNePeuventPasAvoirLeMemeNom(): void
     {
-        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Félix', 'alias' => 'Féfé']);
-        $this->enregistrer('/personnes/nouvelle', ['nom' => 'fefe']);
-
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Félix', 'nom_de_famille' => 'Morel', 'alias' => 'Féfé, Félix M., Félix Morel']);
+        // Le prénom est pris : le nom du planning prend l'initiale du nom de famille.
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'fefe', 'nom_de_famille' => 'Durand']);
+        self::assertResponseRedirects('/personnes');
+        self::assertSame('Fefe Durand', $this->personne('FEFE D.')->getNomComplet());
+        // L'initiale aussi : le nom entier.
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Fefe', 'nom_de_famille' => 'Dupuis']);
+        self::assertNotNull($this->personne('FEFE DUPUIS'));
+        // Tout est pris : refusé.
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Félix', 'nom_de_famille' => 'Morel']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-erreur', 'désigne déjà FÉLIX');
-        self::assertSame(1, $this->em->getRepository(Personne::class)->count([]));
+        self::assertSame(3, $this->em->getRepository(Personne::class)->count([]));
+    }
+
+    public function testLePrenomEtLeNomDeFamilleSontObligatoires(): void
+    {
+        $this->enregistrer('/personnes/nouvelle', ['nom' => 'Zoé', 'nom_de_famille' => ' ']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('.is-erreur', 'Indiquez le nom de famille.');
+        $this->enregistrer('/personnes/nouvelle', ['nom' => '', 'nom_de_famille' => 'Garnier']);
+        self::assertSelectorTextContains('.is-erreur', 'Indiquez le prénom.');
+
+        // Une fiche venue du Google Sheet est à compléter : son nom propose le prénom.
+        $this->em->persist(new Personne('ROSE'));
+        $this->em->flush();
+        $rose = $this->personne('ROSE');
+        $crawler = $this->client->request('GET', '/personnes');
+        self::assertSelectorTextContains('tbody', 'à compléter');
+        $crawler = $this->client->request('GET', '/personnes/'.$rose->getId());
+        self::assertInputValueSame('prenom', 'Rose');
+        self::assertInputValueSame('nom_de_famille', '');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['nom_de_famille' => 'Leclerc']));
+        self::assertResponseRedirects('/personnes');
+        $this->em->clear();
+        $rose = $this->personne('ROSE');
+        self::assertSame('Rose Leclerc', $rose->getNomComplet());
+        self::assertSame([], $rose->getAlias(), 'le nom du planning ne change pas');
+        $this->client->request('GET', '/personnes?nom=lecl');
+        self::assertSelectorTextContains('tbody', 'Rose Leclerc');
     }
 
     public function testAjouterUnePersonneRattacheLesNomsInconnus(): void

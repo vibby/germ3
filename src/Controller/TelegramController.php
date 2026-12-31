@@ -85,11 +85,11 @@ final class TelegramController extends AbstractController
         } elseif ($request->request->getBoolean('delier')) {
             $personne->delierTelegram();
             $em->flush();
-            $this->addFlash('succes', sprintf('Telegram n’est plus relié à %s.', mb_convert_case($personne->getNom(), \MB_CASE_TITLE)));
+            $this->addFlash('succes', sprintf('Telegram n’est plus relié à %s.', $personne->getNomComplet()));
         } else {
             $jeton = $personne->creerJetonTelegram($horloge->now());
             $em->flush();
-            $this->addFlash('info', sprintf('Lien Telegram de %s, à lui transmettre (valable 30 jours) : %s', mb_convert_case($personne->getNom(), \MB_CASE_TITLE), $this->reglages->lienDeDemarrage($jeton)));
+            $this->addFlash('info', sprintf('Lien Telegram de %s, à lui transmettre (valable 30 jours) : %s', $personne->getNomComplet(), $this->reglages->lienDeDemarrage($jeton)));
         }
 
         return $this->redirectToRoute('personne_modifier', ['id' => $personne->getId()]);

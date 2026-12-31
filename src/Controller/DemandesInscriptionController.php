@@ -30,7 +30,7 @@ final class DemandesInscriptionController extends AbstractController
         $utilisateur = $this->getUser();
         try {
             $personne = $this->demandes->valider($demande, $fiche, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning');
-            $this->addFlash('succes', sprintf('Demande validée : %s a reçu l’e-mail pour choisir comment recevoir les messages.', mb_convert_case($personne->getNom(), \MB_CASE_TITLE)));
+            $this->addFlash('succes', sprintf('Demande validée : %s a reçu l’e-mail pour choisir comment recevoir les messages.', $personne->getNomComplet()));
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('erreur', $e->getMessage());
         } catch (EnvoiRefuse $e) {

@@ -48,7 +48,7 @@ final class Inscriptions
         $jeton = $personne->inviterAChoisir($this->horloge->now());
         $this->em->flush();
         $variables = [
-            'prenom' => mb_convert_case($personne->getNom(), \MB_CASE_TITLE),
+            'prenom' => $personne->getPrenom(),
             'invite_par' => $invitePar,
             'lien' => $this->urls->generate('inscription', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
             'canaux' => array_values($this->canaux()),

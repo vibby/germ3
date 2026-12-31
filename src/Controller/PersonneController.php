@@ -41,6 +41,7 @@ final class PersonneController extends AbstractController
         private readonly \App\Repository\DepartementRepository $departements,
         private readonly \App\Security\Invitations $invitationsEnAttente,
         private readonly \App\Carte\Localisation $localisation,
+        private readonly \App\Personnes\NomDuPlanning $nomDuPlanning,
     ) {
     }
 
@@ -163,6 +164,9 @@ final class PersonneController extends AbstractController
     {
         $saisie = [
             'nom' => $personne?->getNom() ?? '',
+            // Une fiche à compléter propose son nom du planning comme prénom.
+            'prenom' => $personne?->getPrenomSaisi() ?? (null === $personne ? '' : mb_convert_case($personne->getNom(), \MB_CASE_TITLE)),
+            'nom_de_famille' => $personne?->getNomDeFamille() ?? '',
             'alias' => implode(', ', $personne?->getAlias() ?? []),
             'telephone' => $personne?->getTelephoneLisible() ?? '',
             ...\App\Carte\Localisation::deLaFiche($personne),
@@ -182,8 +186,13 @@ final class PersonneController extends AbstractController
             if (!$this->isCsrfTokenValid('personne', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
+            $prenom = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('prenom')));
+            $famille = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom_de_famille')));
             $saisie = [
-                'nom' => Texte::nom((string) $request->request->get('nom')),
+                // Le nom du planning est tiré du prénom et du nom de famille.
+                'nom' => '' === $prenom ? '' : $this->nomDuPlanning->pour($prenom, $famille, $personne),
+                'prenom' => $prenom,
+                'nom_de_famille' => $famille,
                 'alias' => trim((string) $request->request->get('alias')),
                 'telephone' => trim((string) $request->request->get('telephone')),
                 ...\App\Carte\Localisation::saisie($request),
@@ -201,7 +210,12 @@ final class PersonneController extends AbstractController
             ];
             $alias = array_values(array_filter(array_map([Texte::class, 'nom'], preg_split('/[,\n]/', $saisie['alias']) ?: [])));
             $telephone = Telephone::normaliser($saisie['telephone']);
-            $erreur = $this->erreur($personne, $saisie['nom'], $alias);
+            $erreur = match (true) {
+                '' === $prenom => 'Indiquez le prénom.',
+                '' === $famille => 'Indiquez le nom de famille.',
+                mb_strlen($prenom) > 100 || mb_strlen($famille) > 100 => 'Le prénom et le nom de famille ne dépassent pas 100 caractères.',
+                default => $this->erreur($personne, $saisie['nom'], $alias),
+            };
             if (null === $erreur && '' !== $saisie['telephone'] && null === $telephone) {
                 $erreur = 'Ce numéro de téléphone n’est pas valable. Exemples : 06 39 98 00 01, ou +44 7700 900123 pour l’étranger.';
             }
@@ -214,7 +228,7 @@ final class PersonneController extends AbstractController
             $probleme = null === $erreur ? $this->localisation->completer($saisie) : null;
             $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($saisie);
             if (null === $erreur) {
-                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps);
+                return $this->enregistrer($personne, $saisie['nom'], $alias, $saisie['roles'], $saisie['lieu'], $telephone, $saisie['accord_whatsapp'], $saisie['admin'], $saisie['email'], $saisie['canal'], $saisie['inviter'], $saisie['departement'], ['rue' => $saisie['rue'], 'code_postal' => $saisie['code_postal'], 'commune' => $saisie['commune']], $gps, $prenom, $famille);
             }
         }
 
@@ -285,7 +299,7 @@ final class PersonneController extends AbstractController
             return 'Cette adresse e-mail n’est pas valable.';
         }
         if ('' !== $email && null !== ($autre = $this->personnes->findOneBy(['email' => $email])) && $autre !== $personne) {
-            return sprintf('Cette adresse e-mail est déjà celle de %s.', mb_convert_case($autre->getNom(), \MB_CASE_TITLE));
+            return sprintf('Cette adresse e-mail est déjà celle de %s.', $autre->getNomComplet());
         }
         if (!$admin) {
             return null;
@@ -297,7 +311,7 @@ final class PersonneController extends AbstractController
         return null;
     }
 
-    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, array $adresse = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null): Response
+    private function enregistrer(?Personne $personne, string $nom, array $alias, array $idRoles, int $idLieu, ?string $telephone, bool $accordWhatsapp, bool $admin, string $email, string $canal = Personne::CANAL_WHATSAPP, bool $inviter = false, int $idDepartement = 0, array $adresse = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null, string $prenom = '', string $nomDeFamille = ''): Response
     {
         if (null === $personne) {
             $personne = new Personne($nom);
@@ -305,6 +319,9 @@ final class PersonneController extends AbstractController
         }
         $personne->setAlias($alias);
         $personne->renommer($nom);
+        if ('' !== $prenom && '' !== $nomDeFamille) {
+            $personne->identifier($prenom, $nomDeFamille);
+        }
         $personne->setTelephone($telephone);
         if (null !== $message = $this->localisation->situer($personne, $adresse, $gps, true)) {
             $this->addFlash(...$message);
@@ -325,7 +342,7 @@ final class PersonneController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('succes', sprintf('%s est enregistré.', $personne->getNom()));
+        $this->addFlash('succes', sprintf('%s est enregistré (« %s » dans le planning).', $personne->getNomComplet(), $personne->getNom()));
         if ($inviter) {
             $utilisateur = $this->getUser();
             try {

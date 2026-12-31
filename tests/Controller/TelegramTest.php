@@ -58,6 +58,7 @@ final class TelegramTest extends WebTestCase
         $sono = $this->em->getRepository(Poste::class)->findOneBy(['cle' => 'sonorisation']);
         foreach (['IRIS' => '+33639980001', 'JULES' => '+33639980002', 'KARL' => '+33639980003'] as $nom => $telephone) {
             $personne = new Personne($nom);
+        $personne->identifier(mb_convert_case($personne->getNom(), \MB_CASE_TITLE), 'Test');
             $personne->setRoles([$sono->getRole()]);
             $personne->setTelephone($telephone);
             $personne->donnerAccordWhatsapp(true);
