@@ -37,9 +37,6 @@ jobs:
           php bin/console doctrine:database:create --env=test --if-not-exists
           php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
       - run: php bin/phpunit
-      - name: Tests de l'import Python
-        run: python3 -m unittest
-        working-directory: outils/import-python
 
   deploiement:
     # Part de main. S'arrête en erreur, avec la liste de ce qui manque, tant
@@ -129,7 +126,6 @@ jobs:
             .github/**
             var/**
             tests/**
-            outils/**
             docker/**
             docs/**
             Dockerfile

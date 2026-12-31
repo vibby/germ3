@@ -757,29 +757,15 @@ donne aux couleurs de germ (variables `--g-*`) leurs valeurs sombres. Une
 nouvelle couleur s'écrit donc avec une variable. Le faux téléphone de la page
 d'accueil garde son écran clair.
 
+La lune (ou le soleil) de l'en-tête bascule de l'un à l'autre
+(`assets/controllers/theme_controller.js`). Le cookie `germ_theme` ne garde
+qu'un choix contraire à la préférence du navigateur : choisir le mode sombre
+quand le navigateur est en clair pose `germ_theme=dark`, revenir au clair
+l'efface, et la page suit de nouveau le système (de même, à l'inverse, avec
+`light`).
+
 ## Tests
 
 ```bash
 php bin/phpunit
 ```
-
-## Import d'un planning XLSX
-
-`outils/import-python/` contient un premier outil, en Python, qui lit le
-planning trimestriel exporté en XLSX (un samedi par colonne, un poste par
-ligne) et en tire les affectations et l'historique de chaque personne. Sa
-logique de découpage des cellules servira à lire le Google Sheet.
-
-```bash
-cd outils/import-python
-```
-
-```bash
-python3 -m germ.import_planning ~/Téléchargements/PLANNING.xlsx --resume
-```
-
-Il sait traiter les noms séparés par un retour à la ligne, par « / » ou par
-un espace, les initiales (« Lucas T. »), les valeurs qui ne sont pas des
-personnes (« Pasteur », « Santé »), les programmes particuliers (sainte cène,
-retraite) et signale les noms très proches. Options : `--sortie`,
-`--alias`, `--tous-les-roles`. Tests : `python3 -m unittest`.
