@@ -5,8 +5,8 @@ namespace App\Tests\Planning;
 use App\Entity\Event;
 use App\Entity\Venue;
 use App\Entity\Duty;
-use App\Planning\Grille\GrilleLue;
-use App\Planning\Grille\LecteurGrille;
+use App\Planning\Grid\ReadGrid;
+use App\Planning\Grid\GridReader;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\PostesDeDepart;
 use PHPUnit\Framework\TestCase;
@@ -15,20 +15,20 @@ final class LecteurGrilleTest extends TestCase
 {
     public function testLitLesSamedisEtLesPostesDeLaV1(): void
     {
-        $grille = (new LecteurGrille())->lire(FauxSheets::planning(), PostesDeDepart::postes());
+        $grille = (new GridReader())->read(FauxSheets::planning(), PostesDeDepart::postes());
 
-        self::assertSame(['2027-01-02', '2027-01-09', '2027-01-16'], $grille->samedis());
-        self::assertSame("IRIS\nJULES", $grille->texte(PostesDeDepart::sono(), '2027-01-02'));
-        self::assertSame('HUGO', $grille->texte(PostesDeDepart::diaporama(), '2027-01-09'));
+        self::assertSame(['2027-01-02', '2027-01-09', '2027-01-16'], $grille->saturdays());
+        self::assertSame("IRIS\nJULES", $grille->text(PostesDeDepart::sono(), '2027-01-02'));
+        self::assertSame('HUGO', $grille->text(PostesDeDepart::diaporama(), '2027-01-09'));
         self::assertSame('C9', $grille->a1(PostesDeDepart::sono(), '2027-01-02'));
         self::assertSame('E8', $grille->a1(PostesDeDepart::diaporama(), '2027-01-16'));
     }
 
     public function testSArreteAuSamediApresMidi(): void
     {
-        $grille = (new LecteurGrille())->lire(FauxSheets::planning(), PostesDeDepart::postes());
+        $grille = (new GridReader())->read(FauxSheets::planning(), PostesDeDepart::postes());
 
-        self::assertSame(8, $grille->lignes['sonorisation']);
+        self::assertSame(8, $grille->rows['sonorisation']);
     }
 
     public function testChaqueEvenementLitSaSectionDuSheet(): void
@@ -46,49 +46,49 @@ final class LecteurGrilleTest extends TestCase
             new \App\Entity\Duty($mercredi, 'mercredi', 'Réunion', 'MERCREDI*'),
         ];
 
-        $grille = (new LecteurGrille())->lire(FauxSheets::planning(), $postes);
+        $grille = (new GridReader())->read(FauxSheets::planning(), $postes);
 
         // La sonorisation du culte reste celle du haut ; celle de l'après-midi est dans sa section.
-        self::assertSame(['sonorisation' => 8, 'repas' => 11, 'sono_apres_midi' => 12, 'dimanche' => 14, 'mercredi' => 16], $grille->lignes);
-        self::assertSame('NE PAS LIRE', $grille->texte($sonoApresMidi, '2027-01-02'));
-        self::assertSame('REPAS', $grille->texte($repas, '2027-01-02'));
+        self::assertSame(['sonorisation' => 8, 'repas' => 11, 'sono_apres_midi' => 12, 'dimanche' => 14, 'mercredi' => 16], $grille->rows);
+        self::assertSame('NE PAS LIRE', $grille->text($sonoApresMidi, '2027-01-02'));
+        self::assertSame('REPAS', $grille->text($repas, '2027-01-02'));
         // Ligne « EN SEMAINE » : les dates du dimanche, et les noms dessous.
-        self::assertSame('BAPTÊME', $grille->texte($semaine, '2027-01-02'));
+        self::assertSame('BAPTÊME', $grille->text($semaine, '2027-01-02'));
         self::assertSame('C15', $grille->a1($semaine, '2027-01-02'));
         self::assertSame('2027-01-03', $semaine->dateForSaturday('2027-01-02'));
         self::assertSame('2027-01-02', $semaine->saturdayOf('2027-01-03'));
         // Les programmes ne sont lus que dans la section du culte.
-        self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $grille->programmes);
+        self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $grille->programs);
     }
 
     public function testProgrammesParticuliers(): void
     {
-        $grille = (new LecteurGrille())->lire(FauxSheets::planning(), PostesDeDepart::postes());
+        $grille = (new GridReader())->read(FauxSheets::planning(), PostesDeDepart::postes());
 
-        self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $grille->programmes);
+        self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $grille->programs);
     }
 
     public function testUneLigneInsereeNeCassePasLeReperage(): void
     {
         $valeurs = FauxSheets::planning();
         array_splice($valeurs, 5, 0, [['', 'NOUVELLE LIGNE', 'X']]);
-        $grille = (new LecteurGrille())->lire($valeurs, PostesDeDepart::postes());
+        $grille = (new GridReader())->read($valeurs, PostesDeDepart::postes());
 
         self::assertSame('C10', $grille->a1(PostesDeDepart::sono(), '2027-01-02'));
-        self::assertSame("IRIS\nJULES", $grille->texte(PostesDeDepart::sono(), '2027-01-02'));
+        self::assertSame("IRIS\nJULES", $grille->text(PostesDeDepart::sono(), '2027-01-02'));
     }
 
     public function testLettresDeColonne(): void
     {
-        self::assertSame('A', GrilleLue::lettres(0));
-        self::assertSame('Z', GrilleLue::lettres(25));
-        self::assertSame('AA', GrilleLue::lettres(26));
-        self::assertSame('AZ', GrilleLue::lettres(51));
+        self::assertSame('A', ReadGrid::letters(0));
+        self::assertSame('Z', ReadGrid::letters(25));
+        self::assertSame('AA', ReadGrid::letters(26));
+        self::assertSame('AZ', ReadGrid::letters(51));
     }
 
     public function testSansDatesErreurClaire(): void
     {
         $this->expectExceptionMessage('No row of dates');
-        (new LecteurGrille())->lire([['a', 'b']], PostesDeDepart::postes());
+        (new GridReader())->read([['a', 'b']], PostesDeDepart::postes());
     }
 }

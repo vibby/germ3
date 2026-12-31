@@ -2,10 +2,10 @@
 
 namespace App\Tests\Controller;
 
-use App\Demo\DonneesDeDemo;
+use App\Demo\DemoData;
 use App\Entity\ApiToken;
 use App\Entity\Person;
-use App\Security\Responsable;
+use App\Security\AdminUser;
 use App\Tests\Support\BaseVide;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -26,9 +26,9 @@ final class ApiTest extends WebTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
-        static::getContainer()->get(DonneesDeDemo::class)->charger(false);
+        static::getContainer()->get(DemoData::class)->load(false);
         // Les deux responsables de la démo, avec un mot de passe (sans quoi ils ne sont plus responsables).
-        foreach ([DonneesDeDemo::SUPER_ADMIN, DonneesDeDemo::RESPONSABLE] as $email) {
+        foreach ([DemoData::SUPER_ADMIN, DemoData::DEPARTMENT_ADMIN] as $email) {
             $this->personne($email)->setPassword('empreinte-de-test');
         }
         $this->em->flush();
@@ -42,7 +42,7 @@ final class ApiTest extends WebTestCase
     /** Crée un jeton depuis la page des jetons, connecté comme cette personne, et le rend. */
     private function jeton(string $email, string $nom = 'Script de test'): string
     {
-        $this->client->loginUser(Responsable::de($this->personne($email)), 'main');
+        $this->client->loginUser(AdminUser::of($this->personne($email)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         self::assertResponseIsSuccessful();
         $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => $nom, 'duree' => '30']));
@@ -65,12 +65,12 @@ final class ApiTest extends WebTestCase
 
     public function testUnSuperAdminLitTout(): void
     {
-        $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
+        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
         // Seule l'empreinte est gardée.
         self::assertNull($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy(['fingerprint' => $jeton]));
         self::assertSame(substr($jeton, -4), $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->getEnding());
 
-        self::assertSame(['id' => $this->personne(DonneesDeDemo::SUPER_ADMIN)->getId(), 'nom_complet' => 'Alex Bertin', 'super_admin' => true, 'departement' => null], $this->lire('/moi', $jeton)['donnees']);
+        self::assertSame(['id' => $this->personne(DemoData::SUPER_ADMIN)->getId(), 'nom_complet' => 'Alex Bertin', 'super_admin' => true, 'departement' => null], $this->lire('/moi', $jeton)['donnees']);
 
         $trimestres = $this->lire('/trimestres', $jeton)['donnees'];
         self::assertCount(1, $trimestres);
@@ -110,7 +110,7 @@ final class ApiTest extends WebTestCase
         self::assertSame(404, $this->lire('/inconnu', $jeton)['erreur']['code']);
 
         // L'usage est noté sur la page des jetons.
-        $this->client->loginUser(Responsable::de($this->personne(DonneesDeDemo::SUPER_ADMIN)), 'main');
+        $this->client->loginUser(AdminUser::of($this->personne(DemoData::SUPER_ADMIN)), 'main');
         $this->client->request('GET', '/jetons-api');
         self::assertSelectorTextContains('[data-jeton]', 'utilisé le');
     }
@@ -121,7 +121,7 @@ final class ApiTest extends WebTestCase
         $evenement = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
         $this->em->persist(new \App\Entity\Duty($evenement, 'accueil', 'Accueil', 'ACCUEIL'));
         $this->em->flush();
-        $jeton = $this->jeton(DonneesDeDemo::RESPONSABLE);
+        $jeton = $this->jeton(DemoData::DEPARTMENT_ADMIN);
         $moi = $this->lire('/moi', $jeton)['donnees'];
         self::assertFalse($moi['super_admin']);
         self::assertSame('Son et vidéo', $moi['departement']['nom']);
@@ -154,7 +154,7 @@ final class ApiTest extends WebTestCase
         $this->client->request('GET', '/api/v1/moi', server: ['HTTP_AUTHORIZATION' => 'Basic YWRtaW46Z2VybQ==']);
         self::assertResponseStatusCodeSame(401);
 
-        $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
+        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
         // Pas d'écriture sur une adresse de lecture.
         $this->client->request('POST', '/api/v1/personnes', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
         self::assertResponseStatusCodeSame(405);
@@ -162,11 +162,11 @@ final class ApiTest extends WebTestCase
         self::assertSame([], $this->client->getResponse()->headers->getCookies());
 
         // Déclassé, son jeton ne sert plus.
-        $alex = $this->personne(DonneesDeDemo::SUPER_ADMIN);
+        $alex = $this->personne(DemoData::SUPER_ADMIN);
         $alex->setPassword(null);
         $this->em->flush();
         self::assertStringContainsString('plus responsable', $this->lire('/moi', $jeton)['erreur']['message']);
-        $alex = $this->personne(DonneesDeDemo::SUPER_ADMIN);
+        $alex = $this->personne(DemoData::SUPER_ADMIN);
         $alex->setPassword('empreinte-de-test');
         $this->em->flush();
         $reponse = $this->lire('/moi', $jeton);
@@ -180,11 +180,11 @@ final class ApiTest extends WebTestCase
         self::assertStringContainsString('expiré', $this->lire('/moi', $jeton)['erreur']['message']);
 
         // Révoqué.
-        $nouveau = $this->jeton(DonneesDeDemo::SUPER_ADMIN, 'Deuxième');
+        $nouveau = $this->jeton(DemoData::SUPER_ADMIN, 'Deuxième');
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         $this->lire('/moi', $nouveau);
         self::assertResponseIsSuccessful();
-        $this->client->loginUser(Responsable::de($this->personne(DonneesDeDemo::SUPER_ADMIN)), 'main');
+        $this->client->loginUser(AdminUser::of($this->personne(DemoData::SUPER_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         $this->client->submit($crawler->filter('[data-jeton]')->eq(0)->selectButton('Révoquer')->form());
         self::assertResponseRedirects('/jetons-api');
@@ -211,7 +211,7 @@ final class ApiTest extends WebTestCase
 
     public function testUnJetonSansNomEstRefuse(): void
     {
-        $this->client->loginUser(Responsable::de($this->personne(DonneesDeDemo::RESPONSABLE)), 'main');
+        $this->client->loginUser(AdminUser::of($this->personne(DemoData::DEPARTMENT_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => ' ']));
         self::assertResponseStatusCodeSame(422);

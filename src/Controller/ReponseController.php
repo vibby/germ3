@@ -2,11 +2,11 @@
 
 namespace App\Controller;
 
-use App\Confidentialite\Coordonnees;
+use App\Privacy\ContactDetails;
 use App\Entity\SentMessage;
-use App\Messagerie\Repondeur;
-use App\Messagerie\Reponse;
-use App\Planning\Synchronisation\Synchroniseur;
+use App\Messaging\Responder;
+use App\Messaging\Reply;
+use App\Planning\Sync\Synchronizer;
 use App\Repository\SentMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -29,11 +29,11 @@ final class ReponseController extends AbstractController
 
     public function __construct(
         private readonly \App\Repository\SentMessageRepository $messages,
-        private readonly Repondeur $repondeur,
+        private readonly Responder $repondeur,
         private readonly EntityManagerInterface $em,
-        private readonly Coordonnees $coordonnees,
+        private readonly ContactDetails $coordonnees,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        private readonly \App\Langue\LangueDeLaPersonne $langue,
+        private readonly \App\Language\PersonLanguage $langue,
     ) {
     }
 
@@ -45,19 +45,19 @@ final class ReponseController extends AbstractController
             return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $message = $this->messages->parJetonDeReponse($jeton);
-        if (null === $message || !\in_array($reponse, $this->repondeur->possibles($message), true)) {
+        if (null === $message || !\in_array($reponse, $this->repondeur->possible($message), true)) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
             return self::proteger($this->render('reponse/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordonnees], new Response('', 404)));
         }
 
         $personne = $message->getPerson();
-        $this->langue->suivre($request, $personne);
-        $date = Synchroniseur::dateLisible($message->getDate()->format('Y-m-d'));
-        $passe = $this->repondeur->estPasse($message, $reponse);
+        $this->langue->follow($request, $personne);
+        $date = Synchronizer::readableDate($message->getDate()->format('Y-m-d'));
+        $passe = $this->repondeur->isPast($message, $reponse);
         $resultat = null;
         if ($request->isMethod('POST') && !$passe) {
-            $resultat = $this->repondeur->appliquer($message, $reponse, \App\Entity\Person::CHANNEL_EMAIL);
+            $resultat = $this->repondeur->apply($message, $reponse, \App\Entity\Person::CHANNEL_EMAIL);
             $this->em->flush();
         }
 
@@ -66,7 +66,7 @@ final class ReponseController extends AbstractController
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
             'question' => $message->getText(),
-            'reponse' => Reponse::libelle($reponse),
+            'reponse' => Reply::label($reponse),
             'passe' => $passe,
             'date' => $date,
             'resultat' => $resultat,

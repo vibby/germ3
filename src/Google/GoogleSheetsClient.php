@@ -10,18 +10,18 @@ final class GoogleSheetsClient implements SheetsClient
     private const API = 'https://sheets.googleapis.com/v4/spreadsheets/';
 
     /** Zone lue : largement assez pour 13 samedis et les lignes du culte. */
-    private const ZONE = 'A1:AZ200';
+    private const RANGE = 'A1:AZ200';
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
-        private readonly AutorisationGoogle $autorisation,
+        private readonly GoogleAuthorization $authorization,
     ) {
     }
 
-    public function lire(string $spreadsheetId): array
+    public function read(string $spreadsheetId): array
     {
-        $donnees = $this->httpClient->request('GET', self::API.rawurlencode($spreadsheetId).'/values/'.self::ZONE, [
-            'auth_bearer' => $this->autorisation->jetonAcces(),
+        $donnees = $this->httpClient->request('GET', self::API.rawurlencode($spreadsheetId).'/values/'.self::RANGE, [
+            'auth_bearer' => $this->authorization->accessToken(),
             'query' => [
                 'valueRenderOption' => 'UNFORMATTED_VALUE',
                 'dateTimeRenderOption' => 'SERIAL_NUMBER',
@@ -31,20 +31,20 @@ final class GoogleSheetsClient implements SheetsClient
         return $donnees['values'] ?? [];
     }
 
-    public function ecrirePlusieurs(string $spreadsheetId, array $valeurs): void
+    public function writeMany(string $spreadsheetId, array $valeurs): void
     {
         $donnees = [];
         foreach ($valeurs as $a1 => $valeur) {
             $donnees[] = ['range' => $a1, 'majorDimension' => 'ROWS', 'values' => [[$valeur]]];
         }
-        $this->appel('POST', rawurlencode($spreadsheetId).'/values:batchUpdate', [
+        $this->call('POST', rawurlencode($spreadsheetId).'/values:batchUpdate', [
             'json' => ['valueInputOption' => 'RAW', 'data' => $donnees],
         ]);
     }
 
     public function structure(string $spreadsheetId): array
     {
-        $donnees = $this->appel('GET', rawurlencode($spreadsheetId), [
+        $donnees = $this->call('GET', rawurlencode($spreadsheetId), [
             'query' => ['fields' => 'sheets(properties(sheetId,title),merges)'],
         ]);
         $feuille = $donnees['sheets'][0] ?? throw new \RuntimeException('The Google Sheet has no sheet.');
@@ -65,43 +65,43 @@ final class GoogleSheetsClient implements SheetsClient
         ];
     }
 
-    public function creer(string $titre): array
+    public function create(string $titre): array
     {
-        $donnees = $this->appel('POST', '', [
+        $donnees = $this->call('POST', '', [
             'json' => ['properties' => ['title' => $titre, 'locale' => 'fr_FR', 'timeZone' => 'Europe/Paris']],
         ]);
 
         return ['id' => $donnees['spreadsheetId'], 'sheetId' => (int) ($donnees['sheets'][0]['properties']['sheetId'] ?? 0)];
     }
 
-    public function copierFeuille(string $depuis, int $sheetId, string $vers): int
+    public function copySheet(string $depuis, int $sheetId, string $vers): int
     {
-        $donnees = $this->appel('POST', rawurlencode($depuis).'/sheets/'.$sheetId.':copyTo', [
+        $donnees = $this->call('POST', rawurlencode($depuis).'/sheets/'.$sheetId.':copyTo', [
             'json' => ['destinationSpreadsheetId' => $vers],
         ]);
 
         return (int) $donnees['sheetId'];
     }
 
-    public function modifier(string $spreadsheetId, array $requetes): void
+    public function update(string $spreadsheetId, array $requetes): void
     {
         if ([] !== $requetes) {
-            $this->appel('POST', rawurlencode($spreadsheetId).':batchUpdate', ['json' => ['requests' => $requetes]]);
+            $this->call('POST', rawurlencode($spreadsheetId).':batchUpdate', ['json' => ['requests' => $requetes]]);
         }
     }
 
     /** @return array<string, mixed> */
-    private function appel(string $methode, string $chemin, array $options): array
+    private function call(string $methode, string $chemin, array $options): array
     {
         $url = '' === $chemin ? rtrim(self::API, '/') : self::API.$chemin;
 
-        return $this->httpClient->request($methode, $url, $options + ['auth_bearer' => $this->autorisation->jetonAcces()])->toArray();
+        return $this->httpClient->request($methode, $url, $options + ['auth_bearer' => $this->authorization->accessToken()])->toArray();
     }
 
-    public function ecrire(string $spreadsheetId, string $a1, string $valeur): void
+    public function write(string $spreadsheetId, string $a1, string $valeur): void
     {
         $this->httpClient->request('PUT', self::API.rawurlencode($spreadsheetId).'/values/'.$a1, [
-            'auth_bearer' => $this->autorisation->jetonAcces(),
+            'auth_bearer' => $this->authorization->accessToken(),
             'query' => ['valueInputOption' => 'RAW'],
             'json' => ['range' => $a1, 'majorDimension' => 'ROWS', 'values' => [[$valeur]]],
         ])->toArray();

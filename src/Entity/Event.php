@@ -2,7 +2,7 @@
 
 namespace App\Entity;
 
-use App\Planning\Grille\Texte;
+use App\Planning\Grid\Text;
 use App\Repository\EventRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -100,12 +100,12 @@ class Event
 
     public function opensItsSection(string $libelleNormalise): bool
     {
-        return null !== $this->section && Texte::correspond($this->section, $libelleNormalise);
+        return null !== $this->section && Text::matches($this->section, $libelleNormalise);
     }
 
     public function sameSectionAs(self $autre): bool
     {
-        return Texte::libelle($this->section ?? '') === Texte::libelle($autre->section ?? '');
+        return Text::label($this->section ?? '') === Text::label($autre->section ?? '');
     }
 
     /** La date de l'événement la semaine d'un samedi (Y-m-d). */

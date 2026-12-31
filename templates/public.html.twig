@@ -58,11 +58,11 @@
 
     <footer class="c-footer g-pied u-theme--background-color--darker" role="contentinfo">
         <div class="g-ligne u-flex--justify-between u-font--secondary--s">
-            <p>germ, {{ 'the church schedule assistant'|trans }}{% if coordonnees.responsable %}<br>{{ 'Published by %nom%'|trans({'%nom%': '<span class="g-asso">' ~ coordonnees.responsable|e ~ '</span>'})|raw }}{% endif %}</p>
+            <p>germ, {{ 'the church schedule assistant'|trans }}{% if coordonnees.controller %}<br>{{ 'Published by %nom%'|trans({'%nom%': '<span class="g-asso">' ~ coordonnees.controller|e ~ '</span>'})|raw }}{% endif %}</p>
             <ul class="g-ligne">
-                {% if coordonnees.sontCompletes %}
+                {% if coordonnees.isComplete %}
                     <li><a class="u-link--white" href="{{ path('confidentialite') }}">{{ 'Privacy policy'|trans }}</a></li>
-                    {% if coordonnees.mentionsCompletes %}<li><a class="u-link--white" href="{{ path('mentions_legales') }}">{{ 'Legal notice'|trans }}</a></li>{% endif %}
+                    {% if coordonnees.legalNoticeComplete %}<li><a class="u-link--white" href="{{ path('mentions_legales') }}">{{ 'Legal notice'|trans }}</a></li>{% endif %}
                     <li><a class="u-link--white" href="mailto:{{ coordonnees.email }}">{{ 'Contact'|trans }} : {{ coordonnees.email }}</a></li>
                 {% endif %}
             </ul>

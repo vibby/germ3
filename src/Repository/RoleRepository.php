@@ -3,7 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Role;
-use App\Planning\Grille\Texte;
+use App\Planning\Grid\Text;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -25,7 +25,7 @@ class RoleRepository extends ServiceEntityRepository
     public function nomme(string $libelle): ?Role
     {
         foreach ($this->findAll() as $role) {
-            if (Texte::libelle($role->getLabel()) === Texte::libelle($libelle)) {
+            if (Text::label($role->getLabel()) === Text::label($libelle)) {
                 return $role;
             }
         }

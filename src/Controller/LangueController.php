@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Langue\Langues;
+use App\Language\Languages;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -28,7 +28,7 @@ final class LangueController extends AbstractController
         }
 
         $reponse = new RedirectResponse($retour);
-        $reponse->headers->setCookie(Cookie::create(Langues::COOKIE, Langues::estProposee($code) ? $code : Langues::PAR_DEFAUT)
+        $reponse->headers->setCookie(Cookie::create(Languages::COOKIE, Languages::isOffered($code) ? $code : Languages::DEFAULT)
             ->withExpires(new \DateTimeImmutable('+1 year'))
             ->withSecure($request->isSecure())
             ->withHttpOnly(true)

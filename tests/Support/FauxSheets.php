@@ -3,7 +3,7 @@
 namespace App\Tests\Support;
 
 use App\Google\SheetsClient;
-use App\Planning\Grille\GrilleLue;
+use App\Planning\Grid\ReadGrid;
 
 /** Un Google Sheet en mémoire, avec des prénoms inventés. */
 final class FauxSheets implements SheetsClient
@@ -17,12 +17,12 @@ final class FauxSheets implements SheetsClient
     /** @var list<array{string, string, string}> */
     public array $ecritures = [];
 
-    public function lire(string $spreadsheetId): array
+    public function read(string $spreadsheetId): array
     {
         return $this->fichiers[$spreadsheetId] ?? throw new \RuntimeException('Sheet inconnu');
     }
 
-    public function ecrire(string $spreadsheetId, string $a1, string $valeur): void
+    public function write(string $spreadsheetId, string $a1, string $valeur): void
     {
         $this->ecritures[] = [$spreadsheetId, $a1, $valeur];
         preg_match('/^([A-Z]+)(\d+)$/', $a1, $m);
@@ -44,7 +44,7 @@ final class FauxSheets implements SheetsClient
 
     private int $suivant = 0;
 
-    public function ecrirePlusieurs(string $spreadsheetId, array $valeurs): void
+    public function writeMany(string $spreadsheetId, array $valeurs): void
     {
         foreach ($valeurs as $a1 => $valeur) {
             [$l, $c] = self::position($a1);
@@ -59,7 +59,7 @@ final class FauxSheets implements SheetsClient
         return ['sheetId' => 7, 'titre' => 'PLANNING TRIMESTRIEL', 'fusions' => $this->fusions[$spreadsheetId] ?? []];
     }
 
-    public function creer(string $titre): array
+    public function create(string $titre): array
     {
         if (null !== $this->panne) {
             throw new \RuntimeException($this->panne);
@@ -71,15 +71,15 @@ final class FauxSheets implements SheetsClient
         return ['id' => $id, 'sheetId' => 0];
     }
 
-    public function copierFeuille(string $depuis, int $sheetId, string $vers): int
+    public function copySheet(string $depuis, int $sheetId, string $vers): int
     {
-        $this->fichiers[$vers] = $this->lire($depuis);
+        $this->fichiers[$vers] = $this->read($depuis);
 
         return 99;
     }
 
     /** N'applique que ce que fait le générateur : vider, ajouter ou retirer des colonnes. */
-    public function modifier(string $spreadsheetId, array $requetes): void
+    public function update(string $spreadsheetId, array $requetes): void
     {
         foreach ($requetes as $r) {
             $this->requetes[] = $r;
@@ -127,7 +127,7 @@ final class FauxSheets implements SheetsClient
     /** Ce que ferait un responsable : taper dans une cellule. */
     public function taper(string $spreadsheetId, string $a1, string $valeur): void
     {
-        $this->ecrire($spreadsheetId, $a1, $valeur);
+        $this->write($spreadsheetId, $a1, $valeur);
         array_pop($this->ecritures);
     }
 

@@ -2,7 +2,7 @@
 
 namespace App\Tests\Planning;
 
-use App\Planning\Telephone;
+use App\Planning\Phone;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -12,7 +12,7 @@ final class TelephoneTest extends TestCase
     #[DataProvider('saisies')]
     public function testNormaliser(string $saisie, ?string $attendu): void
     {
-        self::assertSame($attendu, Telephone::normaliser($saisie));
+        self::assertSame($attendu, Phone::normalize($saisie));
     }
 
     /** @return iterable<array{string, ?string}> */
@@ -34,7 +34,7 @@ final class TelephoneTest extends TestCase
 
     public function testLisible(): void
     {
-        self::assertSame('06 39 98 00 01', Telephone::lisible('+33639980001'));
-        self::assertSame('+447700900123', Telephone::lisible('+447700900123'));
+        self::assertSame('06 39 98 00 01', Phone::readable('+33639980001'));
+        self::assertSame('+447700900123', Phone::readable('+447700900123'));
     }
 }

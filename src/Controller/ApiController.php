@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Api\Sortie;
+use App\Api\Output;
 use App\Entity\Assignment;
 use App\Entity\Department;
 use App\Entity\Event;
@@ -11,11 +11,11 @@ use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Role;
 use App\Entity\Quarter;
-use App\Planning\Statut;
+use App\Planning\Status;
 use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
-use App\Security\Perimetre;
-use App\Security\Responsable;
+use App\Security\Scope;
+use App\Security\AdminUser;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -41,7 +41,7 @@ final class ApiController extends AbstractController
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly Perimetre $perimetre,
+        private readonly Scope $perimetre,
         private readonly \App\Repository\DutyRepository $postes,
         private readonly \App\Repository\PersonRepository $personnes,
         private readonly ClockInterface $horloge,
@@ -66,8 +66,8 @@ final class ApiController extends AbstractController
         return self::donnees([
             'id' => $personne->getId(),
             'nom_complet' => $personne->getFullName(),
-            'super_admin' => $this->perimetre->estSuperAdmin(),
-            'departement' => Sortie::departement($personne->getDepartment()),
+            'super_admin' => $this->perimetre->isSuperAdmin(),
+            'departement' => Output::department($personne->getDepartment()),
         ]);
     }
 
@@ -81,23 +81,23 @@ final class ApiController extends AbstractController
             ->where('a.person = :personne')->andWhere('a.date >= :aujourdhui')->andWhere('a.status != :refuse')
             ->setParameter('personne', $this->titulaire())
             ->setParameter('aujourdhui', new \DateTimeImmutable($this->horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')), Types::DATE_IMMUTABLE)
-            ->setParameter('refuse', Statut::Refuse)
+            ->setParameter('refuse', Status::Refused)
             ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')
             ->getQuery()->getResult();
 
-        return self::donnees(array_map(Sortie::affectation(...), $affectations));
+        return self::donnees(array_map(Output::assignment(...), $affectations));
     }
 
     #[Route('/trimestres', name: 'api_trimestres')]
     public function trimestres(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::trimestre(...), $this->em->getRepository(\App\Entity\Quarter::class)->findBy([], ['id' => 'DESC'])));
+        return self::donnees(array_map(Output::quarter(...), $this->em->getRepository(\App\Entity\Quarter::class)->findBy([], ['id' => 'DESC'])));
     }
 
     #[Route('/trimestres/{id}', name: 'api_trimestre', requirements: ['id' => '\d+'])]
     public function trimestre(int $id): JsonResponse
     {
-        return self::donnees(Sortie::trimestre($this->trouver(\App\Entity\Quarter::class, $id)));
+        return self::donnees(Output::quarter($this->trouver(\App\Entity\Quarter::class, $id)));
     }
 
     /**
@@ -114,7 +114,7 @@ final class ApiController extends AbstractController
         if (null === $trimestre) {
             return self::donnees(['trimestre' => null, 'affectations' => []]);
         }
-        $postes = $this->perimetre->postes($this->postes->enOrdre());
+        $postes = $this->perimetre->duties($this->postes->enOrdre());
         $idPoste = $this->entier($request, 'poste');
         if (null !== $idPoste) {
             $postes = array_values(array_filter($postes, fn (\App\Entity\Duty $p) => $p->getId() === $idPoste));
@@ -132,50 +132,50 @@ final class ApiController extends AbstractController
         }
 
         return self::donnees([
-            'trimestre' => Sortie::trimestre($trimestre),
-            'affectations' => array_map(Sortie::affectation(...), $requete->getQuery()->getResult()),
+            'trimestre' => Output::quarter($trimestre),
+            'affectations' => array_map(Output::assignment(...), $requete->getQuery()->getResult()),
         ]);
     }
 
     #[Route('/postes', name: 'api_postes')]
     public function postes(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::poste(...), $this->perimetre->postes($this->postes->enOrdre())));
+        return self::donnees(array_map(Output::duty(...), $this->perimetre->duties($this->postes->enOrdre())));
     }
 
     #[Route('/postes/{id}', name: 'api_poste', requirements: ['id' => '\d+'])]
     public function poste(int $id): JsonResponse
     {
         $poste = $this->trouver(\App\Entity\Duty::class, $id);
-        if (!$this->perimetre->couvre($poste)) {
+        if (!$this->perimetre->covers($poste)) {
             throw $this->createAccessDeniedException();
         }
 
-        return self::donnees(Sortie::poste($poste));
+        return self::donnees(Output::duty($poste));
     }
 
     #[Route('/roles', name: 'api_roles')]
     public function roles(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::role(...), $this->em->getRepository(Role::class)->findBy([], ['label' => 'ASC'])));
+        return self::donnees(array_map(Output::role(...), $this->em->getRepository(Role::class)->findBy([], ['label' => 'ASC'])));
     }
 
     #[Route('/evenements', name: 'api_evenements')]
     public function evenements(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::evenement(...), $this->em->getRepository(\App\Entity\Event::class)->findBy([], ['rank' => 'ASC'])));
+        return self::donnees(array_map(Output::event(...), $this->em->getRepository(\App\Entity\Event::class)->findBy([], ['rank' => 'ASC'])));
     }
 
     #[Route('/lieux', name: 'api_lieux')]
     public function lieux(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::lieu(...), $this->em->getRepository(\App\Entity\Venue::class)->findBy([], ['rank' => 'ASC'])));
+        return self::donnees(array_map(Output::venue(...), $this->em->getRepository(\App\Entity\Venue::class)->findBy([], ['rank' => 'ASC'])));
     }
 
     #[Route('/departements', name: 'api_departements')]
     public function departements(): JsonResponse
     {
-        return self::donnees(array_map(Sortie::departement(...), $this->em->getRepository(\App\Entity\Department::class)->findBy([], ['name' => 'ASC'])));
+        return self::donnees(array_map(Output::department(...), $this->em->getRepository(\App\Entity\Department::class)->findBy([], ['name' => 'ASC'])));
     }
 
     /**
@@ -194,7 +194,7 @@ final class ApiController extends AbstractController
         $champs = $this->champs($request);
 
         return new JsonResponse([
-            'donnees' => array_map(fn (\App\Entity\Person $p) => Sortie::personne($p, $champs), $resultat['personnes']),
+            'donnees' => array_map(fn (\App\Entity\Person $p) => Output::person($p, $champs), $resultat['personnes']),
             'pagination' => ['page' => $page, 'par_page' => self::PAR_PAGE, 'total' => $resultat['total'], 'pages' => max(1, (int) ceil($resultat['total'] / self::PAR_PAGE))],
         ]);
     }
@@ -204,7 +204,7 @@ final class ApiController extends AbstractController
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
 
-        return self::donnees(Sortie::personne($this->trouver(\App\Entity\Person::class, $id), $this->champs($request)));
+        return self::donnees(Output::person($this->trouver(\App\Entity\Person::class, $id), $this->champs($request)));
     }
 
     private static function donnees(mixed $donnees): JsonResponse
@@ -228,7 +228,7 @@ final class ApiController extends AbstractController
     {
         $utilisateur = $this->getUser();
 
-        return $utilisateur instanceof Responsable ? $this->trouver(\App\Entity\Person::class, $utilisateur->getId()) : throw $this->createAccessDeniedException();
+        return $utilisateur instanceof AdminUser ? $this->trouver(\App\Entity\Person::class, $utilisateur->getId()) : throw $this->createAccessDeniedException();
     }
 
     private function entier(Request $request, string $nom): ?int

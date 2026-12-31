@@ -2,7 +2,7 @@
 
 namespace App\Entity;
 
-use App\Planning\Statut;
+use App\Planning\Status;
 use App\Repository\AssignmentRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -52,8 +52,8 @@ class Assignment
     #[ORM\Column(name: 'note', options: ['default' => false])]
     private bool $note = false;
 
-    #[ORM\Column(name: 'statut', length: 20, enumType: Statut::class)]
-    private Statut $status = Statut::Planifie;
+    #[ORM\Column(name: 'statut', length: 20, enumType: Status::class)]
+    private Status $status = Status::Planned;
 
     #[ORM\Column(name: 'modifiee_par', length: 20)]
     private string $modifiedBy = self::BY_SHEET;
@@ -74,7 +74,7 @@ class Assignment
         $this->modifiedAt = new \DateTimeImmutable();
     }
 
-    public function assign(?\App\Entity\Person $personne, string $nomDansLeSheet, string $par, Statut $statut = Statut::Planifie): void
+    public function assign(?\App\Entity\Person $personne, string $nomDansLeSheet, string $par, Status $statut = Status::Planned): void
     {
         $this->person = $personne;
         $this->nameInSheet = $nomDansLeSheet;
@@ -143,12 +143,12 @@ class Assignment
         return $this->nameInSheet;
     }
 
-    public function getStatus(): Statut
+    public function getStatus(): Status
     {
         return $this->status;
     }
 
-    public function setStatus(Statut $statut): void
+    public function setStatus(Status $statut): void
     {
         $this->status = $statut;
         $this->modifiedAt = new \DateTimeImmutable();

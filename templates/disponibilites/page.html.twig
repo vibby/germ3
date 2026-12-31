@@ -4,7 +4,7 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Your availability'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Hello %prenom%. For the %trimestre% schedule, tell us for each Saturday whether you are available. “I don’t know yet”: we will avoid putting you on that day. Without a reply from you, you are counted as available for the whole quarter.'|trans({'%prenom%': prenom, '%trimestre%': periode.libelleDans(app.request.locale)}) }}</p>
+    <p class="u-font--primary--m">{{ 'Hello %prenom%. For the %trimestre% schedule, tell us for each Saturday whether you are available. “I don’t know yet”: we will avoid putting you on that day. Without a reply from you, you are counted as available for the whole quarter.'|trans({'%prenom%': prenom, '%trimestre%': periode.labelIn(app.request.locale)}) }}</p>
 {% endblock %}
 
 {% block contenu %}
@@ -30,7 +30,7 @@
             <twig:Actions><twig:Alps:Bouton>{{ 'Save'|trans }}</twig:Alps:Bouton></twig:Actions>
         </form>
 
-        {% set politique %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('confidentialite') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
         <p class="g-aide">{{ 'This link is personal: do not share it. Your answers are used only to draw up the schedule (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
     </div>
 {% endblock %}

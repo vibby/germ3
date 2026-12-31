@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Security\MotDePasseOublie;
+use App\Security\PasswordReset;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -14,7 +14,7 @@ use function Symfony\Component\Translation\t;
 
 final class MotDePasseController extends AbstractController
 {
-    public function __construct(private readonly MotDePasseOublie $oubli)
+    public function __construct(private readonly PasswordReset $oubli)
     {
     }
 
@@ -28,7 +28,7 @@ final class MotDePasseController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             try {
-                $this->oubli->demander((string) $request->request->get('email'));
+                $this->oubli->request((string) $request->request->get('email'));
                 $envoye = true;
             } catch (TransportExceptionInterface $e) {
                 $logger->error('E-mail de mot de passe non envoyé : {erreur}', ['erreur' => $e->getMessage()]);
@@ -42,7 +42,7 @@ final class MotDePasseController extends AbstractController
     #[Route('/mot-de-passe/{jeton}', name: 'mot_de_passe_nouveau', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
     public function nouveau(string $jeton, Request $request): Response
     {
-        $trouve = $this->oubli->trouver($jeton);
+        $trouve = $this->oubli->find($jeton);
         if (null === $trouve) {
             return self::proteger($this->render('mot_de_passe/expire.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
@@ -58,7 +58,7 @@ final class MotDePasseController extends AbstractController
                 default => null,
             };
             if (null === $erreur) {
-                $personne = $this->oubli->changer($trouve, $motDePasse);
+                $personne = $this->oubli->change($trouve, $motDePasse);
                 $this->addFlash('succes', 'Password changed. Log in with the new one.');
 
                 return $this->redirectToRoute('connexion', ['identifiant' => $personne->getEmail()]);

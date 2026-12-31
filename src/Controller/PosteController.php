@@ -6,8 +6,8 @@ use Symfony\Component\Translation\TranslatableMessage;
 use App\Entity\SyncedCell;
 use App\Entity\Event;
 use App\Entity\Duty;
-use App\Langue\Phrases;
-use App\Planning\Grille\Texte;
+use App\Language\Phrases;
+use App\Planning\Grid\Text;
 use App\Repository\EventRepository;
 use App\Entity\Role;
 use App\Repository\PersonRepository;
@@ -154,7 +154,7 @@ final class PosteController extends AbstractController
         // Même libellé : les postes se partagent la case. Des libellés différents qui
         // reconnaissent la même ligne seraient ambigus.
         $candidat = new \App\Entity\Duty($evenement, '', $saisie['libelle'], $saisie['libelle_sheet']);
-        $norme = fn (\App\Entity\Duty $r) => Texte::libelle(rtrim($r->getSheetLabel(), '* '));
+        $norme = fn (\App\Entity\Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
         foreach ($existants as $autre) {
             if ($autre !== $poste && !$autre->sharesItsRowWith($candidat) && ($autre->matches($norme($candidat)) || $candidat->matches($norme($autre)))) {
                 return t('This Sheet row already belongs to the position “%poste%”. To share its cells, write the same label: %libelle%', ['%poste%' => $autre->getLabel(), '%libelle%' => $autre->getSheetLabel()]);
@@ -225,7 +225,7 @@ final class PosteController extends AbstractController
     /** @param list<\App\Entity\Duty> $existants */
     private function cle(string $libelle, array $existants): string
     {
-        $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Texte::sansAccents($libelle))), 0, 50), '_') ?: 'poste';
+        $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Text::withoutAccents($libelle))), 0, 50), '_') ?: 'poste';
         $prises = array_map(fn (\App\Entity\Duty $r) => $r->getKey(), $existants);
         for ($cle = $base, $n = 2; \in_array($cle, $prises, true); ++$n) {
             $cle = $base.'_'.$n;

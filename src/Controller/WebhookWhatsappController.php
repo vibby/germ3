@@ -2,8 +2,8 @@
 
 namespace App\Controller;
 
-use App\Whatsapp\Reception;
-use App\Whatsapp\ReglagesWhatsapp;
+use App\Whatsapp\Receiver;
+use App\Whatsapp\WhatsappSettings;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 #[Route('/webhook/whatsapp')]
 final class WebhookWhatsappController
 {
-    public function __construct(private readonly ReglagesWhatsapp $reglages)
+    public function __construct(private readonly WhatsappSettings $reglages)
     {
     }
 
@@ -25,7 +25,7 @@ final class WebhookWhatsappController
     public function verifier(Request $request): Response
     {
         // PHP remplace les points des paramètres (hub.mode…) par des tirets bas.
-        $attendu = $this->reglages->jetonVerification();
+        $attendu = $this->reglages->verifyToken();
         if ('' === $attendu
             || 'subscribe' !== $request->query->getString('hub_mode')
             || !hash_equals($attendu, $request->query->getString('hub_verify_token'))) {
@@ -39,10 +39,10 @@ final class WebhookWhatsappController
     }
 
     #[Route('', name: 'webhook_whatsapp_recevoir', methods: ['POST'])]
-    public function recevoir(Request $request, Reception $reception): Response
+    public function recevoir(Request $request, Receiver $reception): Response
     {
         $corps = $request->getContent();
-        $secret = $this->reglages->secretApplication();
+        $secret = $this->reglages->appSecret();
         $signature = (string) $request->headers->get('X-Hub-Signature-256');
         if ('' === $secret || !hash_equals('sha256='.hash_hmac('sha256', $corps, $secret), $signature)) {
             return new Response('', Response::HTTP_FORBIDDEN);
@@ -51,7 +51,7 @@ final class WebhookWhatsappController
         $notification = json_decode($corps, true);
         if (\is_array($notification)) {
             try {
-                $reception->enregistrer($notification);
+                $reception->record($notification);
             } catch (UniqueConstraintViolationException) {
                 // Le même message arrive deux fois en même temps : Meta réessaiera.
                 return new Response('', Response::HTTP_SERVICE_UNAVAILABLE);

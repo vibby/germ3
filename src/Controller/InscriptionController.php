@@ -2,12 +2,12 @@
 
 namespace App\Controller;
 
-use App\Confidentialite\Coordonnees;
+use App\Privacy\ContactDetails;
 use App\Entity\Person;
-use App\Messagerie\EspacePersonnel;
-use App\Messagerie\Inscriptions;
-use App\Planning\Telephone;
-use App\Telegram\ReglagesTelegram;
+use App\Messaging\PersonalSpace;
+use App\Messaging\Signups;
+use App\Planning\Phone;
+use App\Telegram\TelegramSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
@@ -26,15 +26,15 @@ final class InscriptionController extends AbstractController
     private const ESSAIS = 30;
 
     public function __construct(
-        private readonly Inscriptions $inscriptions,
-        private readonly ReglagesTelegram $telegram,
-        private readonly Coordonnees $coordonnees,
+        private readonly Signups $inscriptions,
+        private readonly TelegramSettings $telegram,
+        private readonly ContactDetails $coordonnees,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $horloge,
-        private readonly \App\Agenda\Agenda $agenda,
-        private readonly \App\Carte\Localisation $localisation,
+        private readonly \App\Calendar\Calendar $agenda,
+        private readonly \App\Map\Locator $localisation,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        private readonly \App\Langue\LangueDeLaPersonne $langue,
+        private readonly \App\Language\PersonLanguage $langue,
     ) {
     }
 
@@ -45,7 +45,7 @@ final class InscriptionController extends AbstractController
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
             return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
-        $personne = $this->inscriptions->trouver($jeton);
+        $personne = $this->inscriptions->find($jeton);
         if (null === $personne) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
@@ -57,13 +57,13 @@ final class InscriptionController extends AbstractController
 
     /** Les mêmes réglages, ouverts par le lien que le bot envoie à qui lui écrit. */
     #[Route('/mon-compte/{jeton}', name: 'mon_compte', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
-    public function monCompte(string $jeton, Request $request, EspacePersonnel $espace): Response
+    public function monCompte(string $jeton, Request $request, PersonalSpace $espace): Response
     {
         $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
             return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
-        $lien = $espace->trouver($jeton);
+        $lien = $espace->find($jeton);
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
@@ -75,13 +75,13 @@ final class InscriptionController extends AbstractController
 
     private function reglages(\App\Entity\Person $personne, Request $request, string $route, string $jeton, ?\DateTimeImmutable $expireLe, bool $compte): Response
     {
-        $this->langue->suivre($request, $personne);
-        $canaux = $this->inscriptions->canaux();
+        $this->langue->follow($request, $personne);
+        $canaux = $this->inscriptions->channels();
         $saisie = [
             'canal' => isset($canaux[$personne->getChannel()]) ? $personne->getChannel() : array_key_first($canaux),
             'telephone' => $personne->getReadablePhone() ?? '',
             'accord_whatsapp' => null !== $personne->getWhatsappConsentAt(),
-            ...\App\Carte\Localisation::deLaFiche($personne),
+            ...\App\Map\Locator::fromPerson($personne),
         ];
         $erreur = null;
         if ($request->isMethod('POST')) {
@@ -89,9 +89,9 @@ final class InscriptionController extends AbstractController
                 'canal' => (string) $request->request->get('canal'),
                 'telephone' => trim((string) $request->request->get('telephone')),
                 'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
-                ...\App\Carte\Localisation::saisie($request),
+                ...\App\Map\Locator::input($request),
             ];
-            $telephone = Telephone::normaliser($saisie['telephone']);
+            $telephone = Phone::normalize($saisie['telephone']);
             $whatsapp = \App\Entity\Person::CHANNEL_WHATSAPP === $saisie['canal'];
             $erreur = match (true) {
                 !isset($canaux[$saisie['canal']]) => 'Choose how to receive the messages.',
@@ -100,8 +100,8 @@ final class InscriptionController extends AbstractController
                 $whatsapp && !$saisie['accord_whatsapp'] => 'For WhatsApp, tick the box that accepts the messages.',
                 default => null,
             };
-            $probleme = null === $erreur ? $this->localisation->completer($saisie, true) : null;
-            $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($saisie, true);
+            $probleme = null === $erreur ? $this->localisation->complete($saisie, true) : null;
+            $erreur ??= $probleme['message'] ?? \App\Map\Locator::error($saisie, true);
             if (null === $erreur) {
                 $personne->chooseChannel($saisie['canal']);
                 $personne->setPhone($telephone);
@@ -110,7 +110,7 @@ final class InscriptionController extends AbstractController
                     $personne->giveWhatsappConsent($saisie['accord_whatsapp'] && null !== $telephone);
                 }
                 // Une adresse introuvable n'empêche pas d'enregistrer : les responsables le verront sur la carte.
-                $this->localisation->situer($personne, $saisie);
+                $this->localisation->locate($personne, $saisie);
                 $personne->recordSignup($this->horloge->now());
                 $this->em->flush();
 
@@ -120,8 +120,8 @@ final class InscriptionController extends AbstractController
 
         // Le lien vers le bot est refait à chaque affichage : seul le dernier marche.
         $lienTelegram = null;
-        if (\App\Entity\Person::CHANNEL_TELEGRAM === $personne->getChannel() && null === $personne->getTelegramChat() && $this->telegram->estConfigure()) {
-            $lienTelegram = $this->telegram->lienDeDemarrage($personne->createTelegramToken($this->horloge->now()));
+        if (\App\Entity\Person::CHANNEL_TELEGRAM === $personne->getChannel() && null === $personne->getTelegramChat() && $this->telegram->isConfigured()) {
+            $lienTelegram = $this->telegram->startLink($personne->createTelegramToken($this->horloge->now()));
             $this->em->flush();
         }
 
@@ -135,10 +135,10 @@ final class InscriptionController extends AbstractController
             'probleme_adresse' => $probleme ?? null,
             'enregistre' => $request->query->has('enregistre') && null === $erreur,
             'lien_telegram' => $lienTelegram,
-            'bot' => $this->telegram->nomDuBot(),
+            'bot' => $this->telegram->botName(),
             'expire_le' => $expireLe,
             'compte' => $compte,
-            'agenda' => $compte ? $this->agenda->liens($personne) : null,
+            'agenda' => $compte ? $this->agenda->links($personne) : null,
             'jeton' => $jeton,
         ], new Response('', null === $erreur ? 200 : 422)));
     }

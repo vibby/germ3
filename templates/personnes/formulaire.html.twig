@@ -50,7 +50,7 @@
             <twig:Champ libelle="E-mail language" nom="langue" aide="For the invitation to choose their messages and the invitation as coordinator. Remembered when the person uses their personal pages. The assistant’s messages remain those in Settings › Messages.">
                 <select name="langue" id="champ-langue" aria-describedby="champ-langue-aide">
                     <option value="" {{ saisie.langue == '' ? 'selected' }}>{{ 'Not known yet (French)'|trans }}</option>
-                    {% for code, nom in constant('App\\Langue\\Langues::NOMS') %}<option value="{{ code }}" lang="{{ code }}" {{ saisie.langue == code ? 'selected' }}>{{ nom }}</option>{% endfor %}
+                    {% for code, nom in constant('App\\Language\\Languages::NAMES') %}<option value="{{ code }}" lang="{{ code }}" {{ saisie.langue == code ? 'selected' }}>{{ nom }}</option>{% endfor %}
                 </select>
             </twig:Champ>
             <twig:Coche nom="inviter" :coche="saisie.inviter">{{ (personne and personne.invitedAt ? 'Send this address another invitation to choose for themselves how to receive messages (channel, phone, Telegram)' : 'Send this address an invitation to choose for themselves how to receive messages (channel, phone, Telegram)')|trans }}</twig:Coche>
@@ -139,7 +139,7 @@
                         <article class="g-message" data-historique>
                             <header class="g-ligne g-ligne--serree">
                                 <twig:Pastille>{{ h.par|trans }}</twig:Pastille>
-                                {% if h.reponse %}<twig:Pastille :ton="h.reponse.value == 'confirme' ? 'ok' : (h.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': h.reponse.libelle|trans, '%date%': h.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
+                                {% if h.reponse %}<twig:Pastille :ton="h.reponse.value == 'confirme' ? 'ok' : (h.reponse.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': h.reponse.label|trans, '%date%': h.jour|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
                                 <span class="g-aide">{{ h.le|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
                             </header>
                             <p class="g-message__texte">{{ h.texte }}</p>

@@ -55,7 +55,7 @@ final class ConnexionTest extends WebTestCase
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
-        $iris->setPassword(static::getContainer()->get('security.password_hasher_factory')->getPasswordHasher(\App\Security\Responsable::class)->hash(self::MOT_DE_PASSE));
+        $iris->setPassword(static::getContainer()->get('security.password_hasher_factory')->getPasswordHasher(\App\Security\AdminUser::class)->hash(self::MOT_DE_PASSE));
         $this->em->flush();
     }
 

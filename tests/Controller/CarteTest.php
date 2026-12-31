@@ -4,7 +4,7 @@ namespace App\Tests\Controller;
 
 use App\Entity\Department;
 use App\Entity\Person;
-use App\Security\Responsable;
+use App\Security\AdminUser;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxGeocodeur;
@@ -188,7 +188,7 @@ final class CarteTest extends WebTestCase
         self::assertSelectorExists('#carte-sans-eglise a[href="/parametres#confidentialite"]');
 
         // L'adresse des Paramètres commence par le nom de l'association : seules les lignes chiffrées trouvent l'église.
-        static::getContainer()->get(\App\Confidentialite\Coordonnees::class)->enregistrer('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
+        static::getContainer()->get(\App\Privacy\ContactDetails::class)->save('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
         $crawler = $this->client->request('GET', '/personnes?vue=carte');
         $eglise = json_decode($crawler->filter('[data-controller="carte"]')->attr('data-carte-eglise-value'), true);
         self::assertSame([47.214, -1.559], [$eglise['lat'], $eglise['lon']]);
@@ -224,7 +224,7 @@ final class CarteTest extends WebTestCase
 
     public function testLAdresseALaCreationDUnCompteDeResponsable(): void
     {
-        static::getContainer()->get(\App\Security\Invitations::class)->inviter('zoe@example.org', null, 'Marc');
+        static::getContainer()->get(\App\Security\Invitations::class)->invite('zoe@example.org', null, 'Marc');
         $lien = null;
         foreach (self::getMailerMessages() as $message) {
             preg_match('#/invitation/[A-Za-z0-9_-]{20,}#', $message->getTextBody(), $trouve) && $lien = $trouve[0];
@@ -262,7 +262,7 @@ final class CarteTest extends WebTestCase
         $pauline->setDepartment($son);
         $this->em->persist($pauline);
         $this->em->flush();
-        $this->client->loginUser(Responsable::de($pauline), 'main');
+        $this->client->loginUser(AdminUser::of($pauline), 'main');
 
         $this->client->request('GET', '/personnes?vue=carte');
         self::assertResponseStatusCodeSame(403);

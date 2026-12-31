@@ -3,14 +3,14 @@
 namespace App\Controller;
 
 use App\Entity\Quarter;
-use App\Google\AutorisationGoogle;
-use App\Langue\Phrases;
-use App\Langue\Traduisible;
-use App\Planning\Cycle\CycleTrimestre;
-use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Planning\Synchronisation\Rapport;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Google\GoogleAuthorization;
+use App\Language\Phrases;
+use App\Language\Translatable;
+use App\Planning\Cycle\QuarterCycle;
+use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Sync\Report;
+use App\Planning\Sync\Synchronizer;
+use App\Planning\Quarter\QuarterGenerator;
 use App\Repository\QuarterRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,32 +25,32 @@ final class TrimestreController extends AbstractController
 {
     public function __construct(
         private readonly \App\Repository\QuarterRepository $trimestres,
-        private readonly Synchroniseur $synchroniseur,
+        private readonly Synchronizer $synchroniseur,
         private readonly EntityManagerInterface $em,
     ) {
     }
 
     #[Route('/trimestres', name: 'trimestres', methods: ['GET'])]
-    public function liste(AutorisationGoogle $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev, GenerateurTrimestre $generateur, CycleTrimestre $cycle): Response
+    public function liste(GoogleAuthorization $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev, QuarterGenerator $generateur, QuarterCycle $cycle): Response
     {
-        $periodeDuCycle = PeriodeTrimestre::prochainApres($cycle->aujourdhui());
-        $prochain = $generateur->prochainePeriode();
+        $periodeDuCycle = QuarterPeriod::nextAfter($cycle->today());
+        $prochain = $generateur->upcomingPeriod();
         // Le trimestre juste avant, s'il est relié : le nouveau Sheet peut reprendre sa mise en page et ses responsables.
-        $precedent = $generateur->trimestreDe($prochain->precedent());
+        $precedent = $generateur->quarterOf($prochain->previous());
 
         return $this->render('trimestres/liste.html.twig', [
             'outils_dev' => $outilsDev,
             'trimestres' => $this->trimestres->findBy([], ['id' => 'DESC']),
             'prochain' => $prochain,
             'modele' => null !== $precedent && $precedent->isLinked() ? $precedent : null,
-            'google_configure' => $google->estConfiguree(),
-            'google_connecte' => $google->estConnectee(),
-            'selecteur_pret' => $google->selecteurPret(),
+            'google_configure' => $google->isConfigured(),
+            'google_connecte' => $google->isConnected(),
+            'selecteur_pret' => $google->pickerReady(),
             'cycle' => [
                 'periode' => $periodeDuCycle,
-                'actif' => $cycle->estActif(),
-                'etapes' => $cycle->calendrier($periodeDuCycle),
-                'rattrapage' => CycleTrimestre::RATTRAPAGE_JOURS,
+                'actif' => $cycle->isActive(),
+                'etapes' => $cycle->schedule($periodeDuCycle),
+                'rattrapage' => QuarterCycle::CATCH_UP_DAYS,
             ],
         ]);
     }
@@ -78,29 +78,29 @@ final class TrimestreController extends AbstractController
         $this->em->persist($trimestre);
         $this->em->flush();
         try {
-            $this->addFlash('succes', self::resume($this->synchroniseur->tirer($trimestre)));
+            $this->addFlash('succes', self::resume($this->synchroniseur->pull($trimestre)));
         } catch (\DomainException $e) {
             // Ses dates sont déjà celles d'un autre trimestre : il n'est pas gardé.
             $this->em->clear();
             $this->em->remove($this->trimestres->find($trimestre->getId()));
             $this->em->flush();
-            $this->addFlash('erreur', t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $this->redirectToRoute('trimestres');
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
     }
 
     #[Route('/trimestres/vierge', name: 'trimestre_vierge', methods: ['POST'])]
-    public function creerVierge(Request $request, GenerateurTrimestre $generateur): Response
+    public function creerVierge(Request $request, QuarterGenerator $generateur): Response
     {
         if (!$this->isCsrfTokenValid('vierge', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $periode = $generateur->prochainePeriode();
+        $periode = $generateur->upcomingPeriod();
         // Un double envoi du formulaire ne doit pas créer aussi le trimestre d'après.
         if ($periode->code() !== $request->request->get('periode')) {
             $this->addFlash('erreur', 'This quarter already has a Google Sheet, or the page was out of date. Check the list before trying again.');
@@ -108,9 +108,9 @@ final class TrimestreController extends AbstractController
             return $this->redirectToRoute('trimestres');
         }
         try {
-            $nouveau = $generateur->genererVierge($periode);
+            $nouveau = $generateur->generateBlank($periode);
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('The blank Google Sheet could not be created: %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('The blank Google Sheet could not be created: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $this->redirectToRoute('trimestres');
         }
@@ -119,13 +119,13 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres/cycle/automatisme', name: 'cycle_automatisme', methods: ['POST'])]
-    public function automatisme(Request $request, CycleTrimestre $cycle): Response
+    public function automatisme(Request $request, QuarterCycle $cycle): Response
     {
         if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $actif = '1' === $request->request->get('actif');
-        $cycle->activer($actif);
+        $cycle->activate($actif);
         $this->addFlash('succes', $actif
             ? 'Automation on: the hourly task will run the steps on their date.'
             : 'Automation suspended: the steps now only run by hand.');
@@ -134,16 +134,16 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres/cycle/{periode}/{etape}', name: 'cycle_lancer', methods: ['POST'], requirements: ['periode' => '\\d{4}-T[1-4]', 'etape' => '[a-z]+'])]
-    public function lancerEtape(string $periode, string $etape, Request $request, CycleTrimestre $cycle): Response
+    public function lancerEtape(string $periode, string $etape, Request $request, QuarterCycle $cycle): Response
     {
         if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         [$annee, $numero] = explode('-T', $periode);
         try {
-            $this->addFlash('succes', $cycle->lancer($etape, new PeriodeTrimestre((int) $annee, (int) $numero)));
+            $this->addFlash('succes', $cycle->launch($etape, new QuarterPeriod((int) $annee, (int) $numero)));
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('The step did not succeed: %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('The step did not succeed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirect($this->generateUrl('trimestres').'#cycle');
@@ -192,13 +192,13 @@ final class TrimestreController extends AbstractController
         $trimestre->link($id);
         $this->em->flush();
         try {
-            $rapport = $this->synchroniseur->tirer($trimestre);
+            $rapport = $this->synchroniseur->pull($trimestre);
         } catch (\Throwable $e) {
             // Rien n'a été repris du fichier : le trimestre reste délié.
             $this->em->clear();
             $this->trimestres->find($trimestre->getId())->unlink();
             $this->em->flush();
-            $this->addFlash('erreur', $e instanceof \DomainException ? t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Traduisible::de($e)]) : t('This Google Sheet is not linked: reading it failed, %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', $e instanceof \DomainException ? t('This Google Sheet is not linked: %erreur%', ['%erreur%' => Translatable::of($e)]) : t('This Google Sheet is not linked: reading it failed, %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $retour;
         }
@@ -226,15 +226,15 @@ final class TrimestreController extends AbstractController
     }
 
     #[Route('/trimestres/{id}/suivant', name: 'trimestre_suivant', methods: ['POST'])]
-    public function genererLeSuivant(\App\Entity\Quarter $trimestre, Request $request, GenerateurTrimestre $generateur): Response
+    public function genererLeSuivant(\App\Entity\Quarter $trimestre, Request $request, QuarterGenerator $generateur): Response
     {
         if (!$this->isCsrfTokenValid('suivant', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         try {
-            $nouveau = $generateur->generer($trimestre);
+            $nouveau = $generateur->generate($trimestre);
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('The next quarter’s Google Sheet could not be prepared: %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('The next quarter’s Google Sheet could not be prepared: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
             return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
         }
@@ -255,23 +255,23 @@ final class TrimestreController extends AbstractController
     private function synchroniserEtRevenir(\App\Entity\Quarter $trimestre): Response
     {
         try {
-            $this->addFlash('succes', self::resume($this->synchroniseur->tirer($trimestre)));
+            $this->addFlash('succes', self::resume($this->synchroniseur->pull($trimestre)));
         } catch (\Throwable $e) {
-            $this->addFlash('erreur', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Traduisible::de($e)]));
+            $this->addFlash('erreur', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
     }
 
-    public static function resume(Rapport $rapport): Phrases
+    public static function resume(Report $rapport): Phrases
     {
         return new Phrases(
             match (true) {
-                $rapport->premiereSynchro => 'Schedule imported from the Google Sheet.',
-                [] === $rapport->changements => 'Synchronised: no change in the Google Sheet.',
-                default => t('Synchronised: %n% change(s) taken from the Google Sheet.', ['%n%' => \count($rapport->changements)]),
+                $rapport->firstSync => 'Schedule imported from the Google Sheet.',
+                [] === $rapport->changes => 'Synchronised: no change in the Google Sheet.',
+                default => t('Synchronised: %n% change(s) taken from the Google Sheet.', ['%n%' => \count($rapport->changes)]),
             },
-            [] === $rapport->alertes ? null : t('%n% point(s) to check.', ['%n%' => \count($rapport->alertes)]),
+            [] === $rapport->alerts ? null : t('%n% point(s) to check.', ['%n%' => \count($rapport->alerts)]),
         );
     }
 }

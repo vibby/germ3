@@ -5,13 +5,13 @@ namespace App\Tests\Controller;
 use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Quarter;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Reglages\Reglages;
+use App\Planning\Sync\Synchronizer;
+use App\Settings\Settings;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\FauxWhatsapp;
-use App\Whatsapp\ReglagesWhatsapp;
+use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -42,7 +42,7 @@ final class WhatsappTest extends WebTestCase
         $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
         $this->em->persist($trimestre);
         $this->em->flush();
-        $c->get(Synchroniseur::class)->tirer($trimestre);
+        $c->get(Synchronizer::class)->pull($trimestre);
         // Le 16 : Iris et Hugo à la sono, Gaspard au diaporama, Félix à la vidéo.
         foreach (['IRIS' => '+33639980001', 'HUGO' => '+33639980002', 'GASPARD' => '+33639980003'] as $nom => $numero) {
             $personne = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $nom]);
@@ -64,34 +64,34 @@ final class WhatsappTest extends WebTestCase
     public function testRappelsAutomatiquesAJ14EtJ3(): void
     {
         $this->configurer();
-        $rappels = static::getContainer()->get(\App\Whatsapp\Rappels::class);
+        $rappels = static::getContainer()->get(\App\Whatsapp\Reminders::class);
         $numeros = fn () => array_column($this->whatsapp->messages, 0);
 
         // Le 10, J-6 du 16 : l'échéance J-14 est passée, Iris et Hugo n'ont rien reçu.
         // Gaspard n'a pas donné son accord.
-        self::assertSame(2, $rappels->envoyerLesDus()['envoyes']);
+        self::assertSame(2, $rappels->sendDue()['envoyes']);
         self::assertSame(['+33639980002', '+33639980001'], $numeros());
         // Le passage suivant ne renvoie rien.
-        self::assertSame(0, $rappels->envoyerLesDus()['envoyes']);
+        self::assertSame(0, $rappels->sendDue()['envoyes']);
 
         // Hugo s'est désisté : à J-3, seule Iris est rappelée.
         foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['person' => $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'HUGO'])]) as $place) {
-            $place->setStatus(\App\Planning\Statut::Refuse);
+            $place->setStatus(\App\Planning\Status::Refused);
         }
         $this->em->flush();
         self::mockTime('2027-01-13 22:00');
-        self::assertSame(0, $rappels->envoyerLesDus()['envoyes'], 'pas de message la nuit');
+        self::assertSame(0, $rappels->sendDue()['envoyes'], 'pas de message la nuit');
         self::mockTime('2027-01-14 08:00');
-        self::assertSame(1, $rappels->envoyerLesDus()['envoyes']);
+        self::assertSame(1, $rappels->sendDue()['envoyes']);
         self::assertSame(['+33639980002', '+33639980001', '+33639980001'], $numeros());
-        self::assertSame(0, $rappels->envoyerLesDus()['envoyes']);
+        self::assertSame(0, $rappels->sendDue()['envoyes']);
     }
 
     public function testReglagesEtMessageDEssai(): void
     {
         $this->configurer();
         self::assertStringNotContainsString('jeton-secret', $this->client->getResponse()->getContent());
-        self::assertStringNotContainsString('jeton-secret', static::getContainer()->get(Reglages::class)->brut('whatsapp_jeton'));
+        self::assertStringNotContainsString('jeton-secret', static::getContainer()->get(Settings::class)->raw('whatsapp_jeton'));
 
         $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
         $this->client->followRedirect();
@@ -122,8 +122,8 @@ final class WhatsappTest extends WebTestCase
         self::assertSelectorTextContains('.is-erreur', 'minuscules');
         $this->client->submitForm('Enregistrer WhatsApp', ['id_numero' => '555555555', 'jeton' => '']);
 
-        $reglages = static::getContainer()->get(ReglagesWhatsapp::class);
-        self::assertSame(['555555555', 'jeton-secret', 'autre_rappel'], [$reglages->idNumero(), $reglages->jeton(), $reglages->modele()]);
+        $reglages = static::getContainer()->get(WhatsappSettings::class);
+        self::assertSame(['555555555', 'jeton-secret', 'autre_rappel'], [$reglages->numberId(), $reglages->token(), $reglages->template()]);
     }
 
     public function testSansReglagesRienNePart(): void

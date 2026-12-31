@@ -3,10 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Invitation;
-use App\Langue\Traduisible;
+use App\Language\Translatable;
 use App\Repository\PersonRepository;
 use App\Security\Invitations;
-use App\Security\Responsable;
+use App\Security\AdminUser;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,7 +19,7 @@ use function Symfony\Component\Translation\t;
 /** Un admin invite une adresse e-mail ; la personne crée son compte par le lien reçu. */
 final class InvitationController extends AbstractController
 {
-    public function __construct(private readonly Invitations $invitations, private readonly \App\Carte\Localisation $localisation)
+    public function __construct(private readonly Invitations $invitations, private readonly \App\Map\Locator $localisation)
     {
     }
 
@@ -40,16 +40,16 @@ final class InvitationController extends AbstractController
             return $this->retour($request, $personne);
         }
         $utilisateur = $this->getUser();
-        if (Responsable::estSoiMeme($utilisateur, $personne) || ($utilisateur instanceof Responsable && $email === mb_strtolower($utilisateur->getUserIdentifier()))) {
+        if (AdminUser::isSelf($utilisateur, $personne) || ($utilisateur instanceof AdminUser && $email === mb_strtolower($utilisateur->getUserIdentifier()))) {
             $this->addFlash('erreur', 'You cannot invite yourself: your account already exists.');
 
             return $this->retour($request, $personne);
         }
         try {
-            $this->invitations->inviter($email, $personne, $utilisateur instanceof Responsable ? mb_convert_case($utilisateur->getNom(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
+            $this->invitations->invite($email, $personne, $utilisateur instanceof AdminUser ? mb_convert_case($utilisateur->getName(), \MB_CASE_TITLE) : 'Un responsable du planning', $departement);
             $this->addFlash('succes', t('Invitation sent to %email%: the link is valid for 24 hours.', ['%email%' => $email]));
         } catch (\InvalidArgumentException $e) {
-            $this->addFlash('erreur', Traduisible::de($e));
+            $this->addFlash('erreur', Translatable::of($e));
         } catch (TransportExceptionInterface $e) {
             $logger->error('Invitation non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
             $this->addFlash('erreur', 'The e-mail could not be sent. Try again later.');
@@ -68,7 +68,7 @@ final class InvitationController extends AbstractController
             'responsables' => array_values(array_filter($toutes, fn ($p) => $p->isAdmin())),
             'sans_compte' => array_values(array_filter($toutes, fn ($p) => !$p->canLogIn())),
             'departements' => $departements->enOrdre(),
-            'invitations' => $this->invitations->enAttente(),
+            'invitations' => $this->invitations->pending(),
         ]);
     }
 
@@ -81,7 +81,7 @@ final class InvitationController extends AbstractController
     public function declasser(\App\Entity\Person $personne, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         // Garde-fou d'abord : il ne fait que refuser.
-        if (Responsable::estSoiMeme($this->getUser(), $personne)) {
+        if (AdminUser::isSelf($this->getUser(), $personne)) {
             $this->addFlash('erreur', 'You cannot demote yourself: ask another super admin.');
 
             return $this->retour($request, $personne);
@@ -89,8 +89,8 @@ final class InvitationController extends AbstractController
         if (!$this->isCsrfTokenValid('declasser_'.$personne->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        foreach ($this->invitations->enAttentePour($personne) as $invitation) {
-            $this->invitations->annuler($invitation);
+        foreach ($this->invitations->pendingFor($personne) as $invitation) {
+            $this->invitations->cancel($invitation);
         }
         if ($personne->isAdmin()) {
             $personne->setAdmin(false);
@@ -116,7 +116,7 @@ final class InvitationController extends AbstractController
         if (!$this->isCsrfTokenValid('invitation_annuler_'.$invitation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $this->invitations->annuler($invitation);
+        $this->invitations->cancel($invitation);
         $this->addFlash('succes', t('The link sent to %email% no longer works.', ['%email%' => $invitation->getEmail()]));
 
         return $this->retour($request, $invitation->getPerson());
@@ -125,7 +125,7 @@ final class InvitationController extends AbstractController
     #[Route('/invitation/{jeton}', name: 'invitation', requirements: ['jeton' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
     public function creerLeCompte(string $jeton, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
-        $invitation = $this->invitations->trouver($jeton);
+        $invitation = $this->invitations->find($jeton);
         if (null === $invitation) {
             return self::proteger($this->render('invitation/expiree.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
@@ -137,19 +137,19 @@ final class InvitationController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             $motDePasse = (string) $request->request->get('mot_de_passe');
-            $adresse = \App\Carte\Localisation::saisie($request);
-            $erreur = $this->invitations->refusDuNom($invitation, $prenom, $famille);
-            $probleme = null === $erreur ? $this->localisation->completer($adresse) : null;
-            $erreur ??= $probleme['message'] ?? \App\Carte\Localisation::erreur($adresse) ?? match (true) {
+            $adresse = \App\Map\Locator::input($request);
+            $erreur = $this->invitations->nameRefusal($invitation, $prenom, $famille);
+            $probleme = null === $erreur ? $this->localisation->complete($adresse) : null;
+            $erreur ??= $probleme['message'] ?? \App\Map\Locator::error($adresse) ?? match (true) {
                 mb_strlen($motDePasse) < PersonneController::MOT_DE_PASSE_MIN => t('The password must have at least %n% characters.', ['%n%' => PersonneController::MOT_DE_PASSE_MIN]),
                 $motDePasse !== (string) $request->request->get('confirmation') => 'The two password entries are different.',
                 default => null,
             };
             if (null === $erreur) {
-                $personne = $this->invitations->accepter($invitation, $prenom, $famille, $motDePasse, $request->getLocale());
+                $personne = $this->invitations->accept($invitation, $prenom, $famille, $motDePasse, $request->getLocale());
                 // Une adresse laissée vide ne retire pas celle de la fiche.
                 if ('' !== implode('', $adresse)) {
-                    $this->localisation->situer($personne, $adresse);
+                    $this->localisation->locate($personne, $adresse);
                     $em->flush();
                 }
                 $this->addFlash('succes', 'Account created. Log in with your e-mail address and this password.');
@@ -167,7 +167,7 @@ final class InvitationController extends AbstractController
                 'prenom' => '' !== $prenom ? $prenom : ($invitation->getPerson()?->getFirstName() ?? ''),
                 'nom_de_famille' => $famille,
             ],
-            'adresse' => $adresse ?? \App\Carte\Localisation::deLaFiche($invitation->getPerson()),
+            'adresse' => $adresse ?? \App\Map\Locator::fromPerson($invitation->getPerson()),
             'probleme_adresse' => $probleme ?? null,
             'erreur' => $erreur,
             'minimum' => PersonneController::MOT_DE_PASSE_MIN,

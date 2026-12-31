@@ -5,7 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Department;
 use App\Entity\Person;
 use App\Security\Invitations;
-use App\Security\Responsable;
+use App\Security\AdminUser;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -69,7 +69,7 @@ final class ResponsablesTest extends WebTestCase
         $pauline->setAdmin(false);
         $pauline->setAdmin(true);
         $this->em->flush();
-        static::getContainer()->get(Invitations::class)->inviter('pauline@example.org', $pauline, 'Marc', $son);
+        static::getContainer()->get(Invitations::class)->invite('pauline@example.org', $pauline, 'Marc', $son);
 
         $crawler = $this->client->request('GET', '/personnes/responsables');
         $this->client->submit($crawler->filter('[data-responsable]')->selectButton('Déclasser en simple membre')->form());
@@ -99,7 +99,7 @@ final class ResponsablesTest extends WebTestCase
         self::assertResponseStatusCodeSame(403);
 
         // Un responsable de département ne déclasse personne.
-        $this->client->loginUser(Responsable::de($pauline), 'main');
+        $this->client->loginUser(AdminUser::of($pauline), 'main');
         $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
         self::assertResponseStatusCodeSame(403);
         $this->client->request('GET', '/personnes/responsables');
@@ -117,7 +117,7 @@ final class ResponsablesTest extends WebTestCase
         $zoe = new \App\Entity\Person('ZOÉ');
         $this->em->persist($zoe);
         $this->em->flush();
-        $this->client->loginUser(Responsable::de($marc), 'main');
+        $this->client->loginUser(AdminUser::of($marc), 'main');
 
         // La page des responsables ne lui propose pas de se déclasser.
         $crawler = $this->client->request('GET', '/personnes/responsables');
@@ -161,6 +161,6 @@ final class ResponsablesTest extends WebTestCase
         self::assertTrue($marc->isAdmin());
         self::assertNull($marc->getDepartment(), 'Toujours super admin.');
         self::assertNotNull($marc->getPassword());
-        self::assertSame([], static::getContainer()->get(Invitations::class)->enAttentePour($marc));
+        self::assertSame([], static::getContainer()->get(Invitations::class)->pendingFor($marc));
     }
 }

@@ -2,26 +2,26 @@
 
 namespace App\Controller;
 
-use App\Api\AuthentificationParJeton;
-use App\Api\Conflit;
-use App\Api\SaisieInvalide;
-use App\Api\Sortie;
-use App\Carte\Localisation;
+use App\Api\TokenAuthenticator;
+use App\Api\Conflict;
+use App\Api\InvalidInput;
+use App\Api\Output;
+use App\Map\Locator;
 use App\Entity\Assignment;
 use App\Entity\Venue;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Role;
 use App\Entity\Quarter;
-use App\Personnes\NomDuPlanning;
-use App\Planning\Statut;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Planning\Telephone;
+use App\People\ScheduleName;
+use App\Planning\Status;
+use App\Planning\Sync\Synchronizer;
+use App\Planning\Phone;
 use App\Repository\ReplacementRequestRepository;
 use App\Repository\PersonRepository;
-use App\Security\Perimetre;
-use App\Whatsapp\Remplacements;
-use App\Whatsapp\Reponses;
+use App\Security\Scope;
+use App\Whatsapp\Replacements;
+use App\Whatsapp\Replies;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -43,14 +43,14 @@ final class ApiEcritureController extends AbstractController
 {
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly Perimetre $perimetre,
-        private readonly Synchroniseur $synchroniseur,
-        private readonly Reponses $reponses,
-        private readonly Remplacements $remplacements,
+        private readonly Scope $perimetre,
+        private readonly Synchronizer $synchroniseur,
+        private readonly Replies $reponses,
+        private readonly Replacements $remplacements,
         private readonly \App\Repository\ReplacementRequestRepository $demandes,
         private readonly \App\Repository\PersonRepository $personnes,
-        private readonly NomDuPlanning $nomDuPlanning,
-        private readonly Localisation $localisation,
+        private readonly ScheduleName $nomDuPlanning,
+        private readonly Locator $localisation,
     ) {
     }
 
@@ -76,18 +76,18 @@ final class ApiEcritureController extends AbstractController
         }
         // Le jour de l'événement du poste : son samedi est bien un samedi, d'un trimestre connu.
         if (null === $trimestre || '6' !== (new \DateTimeImmutable($samedi))->format('N')) {
-            throw SaisieInvalide::champ('date', sprintf('Le poste « %s » n’a pas lieu le %s dans un trimestre de germ.', $poste->getLabel(), $date));
+            throw InvalidInput::field('date', sprintf('Le poste « %s » n’a pas lieu le %s dans un trimestre de germ.', $poste->getLabel(), $date));
         }
         if (!$personne->canHold($poste)) {
-            throw SaisieInvalide::champ('personne_id', sprintf('%s n’a pas le rôle « %s » dans ce lieu.', $personne->getFullName(), $poste->getLabel()));
+            throw InvalidInput::field('personne_id', sprintf('%s n’a pas le rôle « %s » dans ce lieu.', $personne->getFullName(), $poste->getLabel()));
         }
-        $resultat = $this->synchroniseur->remplir($trimestre, [$date => [$poste->getId() => [$personne]]]);
+        $resultat = $this->synchroniseur->fill($trimestre, [$date => [$poste->getId() => [$personne]]]);
         if (0 === $resultat['ecrites']) {
-            throw new Conflit('Rien n’est écrit : plus de place libre, la personne y est déjà, ou la case a été modifiée dans le Google Sheet entre-temps.');
+            throw new Conflict('Rien n’est écrit : plus de place libre, la personne y est déjà, ou la case a été modifiée dans le Google Sheet entre-temps.');
         }
         $affectation = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['quarter' => $trimestre, 'date' => new \DateTimeImmutable($date), 'duty' => $poste, 'person' => $personne], ['id' => 'DESC']);
 
-        return new JsonResponse(['donnees' => Sortie::affectation($affectation)], Response::HTTP_CREATED);
+        return new JsonResponse(['donnees' => Output::assignment($affectation)], Response::HTTP_CREATED);
     }
 
     /**
@@ -100,15 +100,15 @@ final class ApiEcritureController extends AbstractController
         $place = $this->place($id);
         $corps = $this->corps($request);
         $personne = $this->personneDuCorps($corps, 'personne_id');
-        $statut = $this->statutDuCorps($corps, Statut::Planifie);
-        if (Statut::Refuse === $statut) {
-            throw SaisieInvalide::champ('statut', 'Une personne qu’on place n’est pas désistée : « planifie » ou « confirme ».');
+        $statut = $this->statutDuCorps($corps, Status::Planned);
+        if (Status::Refused === $statut) {
+            throw InvalidInput::field('statut', 'Une personne qu’on place n’est pas désistée : « planifie » ou « confirme ».');
         }
-        if (!$this->synchroniseur->remplacer($place, $personne, $statut)) {
-            throw new Conflit('La case a été modifiée dans le Google Sheet entre-temps : rien n’est écrit, la modification du Sheet est gardée (une alerte le signale dans germ).');
+        if (!$this->synchroniseur->replace($place, $personne, $statut)) {
+            throw new Conflict('La case a été modifiée dans le Google Sheet entre-temps : rien n’est écrit, la modification du Sheet est gardée (une alerte le signale dans germ).');
         }
 
-        return new JsonResponse(['donnees' => Sortie::affectation($place)]);
+        return new JsonResponse(['donnees' => Output::assignment($place)]);
     }
 
     /**
@@ -123,19 +123,19 @@ final class ApiEcritureController extends AbstractController
         $place = $this->place($id);
         $statut = $this->statutDuCorps($this->corps($request));
         if (null === $statut) {
-            throw SaisieInvalide::champ('statut', 'Indiquez « statut » : planifie, confirme ou refuse.');
+            throw InvalidInput::field('statut', 'Indiquez « statut » : planifie, confirme ou refuse.');
         }
         if (null === $place->getPerson()) {
-            throw new Conflit('Personne n’est placé ici : rien à confirmer ni à désister.');
+            throw new Conflict('Personne n’est placé ici : rien à confirmer ni à désister.');
         }
-        if (Statut::Planifie === $statut) {
+        if (Status::Planned === $statut) {
             $place->setStatus($statut);
         } else {
-            $this->reponses->appliquer([$place], $statut);
+            $this->reponses->apply([$place], $statut);
         }
         $this->em->flush();
 
-        return new JsonResponse(['donnees' => Sortie::affectation($place)]);
+        return new JsonResponse(['donnees' => Output::assignment($place)]);
     }
 
     /**
@@ -149,14 +149,14 @@ final class ApiEcritureController extends AbstractController
         $this->exigerLEcriture($request);
         $place = $this->place($id);
         if (null !== $this->demandes->enCoursPour($place)) {
-            throw new Conflit('Une demande de remplacement est déjà en cours pour cette place.');
+            throw new Conflict('Une demande de remplacement est déjà en cours pour cette place.');
         }
-        $joints = $this->remplacements->demander($place);
+        $joints = $this->remplacements->request($place);
         if (0 === $joints) {
-            throw new Conflit('Aucune demande envoyée : la date est passée, ou personne de disponible n’a pu être joint.');
+            throw new Conflict('Aucune demande envoyée : la date est passée, ou personne de disponible n’a pu être joint.');
         }
 
-        return new JsonResponse(['donnees' => ['personnes_jointes' => $joints, 'affectation' => Sortie::affectation($place)]], Response::HTTP_ACCEPTED);
+        return new JsonResponse(['donnees' => ['personnes_jointes' => $joints, 'affectation' => Output::assignment($place)]], Response::HTTP_ACCEPTED);
     }
 
     /**
@@ -174,7 +174,7 @@ final class ApiEcritureController extends AbstractController
         $corps = $this->corps($request);
         $connus = ['prenom', 'nom_de_famille', 'telephone', 'accord_whatsapp', 'email', 'canal', 'roles', 'lieu_id', 'adresse'];
         if ([] !== $inconnus = array_diff(array_keys($corps), $connus)) {
-            throw new SaisieInvalide(array_fill_keys($inconnus, 'Champ inconnu ou non modifiable par l’API.'));
+            throw new InvalidInput(array_fill_keys($inconnus, 'Champ inconnu ou non modifiable par l’API.'));
         }
         $erreurs = [];
         $texte = function (string $champ, int $max) use ($corps, &$erreurs): ?string {
@@ -206,7 +206,7 @@ final class ApiEcritureController extends AbstractController
         }
         $telephone = $personne->getPhone();
         if (null !== $saisi = $texte('telephone', 30)) {
-            $telephone = '' === $saisi ? null : Telephone::normaliser($saisi);
+            $telephone = '' === $saisi ? null : Phone::normalize($saisi);
             if ('' !== $saisi && null === $telephone) {
                 $erreurs['telephone'] = 'This phone number is not valid.';
             }
@@ -262,21 +262,21 @@ final class ApiEcritureController extends AbstractController
                 $erreurs['adresse'] = 'Un objet {rue, code_postal, commune} est attendu.';
             } else {
                 $adresse = array_map(fn ($v) => trim((string) $v), $saisie + ['rue' => '', 'code_postal' => '', 'commune' => '']);
-                $probleme = $this->localisation->completer($adresse);
-                if (null !== $message = $probleme['message'] ?? Localisation::erreur($adresse)) {
+                $probleme = $this->localisation->complete($adresse);
+                if (null !== $message = $probleme['message'] ?? Locator::error($adresse)) {
                     $erreurs['adresse'] = $message;
                 }
             }
         }
         $nom = $personne->getName();
         if ([] === $erreurs && null !== $prenom && null !== $famille && '' !== $prenom && '' !== $famille) {
-            $nom = $this->nomDuPlanning->pour($prenom, $famille, $personne);
+            $nom = $this->nomDuPlanning->for($prenom, $famille, $personne);
             if (null !== $refus = $this->personnes->refusDuNom($nom, $personne)) {
                 $erreurs['prenom'] = $refus;
             }
         }
         if ([] !== $erreurs) {
-            throw new SaisieInvalide($erreurs);
+            throw new InvalidInput($erreurs);
         }
 
         if ($nom !== $personne->getName()) {
@@ -299,16 +299,16 @@ final class ApiEcritureController extends AbstractController
         }
         $personne->setVenue(null === $lieu || $lieu->isDefault() ? null : $lieu);
         if (null !== $adresse) {
-            $this->localisation->situer($personne, $adresse);
+            $this->localisation->locate($personne, $adresse);
         }
         $this->em->flush();
 
-        return new JsonResponse(['donnees' => Sortie::personne($personne, ['contact', 'adresse'])]);
+        return new JsonResponse(['donnees' => Output::person($personne, ['contact', 'adresse'])]);
     }
 
     private function exigerLEcriture(Request $request): void
     {
-        if (true !== $request->attributes->get(AuthentificationParJeton::ECRITURE)) {
+        if (true !== $request->attributes->get(TokenAuthenticator::WRITE)) {
             throw new AccessDeniedHttpException('Ce jeton est en lecture seule : créez un jeton avec le droit d’écriture.');
         }
     }
@@ -336,11 +336,11 @@ final class ApiEcritureController extends AbstractController
     private function place(int $id): \App\Entity\Assignment
     {
         $place = $this->em->find(\App\Entity\Assignment::class, $id) ?? throw new NotFoundHttpException('Introuvable.');
-        if (!$this->perimetre->couvre($place->getDuty())) {
+        if (!$this->perimetre->covers($place->getDuty())) {
             throw $this->createAccessDeniedException();
         }
         if ($place->isNote()) {
-            throw new Conflit('Cette case contient une note du Google Sheet, pas une personne : corrigez-la dans le Sheet.');
+            throw new Conflict('Cette case contient une note du Google Sheet, pas une personne : corrigez-la dans le Sheet.');
         }
 
         return $place;
@@ -350,10 +350,10 @@ final class ApiEcritureController extends AbstractController
     private function poste(array $corps): \App\Entity\Duty
     {
         if (!\is_int($corps['poste_id'] ?? null)) {
-            throw SaisieInvalide::champ('poste_id', 'L’identifiant du poste (un nombre) est obligatoire.');
+            throw InvalidInput::field('poste_id', 'L’identifiant du poste (un nombre) est obligatoire.');
         }
-        $poste = $this->em->find(\App\Entity\Duty::class, $corps['poste_id']) ?? throw SaisieInvalide::champ('poste_id', 'Ce poste n’existe pas.');
-        if (!$this->perimetre->couvre($poste)) {
+        $poste = $this->em->find(\App\Entity\Duty::class, $corps['poste_id']) ?? throw InvalidInput::field('poste_id', 'Ce poste n’existe pas.');
+        if (!$this->perimetre->covers($poste)) {
             throw $this->createAccessDeniedException();
         }
 
@@ -364,10 +364,10 @@ final class ApiEcritureController extends AbstractController
     private function personneDuCorps(array $corps, string $champ): \App\Entity\Person
     {
         if (!\is_int($corps[$champ] ?? null)) {
-            throw SaisieInvalide::champ($champ, 'L’identifiant de la personne (un nombre) est obligatoire.');
+            throw InvalidInput::field($champ, 'L’identifiant de la personne (un nombre) est obligatoire.');
         }
 
-        return $this->em->find(\App\Entity\Person::class, $corps[$champ]) ?? throw SaisieInvalide::champ($champ, 'Cette personne n’existe pas.');
+        return $this->em->find(\App\Entity\Person::class, $corps[$champ]) ?? throw InvalidInput::field($champ, 'Cette personne n’existe pas.');
     }
 
     /** @param array<string, mixed> $corps */
@@ -376,19 +376,19 @@ final class ApiEcritureController extends AbstractController
         $valeur = $corps[$champ] ?? null;
         $date = \is_string($valeur) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $valeur) : false;
         if (false === $date || $date->format('Y-m-d') !== $valeur) {
-            throw SaisieInvalide::champ($champ, 'Une date AAAA-MM-JJ est attendue.');
+            throw InvalidInput::field($champ, 'Une date AAAA-MM-JJ est attendue.');
         }
 
         return $valeur;
     }
 
     /** @param array<string, mixed> $corps */
-    private function statutDuCorps(array $corps, ?Statut $parDefaut = null): ?Statut
+    private function statutDuCorps(array $corps, ?Status $parDefaut = null): ?Status
     {
         if (!\array_key_exists('statut', $corps)) {
             return $parDefaut;
         }
 
-        return Statut::tryFrom((string) $corps['statut']) ?? throw SaisieInvalide::champ('statut', 'planifie, confirme ou refuse.');
+        return Status::tryFrom((string) $corps['statut']) ?? throw InvalidInput::field('statut', 'planifie, confirme ou refuse.');
     }
 }

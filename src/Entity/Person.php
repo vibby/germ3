@@ -2,8 +2,8 @@
 
 namespace App\Entity;
 
-use App\Planning\Grille\Texte;
-use App\Planning\Telephone;
+use App\Planning\Grid\Text;
+use App\Planning\Phone;
 use App\Repository\PersonRepository;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -27,7 +27,7 @@ class Person
      * Prénom et nom de famille, tels que la personne les écrit. Obligatoires
      * à l'enregistrement d'une fiche ; null sur une fiche créée d'après le
      * Google Sheet ou un message, à compléter. Le nom du planning ($nom) en
-     * est tiré (voir App\Personnes\NomDuPlanning).
+     * est tiré (voir App\People\ScheduleName).
      */
     #[ORM\Column(name: 'prenom', length: 100, nullable: true)]
     private ?string $firstName = null;
@@ -113,7 +113,7 @@ class Person
     #[ORM\Column(name: 'telegram_jeton_expire_le', nullable: true)]
     private ?\DateTimeImmutable $telegramTokenExpiresAt = null;
 
-    /** Version du lien d'agenda : le changer rend l'ancien lien inutilisable (voir App\Agenda\Agenda). */
+    /** Version du lien d'agenda : le changer rend l'ancien lien inutilisable (voir App\Calendar\Calendar). */
     #[ORM\Column(name: 'agenda_version', options: ['default' => 1])]
     private int $calendarVersion = 1;
 
@@ -149,7 +149,7 @@ class Person
 
     public function __construct(string $nom)
     {
-        $this->name = Texte::nom($nom);
+        $this->name = Text::name($nom);
         $this->roles = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
@@ -167,7 +167,7 @@ class Person
     /** Une langue qui n'est pas proposée est ignorée. */
     public function setLanguage(?string $langue): void
     {
-        if (null === $langue || \App\Langue\Langues::estProposee($langue)) {
+        if (null === $langue || \App\Language\Languages::isOffered($langue)) {
             $this->language = $langue;
         }
     }
@@ -227,7 +227,7 @@ class Person
     public function rename(string $nom): void
     {
         $ancien = $this->name;
-        $this->name = Texte::nom($nom);
+        $this->name = Text::name($nom);
         $this->setAlias($this->alias);
         if (!$this->answersTo($ancien)) {
             $this->alias[] = $ancien;
@@ -251,7 +251,7 @@ class Person
 
     public function addAlias(string $alias): void
     {
-        $alias = Texte::nom($alias);
+        $alias = Text::name($alias);
         if ($alias !== $this->name && !\in_array($alias, $this->alias, true)) {
             $this->alias[] = $alias;
         }
@@ -263,9 +263,9 @@ class Person
      */
     public function answersTo(string $nom): bool
     {
-        $cle = Texte::cle($nom);
+        $cle = Text::key($nom);
         foreach ([$this->name, ...$this->alias] as $connu) {
-            if (Texte::cle($connu) === $cle) {
+            if (Text::key($connu) === $cle) {
                 return true;
             }
         }
@@ -409,10 +409,10 @@ class Person
 
     public function getReadablePhone(): ?string
     {
-        return null === $this->phone ? null : Telephone::lisible($this->phone);
+        return null === $this->phone ? null : Phone::readable($this->phone);
     }
 
-    /** @param ?string $telephone numéro passé par Telephone::normaliser() */
+    /** @param ?string $telephone numéro passé par Phone::normalize() */
     public function setPhone(?string $telephone): void
     {
         $this->phone = $telephone;

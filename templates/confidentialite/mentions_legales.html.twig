@@ -9,13 +9,13 @@
 {% block contenu %}
     <article class="text g-etroit u-spacing">
         <h2>{{ 'Publisher'|trans }}</h2>
-        <p>{{ coordonnees.responsable }}<br>{{ coordonnees.adresse }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
+        <p>{{ coordonnees.controller }}<br>{{ coordonnees.address }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
 
         <h2>{{ 'Publication director'|trans }}</h2>
-        <p>{{ coordonnees.directeur }}</p>
+        <p>{{ coordonnees.publisher }}</p>
 
         <h2>{{ 'Host'|trans }}</h2>
-        <p>{{ coordonnees.hebergeur }}<br>{{ coordonnees.hebergeurAdresse }}<br>{{ coordonnees.hebergeurTelephone }}</p>
+        <p>{{ coordonnees.host }}<br>{{ coordonnees.hostAddress }}<br>{{ coordonnees.hostPhone }}</p>
 
         <h2>{{ 'Personal data'|trans }}</h2>
         <p>{{ 'What germ does with personal data, and how to exercise your rights, is described in the %lien%.'|trans({'%lien%': '<a href="' ~ path('confidentialite') ~ '">' ~ ('privacy policy'|trans|e) ~ '</a>'})|raw }}</p>

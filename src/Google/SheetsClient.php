@@ -13,17 +13,17 @@ interface SheetsClient
      *
      * @return list<list<mixed>>
      */
-    public function lire(string $spreadsheetId): array;
+    public function read(string $spreadsheetId): array;
 
     /** Écrit une valeur dans une cellule (notation A1, première feuille). */
-    public function ecrire(string $spreadsheetId, string $a1, string $valeur): void;
+    public function write(string $spreadsheetId, string $a1, string $valeur): void;
 
     /**
      * Écrit plusieurs cellules de la première feuille, telles quelles.
      *
      * @param array<string, string|int> $valeurs adresse A1 => valeur
      */
-    public function ecrirePlusieurs(string $spreadsheetId, array $valeurs): void;
+    public function writeMany(string $spreadsheetId, array $valeurs): void;
 
     /**
      * Première feuille : identifiant, nom et cellules fusionnées.
@@ -37,15 +37,15 @@ interface SheetsClient
      *
      * @return array{id: string, sheetId: int} le fichier et sa feuille vide
      */
-    public function creer(string $titre): array;
+    public function create(string $titre): array;
 
     /** Copie une feuille dans un autre fichier ; renvoie l'identifiant de la copie. */
-    public function copierFeuille(string $depuis, int $sheetId, string $vers): int;
+    public function copySheet(string $depuis, int $sheetId, string $vers): int;
 
     /**
      * Modifications de mise en page (spreadsheets.batchUpdate).
      *
      * @param list<array<string, mixed>> $requetes
      */
-    public function modifier(string $spreadsheetId, array $requetes): void;
+    public function update(string $spreadsheetId, array $requetes): void;
 }

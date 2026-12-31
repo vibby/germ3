@@ -1,8 +1,8 @@
 <div class="g-apercu g-apercu--email">
-    <p class="g-apercu__objet"><strong>{{ modele.objet }}</strong><br><span class="g-aide">De : Onésime, assistant eADN</span></p>
+    <p class="g-apercu__objet"><strong>{{ modele.subject }}</strong><br><span class="g-aide">De : Onésime, assistant eADN</span></p>
     <p class="g-apercu__corps" data-apercu-target="apercu">{{ rempli }}</p>
-    {% if modele.boutons or modele.lien %}
+    {% if modele.buttons or modele.link %}
         {# Imitation des boutons de l’e-mail (o-button d’ALPS, voir components/Alps/Bouton), sans lien : de simples span. #}
-        <p class="g-ligne g-ligne--serree">{% for b in modele.boutons %}<span class="o-button o-button--small g-apercu__bouton">{{ b }}</span>{% endfor %}{% if modele.lien %}<span class="o-button o-button--small o-button--outline g-apercu__bouton">Mes disponibilités</span>{% endif %}</p>
+        <p class="g-ligne g-ligne--serree">{% for b in modele.buttons %}<span class="o-button o-button--small g-apercu__bouton">{{ b }}</span>{% endfor %}{% if modele.link %}<span class="o-button o-button--small o-button--outline g-apercu__bouton">Mes disponibilités</span>{% endif %}</p>
     {% endif %}
 </div>

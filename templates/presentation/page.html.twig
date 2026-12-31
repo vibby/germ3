@@ -5,7 +5,7 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'The church service schedule'|trans }}</h1>
-    {% if coordonnees.responsable %}<twig:Alps:Surtitre couleur="u-theme--color--lighter">{{ coordonnees.responsable }}</twig:Alps:Surtitre>{% endif %}
+    {% if coordonnees.controller %}<twig:Alps:Surtitre couleur="u-theme--color--lighter">{{ coordonnees.controller }}</twig:Alps:Surtitre>{% endif %}
     <p class="u-font--primary--m">{{ 'Sound, projection, video, preaching, music… germ organises who carries out each church service and tells everyone their dates, directly in WhatsApp, by e-mail or on Telegram. Nothing to install.'|trans }}</p>
     <div class="g-ligne u-space--double--top">
         <twig:Alps:Bouton variante="blanc" href="#rejoindre">{{ 'Receive the schedule messages'|trans }}</twig:Alps:Bouton>
@@ -79,7 +79,7 @@
                     <twig:Actions><twig:Alps:Bouton>{{ 'Send my request'|trans }}</twig:Alps:Bouton></twig:Actions>
                 </form>
             {% endif %}
-            {% set politique %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+            {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('confidentialite') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
             <p class="g-aide">{{ 'Your first name, surname and e-mail are used only to tell you about your services. Without confirmation, the request is deleted after 90 days (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
         </div>
     </section>
@@ -120,13 +120,13 @@
     <div class="g-moities">
     <section class="g-etroit u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Access to Google'|trans }}</h2>
-        {% set politique_google %}{% if coordonnees.sontCompletes %}<a href="{{ path('confidentialite') }}#google">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        {% set politique_google %}{% if coordonnees.isComplete %}<a href="{{ path('confidentialite') }}#google">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
         <p>{{ 'germ connects to the church’s Google account with only the permission to access the Google Sheets it is pointed to and those it creates. It uses them only for the schedule spreadsheets: it reads neither e-mails nor other files, and shares them only with the providers needed for the service (see the %politique%).'|trans({'%politique%': politique_google})|raw }}</p>
     </section>
 
     <section class="g-etroit u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Who uses it'|trans }}</h2>
-        <p>{{ 'Only the schedule coordinators have access to the application. People who carry out services have nothing to install: they receive the messages in WhatsApp, by e-mail or on Telegram, and open their personal pages through the links they receive.'|trans }}{% if coordonnees.sontCompletes %} <a href="{{ path('confidentialite') }}">{{ 'Privacy policy'|trans }}</a>.{% endif %}</p>
+        <p>{{ 'Only the schedule coordinators have access to the application. People who carry out services have nothing to install: they receive the messages in WhatsApp, by e-mail or on Telegram, and open their personal pages through the links they receive.'|trans }}{% if coordonnees.isComplete %} <a href="{{ path('confidentialite') }}">{{ 'Privacy policy'|trans }}</a>.{% endif %}</p>
     </section>
     </div>
 {% endblock %}

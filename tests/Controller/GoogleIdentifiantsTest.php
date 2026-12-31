@@ -3,8 +3,8 @@
 namespace App\Tests\Controller;
 
 use App\Entity\GoogleAccount;
-use App\Google\AutorisationGoogle;
-use App\Reglages\Reglages;
+use App\Google\GoogleAuthorization;
+use App\Settings\Settings;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -96,10 +96,10 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
         self::assertSelectorTextContains('.g-flash', 'Identifiants Google enregistrés.');
         self::assertSelectorExists('main a[href="/trimestres"]');
-        $reglages = static::getContainer()->get(Reglages::class);
-        self::assertSame(self::ID, $reglages->lire(AutorisationGoogle::REGLAGE_ID));
-        self::assertSame('GOCSPX-secret-de-test', $reglages->lire(AutorisationGoogle::REGLAGE_SECRET));
-        self::assertStringNotContainsString('GOCSPX', $reglages->brut(AutorisationGoogle::REGLAGE_SECRET));
+        $reglages = static::getContainer()->get(Settings::class);
+        self::assertSame(self::ID, $reglages->read(GoogleAuthorization::SETTING_ID));
+        self::assertSame('GOCSPX-secret-de-test', $reglages->read(GoogleAuthorization::SETTING_SECRET));
+        self::assertStringNotContainsString('GOCSPX', $reglages->raw(GoogleAuthorization::SETTING_SECRET));
         // Le secret n'est jamais réaffiché.
         self::assertStringNotContainsString('GOCSPX', $this->client->getResponse()->getContent());
     }
@@ -109,7 +109,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
         $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
         $this->enregistrer(self::ID, '');
 
-        self::assertSame('GOCSPX-secret-de-test', static::getContainer()->get(Reglages::class)->lire(AutorisationGoogle::REGLAGE_SECRET));
+        self::assertSame('GOCSPX-secret-de-test', static::getContainer()->get(Settings::class)->read(GoogleAuthorization::SETTING_SECRET));
     }
 
     public function testChangerDIdClientDeconnecteLeCompte(): void
@@ -148,6 +148,6 @@ final class GoogleIdentifiantsTest extends WebTestCase
         $this->enregistrer('pas-un-id', 'secret');
 
         self::assertSelectorTextContains('.g-flash', '.apps.googleusercontent.com');
-        self::assertNull(static::getContainer()->get(Reglages::class)->lire(AutorisationGoogle::REGLAGE_ID));
+        self::assertNull(static::getContainer()->get(Settings::class)->read(GoogleAuthorization::SETTING_ID));
     }
 }

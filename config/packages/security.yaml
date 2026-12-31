@@ -5,7 +5,7 @@ security:
     providers:
         # Les personnes du groupe admin, par leur e-mail.
         personnes:
-            id: App\Security\ResponsableProvider
+            id: App\Security\AdminUserProvider
         # Compte de secours « admin », défini par GERM_ADMIN_PASSWORD_HASH
         # dans .env.local : pour le premier admin ou un mot de passe oublié.
         secours:
@@ -32,8 +32,8 @@ security:
             pattern: ^/api/
             stateless: true
             provider: responsables
-            custom_authenticators: [App\Api\AuthentificationParJeton]
-            entry_point: App\Api\AuthentificationParJeton
+            custom_authenticators: [App\Api\TokenAuthenticator]
+            entry_point: App\Api\TokenAuthenticator
         main:
             lazy: true
             provider: responsables

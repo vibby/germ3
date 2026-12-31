@@ -4,17 +4,17 @@ namespace App\Tests\Controller;
 
 use App\Entity\SentMessage;
 use App\Entity\Person;
-use App\Messagerie\Modeles\Modeles;
-use App\Reglages\Reglages;
-use App\Telegram\ReglagesTelegram;
+use App\Messaging\Templates\Templates;
+use App\Settings\Settings;
+use App\Telegram\TelegramSettings;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxTelegram;
 use App\Tests\Support\FauxWhatsapp;
-use App\Whatsapp\ModeleMessage;
-use App\Whatsapp\Rappels;
-use App\Whatsapp\ReglagesWhatsapp;
-use App\Whatsapp\Remplacements;
+use App\Whatsapp\WhatsappTemplate;
+use App\Whatsapp\Reminders;
+use App\Whatsapp\WhatsappSettings;
+use App\Whatsapp\Replacements;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -31,7 +31,7 @@ final class MessagesTest extends WebTestCase
 
     private KernelBrowser $client;
     private FauxWhatsapp $whatsapp;
-    private Modeles $modeles;
+    private Templates $modeles;
 
     protected function setUp(): void
     {
@@ -40,8 +40,8 @@ final class MessagesTest extends WebTestCase
         $c = static::getContainer();
         $this->viderLaBase($c->get(EntityManagerInterface::class));
         $this->whatsapp = $c->get(FauxWhatsapp::class);
-        $this->modeles = $c->get(Modeles::class);
-        $c->get(ReglagesWhatsapp::class)->enregistrer('123456789', 'jeton-secret', 'rappel_planning', '987654321');
+        $this->modeles = $c->get(Templates::class);
+        $c->get(WhatsappSettings::class)->save('123456789', 'jeton-secret', 'rappel_planning', '987654321');
     }
 
     private function etatWhatsapp(string $page = self::PAGE): \Symfony\Component\DomCrawler\Crawler
@@ -78,28 +78,28 @@ final class MessagesTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'Texte enregistré. WhatsApp : soumis à Meta');
         self::assertSelectorTextContains('.is-succes', 'E-mail : utilisé dès maintenant.');
-        self::assertSame([[null, 'rappel_planning', 'fr', self::NOUVEAU, Rappels::EXEMPLE, self::BOUTONS]], $this->whatsapp->soumis);
-        self::assertSame(self::NOUVEAU, $this->modeles->texte('rappel'));
-        self::assertSame("Salut Iris !\nTu es prévu le samedi 9 janv. pour son, merci.", $this->modeles->remplir('rappel', ['Iris', 'samedi 9 janv.', 'son']));
+        self::assertSame([[null, 'rappel_planning', 'fr', self::NOUVEAU, Reminders::EXAMPLE, self::BOUTONS]], $this->whatsapp->soumis);
+        self::assertSame(self::NOUVEAU, $this->modeles->text('rappel'));
+        self::assertSame("Salut Iris !\nTu es prévu le samedi 9 janv. pour son, merci.", $this->modeles->fill('rappel', ['Iris', 'samedi 9 janv.', 'son']));
 
         $this->etatWhatsapp();
         self::assertSelectorTextContains('body', 'en cours de vérification');
 
         // Retour au texte de départ : rien n'est gardé, Meta reçoit l'ancien texte.
-        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', self::NOUVEAU, null, self::BOUTONS);
+        $this->whatsapp->modele = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', self::NOUVEAU, null, self::BOUTONS);
         $this->client->request('GET', self::PAGE);
         $this->client->submitForm('Rétablir le texte de départ');
-        self::assertSame(Rappels::TEXTE, $this->modeles->texte('rappel'));
-        self::assertFalse($this->modeles->estModifie('rappel'));
-        self::assertSame(['42', Rappels::TEXTE], [$this->whatsapp->soumis[1][0], $this->whatsapp->soumis[1][3]]);
+        self::assertSame(Reminders::TEXT, $this->modeles->text('rappel'));
+        self::assertFalse($this->modeles->isModified('rappel'));
+        self::assertSame(['42', Reminders::TEXT], [$this->whatsapp->soumis[1][0], $this->whatsapp->soumis[1][3]]);
     }
 
     public function testLeTexteChangeAussiLesEnvoisParEmailEtTelegram(): void
     {
-        $this->modeles->enregistrer('remplacement', 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?');
-        self::assertSame('Bonjour Iris, Marc ne peut pas assurer son le samedi 9 janv. Tu prends ?', $this->modeles->remplir('remplacement', ['Iris', 'Marc', 'son', 'samedi 9 janv']));
-        $this->modeles->enregistrer('reponse_libre', 'Je suis un assistant : voici tes liens.');
-        self::assertSame('Je suis un assistant : voici tes liens.', static::getContainer()->get(\App\Messagerie\EspacePersonnel::class)->reponse(self::personne())['texte']);
+        $this->modeles->save('remplacement', 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?');
+        self::assertSame('Bonjour Iris, Marc ne peut pas assurer son le samedi 9 janv. Tu prends ?', $this->modeles->fill('remplacement', ['Iris', 'Marc', 'son', 'samedi 9 janv']));
+        $this->modeles->save('reponse_libre', 'Je suis un assistant : voici tes liens.');
+        self::assertSame('Je suis un assistant : voici tes liens.', static::getContainer()->get(\App\Messaging\PersonalSpace::class)->response(self::personne())['texte']);
     }
 
     public function testUnTexteRefuseResteAffiche(): void
@@ -114,26 +114,26 @@ final class MessagesTest extends WebTestCase
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}}, le {{2}} pour {{3}}']);
         self::assertSelectorTextContains('.is-erreur', 'commence ou finit par une variable');
         self::assertSame([], $this->whatsapp->soumis);
-        self::assertSame(Rappels::TEXTE, $this->modeles->texte('rappel'));
+        self::assertSame(Reminders::TEXT, $this->modeles->text('rappel'));
     }
 
     public function testPendantLaVerificationLeTexteEstGardeEtSoumisPlusTard(): void
     {
-        $this->whatsapp->modele = new ModeleMessage('42', 'PENDING', 'UTILITY', Rappels::TEXTE, null, self::BOUTONS);
+        $this->whatsapp->modele = new WhatsappTemplate('42', 'PENDING', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $this->client->request('GET', self::PAGE);
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => self::NOUVEAU]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-erreur', 'WhatsApp : Meta n’accepte pas de modification');
-        self::assertSame(self::NOUVEAU, $this->modeles->texte('rappel'));
+        self::assertSame(self::NOUVEAU, $this->modeles->text('rappel'));
         self::assertSame([], $this->whatsapp->soumis);
 
         $this->etatWhatsapp();
         self::assertSelectorTextContains('body', 'WhatsApp envoie encore l’ancien texte');
-        self::assertSelectorTextContains('details', Rappels::TEXTE);
+        self::assertSelectorTextContains('details', Reminders::TEXT);
         self::assertSelectorNotExists('button');
 
         // Approuvé entre-temps : le texte de germ se soumet depuis l'état du canal.
-        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', Rappels::TEXTE, null, self::BOUTONS);
+        $this->whatsapp->modele = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $crawler = $this->etatWhatsapp();
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
         self::assertResponseRedirects(self::PAGE);
@@ -142,19 +142,19 @@ final class MessagesTest extends WebTestCase
 
     public function testLesEtatsChezMeta(): void
     {
-        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', Rappels::TEXTE, null, self::BOUTONS);
+        $this->whatsapp->modele = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $this->etatWhatsapp();
         self::assertSelectorTextContains('body', 'approuvé. WhatsApp envoie ce texte.');
         self::assertSelectorExists('.g-pastille.is-ok');
 
-        $this->whatsapp->modele = new ModeleMessage('42', 'REJECTED', 'MARKETING', Rappels::TEXTE, 'INVALID_FORMAT', self::BOUTONS);
+        $this->whatsapp->modele = new WhatsappTemplate('42', 'REJECTED', 'MARKETING', Reminders::TEXT, 'INVALID_FORMAT', self::BOUTONS);
         $this->etatWhatsapp();
         self::assertSelectorTextContains('body', 'refusé (motif : INVALID_FORMAT)');
         self::assertSelectorTextContains('body', 'catégorie MARKETING');
         self::assertSelectorTextContains('button', 'Soumettre de nouveau à Meta');
 
         // Les boutons ont changé dans germ : même texte, à soumettre de nouveau.
-        $this->whatsapp->modele = new ModeleMessage('42', 'APPROVED', 'UTILITY', Rappels::TEXTE, null, ['Oui']);
+        $this->whatsapp->modele = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, ['Oui']);
         $this->etatWhatsapp();
         self::assertSelectorTextContains('body', 'les boutons ont changé');
 
@@ -170,7 +170,7 @@ final class MessagesTest extends WebTestCase
 
     public function testSansCompteWhatsappLeTexteSeModifieQuandMeme(): void
     {
-        static::getContainer()->get(ReglagesWhatsapp::class)->enregistrer('123456789', 'jeton-secret', 'rappel_planning', '');
+        static::getContainer()->get(WhatsappSettings::class)->save('123456789', 'jeton-secret', 'rappel_planning', '');
         $this->client->request('GET', '/parametres/messages/remplacement');
         self::assertSelectorNotExists('#etat-whatsapp [data-url]');
         self::assertSelectorTextContains('#etat-whatsapp', 'renseignez l’identifiant du compte WhatsApp');
@@ -178,13 +178,13 @@ final class MessagesTest extends WebTestCase
         $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', 'à soumettre à Meta quand le compte WhatsApp sera relié');
-        self::assertTrue($this->modeles->estModifie('remplacement'));
+        self::assertTrue($this->modeles->isModified('remplacement'));
         self::assertSame([], $this->whatsapp->soumis);
     }
 
     public function testLaReponseAuxMessagesEcritsNAPasDeModeleMeta(): void
     {
-        static::getContainer()->get(ReglagesTelegram::class)->enregistrer('1:abc', 'germ_test_bot', 'secret');
+        static::getContainer()->get(TelegramSettings::class)->save('1:abc', 'germ_test_bot', 'secret');
         $this->client->request('GET', '/parametres/messages/reponse_libre');
         self::assertSelectorNotExists('#apercu-email');
         self::assertSelectorTextContains('#apercu-telegram', 'Tes prochains services');
@@ -201,8 +201,8 @@ final class MessagesTest extends WebTestCase
     public function testLeTexteDuRappelModifieAvantResteValable(): void
     {
         // Avant les messages communs, le texte du rappel était gardé pour WhatsApp seulement.
-        static::getContainer()->get(Reglages::class)->ecrire('whatsapp_texte', self::NOUVEAU);
-        self::assertSame(self::NOUVEAU, $this->modeles->texte('rappel'));
+        static::getContainer()->get(Settings::class)->write('whatsapp_texte', self::NOUVEAU);
+        self::assertSame(self::NOUVEAU, $this->modeles->text('rappel'));
         $this->client->request('GET', '/parametres/whatsapp/modele');
         self::assertResponseRedirects(self::PAGE, 301);
         $this->client->request('GET', '/parametres/whatsapp/modeles/remplacement');
@@ -211,8 +211,8 @@ final class MessagesTest extends WebTestCase
 
     public function testLesReglesCommunes(): void
     {
-        $rappel = $this->modeles->modele('rappel');
-        self::assertNull(Modeles::erreurDeTexte($rappel, Rappels::TEXTE));
+        $rappel = $this->modeles->template('rappel');
+        self::assertNull(Templates::textError($rappel, Reminders::TEXT));
         foreach ([
             ' ' => 'Écrivez',
             'Bonjour {{1}}, le {{2}} merci' => 'une fois chacun',
@@ -220,9 +220,9 @@ final class MessagesTest extends WebTestCase
             'Bonjour {{1}}, le {{2}} pour {{3}} et {{4}} merci' => 'une fois chacun',
             'Bonjour {{1}}, le {{2}} pour {3} merci {{3}}' => 'accolades',
         ] as $texte => $erreur) {
-            self::assertStringContainsString($erreur, \App\Langue\Traduisible::enFrancais(Modeles::erreurDeTexte($rappel, $texte)), $texte);
+            self::assertStringContainsString($erreur, \App\Language\Translatable::inFrench(Templates::textError($rappel, $texte)), $texte);
         }
-        self::assertNull(Modeles::erreurDeTexte($this->modeles->modele('remplacement'), Remplacements::TEXTE));
+        self::assertNull(Templates::textError($this->modeles->template('remplacement'), Replacements::TEXT));
     }
 
     private static function personne(): \App\Entity\Person

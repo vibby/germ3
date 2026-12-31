@@ -23,5 +23,5 @@ services:
     # please note that last definitions always *replace* previous ones
 
     App\Google\SheetsClient: '@App\Google\GoogleSheetsClient'
-    App\Carte\Geocodeur: '@App\Carte\GeocodeurIgn'
-    App\Carte\Communes: '@App\Carte\CommunesIgn'
+    App\Map\Geocoder: '@App\Map\IgnGeocoder'
+    App\Map\Towns: '@App\Map\IgnTowns'

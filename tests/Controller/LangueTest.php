@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Langue\Langues;
+use App\Language\Languages;
 use App\Tests\Support\BaseVide;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -26,7 +26,7 @@ final class LangueTest extends WebTestCase
         // Le sélecteur garde la langue dans un cookie et revient sur la page.
         $client->click($crawler->filter('.g-langues a[hreflang="es"]')->link());
         self::assertResponseRedirects('/connexion');
-        $cookie = $client->getCookieJar()->get(Langues::COOKIE);
+        $cookie = $client->getCookieJar()->get(Languages::COOKIE);
         self::assertSame('es', $cookie?->getValue());
         self::assertTrue($cookie->isHttpOnly());
 
@@ -52,7 +52,7 @@ final class LangueTest extends WebTestCase
     public function testLesCataloguesGardentVariablesEtBalisage(): void
     {
         // The keys are the English text; French has its own catalogue too.
-        foreach (array_keys(Langues::NOMS) as $langue) {
+        foreach (array_keys(Languages::NAMES) as $langue) {
             $catalogue = Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml');
             self::assertNotEmpty($catalogue);
             foreach ($catalogue as $francais => $traduction) {
@@ -69,7 +69,7 @@ final class LangueTest extends WebTestCase
         self::assertSame('Connexion', $traducteur->trans('Login', [], null, 'fr'));
         // Every catalogue has the same keys.
         $cles = array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.fr.yaml'));
-        foreach (array_keys(Langues::NOMS) as $langue) {
+        foreach (array_keys(Languages::NAMES) as $langue) {
             self::assertSame($cles, array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml')), $langue);
         }
     }

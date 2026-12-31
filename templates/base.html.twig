@@ -48,7 +48,7 @@
             <twig:Alps:BasculeTheme />
             {% if app.user %}
                 {% if compte %}
-                    <twig:Alps:LienDuCompte :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.nom }}</twig:Alps:LienDuCompte>
+                    <twig:Alps:LienDuCompte :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.name }}</twig:Alps:LienDuCompte>
                 {% else %}
                     <twig:Alps:LienDuCompte>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:LienDuCompte>
                 {% endif %}
@@ -101,7 +101,7 @@
                     {% for item in menu %}<li><a class="u-font--primary--m" href="{{ path(item.route) }}"{% if item.actif %} aria-current="page"{% endif %}>{{ item.texte }}</a></li>{% endfor %}
                 </ul>
                 <ul class="c-drawer__nav-secondary g-tiroir__liste g-tiroir__liste--compte">
-                    {% if compte %}<li><a class="u-font--secondary--s" href="{{ compte.href }}">{{ icone_personne }}{{ app.user.nom }}</a></li>{% endif %}
+                    {% if compte %}<li><a class="u-font--secondary--s" href="{{ compte.href }}">{{ icone_personne }}{{ app.user.name }}</a></li>{% endif %}
                     <li><a class="u-font--secondary--s" href="{{ path('presentation') }}">{{ 'Public page'|trans }}</a></li>
                     <li><a class="u-font--secondary--s" href="{{ path('deconnexion') }}">{{ 'Log out'|trans }}</a></li>
                 </ul>

@@ -3,27 +3,27 @@ services:
     App\Tests\Support\FauxSheets:
         public: true
     App\Google\SheetsClient: '@App\Tests\Support\FauxSheets'
-    App\Planning\Synchronisation\Synchroniseur:
+    App\Planning\Sync\Synchronizer:
         autowire: true
         public: true
-    App\Planning\Trimestre\GenerateurTrimestre:
+    App\Planning\Quarter\QuarterGenerator:
         autowire: true
         public: true
     # Aucun message WhatsApp ne part pendant les tests.
     App\Tests\Support\FauxWhatsapp:
         public: true
-    App\Whatsapp\ClientWhatsapp: '@App\Tests\Support\FauxWhatsapp'
+    App\Whatsapp\WhatsappClient: '@App\Tests\Support\FauxWhatsapp'
     # Ni Telegram.
     App\Tests\Support\FauxTelegram:
         public: true
-    App\Telegram\ClientTelegram: '@App\Tests\Support\FauxTelegram'
-    App\Whatsapp\ReglagesWhatsapp:
+    App\Telegram\TelegramClient: '@App\Tests\Support\FauxTelegram'
+    App\Whatsapp\WhatsappSettings:
         autowire: true
         public: true
     # Ni aucune adresse au géocodeur.
     App\Tests\Support\FauxGeocodeur:
         public: true
-    App\Carte\Geocodeur: '@App\Tests\Support\FauxGeocodeur'
+    App\Map\Geocoder: '@App\Tests\Support\FauxGeocodeur'
     App\Tests\Support\FauxCommunes:
         public: true
-    App\Carte\Communes: '@App\Tests\Support\FauxCommunes'
+    App\Map\Towns: '@App\Tests\Support\FauxCommunes'

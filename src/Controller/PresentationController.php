@@ -2,16 +2,16 @@
 
 namespace App\Controller;
 
-use App\Confidentialite\Coordonnees;
-use App\Langue\ContenuFrancais;
-use App\Messagerie\DemandesInscription;
-use App\Messagerie\Modeles\Modeles;
-use App\Planning\Cycle\EnvoiDesLiens;
-use App\Planning\Cycle\EnvoiDesSabbats;
-use App\Whatsapp\Remplacements;
-use App\Whatsapp\Reponses;
+use App\Privacy\ContactDetails;
+use App\Language\FrenchContent;
+use App\Messaging\SignupRequests;
+use App\Messaging\Templates\Templates;
+use App\Planning\Cycle\LinkSending;
+use App\Planning\Cycle\SabbathMessages;
+use App\Whatsapp\Replacements;
+use App\Whatsapp\Replies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use App\Presentation\CapturesDemo;
+use App\Presentation\DemoScreenshots;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -27,7 +27,7 @@ final class PresentationController extends AbstractController
      * soit connue ou non.
      */
     #[Route('/', name: 'presentation', methods: ['GET', 'POST'])]
-    public function page(Request $request, Coordonnees $coordonnees, Modeles $modeles, DemandesInscription $demandes, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $traducteur): Response
+    public function page(Request $request, ContactDetails $coordonnees, Templates $modeles, SignupRequests $demandes, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $traducteur): Response
     {
         $saisie = ['prenom' => '', 'nom_de_famille' => '', 'email' => ''];
         $erreur = null;
@@ -40,14 +40,14 @@ final class PresentationController extends AbstractController
                 'nom_de_famille' => trim((string) $request->request->get('nom_de_famille')),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
             ];
-            $erreur = $demandes->refus($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email']);
+            $erreur = $demandes->refusal($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email']);
             // Champ invisible : seuls les robots le remplissent. Ils croient avoir réussi.
             $robot = '' !== (string) $request->request->get('site_web');
             if (null === $erreur && !$robot) {
                 if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
                     $erreur = 'Too many requests from this connection. Try again in an hour.';
                 } else {
-                    $demandes->demander($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email'], $request->getLocale());
+                    $demandes->request($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email'], $request->getLocale());
                 }
             }
             if (null === $erreur) {
@@ -79,18 +79,18 @@ final class PresentationController extends AbstractController
      *
      * @return list<array{titre: string, quand: string, texte: string, actions: list<array<string, mixed>>}>
      */
-    public static function parcours(Modeles $modeles, TranslatorInterface $traducteur): array
+    public static function parcours(Templates $modeles, TranslatorInterface $traducteur): array
     {
         $t = static fn (string $texte, array $valeurs = []): string => $traducteur->trans($texte, $valeurs);
         // The buttons of the messages are French content: translated through their key.
-        $francais = static fn (string $texte): string => ContenuFrancais::traduire($traducteur, $texte);
+        $francais = static fn (string $texte): string => FrenchContent::translate($traducteur, $texte);
         // Les messages de l'assistant : le texte de départ dans la langue de la page ; un texte modifié par les
         // responsables reste tel quel (il n'existe qu'en une langue).
-        $message = static fn (string $code, array $valeurs): string => $modeles->estModifie($code)
-            ? $modeles->remplir($code, $valeurs)
-            : $modeles->modele($code)->remplir(ContenuFrancais::traduire($traducteur, $modeles->modele($code)->defaut), $valeurs);
+        $message = static fn (string $code, array $valeurs): string => $modeles->isModified($code)
+            ? $modeles->fill($code, $valeurs)
+            : $modeles->template($code)->fill(FrenchContent::translate($traducteur, $modeles->template($code)->default), $valeurs);
         $site = 'germ.beauvivre.fr';
-        $captures = CapturesDemo::pour($traducteur->getLocale());
+        $captures = DemoScreenshots::for($traducteur->getLocale());
         // Le centre du n-ième élément touché sur une page.
         $touche = static fn (string $page, int $n): array => ['type' => 'toucherPage', 'x' => $captures[$page]['touches'][$n][0], 'y' => $captures[$page]['touches'][$n][1]];
 
@@ -118,8 +118,8 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Wednesday 2 December')],
-                    ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'boutons' => [['texte' => $francais(EnvoiDesLiens::BOUTON), 'lien' => true]]],
-                    ['type' => 'toucher', 'bouton' => $francais(EnvoiDesLiens::BOUTON)],
+                    ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'boutons' => [['texte' => $francais(LinkSending::BUTTON), 'lien' => true]]],
+                    ['type' => 'toucher', 'bouton' => $francais(LinkSending::BUTTON)],
                     ['type' => 'page', 'image' => 'dispos', 'hauteur' => $captures['dispos']['hauteur'], 'adresse' => $site.'/disponibilites/…'],
                     $touche('dispos', 0),
                     ['type' => 'image', 'image' => 'dispos-1'],
@@ -138,8 +138,8 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Thursday 17 December')],
-                    ['type' => 'recu', 'texte' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'boutons' => [['texte' => $francais(EnvoiDesSabbats::BOUTON_OUI)]]],
-                    ['type' => 'toucher', 'bouton' => $francais(EnvoiDesSabbats::BOUTON_OUI)],
+                    ['type' => 'recu', 'texte' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'boutons' => [['texte' => $francais(SabbathMessages::BUTTON_YES)]]],
+                    ['type' => 'toucher', 'bouton' => $francais(SabbathMessages::BUTTON_YES)],
                 ],
             ],
             [
@@ -149,8 +149,8 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Saturday 2 January')],
-                    ['type' => 'recu', 'texte' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'boutons' => [['texte' => $francais(Reponses::BOUTON_OUI)], ['texte' => $francais(Reponses::BOUTON_NON)]]],
-                    ['type' => 'toucher', 'bouton' => $francais(Reponses::BOUTON_OUI)],
+                    ['type' => 'recu', 'texte' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'boutons' => [['texte' => $francais(Replies::BUTTON_YES)], ['texte' => $francais(Replies::BUTTON_NO)]]],
+                    ['type' => 'toucher', 'bouton' => $francais(Replies::BUTTON_YES)],
                 ],
             ],
             [
@@ -160,8 +160,8 @@ final class PresentationController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Wednesday 20 January')],
-                    ['type' => 'recu', 'texte' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'boutons' => [['texte' => $francais(Remplacements::BOUTON_OUI)], ['texte' => $francais(Remplacements::BOUTON_NON)]]],
-                    ['type' => 'toucher', 'bouton' => $francais(Remplacements::BOUTON_OUI)],
+                    ['type' => 'recu', 'texte' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'boutons' => [['texte' => $francais(Replacements::BUTTON_YES)], ['texte' => $francais(Replacements::BUTTON_NO)]]],
+                    ['type' => 'toucher', 'bouton' => $francais(Replacements::BUTTON_YES)],
                     ['type' => 'recu', 'texte' => $t('Thank you Camille! Noted: on Sat 23 Jan, you’re on sound.')],
                 ],
             ],

@@ -2,7 +2,7 @@
 
 namespace App\Entity;
 
-use App\Planning\Statut;
+use App\Planning\Status;
 use App\Repository\ReceivedMessageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -48,8 +48,8 @@ class ReceivedMessage
     private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
 
     /** Confirmation ou désistement ; null si le message n'a pas été compris. */
-    #[ORM\Column(name: 'reponse', length: 20, nullable: true, enumType: Statut::class)]
-    private ?Statut $reply = null;
+    #[ORM\Column(name: 'reponse', length: 20, nullable: true, enumType: Status::class)]
+    private ?Status $reply = null;
 
     /** Le samedi dont parle la réponse. */
     #[ORM\Column(name: 'jour', type: Types::DATE_IMMUTABLE, nullable: true)]
@@ -88,7 +88,7 @@ class ReceivedMessage
         return $this->channel;
     }
 
-    public function understand(Statut $reponse, \DateTimeImmutable $jour): void
+    public function understand(Status $reponse, \DateTimeImmutable $jour): void
     {
         $this->reply = $reponse;
         $this->day = $jour;
@@ -100,7 +100,7 @@ class ReceivedMessage
         $this->person = $personne;
     }
 
-    public function getReply(): ?Statut
+    public function getReply(): ?Status
     {
         return $this->reply;
     }

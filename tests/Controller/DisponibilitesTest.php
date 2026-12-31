@@ -4,8 +4,8 @@ namespace App\Tests\Controller;
 
 use App\Entity\Person;
 use App\Entity\AvailabilityResponse;
-use App\Planning\Disponibilites\Disponibilites;
-use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Planning\Availability\Availabilities;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,7 +20,7 @@ final class DisponibilitesTest extends WebTestCase
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private PeriodeTrimestre $periode;
+    private QuarterPeriod $periode;
     private \App\Entity\Person $iris;
 
     protected function setUp(): void
@@ -31,7 +31,7 @@ final class DisponibilitesTest extends WebTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->viderLaBase($this->em);
         static::getContainer()->get('cache.app')->clear();
-        $this->periode = PeriodeTrimestre::prochainApres(new \DateTimeImmutable());
+        $this->periode = QuarterPeriod::nextAfter(new \DateTimeImmutable());
         $this->iris = new \App\Entity\Person('IRIS');
         $this->em->persist($this->iris);
         $this->em->persist(new \App\Entity\Person('MARC'));
@@ -60,7 +60,7 @@ final class DisponibilitesTest extends WebTestCase
     public function testRepondreParLeLienPersonnel(): void
     {
         $adresse = $this->creerLien();
-        $samedis = $this->periode->samedis();
+        $samedis = $this->periode->saturdays();
 
         $this->client->restart();
         $crawler = $this->client->request('GET', $adresse);
@@ -86,11 +86,11 @@ final class DisponibilitesTest extends WebTestCase
         self::assertCount(2, $crawler->filter('input[value="non"][checked]'));
         self::assertSame($samedis[2], $crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset')->attr('data-samedi'));
 
-        $disponibilites = static::getContainer()->get(Disponibilites::class);
-        self::assertFalse($disponibilites->estDisponible($this->iris, $samedis[0]));
-        self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[2]), 'Pas sûr : pas exclu.');
-        self::assertTrue($disponibilites->reponse($this->iris, $this->periode)->isUncertain($samedis[2]));
-        self::assertTrue($disponibilites->estDisponible($this->iris, $samedis[3]));
+        $disponibilites = static::getContainer()->get(Availabilities::class);
+        self::assertFalse($disponibilites->isAvailable($this->iris, $samedis[0]));
+        self::assertTrue($disponibilites->isAvailable($this->iris, $samedis[2]), 'Pas sûr : pas exclu.');
+        self::assertTrue($disponibilites->response($this->iris, $this->periode)->isUncertain($samedis[2]));
+        self::assertTrue($disponibilites->isAvailable($this->iris, $samedis[3]));
 
         // Côté responsables.
         self::connecter($this->client);
@@ -104,7 +104,7 @@ final class DisponibilitesTest extends WebTestCase
 
     public function testSansReponseOnEstDisponible(): void
     {
-        self::assertTrue(static::getContainer()->get(Disponibilites::class)->estDisponible($this->iris, $this->periode->samedis()[0]));
+        self::assertTrue(static::getContainer()->get(Availabilities::class)->isAvailable($this->iris, $this->periode->saturdays()[0]));
     }
 
     public function testUnLienRevoqueOuInconnuNeMarchePas(): void
@@ -124,14 +124,14 @@ final class DisponibilitesTest extends WebTestCase
 
     public function testUnLienExpireNeMarchePas(): void
     {
-        $jeton = static::getContainer()->get(Disponibilites::class)->creerLien($this->iris, new PeriodeTrimestre(2020, 1));
+        $jeton = static::getContainer()->get(Availabilities::class)->createLink($this->iris, new QuarterPeriod(2020, 1));
         $this->client->request('GET', '/disponibilites/'.$jeton);
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testTropDEssaisSontBloques(): void
     {
-        $jeton = static::getContainer()->get(Disponibilites::class)->creerLien($this->iris, $this->periode);
+        $jeton = static::getContainer()->get(Availabilities::class)->createLink($this->iris, $this->periode);
         for ($i = 0; $i < 30; ++$i) {
             $this->client->request('GET', '/disponibilites/'.str_repeat('a', 43));
         }
@@ -141,12 +141,12 @@ final class DisponibilitesTest extends WebTestCase
 
     public function testLaPurgeEffaceLesTrimestresFinisDepuisUnAn(): void
     {
-        $disponibilites = static::getContainer()->get(Disponibilites::class);
-        $disponibilites->creerLien($this->iris, new PeriodeTrimestre(2020, 1));
-        $disponibilites->repondre($this->iris, new PeriodeTrimestre(2020, 1), []);
-        $disponibilites->repondre($this->iris, $this->periode, []);
+        $disponibilites = static::getContainer()->get(Availabilities::class);
+        $disponibilites->createLink($this->iris, new QuarterPeriod(2020, 1));
+        $disponibilites->answer($this->iris, new QuarterPeriod(2020, 1), []);
+        $disponibilites->answer($this->iris, $this->periode, []);
 
-        self::assertSame(2, $disponibilites->effacerLesAnciennes());
+        self::assertSame(2, $disponibilites->deleteOld());
         self::assertSame(1, $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->count([]));
     }
 }

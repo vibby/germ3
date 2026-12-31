@@ -9,12 +9,12 @@ use App\Entity\Venue;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Cycle\CycleTrimestre;
-use App\Planning\Disponibilites\Disponibilites;
-use App\Planning\Remplissage\Proposition;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Planning\Trimestre\GenerateurTrimestre;
-use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Planning\Cycle\QuarterCycle;
+use App\Planning\Availability\Availabilities;
+use App\Planning\Filling\Proposal;
+use App\Planning\Sync\Synchronizer;
+use App\Planning\Quarter\QuarterGenerator;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
@@ -56,12 +56,12 @@ final class RemplissageTest extends WebTestCase
             $this->em->persist($personne);
         }
         $this->em->flush();
-        $this->trimestre = $c->get(GenerateurTrimestre::class)->genererVierge(new PeriodeTrimestre(2027, 1));
+        $this->trimestre = $c->get(QuarterGenerator::class)->generateBlank(new QuarterPeriod(2027, 1));
     }
 
     private function synchroniser(): void
     {
-        static::getContainer()->get(Synchroniseur::class)->tirer($this->em->find(\App\Entity\Quarter::class, $this->trimestre->getId()));
+        static::getContainer()->get(Synchronizer::class)->pull($this->em->find(\App\Entity\Quarter::class, $this->trimestre->getId()));
     }
 
     /** @return array<string, list<string>> date => noms */
@@ -108,17 +108,17 @@ final class RemplissageTest extends WebTestCase
         }
         self::assertCount(11, $nombre);
         self::assertLessThanOrEqual(2, max($nombre) - min($nombre));
-        self::assertStringStartsWith("IRIS\n", $this->sheets->lire($id)[8][3]);
+        self::assertStringStartsWith("IRIS\n", $this->sheets->read($id)[8][3]);
 
         // Le Sheet relu donne exactement le même planning.
-        $rapport = static::getContainer()->get(Synchroniseur::class)->tirer($this->em->find(\App\Entity\Quarter::class, $this->trimestre->getId()));
-        self::assertSame([], $rapport->changements);
-        self::assertSame([], $rapport->alertes);
+        $rapport = static::getContainer()->get(Synchronizer::class)->pull($this->em->find(\App\Entity\Quarter::class, $this->trimestre->getId()));
+        self::assertSame([], $rapport->changes);
+        self::assertSame([], $rapport->alerts);
 
         // Un deuxième envoi ne change rien, et il n'y a plus rien à proposer.
-        $feuille = $this->sheets->lire($id);
+        $feuille = $this->sheets->read($id);
         $this->client->submit($formulaire);
-        self::assertSame($feuille, $this->sheets->lire($id));
+        self::assertSame($feuille, $this->sheets->read($id));
         $this->client->request('GET', '/planning');
         self::assertSelectorTextNotContains('main', 'Proposer un remplissage');
     }
@@ -147,13 +147,13 @@ final class RemplissageTest extends WebTestCase
         self::assertSame(['2027-01-09' => ['IRIS']], $this->parDate());
 
         // Le remplissage s'enregistre dans germ seulement.
-        $feuille = $this->sheets->lire($id);
+        $feuille = $this->sheets->read($id);
         $crawler = $this->client->request('GET', '/planning');
         $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
         $this->client->submit($crawler->selectButton('Enregistrer le planning')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-succes', '51 place(s) remplie(s) dans le planning');
-        self::assertSame($feuille, $this->sheets->lire($id), 'Rien n’est écrit dans le fichier.');
+        self::assertSame($feuille, $this->sheets->read($id), 'Rien n’est écrit dans le fichier.');
         $parDate = $this->parDate();
         self::assertCount(13, $parDate);
         foreach ($parDate as $noms) {
@@ -195,7 +195,7 @@ final class RemplissageTest extends WebTestCase
         $this->client->followRedirect();
 
         self::assertSelectorTextContains('.is-succes', '50 place(s) remplie(s) dans le Google Sheet. 2 laissée(s) de côté');
-        self::assertSame("KARL\nLÉA", $this->sheets->lire($id)[8][2]);
+        self::assertSame("KARL\nLÉA", $this->sheets->read($id)[8][2]);
     }
 
     public function testChoixModifiesAvantDEcrire(): void
@@ -211,8 +211,8 @@ final class RemplissageTest extends WebTestCase
         }
         $this->client->submit($formulaire);
 
-        self::assertSame("-\nOLGA", $this->sheets->lire($id)[7][2]);
-        self::assertSame("-\nJEAN PAUL", $this->sheets->lire($id)[7][3]);
+        self::assertSame("-\nOLGA", $this->sheets->read($id)[7][2]);
+        self::assertSame("-\nJEAN PAUL", $this->sheets->read($id)[7][3]);
         $this->synchroniser();
         self::assertContains('JEAN PAUL', $this->parDate()['2027-01-09']);
     }
@@ -233,14 +233,14 @@ final class RemplissageTest extends WebTestCase
     /** Toutes les personnes ayant le poste Sono disent ne pas être disponibles ce samedi ; Iris jamais. */
     private function repondre(): void
     {
-        $disponibilites = static::getContainer()->get(Disponibilites::class);
-        $periode = new PeriodeTrimestre(2027, 1);
-        $tous = $periode->samedis();
+        $disponibilites = static::getContainer()->get(Availabilities::class);
+        $periode = new QuarterPeriod(2027, 1);
+        $tous = $periode->saturdays();
         foreach ($this->em->getRepository(\App\Entity\Person::class)->findAll() as $personne) {
             if ('IRIS' === $personne->getName()) {
-                $disponibilites->repondre($personne, $periode, []);
+                $disponibilites->answer($personne, $periode, []);
             } elseif (\in_array($personne->getName(), ['JULES', 'KARL', 'LÉA', 'MONA', 'NILS'], true)) {
-                $disponibilites->repondre($personne, $periode, array_values(array_diff($tous, ['2027-01-16'])));
+                $disponibilites->answer($personne, $periode, array_values(array_diff($tous, ['2027-01-16'])));
             }
         }
     }
@@ -250,7 +250,7 @@ final class RemplissageTest extends WebTestCase
         $this->repondre();
         $sono = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation'])->getId();
 
-        $proposition = static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'));
+        $proposition = static::getContainer()->get(Proposal::class)->propose($this->trimestre, new \DateTimeImmutable('2026-12-24'));
 
         foreach ($proposition as $date => $parPoste) {
             foreach (array_merge(...array_values($parPoste)) as $personne) {
@@ -264,20 +264,20 @@ final class RemplissageTest extends WebTestCase
     public function testOnEviteLesSamedisPasEncoreSurs(): void
     {
         // Pour la sono du 16 janvier, seuls Iris et Jules restent possibles, et Jules n'est pas sûr.
-        $disponibilites = static::getContainer()->get(Disponibilites::class);
-        $periode = new PeriodeTrimestre(2027, 1);
-        $tous = $periode->samedis();
+        $disponibilites = static::getContainer()->get(Availabilities::class);
+        $periode = new QuarterPeriod(2027, 1);
+        $tous = $periode->saturdays();
         $sono = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation'])->getId();
-        $places = \count(static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$sono] ?? []);
+        $places = \count(static::getContainer()->get(Proposal::class)->propose($this->trimestre, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$sono] ?? []);
         foreach ($this->em->getRepository(\App\Entity\Person::class)->findAll() as $personne) {
             match ($personne->getName()) {
-                'IRIS' => $disponibilites->repondre($personne, $periode, $tous),
-                'JULES' => $disponibilites->repondre($personne, $periode, array_values(array_diff($tous, ['2027-01-16'])), ['2027-01-16']),
-                default => $disponibilites->repondre($personne, $periode, array_values(array_diff($tous, ['2027-01-16']))),
+                'IRIS' => $disponibilites->answer($personne, $periode, $tous),
+                'JULES' => $disponibilites->answer($personne, $periode, array_values(array_diff($tous, ['2027-01-16'])), ['2027-01-16']),
+                default => $disponibilites->answer($personne, $periode, array_values(array_diff($tous, ['2027-01-16']))),
             };
         }
 
-        $proposes = array_map(fn ($p) => $p?->getName(), static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$sono]);
+        $proposes = array_map(fn ($p) => $p?->getName(), static::getContainer()->get(Proposal::class)->propose($this->trimestre, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$sono]);
 
         self::assertContains('IRIS', $proposes, 'Disponible : prise en premier.');
         if ($places > 1) {
@@ -305,7 +305,7 @@ final class RemplissageTest extends WebTestCase
         }
         $this->em->flush();
 
-        $proposition = static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'));
+        $proposition = static::getContainer()->get(Proposal::class)->propose($this->trimestre, new \DateTimeImmutable('2026-12-24'));
 
         $pourLesBrouzils = $pourLeDimanche = [];
         foreach ($proposition as $date => $parPoste) {
@@ -322,12 +322,12 @@ final class RemplissageTest extends WebTestCase
 
         // Au remplissage, le nom va dans la colonne du samedi, sous la ligne « EN SEMAINE ».
         $premier = array_key_first(array_filter($proposition, fn ($parPoste) => isset($parPoste[$dimanche->getId()])));
-        static::getContainer()->get(Synchroniseur::class)->remplir($this->trimestre, [$premier => [$dimanche->getId() => [$this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'OLGA'])]]]);
+        static::getContainer()->get(Synchronizer::class)->fill($this->trimestre, [$premier => [$dimanche->getId() => [$this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'OLGA'])]]]);
         $this->em->clear();
         $affectation = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['duty' => $dimanche->getId()]);
         self::assertSame($premier, $affectation->getDate()->format('Y-m-d'));
-        $lu = (new \App\Planning\Grille\LecteurGrille())->lire($this->sheets->lire($this->trimestre->getSpreadsheetId()), [$this->em->find(\App\Entity\Duty::class, $dimanche->getId())]);
-        self::assertSame('OLGA', $lu->texte($this->em->find(\App\Entity\Duty::class, $dimanche->getId()), (new \DateTimeImmutable($premier))->modify('-1 day')->format('Y-m-d')));
+        $lu = (new \App\Planning\Grid\GridReader())->read($this->sheets->read($this->trimestre->getSpreadsheetId()), [$this->em->find(\App\Entity\Duty::class, $dimanche->getId())]);
+        self::assertSame('OLGA', $lu->text($this->em->find(\App\Entity\Duty::class, $dimanche->getId()), (new \DateTimeImmutable($premier))->modify('-1 day')->format('Y-m-d')));
     }
 
     public function testUnRoleSertDansChaqueLieu(): void
@@ -346,7 +346,7 @@ final class RemplissageTest extends WebTestCase
         }
         $this->em->flush();
 
-        $proposition = static::getContainer()->get(Proposition::class)->proposer($this->trimestre, new \DateTimeImmutable('2026-12-24'));
+        $proposition = static::getContainer()->get(Proposal::class)->propose($this->trimestre, new \DateTimeImmutable('2026-12-24'));
 
         $proposes = [];
         foreach ($proposition as $parPoste) {
@@ -373,20 +373,20 @@ final class RemplissageTest extends WebTestCase
         ];
 
         // Le Sheet vierge que germ génère : chaque poste a sa ligne, distincte des autres.
-        $lu = (new \App\Planning\Grille\LecteurGrille())->lire($this->sheets->lire($this->trimestre->getSpreadsheetId()), $postes);
+        $lu = (new \App\Planning\Grid\GridReader())->read($this->sheets->read($this->trimestre->getSpreadsheetId()), $postes);
 
-        self::assertSame(['a', 'b', 'c', 'd', 'e', 'f'], array_keys($lu->lignes));
-        self::assertCount(6, array_unique($lu->lignes));
+        self::assertSame(['a', 'b', 'c', 'd', 'e', 'f'], array_keys($lu->rows));
+        self::assertCount(6, array_unique($lu->rows));
         // Dimanche et mercredi : la ligne des noms est sous celle des dates.
-        self::assertGreaterThan($lu->lignes['d'], $lu->lignes['e']);
-        self::assertGreaterThan($lu->lignes['e'], $lu->lignes['f']);
+        self::assertGreaterThan($lu->rows['d'], $lu->rows['e']);
+        self::assertGreaterThan($lu->rows['e'], $lu->rows['f']);
     }
 
     public function testLEtapeJ15RemplitLeSheetEtSignaleLesPlacesVides(): void
     {
         $this->repondre();
 
-        $resume = static::getContainer()->get(CycleTrimestre::class)->lancer('planning', new PeriodeTrimestre(2027, 1));
+        $resume = static::getContainer()->get(QuarterCycle::class)->launch('planning', new QuarterPeriod(2027, 1));
 
         self::assertMatchesRegularExpression('/^\d+ place\(s\) remplie\(s\) dans le Google Sheet\./', $resume);
         self::assertStringContainsString('samedi 16 janv. (sono', $resume);

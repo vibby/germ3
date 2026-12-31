@@ -1,10 +1,10 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ 'Availability'|trans }} · {{ periode.libelle }} · germ{% endblock %}
+{% block title %}{{ 'Availability'|trans }} · {{ periode.label }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:EnTete :titre="'Availability for %trimestre%'|trans({'%trimestre%': periode.libelleDans(app.request.locale)})" :retour="{texte: 'Quarters', href: path('trimestres')}"
+    <twig:EnTete :titre="'Availability for %trimestre%'|trans({'%trimestre%': periode.labelIn(app.request.locale)})" :retour="{texte: 'Quarters', href: path('trimestres')}"
         intro="Each person replies through a personal link, valid until the end of the quarter. Without a reply, they are counted as available every Saturday.">
         <twig:block name="actions"><twig:Pastille :ton="repondu == total ? 'ok' : 'neutre'">{{ '%repondu% of %total% have replied'|trans({'%repondu%': repondu, '%total%': total}) }}</twig:Pastille></twig:block>
     </twig:EnTete>

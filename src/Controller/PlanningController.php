@@ -4,18 +4,18 @@ namespace App\Controller;
 
 use App\Entity\Alert;
 use App\Entity\Quarter;
-use App\Planning\Remplissage\Proposition;
-use App\Planning\Statut;
-use App\Planning\Synchronisation\NomsInconnus;
-use App\Planning\Synchronisation\PostesManquants;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Planning\Filling\Proposal;
+use App\Planning\Status;
+use App\Planning\Sync\UnknownNames;
+use App\Planning\Sync\MissingDuties;
+use App\Planning\Sync\Synchronizer;
+use App\Planning\Quarter\QuarterGenerator;
 use App\Repository\AssignmentRepository;
 use App\Repository\AlertRepository;
 use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
 use App\Repository\QuarterRepository;
-use App\Security\Perimetre;
+use App\Security\Scope;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -27,9 +27,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class PlanningController extends AbstractController
 {
     #[Route('/planning', name: 'accueil', methods: ['GET'])]
-    public function accueil(Request $request, \App\Repository\QuarterRepository $trimestres, \App\Repository\AssignmentRepository $affectations, \App\Repository\AlertRepository $alertes, \App\Repository\DutyRepository $postes, GenerateurTrimestre $generateur, ClockInterface $horloge, NomsInconnus $inconnus, PostesManquants $manquants, Proposition $proposition, \App\Repository\PersonRepository $personnes, \App\Google\AutorisationGoogle $google, Perimetre $perimetre, TranslatorInterface $traducteur): Response
+    public function accueil(Request $request, \App\Repository\QuarterRepository $trimestres, \App\Repository\AssignmentRepository $affectations, \App\Repository\AlertRepository $alertes, \App\Repository\DutyRepository $postes, QuarterGenerator $generateur, ClockInterface $horloge, UnknownNames $inconnus, MissingDuties $manquants, Proposal $proposition, \App\Repository\PersonRepository $personnes, \App\Google\GoogleAuthorization $google, Scope $perimetre, TranslatorInterface $traducteur): Response
     {
-        $super = $perimetre->estSuperAdmin();
+        $super = $perimetre->isSuperAdmin();
         $trimestre = $request->query->has('trimestre')
             ? $trimestres->find($request->query->getInt('trimestre'))
             : $trimestres->findOneBy([], ['id' => 'DESC']);
@@ -40,7 +40,7 @@ final class PlanningController extends AbstractController
         $listePostes = [];
         if (null !== $trimestre) {
             $places = [];
-            $listePostes = $perimetre->postes($postes->enOrdre());
+            $listePostes = $perimetre->duties($postes->enOrdre());
             foreach ($affectations->findBy(['quarter' => $trimestre]) as $a) {
                 $places[$a->getDate()->format('Y-m-d')][$a->getDuty()->getKey()][$a->getPosition()] = $a;
             }
@@ -57,7 +57,7 @@ final class PlanningController extends AbstractController
                 foreach ($listePostes as $poste) {
                     $evenement = $poste->getEvent();
                     $jour = $poste->dateForSaturday($date);
-                    $evenements[$evenement->getId()] ??= ['evenement' => $evenement, 'date' => Synchroniseur::dateLisible($jour, $request->getLocale()), 'postes' => []];
+                    $evenements[$evenement->getId()] ??= ['evenement' => $evenement, 'date' => Synchronizer::readableDate($jour, $request->getLocale()), 'postes' => []];
                     $cases = [];
                     for ($p = 0; $p < $poste->getPlaces(); ++$p) {
                         $a = $places[$jour][$poste->getKey()][$p] ?? null;
@@ -68,8 +68,8 @@ final class PlanningController extends AbstractController
                         }
                         ++$compte['places'];
                         match (true) {
-                            null === $a?->getPerson() || Statut::Refuse === $a->getStatus() => ++$compte['vide'],
-                            Statut::Confirme === $a->getStatus() => ++$compte['confirme'],
+                            null === $a?->getPerson() || Status::Refused === $a->getStatus() => ++$compte['vide'],
+                            Status::Confirmed === $a->getStatus() => ++$compte['confirme'],
                             default => ++$compte['attente'],
                         };
                     }
@@ -79,7 +79,7 @@ final class PlanningController extends AbstractController
                 $ouvrir = !$ouverte && $date >= $aujourdhui->modify('-6 days')->format('Y-m-d');
                 $ouverte = $ouverte || $ouvrir;
                 $lignes[] = [
-                    'date' => Synchroniseur::dateLisible($date, $request->getLocale()),
+                    'date' => Synchronizer::readableDate($date, $request->getLocale()),
                     'semaine' => self::semaine($date, $request->getLocale(), $traducteur),
                     'jour' => $date,
                     'a_venir' => $date >= $aujourdhui->format('Y-m-d'),
@@ -90,32 +90,32 @@ final class PlanningController extends AbstractController
             }
         }
 
-        $suivant = null === $trimestre ? null : $generateur->periodeSuivante($trimestre);
+        $suivant = null === $trimestre ? null : $generateur->nextPeriod($trimestre);
 
         return $this->render('planning/accueil.html.twig', [
             'trimestre' => $trimestre,
             'postes' => $listePostes,
             'suivant' => $suivant,
-            'suivant_proche' => $suivant?->estProche($aujourdhui) ?? false,
-            'suivant_existe' => null === $trimestre ? null : $generateur->dejaGenere($trimestre),
+            'suivant_proche' => $suivant?->isNear($aujourdhui) ?? false,
+            'suivant_existe' => null === $trimestre ? null : $generateur->alreadyGenerated($trimestre),
             'lignes' => $lignes,
-            'selecteur_pret' => null !== $trimestre && !$trimestre->isLinked() && $google->selecteurPret(),
+            'selecteur_pret' => null !== $trimestre && !$trimestre->isLinked() && $google->pickerReady(),
             'passees' => $passees,
             // Reconnaître un nom, donner un rôle : des fiches de personnes, donc pour un super admin.
-            'inconnus' => null === $trimestre || !$super ? [] : $inconnus->du($trimestre),
-            'manquants' => null === $trimestre || !$super ? [] : $manquants->du($trimestre),
-            'a_remplir' => null !== $trimestre && self::resteARemplir($proposition->placesLibres($trimestre, $aujourdhui), $listePostes),
+            'inconnus' => null === $trimestre || !$super ? [] : $inconnus->of($trimestre),
+            'manquants' => null === $trimestre || !$super ? [] : $manquants->of($trimestre),
+            'a_remplir' => null !== $trimestre && self::resteARemplir($proposition->freeSlots($trimestre, $aujourdhui), $listePostes),
             'personnes' => $super ? $personnes->findBy([], ['name' => 'ASC']) : [],
-            'alertes' => null === $trimestre ? [] : $perimetre->alertes($alertes->findBy(['quarter' => $trimestre, 'handledAt' => null], ['id' => 'DESC'])),
+            'alertes' => null === $trimestre ? [] : $perimetre->alerts($alertes->findBy(['quarter' => $trimestre, 'handledAt' => null], ['id' => 'DESC'])),
             'super' => $super,
-            'departement' => $perimetre->departement(),
+            'departement' => $perimetre->department(),
         ]);
     }
 
     #[Route('/alertes/{id}/traiter', name: 'alerte_traiter', methods: ['POST'])]
-    public function traiterAlerte(\App\Entity\Alert $alerte, Request $request, EntityManagerInterface $em, Perimetre $perimetre): Response
+    public function traiterAlerte(\App\Entity\Alert $alerte, Request $request, EntityManagerInterface $em, Scope $perimetre): Response
     {
-        if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token')) || [] === $perimetre->alertes([$alerte])) {
+        if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token')) || [] === $perimetre->alerts([$alerte])) {
             throw $this->createAccessDeniedException();
         }
         $alerte->handle();
@@ -145,7 +145,7 @@ final class PlanningController extends AbstractController
     private static function semaine(string $samedi, string $langue, TranslatorInterface $traducteur): string
     {
         if ('fr' !== $langue) {
-            return $traducteur->trans('Week of %date%', ['%date%' => \App\Langue\Dates::complete($samedi, $langue)]);
+            return $traducteur->trans('Week of %date%', ['%date%' => \App\Language\Dates::full($samedi, $langue)]);
         }
         static $mois = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
         $d = new \DateTimeImmutable($samedi);

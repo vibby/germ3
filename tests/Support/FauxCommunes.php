@@ -2,11 +2,11 @@
 
 namespace App\Tests\Support;
 
-use App\Carte\Communes;
-use App\Carte\CommunesIgn;
+use App\Map\Towns;
+use App\Map\IgnTowns;
 
 /** Ne joint aucun service : quelques communes inventées pour les essais. */
-final class FauxCommunes implements Communes
+final class FauxCommunes implements Towns
 {
     /** @var array<string, list<string>> commune => codes postaux */
     public array $communes = [
@@ -21,14 +21,14 @@ final class FauxCommunes implements Communes
 
     public bool $enPanne = false;
 
-    public function parNom(string $commune): array
+    public function byName(string $commune): array
     {
         $this->panne();
-        if (\in_array(CommunesIgn::cle($commune), array_map([CommunesIgn::class, 'cle'], $this->homonymes), true)) {
+        if (\in_array(IgnTowns::key($commune), array_map([IgnTowns::class, 'key'], $this->homonymes), true)) {
             return [['commune' => $commune, 'codes_postaux' => ['93200']], ['commune' => $commune, 'codes_postaux' => ['97400']]];
         }
         foreach ($this->communes as $nom => $codes) {
-            if (CommunesIgn::cle($nom) === CommunesIgn::cle($commune)) {
+            if (IgnTowns::key($nom) === IgnTowns::key($commune)) {
                 return [['commune' => $nom, 'codes_postaux' => $codes]];
             }
         }
@@ -36,7 +36,7 @@ final class FauxCommunes implements Communes
         return [];
     }
 
-    public function parCodePostal(string $codePostal): array
+    public function byPostcode(string $codePostal): array
     {
         $this->panne();
 

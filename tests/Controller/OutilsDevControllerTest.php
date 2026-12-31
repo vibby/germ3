@@ -3,12 +3,12 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Assignment;
-use App\Demo\DonneesDeDemo;
+use App\Demo\DemoData;
 use App\Entity\GoogleAccount;
 use App\Entity\Department;
 use App\Entity\Person;
 use App\Entity\Quarter;
-use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
@@ -34,7 +34,7 @@ final class OutilsDevControllerTest extends WebTestCase
         $em->persist(new \App\Entity\GoogleAccount('jeton'));
         $em->persist(new \App\Entity\Person('QUENTIN'));
         $em->flush();
-        $c->get(Synchroniseur::class)->tirer($trimestre);
+        $c->get(Synchronizer::class)->pull($trimestre);
         self::assertGreaterThan(0, $em->getRepository(\App\Entity\Assignment::class)->count([]));
 
         $crawler = $client->request('GET', '/parametres');
@@ -52,7 +52,7 @@ final class OutilsDevControllerTest extends WebTestCase
         self::assertSame(15, $em->getRepository(\App\Entity\Person::class)->count([]));
         self::assertSame(2, $em->getRepository(\App\Entity\Department::class)->count([]));
         // Hors dev, pas de mot de passe connu de tous.
-        $admin = $em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => DonneesDeDemo::SUPER_ADMIN]);
+        $admin = $em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => DemoData::SUPER_ADMIN]);
         self::assertTrue($admin->isAdmin());
         self::assertNull($admin->getPassword());
         self::assertSame(1, $em->getRepository(\App\Entity\GoogleAccount::class)->count([]));

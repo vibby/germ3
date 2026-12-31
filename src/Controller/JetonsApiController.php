@@ -5,7 +5,7 @@ namespace App\Controller;
 use App\Entity\ApiToken;
 use App\Entity\Person;
 use App\Repository\ApiTokenRepository;
-use App\Security\Responsable;
+use App\Security\AdminUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -90,6 +90,6 @@ final class JetonsApiController extends AbstractController
     {
         $utilisateur = $this->getUser();
 
-        return $utilisateur instanceof Responsable ? $this->em->find(\App\Entity\Person::class, $utilisateur->getId()) : null;
+        return $utilisateur instanceof AdminUser ? $this->em->find(\App\Entity\Person::class, $utilisateur->getId()) : null;
     }
 }

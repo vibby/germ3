@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Demo\DonneesDeDemo;
+use App\Demo\DemoData;
 use App\Entity\Assignment;
 use App\Entity\Alert;
 use App\Entity\SyncedCell;
@@ -11,8 +11,8 @@ use App\Entity\ApiToken;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Statut;
-use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Status;
+use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\FauxSheets;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,8 +38,8 @@ final class ApiEcritureTest extends WebTestCase
 
     private function demo(): void
     {
-        static::getContainer()->get(DonneesDeDemo::class)->charger(false);
-        foreach ([DonneesDeDemo::SUPER_ADMIN, DonneesDeDemo::RESPONSABLE] as $email) {
+        static::getContainer()->get(DemoData::class)->load(false);
+        foreach ([DemoData::SUPER_ADMIN, DemoData::DEPARTMENT_ADMIN] as $email) {
             $this->personne(['email' => $email])->setPassword('empreinte-de-test');
         }
         $this->em->flush();
@@ -90,7 +90,7 @@ final class ApiEcritureTest extends WebTestCase
     public function testUnJetonEnLectureSeuleNEcritPas(): void
     {
         $this->demo();
-        $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN, false);
+        $jeton = $this->jeton(DemoData::SUPER_ADMIN, false);
         $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy([]);
         $reponse = $this->envoyer('PUT', '/planning/affectations/'.$place->getId().'/statut', $jeton, ['statut' => 'confirme']);
         self::assertSame(403, $this->code());
@@ -105,7 +105,7 @@ final class ApiEcritureTest extends WebTestCase
     public function testPlacerUnePersonneSurUnePlaceLibre(): void
     {
         $this->demo();
-        $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
+        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
         [$date, $poste] = $this->placeLibre();
         $sans = $this->personne(['name' => 'SACHA']); // aucun rôle
         $reponse = $this->envoyer('POST', '/planning/places', $jeton, ['date' => $date, 'poste_id' => $poste->getId(), 'personne_id' => $sans->getId()]);
@@ -138,11 +138,11 @@ final class ApiEcritureTest extends WebTestCase
     public function testConfirmerDesisterEtDemanderUnRemplacant(): void
     {
         $this->demo();
-        $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
+        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
         $aujourdhui = new \DateTimeImmutable('today');
         $place = null;
         foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy([], ['date' => 'ASC']) as $a) {
-            if (null !== $a->getPerson() && Statut::Planifie === $a->getStatus() && $a->getDate() >= $aujourdhui) {
+            if (null !== $a->getPerson() && Status::Planned === $a->getStatus() && $a->getDate() >= $aujourdhui) {
                 $place = $a;
                 break;
             }
@@ -176,7 +176,7 @@ final class ApiEcritureTest extends WebTestCase
         $hors->assign($this->personne(['name' => 'SACHA']), 'SACHA', \App\Entity\Assignment::BY_AGENT);
         $this->em->persist($hors);
         $this->em->flush();
-        $jeton = $this->jeton(DonneesDeDemo::RESPONSABLE);
+        $jeton = $this->jeton(DemoData::DEPARTMENT_ADMIN);
 
         $this->envoyer('PUT', '/planning/affectations/'.$hors->getId().'/statut', $jeton, ['statut' => 'confirme']);
         self::assertSame(403, $this->code());
@@ -189,7 +189,7 @@ final class ApiEcritureTest extends WebTestCase
     public function testModifierUneFiche(): void
     {
         $this->demo();
-        $jeton = $this->jeton(DonneesDeDemo::SUPER_ADMIN);
+        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
         $sacha = $this->personne(['name' => 'SACHA']);
         $id = $sacha->getId();
         $son = $this->em->getRepository(\App\Entity\Role::class)->findOneBy(['label' => 'Sonorisation']);
@@ -231,7 +231,7 @@ final class ApiEcritureTest extends WebTestCase
         $admin->setPassword('empreinte-de-test');
         $this->em->persist($admin);
         $this->em->flush();
-        static::getContainer()->get(Synchroniseur::class)->tirer($trimestre);
+        static::getContainer()->get(Synchronizer::class)->pull($trimestre);
         $jeton = $this->jeton('alex@example.org');
 
         $place = null;

@@ -6,21 +6,21 @@ use App\Entity\Assignment;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Messagerie\Reponse;
-use App\Planning\Statut;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Planning\Trimestre\GenerateurTrimestre;
-use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Telegram\ReceptionTelegram;
-use App\Telegram\ReglagesTelegram;
+use App\Messaging\Reply;
+use App\Planning\Status;
+use App\Planning\Sync\Synchronizer;
+use App\Planning\Quarter\QuarterGenerator;
+use App\Planning\Quarter\QuarterPeriod;
+use App\Telegram\TelegramReceiver;
+use App\Telegram\TelegramSettings;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\FauxTelegram;
 use App\Tests\Support\FauxWhatsapp;
-use App\Whatsapp\Rappels;
-use App\Whatsapp\ReglagesWhatsapp;
-use App\Whatsapp\Remplacements;
+use App\Whatsapp\Reminders;
+use App\Whatsapp\WhatsappSettings;
+use App\Whatsapp\Replacements;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -53,7 +53,7 @@ final class TelegramTest extends WebTestCase
         $this->telegram->vider();
         $this->whatsapp = $c->get(FauxWhatsapp::class);
         $this->whatsapp->messages = $this->whatsapp->textes = [];
-        $c->get(ReglagesWhatsapp::class)->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
+        $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
 
         $sono = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
         foreach (['IRIS' => '+33639980001', 'JULES' => '+33639980002', 'KARL' => '+33639980003'] as $nom => $telephone) {
@@ -65,9 +65,9 @@ final class TelegramTest extends WebTestCase
             $this->em->persist($personne);
         }
         $this->em->flush();
-        $this->trimestre = $c->get(GenerateurTrimestre::class)->genererVierge(new PeriodeTrimestre(2027, 1));
+        $this->trimestre = $c->get(QuarterGenerator::class)->generateBlank(new QuarterPeriod(2027, 1));
         $c->get(FauxSheets::class)->taper($this->trimestre->getSpreadsheetId(), 'E9', 'IRIS');
-        $c->get(Synchroniseur::class)->tirer($this->trimestre);
+        $c->get(Synchronizer::class)->pull($this->trimestre);
     }
 
     private function personne(string $nom): \App\Entity\Person
@@ -89,7 +89,7 @@ final class TelegramTest extends WebTestCase
     {
         $this->client->request('POST', '/webhook/telegram', server: [
             'CONTENT_TYPE' => 'application/json',
-            'HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN' => $secret ?? static::getContainer()->get(ReglagesTelegram::class)->secretWebhook(),
+            'HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN' => $secret ?? static::getContainer()->get(TelegramSettings::class)->webhookSecret(),
         ], content: json_encode($notification));
     }
 
@@ -123,13 +123,13 @@ final class TelegramTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Relier le bot Telegram')->form(['jeton' => 'mauvais']));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Telegram refuse ce jeton');
-        self::assertFalse(static::getContainer()->get(ReglagesTelegram::class)->estConfigure());
+        self::assertFalse(static::getContainer()->get(TelegramSettings::class)->isConfigured());
 
         $this->relierLeBot();
         self::assertSelectorTextContains('.g-flash', 'Bot Telegram @germ_essai_bot relié à germ.');
-        $reglages = static::getContainer()->get(ReglagesTelegram::class);
-        self::assertSame([['http://localhost/webhook/telegram', $reglages->secretWebhook()]], $this->telegram->webhooks);
-        self::assertSame(48, \strlen($reglages->secretWebhook()));
+        $reglages = static::getContainer()->get(TelegramSettings::class);
+        self::assertSame([['http://localhost/webhook/telegram', $reglages->webhookSecret()]], $this->telegram->webhooks);
+        self::assertSame(48, \strlen($reglages->webhookSecret()));
 
         // Sans le secret, Telegram n'est pas reconnu.
         $this->notifier(['message' => ['chat' => ['id' => 1, 'type' => 'private'], 'text' => '/start x']], 'faux');
@@ -152,9 +152,9 @@ final class TelegramTest extends WebTestCase
         $this->ecrire(self::CHAT_IRIS, 'Je serai en retard samedi');
         $this->ecrire(self::CHAT_IRIS, 'Je serai en retard samedi');
         // Le bot ne sait pas répondre : une seule réponse, avec deux boutons vers les pages personnelles.
-        self::assertCount(1, array_filter($this->telegram->messages, fn ($m) => \App\Messagerie\EspacePersonnel::TEXTE === $m[1]));
+        self::assertCount(1, array_filter($this->telegram->messages, fn ($m) => \App\Messaging\PersonalSpace::TEXT === $m[1]));
         [, $texte, $boutons] = end($this->telegram->messages);
-        self::assertSame(\App\Messagerie\EspacePersonnel::TEXTE, $texte);
+        self::assertSame(\App\Messaging\PersonalSpace::TEXT, $texte);
         self::assertSame(['Tes prochains services', 'Modifier tes paramètres'], array_column($boutons, 'texte'));
         self::assertMatchesRegularExpression('#/mes-services/[A-Za-z0-9_-]{40,}$#', $boutons[0]['adresse']);
         $crawler = $this->client->request('GET', '/messages');
@@ -165,7 +165,7 @@ final class TelegramTest extends WebTestCase
         self::assertSelectorNotExists('#a-traiter');
         // D'une conversation inconnue, rien n'est gardé.
         $this->ecrire('700002', 'Bonjour');
-        self::assertSame(ReceptionTelegram::INCONNU, end($this->telegram->messages)[1]);
+        self::assertSame(TelegramReceiver::UNKNOWN, end($this->telegram->messages)[1]);
         self::assertCount(1, $this->client->request('GET', '/messages')->filter('.g-message'));
 
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
@@ -180,9 +180,9 @@ final class TelegramTest extends WebTestCase
     {
         $this->inscrireIris();
         $this->telegram->messages = [];
-        $rappels = static::getContainer()->get(Rappels::class);
+        $rappels = static::getContainer()->get(Reminders::class);
         $iris = $this->personne('IRIS');
-        $envoi = $rappels->envoyer($this->trimestre, self::SAMEDI, [$iris->getId() => 0]);
+        $envoi = $rappels->send($this->trimestre, self::SAMEDI, [$iris->getId() => 0]);
         self::assertSame(1, $envoi['envoyes']);
         self::assertSame([], $this->whatsapp->messages);
         [$chat, $texte, $boutons] = $this->telegram->messages[0];
@@ -199,9 +199,9 @@ final class TelegramTest extends WebTestCase
         $this->cliquer(self::CHAT_IRIS, $boutons[1]['reponse']);
         $this->em->clear();
         $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
-        self::assertSame(Statut::Refuse, $place->getStatus());
+        self::assertSame(Status::Refused, $place->getStatus());
         self::assertStringContainsString('ta place est libérée', end($this->telegram->messages)[1]);
-        $demandes = array_filter($this->whatsapp->messages, fn ($m) => Remplacements::MODELE === $m[1]);
+        $demandes = array_filter($this->whatsapp->messages, fn ($m) => Replacements::TEMPLATE === $m[1]);
         self::assertSame(['+33639980002', '+33639980003'], array_values(array_column($demandes, 0)));
 
         // La fiche d'Iris montre son message et sa réponse par le bouton.
@@ -311,9 +311,9 @@ final class TelegramTest extends WebTestCase
         $iris = $this->personne('IRIS');
         $iris->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
-        $prepare = static::getContainer()->get(Rappels::class)->preparer($this->trimestre, self::SAMEDI);
+        $prepare = static::getContainer()->get(Reminders::class)->prepare($this->trimestre, self::SAMEDI);
         self::assertSame('n’a pas encore ouvert le bot Telegram', $prepare[$iris->getId()]['empechement']);
-        self::assertSame('r:abc:confirme', Reponse::donneesDuBouton('abc', Reponse::CONFIRME));
-        self::assertNull(Reponse::lireLeBouton('r:abc:autre'));
+        self::assertSame('r:abc:confirme', Reply::buttonPayload('abc', Reply::CONFIRMED));
+        self::assertNull(Reply::readButton('r:abc:autre'));
     }
 }

@@ -2,7 +2,7 @@
 
 namespace App\Tests\Carte;
 
-use App\Carte\GeocodeurIgn;
+use App\Map\IgnGeocoder;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -26,7 +26,7 @@ final class GeocodeurIgnTest extends TestCase
 
             return self::reponse(0.93);
         });
-        $trouve = (new GeocodeurIgn($http))->trouver("2 place Royale\n44000   Nantes");
+        $trouve = (new IgnGeocoder($http))->find("2 place Royale\n44000   Nantes");
 
         self::assertSame(['latitude' => 47.214, 'longitude' => -1.559, 'libelle' => '2 Place Royale 44000 Nantes'], $trouve);
         self::assertStringStartsWith('https://data.geopf.fr/geocodage/search?', $demande);
@@ -36,14 +36,14 @@ final class GeocodeurIgnTest extends TestCase
 
     public function testUneReponseTropIncertaineNeComptePas(): void
     {
-        self::assertNull((new GeocodeurIgn(new MockHttpClient(self::reponse(0.3))))->trouver('quelque part'));
-        self::assertNull((new GeocodeurIgn(new MockHttpClient(new MockResponse('{"features":[]}'))))->trouver('nulle part'));
-        self::assertNull((new GeocodeurIgn(new MockHttpClient([])))->trouver('   '));
+        self::assertNull((new IgnGeocoder(new MockHttpClient(self::reponse(0.3))))->find('quelque part'));
+        self::assertNull((new IgnGeocoder(new MockHttpClient(new MockResponse('{"features":[]}'))))->find('nulle part'));
+        self::assertNull((new IgnGeocoder(new MockHttpClient([])))->find('   '));
     }
 
     public function testUnServiceEnPanne(): void
     {
         $this->expectException(\RuntimeException::class);
-        (new GeocodeurIgn(new MockHttpClient(new MockResponse('', ['http_code' => 503]))))->trouver('2 place Royale 44000 Nantes');
+        (new IgnGeocoder(new MockHttpClient(new MockResponse('', ['http_code' => 503]))))->find('2 place Royale 44000 Nantes');
     }
 }

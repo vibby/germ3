@@ -4,13 +4,13 @@
 
 {% block bandeau %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Privacy policy'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %responsable%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%responsable%': coordonnees.responsable}) }}</p>
+    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %responsable%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%responsable%': coordonnees.controller}) }}</p>
 {% endblock %}
 
 {% block contenu %}
     <article class="text g-etroit u-spacing">
         <h2>{{ 'Who is responsible for your data'|trans }}</h2>
-        <p>{{ coordonnees.responsable }}<br>{{ coordonnees.adresse }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
+        <p>{{ coordonnees.controller }}<br>{{ coordonnees.address }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
 
         <h2>{{ 'What data, and why'|trans }}</h2>
         <ul>

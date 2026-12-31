@@ -7,15 +7,15 @@
  *   DATABASE_URL=… php e2e/preparer.php
  */
 
-use App\Confidentialite\Coordonnees;
+use App\Privacy\ContactDetails;
 use App\Entity\Assignment;
 use App\Entity\AvailabilityLink;
 use App\Entity\PersonalLink;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Statut;
-use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Planning\Status;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\PostesDeDepart;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Component\Dotenv\Dotenv;
@@ -52,23 +52,23 @@ $gens['CAMILLE']->chooseChannel('email');
 // Le trimestre qui suit celui d'aujourd'hui : ses samedis sont à venir.
 $aujourdhui = new DateTimeImmutable('today');
 $numero = intdiv((int) $aujourdhui->format('n') - 1, 3) + 1;
-$periode = 4 === $numero ? new PeriodeTrimestre((int) $aujourdhui->format('Y') + 1, 1) : new PeriodeTrimestre((int) $aujourdhui->format('Y'), $numero + 1);
-$trimestre = new \App\Entity\Quarter($periode->libelle(), 'e2e-e2e-e2e-e2e-e2e');
-$trimestre->setSaturdays($periode->samedis());
+$periode = 4 === $numero ? new QuarterPeriod((int) $aujourdhui->format('Y') + 1, 1) : new QuarterPeriod((int) $aujourdhui->format('Y'), $numero + 1);
+$trimestre = new \App\Entity\Quarter($periode->label(), 'e2e-e2e-e2e-e2e-e2e');
+$trimestre->setSaturdays($periode->saturdays());
 $em->persist($trimestre);
-[$premier, $deuxieme] = $periode->samedis();
-foreach ([[$premier, 'sonorisation', Statut::Confirme], [$deuxieme, 'diaporama', Statut::Planifie]] as [$samedi, $cle, $statut]) {
+[$premier, $deuxieme] = $periode->saturdays();
+foreach ([[$premier, 'sonorisation', Status::Confirmed], [$deuxieme, 'diaporama', Status::Planned]] as [$samedi, $cle, $statut]) {
     $affectation = new \App\Entity\Assignment($trimestre, new DateTimeImmutable($samedi), $postes[$cle], 0);
     $affectation->assign($gens['CAMILLE'], 'CAMILLE', \App\Entity\Assignment::BY_SHEET, $statut);
     $em->persist($affectation);
 }
 $em->flush();
 
-$reglages = new App\Reglages\Reglages($em, $conteneur->getParameter('kernel.secret'));
-(new Coordonnees($reglages))->enregistrer('Association Exemple', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
-(new Coordonnees($reglages))->enregistrerMentions('Dominique Exemple', 'Hébergeur Exemple', '2 rue de l’Hébergeur, 75000 Paris', '01 00 00 00 00');
+$reglages = new App\Settings\Settings($em, $conteneur->getParameter('kernel.secret'));
+(new ContactDetails($reglages))->save('Association Exemple', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
+(new ContactDetails($reglages))->saveLegalNotice('Dominique Exemple', 'Hébergeur Exemple', '2 rue de l’Hébergeur, 75000 Paris', '01 00 00 00 00');
 // WhatsApp configuré avec de faux identifiants, pour que le choix soit proposé : rien n'est envoyé par ces pages.
-(new App\Whatsapp\ReglagesWhatsapp($reglages))->enregistrer('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
+(new App\Whatsapp\WhatsappSettings($reglages))->save('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
 
 $jeton = static fn (): string => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
 $jetons = ['inscription' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];

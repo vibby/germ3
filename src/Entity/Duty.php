@@ -2,7 +2,7 @@
 
 namespace App\Entity;
 
-use App\Planning\Grille\Texte;
+use App\Planning\Grid\Text;
 use App\Repository\DutyRepository;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -136,12 +136,12 @@ class Duty
     public function sharesItsRowWith(self $autre): bool
     {
         return $this->event->sameSectionAs($autre->event)
-            && Texte::libelle($this->sheetLabel) === Texte::libelle($autre->sheetLabel);
+            && Text::label($this->sheetLabel) === Text::label($autre->sheetLabel);
     }
 
     /** Reconnaît la ligne du Sheet à son libellé normalisé (Texte::libelle). */
     public function matches(string $libelleNormalise): bool
     {
-        return Texte::correspond($this->sheetLabel, $libelleNormalise);
+        return Text::matches($this->sheetLabel, $libelleNormalise);
     }
 }

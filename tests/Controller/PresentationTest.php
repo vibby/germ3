@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Confidentialite\Coordonnees;
+use App\Privacy\ContactDetails;
 use App\Tests\Support\BaseVide;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -28,7 +28,7 @@ final class PresentationTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="/planning"]'), 'Un seul lien vers l’administration.');
         self::assertCount(0, $crawler->selectLink('Politique de confidentialité'), 'Pas de lien vers une page encore vide.');
 
-        static::getContainer()->get(Coordonnees::class)->enregistrer('Église de test', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
+        static::getContainer()->get(ContactDetails::class)->save('Église de test', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
         $crawler = $client->request('GET', '/');
         self::assertSame('/confidentialite', $crawler->selectLink('Politique de confidentialité')->attr('href'));
         self::assertStringNotContainsString('à personne', $crawler->filter('main, body')->first()->text(), 'Les données Google vont aux prestataires cités dans la politique.');
@@ -44,7 +44,7 @@ final class PresentationTest extends WebTestCase
         foreach (array_merge(...array_column($etapes, 'actions')) as $action) {
             if (isset($action['image'])) {
                 // Une capture par langue de l'interface.
-                foreach (array_keys(\App\Langue\Langues::NOMS) as $langue) {
+                foreach (array_keys(\App\Language\Languages::NAMES) as $langue) {
                     self::assertFileExists(__DIR__.'/../../public/images/demo/'.$langue.'/'.$action['image'].'.webp');
                 }
             }
@@ -76,7 +76,7 @@ final class PresentationTest extends WebTestCase
         $personne->setPassword(password_hash('mot de passe de camille', \PASSWORD_BCRYPT, ['cost' => 4]));
         $em->persist($personne);
         $em->flush();
-        $client->loginUser(\App\Security\Responsable::de($personne), 'main');
+        $client->loginUser(\App\Security\AdminUser::of($personne), 'main');
 
         $lien = $client->request('GET', '/personnes')->filter('#lien-mon-compte');
         self::assertSame('/personnes/'.$personne->getId(), $lien->attr('href'));

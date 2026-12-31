@@ -46,8 +46,8 @@
                 {% if suivant_existe %}
                     <span>{{ 'Next quarter:'|trans }} <a href="{{ path('accueil', {trimestre: suivant_existe.id}) }}">{{ suivant_existe.label }}</a></span>
                 {% else %}
-                    <span>{{ 'The Google Sheet “%trimestre%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%trimestre%': suivant.libelle}) }}</span>
-                    <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Alps:Bouton variante="secondaire">{{ 'Prepare %trimestre%'|trans({'%trimestre%': suivant.libelle|lower}) }}</twig:Alps:Bouton></twig:Formulaire>
+                    <span>{{ 'The Google Sheet “%trimestre%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%trimestre%': suivant.label}) }}</span>
+                    <twig:Formulaire :action="path('trimestre_suivant', {id: trimestre.id})" jeton="suivant"><twig:Alps:Bouton variante="secondaire">{{ 'Prepare %trimestre%'|trans({'%trimestre%': suivant.label|lower}) }}</twig:Alps:Bouton></twig:Formulaire>
                 {% endif %}
             </twig:Alerte>
         {% endif %}

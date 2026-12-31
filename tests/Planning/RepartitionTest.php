@@ -2,7 +2,7 @@
 
 namespace App\Tests\Planning;
 
-use App\Planning\Remplissage\Repartition;
+use App\Planning\Filling\Allocation;
 use PHPUnit\Framework\TestCase;
 
 final class RepartitionTest extends TestCase
@@ -10,14 +10,14 @@ final class RepartitionTest extends TestCase
     public function testGardeLaSeulePersonnePossiblePourSaPlace(): void
     {
         // La colonne 0 coûte moins pour la ligne 0, mais elle seule peut tenir la ligne 1.
-        self::assertSame([1, 0], Repartition::auMoindreCout([[1.0, 50.0], [1.0, null]]));
+        self::assertSame([1, 0], Allocation::cheapest([[1.0, 50.0], [1.0, null]]));
     }
 
     public function testLaisseVideQuandPersonneNeConvient(): void
     {
-        self::assertSame([null, 0], Repartition::auMoindreCout([[null, null], [3.0, null]]));
-        self::assertSame([null], Repartition::auMoindreCout([[]]));
-        self::assertSame([], Repartition::auMoindreCout([]));
+        self::assertSame([null, 0], Allocation::cheapest([[null, null], [3.0, null]]));
+        self::assertSame([null], Allocation::cheapest([[]]));
+        self::assertSame([], Allocation::cheapest([]));
     }
 
     public function testTrouveLeMoindreCoutTotal(): void
@@ -40,7 +40,7 @@ final class RepartitionTest extends TestCase
                     }
                 }
             }
-            $choix = Repartition::auMoindreCout($couts);
+            $choix = Allocation::cheapest($couts);
             self::assertCount(3, array_unique($choix));
             self::assertSame($meilleur, $couts[0][$choix[0]] + $couts[1][$choix[1]] + $couts[2][$choix[2]]);
         }

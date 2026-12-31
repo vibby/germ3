@@ -2,7 +2,7 @@
 
 namespace App\Tests\Carte;
 
-use App\Carte\CommunesIgn;
+use App\Map\IgnTowns;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -11,9 +11,9 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 final class CommunesIgnTest extends TestCase
 {
     /** @param array<string, list<array<string, string>>> $reponses requête (q, et citycode ou postcode) => propriétés des lieux */
-    private static function ign(array $reponses, ?array &$demandes = []): CommunesIgn
+    private static function ign(array $reponses, ?array &$demandes = []): IgnTowns
     {
-        return new CommunesIgn(new MockHttpClient(function (string $methode, string $url) use ($reponses, &$demandes) {
+        return new IgnTowns(new MockHttpClient(function (string $methode, string $url) use ($reponses, &$demandes) {
             parse_str((string) parse_url($url, \PHP_URL_QUERY), $q);
             $demandes[] = $q;
             $cle = $q['q'].(isset($q['citycode']) ? '@'.$q['citycode'] : '').(isset($q['postcode']) ? '#'.$q['postcode'] : '');
@@ -30,7 +30,7 @@ final class CommunesIgnTest extends TestCase
             'rue@44109' => [['postcode' => '44100'], ['postcode' => '44000'], ['postcode' => '44300']],
             'avenue@44109' => [['postcode' => '44200']],
         ], $demandes);
-        self::assertSame([['commune' => 'Nantes', 'codes_postaux' => ['44000', '44100', '44200', '44300']]], $ign->parNom('Nantes'));
+        self::assertSame([['commune' => 'Nantes', 'codes_postaux' => ['44000', '44100', '44200', '44300']]], $ign->byName('Nantes'));
         self::assertSame(['q' => 'Nantes', 'type' => 'municipality', 'limit' => '20', 'index' => 'address'], $demandes[0]);
     }
 
@@ -41,8 +41,8 @@ final class CommunesIgnTest extends TestCase
             ['name' => 'Saint-Denis', 'postcode' => '93200', 'citycode' => '93066'],
             ['name' => 'Saint-Denis-en-Val', 'postcode' => '45560', 'citycode' => '45274'],
         ]]);
-        self::assertCount(2, $ign->parNom('Saint-Denis'));
-        self::assertSame([], self::ign([])->parNom('Nulle-part'));
+        self::assertCount(2, $ign->byName('Saint-Denis'));
+        self::assertSame([], self::ign([])->byName('Nulle-part'));
     }
 
     public function testLesCommunesDUnCodePostal(): void
@@ -53,20 +53,20 @@ final class CommunesIgnTest extends TestCase
             '75011' => [['name' => 'Paris 11e Arrondissement', 'postcode' => '75011']],
             'rue#75011' => [['city' => 'Paris']],
         ]);
-        self::assertSame(['Carquefou', 'Mauves-sur-Loire', 'Thouaré-sur-Loire'], $ign->parCodePostal('44470'));
-        self::assertSame(['Paris'], $ign->parCodePostal('75011'));
-        self::assertSame([], $ign->parCodePostal('SW1A 1AA'));
+        self::assertSame(['Carquefou', 'Mauves-sur-Loire', 'Thouaré-sur-Loire'], $ign->byPostcode('44470'));
+        self::assertSame(['Paris'], $ign->byPostcode('75011'));
+        self::assertSame([], $ign->byPostcode('SW1A 1AA'));
     }
 
     public function testLesOrthographesDUneCommuneSeValent(): void
     {
-        self::assertSame(CommunesIgn::cle('Saint-Herblain'), CommunesIgn::cle('st herblain'));
-        self::assertSame(CommunesIgn::cle('Thouaré-sur-Loire'), CommunesIgn::cle('THOUARE SUR LOIRE'));
+        self::assertSame(IgnTowns::key('Saint-Herblain'), IgnTowns::key('st herblain'));
+        self::assertSame(IgnTowns::key('Thouaré-sur-Loire'), IgnTowns::key('THOUARE SUR LOIRE'));
     }
 
     public function testUnServiceEnPanne(): void
     {
         $this->expectException(\RuntimeException::class);
-        (new CommunesIgn(new MockHttpClient(new MockResponse('', ['http_code' => 503]))))->parNom('Nantes');
+        (new IgnTowns(new MockHttpClient(new MockResponse('', ['http_code' => 503]))))->byName('Nantes');
     }
 }

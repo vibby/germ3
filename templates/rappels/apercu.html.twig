@@ -25,7 +25,7 @@
                             <span class="g-ligne g-ligne--serree">
                                 <strong>{{ r.personne.fullName }}</strong>
                                 <span class="g-aide">{{ 'by %canal%'|trans({'%canal%': {whatsapp: 'WhatsApp', email: 'e-mail'|trans, telegram: 'Telegram'}[r.personne.channel]}) }}</span>
-                                {% if r.statut.value != 'planifie' %}<twig:Pastille :ton="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.libelle|trans }}</twig:Pastille>{% endif %}
+                                {% if r.statut.value != 'planifie' %}<twig:Pastille :ton="r.statut.value == 'confirme' ? 'ok' : 'vide'">{{ r.statut.label|trans }}</twig:Pastille>{% endif %}
                                 {% if r.empechement %}<twig:Pastille ton="attention">{{ r.empechement|trans }}</twig:Pastille>{% elseif r.dernier %}<span class="g-aide">{{ 'already sent on %date% (%etat%)'|trans({'%date%': r.dernier.createdAt|date('d/m/Y, H:i'|trans, 'Europe/Paris'), '%etat%': r.dernier.readableState|trans}) }}</span>{% endif %}
                             </span>
                             {% if r.echec %}<span class="g-aide u-color--error">{{ 'Last attempt:'|trans }} {{ r.echec|trans }}</span>{% endif %}

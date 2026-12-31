@@ -2,11 +2,11 @@
 
 namespace App\Controller;
 
-use App\Agenda\Agenda;
-use App\Confidentialite\Coordonnees;
+use App\Calendar\Calendar;
+use App\Privacy\ContactDetails;
 use App\Entity\Assignment;
-use App\Messagerie\EspacePersonnel;
-use App\Planning\Synchronisation\Synchroniseur;
+use App\Messaging\PersonalSpace;
+use App\Planning\Sync\Synchronizer;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -25,12 +25,12 @@ final class MesServicesController extends AbstractController
     private const ESSAIS = 30;
 
     public function __construct(
-        private readonly EspacePersonnel $espace,
-        private readonly Coordonnees $coordonnees,
+        private readonly PersonalSpace $espace,
+        private readonly ContactDetails $coordonnees,
         private readonly EntityManagerInterface $em,
-        private readonly Agenda $agenda,
+        private readonly Calendar $agenda,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        private readonly \App\Langue\LangueDeLaPersonne $langue,
+        private readonly \App\Language\PersonLanguage $langue,
     ) {
     }
 
@@ -41,14 +41,14 @@ final class MesServicesController extends AbstractController
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
             return self::proteger(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
-        $lien = $this->espace->trouver($jeton);
+        $lien = $this->espace->find($jeton);
         if (null === $lien) {
             $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
             return self::proteger($this->render('inscription/expiree.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
         }
         $personne = $lien->getPerson();
-        $this->langue->suivre($request, $personne);
+        $this->langue->follow($request, $personne);
 
         if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
             $personne->renewCalendar();
@@ -59,7 +59,7 @@ final class MesServicesController extends AbstractController
         }
         if ($request->isMethod('POST')) {
             $place = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
-            $resultat = null === $place ? 'This service no longer exists.' : $this->espace->seDireIndisponible($personne, $place);
+            $resultat = null === $place ? 'This service no longer exists.' : $this->espace->declareUnavailable($personne, $place);
             $this->addFlash('succes', $resultat);
 
             return self::proteger($this->redirectToRoute('mes_services', ['jeton' => $jeton, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));
@@ -68,8 +68,8 @@ final class MesServicesController extends AbstractController
         return self::proteger($this->render('mes_services/page.html.twig', [
             'coordonnees' => $this->coordonnees,
             'prenom' => $personne->getFirstName(),
-            'agenda' => $this->agenda->liens($personne),
-            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['place' => $a, 'date' => Synchroniseur::dateLisible($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->espace->prochainsServices($personne)),
+            'agenda' => $this->agenda->links($personne),
+            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['place' => $a, 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->espace->upcomingServices($personne)),
             'jeton' => $jeton,
             'expire_le' => $lien->getExpiresAt(),
         ]));

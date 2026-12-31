@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Demo\DonneesDeDemo;
+use App\Demo\DemoData;
 use App\Entity\Assignment;
 use App\Entity\Alert;
 use App\Entity\SyncedCell;
@@ -12,7 +12,7 @@ use App\Entity\ReceivedMessage;
 use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Quarter;
-use App\Langue\Phrases;
+use App\Language\Phrases;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -38,7 +38,7 @@ final class OutilsDevController extends AbstractController
 
     /** Vide la base, puis charge les données de démonstration (celles de germ:demo). */
     #[Route('/dev/reinitialiser', name: 'dev_reinitialiser', methods: ['POST'])]
-    public function reinitialiser(Request $request, EntityManagerInterface $em, DonneesDeDemo $demo): Response
+    public function reinitialiser(Request $request, EntityManagerInterface $em, DemoData $demo): Response
     {
         if (!$this->actifs) {
             throw $this->createNotFoundException();
@@ -55,11 +55,11 @@ final class OutilsDevController extends AbstractController
         $em->clear();
         // Les comptes au mot de passe « password » en dev seulement : ailleurs, le site est public.
         $avecComptes = 'dev' === $this->environnement;
-        $charge = $demo->charger($avecComptes);
+        $charge = $demo->load($avecComptes);
         $this->addFlash('succes', new Phrases(
             t('Test data reset: %personnes% people and %services% services.', ['%personnes%' => $charge['personnes'], '%services%' => $charge['services']]),
             $avecComptes
-                ? t('Login: %admin% or %responsable%, password “%mot_de_passe%”.', ['%admin%' => DonneesDeDemo::SUPER_ADMIN, '%responsable%' => DonneesDeDemo::RESPONSABLE, '%mot_de_passe%' => DonneesDeDemo::MOT_DE_PASSE])
+                ? t('Login: %admin% or %responsable%, password “%mot_de_passe%”.', ['%admin%' => DemoData::SUPER_ADMIN, '%responsable%' => DemoData::DEPARTMENT_ADMIN, '%mot_de_passe%' => DemoData::PASSWORD])
                 : 'Outside development, the demo records have no password: log in with the emergency account.',
             'The Google Sheets were not touched.',
         ));

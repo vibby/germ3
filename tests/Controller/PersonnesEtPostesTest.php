@@ -6,7 +6,7 @@ use App\Entity\Assignment;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Synchronisation\Synchroniseur;
+use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
@@ -56,7 +56,7 @@ final class PersonnesEtPostesTest extends WebTestCase
         return $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => $cle]);
     }
 
-    private function synchroniser(): \App\Planning\Synchronisation\Rapport
+    private function synchroniser(): \App\Planning\Sync\Report
     {
         $trimestre = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
         if (null === $trimestre) {
@@ -67,7 +67,7 @@ final class PersonnesEtPostesTest extends WebTestCase
             $this->em->flush();
         }
 
-        return static::getContainer()->get(Synchroniseur::class)->tirer($trimestre);
+        return static::getContainer()->get(Synchronizer::class)->pull($trimestre);
     }
 
     public function testCycleDeVieDUnePersonne(): void
@@ -194,8 +194,8 @@ final class PersonnesEtPostesTest extends WebTestCase
         self::assertResponseRedirects('/postes');
         $rapport = $this->synchroniser();
 
-        self::assertSame([], $rapport->alertes);
-        self::assertSame([], $rapport->changements);
+        self::assertSame([], $rapport->alerts);
+        self::assertSame([], $rapport->changes);
         self::assertTrue($this->personne('ALINE')->canTakeDuty($this->poste('entretien')));
         $crawler = $this->client->request('GET', '/planning');
         // Trois places pour l'entretien dans la première semaine.
@@ -213,7 +213,7 @@ final class PersonnesEtPostesTest extends WebTestCase
         self::assertSame('Son', $this->poste('sonorisation')->getLabel());
         self::assertSame('Son', $this->personne('IRIS')->getRoles()[0]->getLabel(), 'Le rôle est renommé, Iris le garde.');
         // La ligne est relue sans rien changer au planning.
-        self::assertSame([], $this->synchroniser()->changements);
+        self::assertSame([], $this->synchroniser()->changes);
 
         $id = $sono->getId();
         $crawler = $this->client->request('GET', '/postes/'.$id);

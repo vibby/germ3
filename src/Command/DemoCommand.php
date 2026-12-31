@@ -2,7 +2,7 @@
 
 namespace App\Command;
 
-use App\Demo\DonneesDeDemo;
+use App\Demo\DemoData;
 use App\Entity\Person;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -14,7 +14,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\When;
 
 /**
- * Charge les données de démonstration (App\Demo\DonneesDeDemo), avec les deux
+ * Charge les données de démonstration (App\Demo\DemoData), avec les deux
  * comptes au mot de passe « password ». N'existe qu'en dev : la commande n'est
  * pas déclarée en production.
  */
@@ -22,7 +22,7 @@ use Symfony\Component\DependencyInjection\Attribute\When;
 #[AsCommand(name: 'germ:demo', description: 'Charge les données de démonstration (développement seulement)')]
 final class DemoCommand extends Command
 {
-    public function __construct(private readonly DonneesDeDemo $demo, private readonly EntityManagerInterface $em)
+    public function __construct(private readonly DemoData $demo, private readonly EntityManagerInterface $em)
     {
         parent::__construct();
     }
@@ -38,16 +38,16 @@ final class DemoCommand extends Command
         if ($input->getOption('si-vide') && $this->em->getRepository(\App\Entity\Person::class)->count([]) > 0) {
             return Command::SUCCESS;
         }
-        if ($this->demo->sontChargees()) {
+        if ($this->demo->isLoaded()) {
             $io->note('Les données de démonstration sont déjà chargées.');
 
             return Command::SUCCESS;
         }
-        $charge = $this->demo->charger(true);
+        $charge = $this->demo->load(true);
         $io->success(sprintf('%d personnes, 2 départements et un trimestre de %d services chargés.', $charge['personnes'], $charge['services']));
         $io->table(['Compte', 'Identifiant', 'Password'], [
-            ['Super admin', DonneesDeDemo::SUPER_ADMIN, DonneesDeDemo::MOT_DE_PASSE],
-            ['Responsable « Son et vidéo »', DonneesDeDemo::RESPONSABLE, DonneesDeDemo::MOT_DE_PASSE],
+            ['Super admin', DemoData::SUPER_ADMIN, DemoData::PASSWORD],
+            ['Responsable « Son et vidéo »', DemoData::DEPARTMENT_ADMIN, DemoData::PASSWORD],
         ]);
 
         return Command::SUCCESS;

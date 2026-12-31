@@ -8,9 +8,9 @@ use App\Entity\Department;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Trimestre\GenerateurTrimestre;
-use App\Planning\Trimestre\PeriodeTrimestre;
-use App\Security\Responsable;
+use App\Planning\Quarter\QuarterGenerator;
+use App\Planning\Quarter\QuarterPeriod;
+use App\Security\AdminUser;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use Doctrine\ORM\EntityManagerInterface;
@@ -49,7 +49,7 @@ final class DepartementTest extends WebTestCase
             $this->em->persist($personne);
         }
         $this->em->flush();
-        $this->trimestre = $c->get(GenerateurTrimestre::class)->genererVierge(new PeriodeTrimestre(2027, 1));
+        $this->trimestre = $c->get(QuarterGenerator::class)->generateBlank(new QuarterPeriod(2027, 1));
     }
 
     /** Pauline, responsable du département Son, rattaché au poste sonorisation. */
@@ -72,7 +72,7 @@ final class DepartementTest extends WebTestCase
 
     private function seConnecterComme(\App\Entity\Person $personne): void
     {
-        $this->client->loginUser(Responsable::de($personne), 'main');
+        $this->client->loginUser(AdminUser::of($personne), 'main');
     }
 
     public function testUnSuperAdminGereLesDepartements(): void
@@ -180,7 +180,7 @@ final class DepartementTest extends WebTestCase
     {
         $pauline = $this->responsableDuSon();
         $this->seConnecterComme($pauline);
-        foreach (['/personnes', '/personnes/'.$pauline->getId(), '/personnes/nouvelle', '/postes', '/postes/nouveau', '/trimestres', '/parametres', '/parametres/messages', '/messages', '/trimestres/'.(new PeriodeTrimestre(2027, 1))->code().'/disponibilites', '/rappels/'.$this->trimestre->getId().'/2027-01-02'] as $adresse) {
+        foreach (['/personnes', '/personnes/'.$pauline->getId(), '/personnes/nouvelle', '/postes', '/postes/nouveau', '/trimestres', '/parametres', '/parametres/messages', '/messages', '/trimestres/'.(new QuarterPeriod(2027, 1))->code().'/disponibilites', '/rappels/'.$this->trimestre->getId().'/2027-01-02'] as $adresse) {
             $this->client->request('GET', $adresse);
             self::assertResponseStatusCodeSame(403, $adresse);
         }

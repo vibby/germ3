@@ -47,7 +47,7 @@
             manquee: ['Date passed', 'attention'],
             bientot: ['Not scheduled yet', 'neutre'],
         } %}
-        <twig:Section id="cycle" :titre="'Preparing %trimestre%'|trans({'%trimestre%': cycle.periode.libelleDans(app.request.locale)})"
+        <twig:Section id="cycle" :titre="'Preparing %trimestre%'|trans({'%trimestre%': cycle.periode.labelIn(app.request.locale)})"
             :intro="cycle.actif
                 ? 'Automation on: the hourly task runs each step on its date, in order, and catches up a step missed by at most %jours% days.'|trans({'%jours%': cycle.rattrapage})
                 : 'Automation suspended: nothing runs on its own. You can run each step by hand.'">
@@ -76,7 +76,7 @@
                     <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
                     <twig:Alps:Bouton :variante="cycle.actif ? 'secondaire' : 'principal'">{{ (cycle.actif ? 'Suspend automation' : 'Turn on automation')|trans }}</twig:Alps:Bouton>
                 </twig:Formulaire>
-                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">{{ 'Availability for %trimestre%'|trans({'%trimestre%': cycle.periode.libelleDans(app.request.locale)}) }}</a>
+                <a href="{{ path('suivi_disponibilites', {periode: cycle.periode.code}) }}">{{ 'Availability for %trimestre%'|trans({'%trimestre%': cycle.periode.labelIn(app.request.locale)}) }}</a>
             </twig:Actions>
         </twig:Section>
 
@@ -84,8 +84,8 @@
             <twig:ChoixSheet :action="path('trimestre_ajouter')" :jeton="csrf_token('trimestre')" :pret="selecteur_pret" avecLibelle />
         </twig:Section>
 
-        <twig:Section id="vierge" :titre="'Create the Google Sheet for %trimestre%'|trans({'%trimestre%': prochain.libelle|lower})">
-            <p>{{ 'For %trimestre%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%lien%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%trimestre%': prochain.libelle|lower|e, '%lien%': path('parametres') ~ '#departements'})|raw }}</p>
+        <twig:Section id="vierge" :titre="'Create the Google Sheet for %trimestre%'|trans({'%trimestre%': prochain.label|lower})">
+            <p>{{ 'For %trimestre%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%lien%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%trimestre%': prochain.label|lower|e, '%lien%': path('parametres') ~ '#departements'})|raw }}</p>
             {% if modele %}
                 <p>{{ 'Or reuse'|trans }} <a href="{{ path('accueil', {trimestre: modele.id}) }}">{{ modele.label }}</a>{{ ', the previous quarter: its layout and coordinators, with the new dates and an empty grid.'|trans }}</p>
             {% endif %}

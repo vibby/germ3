@@ -538,7 +538,7 @@ Trimestres propose aussi **Reprendre …** le trimestre d'avant (s'il est relié
 
 Sans trimestre de départ, la page Trimestres propose **Créer un Google Sheet
 vierge** pour le prochain trimestre civil qui n'en a pas encore : la mise en
-page habituelle du planning (`src/Planning/Trimestre/ModeleVierge.php`), les
+page habituelle du planning (`src/Planning/Quarter/BlankTemplate.php`), les
 dates et une grille vide. Le département de chaque ligne (colonne A)
 se choisit dans la page **Paramètres**. Le nom de l'église et les coordonnées
 du bas de page ne sont pas dans ce dépôt public : il faut les
@@ -694,7 +694,7 @@ lit ; un jeton qui a le droit d'écriture peut aussi remplir le planning.
   (`erreur.champs`). Un responsable de département n'écrit que ses postes.
 - **Documentation** : OpenAPI 3.1 sur `/api/v1/doc` (publique), écrite dans
   `config/api/openapi.yaml`. Ce qui sort de chaque objet est choisi champ par
-  champ dans `src/Api/Sortie.php` : aucune entité n'est sérialisée telle quelle.
+  champ dans `src/Api/Output.php` : aucune entité n'est sérialisée telle quelle.
   Un test vérifie que chaque route est documentée.
 
 ## Interface
@@ -717,7 +717,7 @@ textes des messages envoyés aux personnes) ne se traduisent pas.
 
 - **Langue** : celle du cookie `langue` si la personne l’a choisie, sinon la
   langue préférée du navigateur parmi les cinq, sinon le français
-  (`src/Langue/`). Le sélecteur (`<twig:Alps:ChoixDeLangue />`, l’entrée « Langue » à sous-menu de la navigation secondaire d’ALPS) est sur les pages
+  (`src/Language/`). Le sélecteur (`<twig:Alps:ChoixDeLangue />`, l’entrée « Langue » à sous-menu de la navigation secondaire d’ALPS) est sur les pages
   publiques et les pages de connexion ; il passe par `/langue/{code}`, qui pose
   le cookie (un an) et revient sur la page. Les pages d’administration suivent
   le même choix.

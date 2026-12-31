@@ -2,13 +2,13 @@
 
 namespace App\Controller;
 
-use App\Command\TacheHoraire;
-use App\Confidentialite\Coordonnees;
-use App\Google\AutorisationGoogle;
-use App\Planning\Synchronisation\NotesConnues;
-use App\Planning\Trimestre\Departements;
-use App\Planning\Trimestre\ModeleVierge;
-use App\Whatsapp\ReglagesWhatsapp;
+use App\Command\HourlyTask;
+use App\Privacy\ContactDetails;
+use App\Google\GoogleAuthorization;
+use App\Planning\Sync\KnownNotes;
+use App\Planning\Quarter\Departments;
+use App\Planning\Quarter\BlankTemplate;
+use App\Whatsapp\WhatsappSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -19,51 +19,51 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class ParametresController extends AbstractController
 {
     #[Route('/parametres', name: 'parametres', methods: ['GET'])]
-    public function index(\App\Repository\DepartmentRepository $listeDepartements, AutorisationGoogle $google, Departements $departements, ReglagesWhatsapp $whatsapp, Coordonnees $coordonnees, TacheHoraire $tache, NotesConnues $notes, \App\Telegram\ReglagesTelegram $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(\App\Repository\DepartmentRepository $listeDepartements, GoogleAuthorization $google, Departments $departements, WhatsappSettings $whatsapp, ContactDetails $coordonnees, HourlyTask $tache, KnownNotes $notes, \App\Telegram\TelegramSettings $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
     {
         return $this->render('parametres/index.html.twig', [
             'google_client_id' => $google->clientId(),
-            'google_a_un_secret' => $google->aUnSecret(),
-            'google_cle_api' => $google->cleApi(),
+            'google_a_un_secret' => $google->hasSecret(),
+            'google_cle_api' => $google->apiKey(),
             'google_retour' => $this->generateUrl('google_retour', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'google_configure' => $google->estConfiguree(),
-            'google_connecte' => $google->estConnectee(),
+            'google_configure' => $google->isConfigured(),
+            'google_connecte' => $google->isConnected(),
             'outils_dev' => $outilsDev,
-            'tache' => $tache->dernierPassage(),
+            'tache' => $tache->lastRun(),
             'whatsapp' => $whatsapp,
-            'whatsapp_a_un_jeton' => '' !== $whatsapp->jeton(),
-            'whatsapp_a_un_secret' => '' !== $whatsapp->secretApplication(),
+            'whatsapp_a_un_jeton' => '' !== $whatsapp->token(),
+            'whatsapp_a_un_secret' => '' !== $whatsapp->appSecret(),
             'whatsapp_webhook' => $this->generateUrl('webhook_whatsapp', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'coordonnees' => $coordonnees,
-            'coordonnees_max' => Coordonnees::LONGUEUR_MAX,
-            'lignes' => ModeleVierge::lignes(),
-            'departements' => $departements->parLigne(),
-            'departement_max' => Departements::LONGUEUR_MAX,
+            'coordonnees_max' => ContactDetails::MAX_LENGTH,
+            'lignes' => BlankTemplate::rows(),
+            'departements' => $departements->byRow(),
+            'departement_max' => Departments::MAX_LENGTH,
             'noms_departements' => array_map(static fn ($d) => mb_strtoupper($d->getName()), $listeDepartements->enOrdre()),
-            'notes' => $notes->liste(),
+            'notes' => $notes->all(),
             'telegram' => $telegram,
         ]);
     }
 
     #[Route('/parametres/departements', name: 'parametres_departements', methods: ['POST'])]
-    public function departements(Request $request, Departements $departements): Response
+    public function departements(Request $request, Departments $departements): Response
     {
         if (!$this->isCsrfTokenValid('departements', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $departements->enregistrer($request->request->all('departements'));
+        $departements->save($request->request->all('departements'));
         $this->addFlash('succes', 'Departments saved. They will be written into the next blank Google Sheets.');
 
         return $this->redirectToRoute('parametres');
     }
 
     #[Route('/parametres/textes', name: 'parametres_textes', methods: ['POST'])]
-    public function textes(Request $request, NotesConnues $notes): Response
+    public function textes(Request $request, KnownNotes $notes): Response
     {
         if (!$this->isCsrfTokenValid('textes', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $notes->remplacer(explode("\n", (string) $request->request->get('textes')));
+        $notes->replace(explode("\n", (string) $request->request->get('textes')));
         $this->addFlash('succes', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
 
         return $this->redirectToRoute('parametres', ['_fragment' => 'textes']);

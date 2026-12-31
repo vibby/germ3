@@ -3,7 +3,7 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Person;
-use App\Planning\Trimestre\GenerateurTrimestre;
+use App\Planning\Quarter\QuarterGenerator;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
@@ -281,11 +281,11 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSelectorNotExists('button:contains("Reprendre")');
         $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
 
-        $generateur = static::getContainer()->get(GenerateurTrimestre::class);
-        $prochain = $generateur->prochainePeriode();
+        $generateur = static::getContainer()->get(QuarterGenerator::class);
+        $prochain = $generateur->upcomingPeriod();
         $crawler = $client->request('GET', '/trimestres');
         self::assertSelectorTextNotContains('main', '« Préparer »');
-        if (null === $generateur->trimestreDe($prochain->precedent())) {
+        if (null === $generateur->quarterOf($prochain->previous())) {
             self::assertSelectorNotExists('button:contains("Reprendre")');
 
             return;
@@ -293,22 +293,22 @@ final class PlanningControllerTest extends WebTestCase
         // Le trimestre relié précède le prochain : le nouveau Sheet peut reprendre le sien.
         $client->submit($crawler->selectButton('Reprendre t1')->form());
         $client->followRedirect();
-        self::assertSelectorTextContains('h1', $prochain->libelle());
+        self::assertSelectorTextContains('h1', $prochain->label());
         self::assertSelectorTextContains('.g-flash', 'est prêt');
     }
 
     public function testCreerUnSheetViergePuisLeRemplir(): void
     {
         $client = $this->connecte();
-        $prochain = static::getContainer()->get(GenerateurTrimestre::class)->prochainePeriode();
+        $prochain = static::getContainer()->get(QuarterGenerator::class)->upcomingPeriod();
         $crawler = $client->request('GET', '/trimestres');
         $formulaire = $crawler->selectButton('Créer un Google Sheet vierge')->form();
         $client->submit($formulaire);
         $crawler = $client->followRedirect();
 
-        self::assertSelectorTextContains('h1', $prochain->libelle());
+        self::assertSelectorTextContains('h1', $prochain->label());
         self::assertSelectorTextContains('.g-flash', 'est prêt');
-        self::assertCount(\count($prochain->samedis()), $crawler->filter('.g-semaine'));
+        self::assertCount(\count($prochain->saturdays()), $crawler->filter('.g-semaine'));
 
         // Iris et Jules sont connus de germ, mais pas encore pour la sono.
         $sheets = static::getContainer()->get(FauxSheets::class);
@@ -341,11 +341,11 @@ final class PlanningControllerTest extends WebTestCase
         self::assertSame('MULTIMÉDIA', $crawler->selectButton('Enregistrer les départements')->form()['departements[SONORISATION]']->getValue());
 
         $crawler = $client->request('GET', '/trimestres');
-        $prochain = static::getContainer()->get(GenerateurTrimestre::class)->prochainePeriode();
+        $prochain = static::getContainer()->get(QuarterGenerator::class)->upcomingPeriod();
         $client->submit($crawler->selectButton('Créer un Google Sheet vierge')->form());
 
         $sheets = static::getContainer()->get(FauxSheets::class);
-        $valeurs = $sheets->lire((string) array_key_first($sheets->noms));
+        $valeurs = $sheets->read((string) array_key_first($sheets->noms));
         self::assertSame(['MULTIMÉDIA', 'SONORISATION'], [$valeurs[8][0], $valeurs[8][1]]);
         self::assertSame('CORPS PASTORAL', $valeurs[14][0]);
         self::assertArrayNotHasKey(0, $valeurs[15]);

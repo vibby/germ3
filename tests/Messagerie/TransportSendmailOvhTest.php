@@ -2,7 +2,7 @@
 
 namespace App\Tests\Messagerie;
 
-use App\Messagerie\TransportSendmailOvh;
+use App\Messaging\OvhSendmailTransport;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Mailer\Envelope;
@@ -15,9 +15,9 @@ use Symfony\Component\Mime\RawMessage;
 
 final class TransportSendmailOvhTest extends TestCase
 {
-    private static function transport(string $erreur): TransportSendmailOvh
+    private static function transport(string $erreur): OvhSendmailTransport
     {
-        return new TransportSendmailOvh(new class($erreur) implements TransportInterface {
+        return new OvhSendmailTransport(new class($erreur) implements TransportInterface {
             public function __construct(private readonly string $erreur)
             {
             }

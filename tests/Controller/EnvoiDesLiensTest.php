@@ -7,13 +7,13 @@ use App\Entity\AvailabilityLink;
 use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Duty;
-use App\Planning\Cycle\CycleTrimestre;
-use App\Planning\Cycle\EnvoiDesLiens;
-use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Planning\Cycle\QuarterCycle;
+use App\Planning\Cycle\LinkSending;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxWhatsapp;
-use App\Whatsapp\ReglagesWhatsapp;
+use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -28,7 +28,7 @@ final class EnvoiDesLiensTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private FauxWhatsapp $whatsapp;
-    private PeriodeTrimestre $periode;
+    private QuarterPeriod $periode;
 
     protected function setUp(): void
     {
@@ -42,8 +42,8 @@ final class EnvoiDesLiensTest extends WebTestCase
         $this->whatsapp->messages = $this->whatsapp->liens = $this->whatsapp->soumis = $this->whatsapp->liensSoumis = [];
         $this->whatsapp->refuse = '+33639980002';
         $this->whatsapp->modele = null;
-        $c->get(ReglagesWhatsapp::class)->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
-        $this->periode = new PeriodeTrimestre(2027, 1);
+        $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
+        $this->periode = new QuarterPeriod(2027, 1);
 
         $sono = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
         // nom => [poste, téléphone, accord]
@@ -62,17 +62,17 @@ final class EnvoiDesLiensTest extends WebTestCase
         $this->em->flush();
     }
 
-    private function etape(): EnvoiDesLiens
+    private function etape(): LinkSending
     {
-        return static::getContainer()->get(EnvoiDesLiens::class);
+        return static::getContainer()->get(LinkSending::class);
     }
 
     public function testChaqueBenevoleRecoitSonLien(): void
     {
-        $resume = $this->etape()->executer($this->periode);
+        $resume = $this->etape()->run($this->periode);
 
         self::assertSame('1 lien(s) envoyé(s) : 1 par WhatsApp. À prévenir autrement (impossible à joindre : Karl (WhatsApp sans numéro) ; envoi refusé : Jules).', $resume);
-        self::assertSame([['+33639980001', EnvoiDesLiens::MODELE, 'fr', ['Iris', 'janvier – mars 2027']]], $this->whatsapp->messages);
+        self::assertSame([['+33639980001', LinkSending::TEMPLATE, 'fr', ['Iris', 'janvier – mars 2027']]], $this->whatsapp->messages);
 
         // Le bouton ouvre la page personnelle d'Iris.
         $this->client->restart();
@@ -101,9 +101,9 @@ final class EnvoiDesLiensTest extends WebTestCase
 
     public function testRelanceeLEtapeNEcritPasDeuxFois(): void
     {
-        $this->etape()->executer($this->periode);
+        $this->etape()->run($this->periode);
         $this->whatsapp->refuse = null;
-        $resume = $this->etape()->executer($this->periode);
+        $resume = $this->etape()->run($this->periode);
 
         self::assertStringStartsWith('1 lien(s) envoyé(s) : 1 par WhatsApp. 1 déjà envoyé(s) avant.', $resume);
         self::assertSame(['+33639980001', '+33639980002'], array_column($this->whatsapp->messages, 0), 'Jules, refusé la première fois, reçoit le sien.');
@@ -117,20 +117,20 @@ final class EnvoiDesLiensTest extends WebTestCase
         $this->em->flush();
 
         // Sans doute le modèle pas encore approuvé : la tâche horaire réessaiera.
-        $cycle = static::getContainer()->get(CycleTrimestre::class);
+        $cycle = static::getContainer()->get(QuarterCycle::class);
         try {
-            $cycle->lancer('disponibilites', $this->periode);
+            $cycle->launch('disponibilites', $this->periode);
             self::fail('L’étape aurait dû échouer.');
         } catch (\RuntimeException $e) {
             self::assertStringStartsWith('aucun lien envoyé', $e->getMessage());
         }
-        $etape = $cycle->calendrier($this->periode, new \DateTimeImmutable('2026-12-02'))[1];
+        $etape = $cycle->schedule($this->periode, new \DateTimeImmutable('2026-12-02'))[1];
         self::assertSame('erreur', $etape['etat']);
     }
 
     public function testUneReponseAuLienNEstPasUneReponseAUnRappel(): void
     {
-        $this->etape()->executer($this->periode);
+        $this->etape()->run($this->periode);
         $message = $this->em->getRepository(\App\Entity\SentMessage::class)->findOneBy(['externalId' => 'wamid.1']);
         self::assertSame(\App\Entity\SentMessage::SUBJECT_AVAILABILITY, $message->getSubject());
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
@@ -147,7 +147,7 @@ final class EnvoiDesLiensTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
         self::assertResponseRedirects('/parametres/messages/disponibilites');
 
-        self::assertSame(EnvoiDesLiens::MODELE, $this->whatsapp->soumis[0][1]);
+        self::assertSame(LinkSending::TEMPLATE, $this->whatsapp->soumis[0][1]);
         self::assertSame([], $this->whatsapp->soumis[0][5]);
         self::assertSame(['texte' => 'Mes disponibilités', 'adresse' => 'http://localhost/disponibilites/{{1}}', 'exemple' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->liensSoumis[0]);
 

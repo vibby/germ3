@@ -9,12 +9,12 @@ use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Statut;
-use App\Reglages\Reglages;
+use App\Planning\Status;
+use App\Settings\Settings;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxWhatsapp;
-use App\Whatsapp\ReglagesWhatsapp;
+use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -49,10 +49,10 @@ final class WebhookWhatsappTest extends WebTestCase
 
     private function configurer(): string
     {
-        $reglages = static::getContainer()->get(ReglagesWhatsapp::class);
-        $reglages->enregistrerReception(self::SECRET);
+        $reglages = static::getContainer()->get(WhatsappSettings::class);
+        $reglages->saveReception(self::SECRET);
 
-        return $reglages->jetonVerification();
+        return $reglages->verifyToken();
     }
 
     /** @param array<mixed> $valeur */
@@ -135,7 +135,7 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->notifier(self::texte('wamid.1', 'Bonjour'));
         $this->notifier(self::texte('wamid.1', 'Bonjour'));
         self::assertCount(1, $whatsapp->textes, 'Une seule fois, même si Meta renvoie la notification.');
-        self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $whatsapp->textes[0][1]);
+        self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $whatsapp->textes[0][1]);
         self::assertStringNotContainsString('Oui', $whatsapp->textes[0][1]);
         self::assertStringContainsString('Tes prochains services : ', $whatsapp->textes[0][1]);
 
@@ -238,7 +238,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertSame(200, $this->notifier($valeur));
     }
 
-    private function statut(string $jour): Statut
+    private function statut(string $jour): Status
     {
         $this->em->clear();
 
@@ -256,14 +256,14 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->rappeler('2027-01-16', '2027-01-23');
         // Même sans numéro, le rappel cité dit qui répond.
         $this->repondre('1', 'Je confirme', 'rappel-2027-01-16', numero: null);
-        self::assertSame(Statut::Confirme, $this->statut('2027-01-16'));
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-23'));
+        self::assertSame(Status::Confirmed, $this->statut('2027-01-16'));
+        self::assertSame(Status::Planned, $this->statut('2027-01-23'));
         self::assertSame([], $this->alertes());
 
         $this->repondre('2', 'Je ne peux pas', 'rappel-2027-01-23');
         $this->repondre('2', 'Je ne peux pas', 'rappel-2027-01-23');
         $this->repondre('3', 'Je ne peux pas', 'rappel-2027-01-23');
-        self::assertSame(Statut::Refuse, $this->statut('2027-01-23'));
+        self::assertSame(Status::Refused, $this->statut('2027-01-23'));
         self::assertCount(1, $this->alertes());
         self::assertStringContainsString('Iris ne peut pas venir', $this->alertes()[0]);
 
@@ -283,13 +283,13 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->rappeler('2027-01-16');
         $this->repondre('1', 'Je ne peux pas', 'rappel-2027-01-16', 1799600100);
         $this->repondre('2', 'Je confirme', 'rappel-2027-01-16', 1799600000);
-        self::assertSame(Statut::Refuse, $this->statut('2027-01-16'), 'Livrée en retard.');
+        self::assertSame(Status::Refused, $this->statut('2027-01-16'), 'Livrée en retard.');
 
         $this->repondre('3', 'ok', heure: 1799600200);
-        self::assertSame(Statut::Refuse, $this->statut('2027-01-16'), 'Un « ok » isolé n’annule pas un désistement.');
+        self::assertSame(Status::Refused, $this->statut('2027-01-16'), 'Un « ok » isolé n’annule pas un désistement.');
 
         $this->repondre('4', 'Je confirme', 'rappel-2027-01-16', 1799600300);
-        self::assertSame(Statut::Confirme, $this->statut('2027-01-16'));
+        self::assertSame(Status::Confirmed, $this->statut('2027-01-16'));
         self::assertStringContainsString('finalement disponible', $this->alertes()[1]);
     }
 
@@ -297,38 +297,38 @@ final class WebhookWhatsappTest extends WebTestCase
     {
         $this->rappeler('2027-01-16');
         $this->repondre('1', 'Oui mais pas avant 10 h');
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-16'));
+        self::assertSame(Status::Planned, $this->statut('2027-01-16'));
         $this->repondre('2', 'Oui !');
-        self::assertSame(Statut::Confirme, $this->statut('2027-01-16'));
+        self::assertSame(Status::Confirmed, $this->statut('2027-01-16'));
         $this->repondre('3', 'je ne peux pas.');
-        self::assertSame(Statut::Refuse, $this->statut('2027-01-16'));
+        self::assertSame(Status::Refused, $this->statut('2027-01-16'));
     }
 
     public function testDansLeDouteLeStatutNeChangePas(): void
     {
         $this->rappeler('2027-01-16', '2027-01-23');
         $this->repondre('1', 'Oui');
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-16'), 'Deux samedis possibles.');
+        self::assertSame(Status::Planned, $this->statut('2027-01-16'), 'Deux samedis possibles.');
         $this->repondre('2', 'Je confirme', 'message-inconnu');
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-16'));
+        self::assertSame(Status::Planned, $this->statut('2027-01-16'));
 
         self::mockTime('2027-01-17 12:00');
         $this->repondre('3', 'Je confirme', 'rappel-2027-01-16');
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-16'), 'Samedi passé.');
+        self::assertSame(Status::Planned, $this->statut('2027-01-16'), 'Samedi passé.');
 
         $hugo = new \App\Entity\Person('HUGO');
         $hugo->setPhone('+33639980001');
         $this->em->persist($hugo);
         $this->em->flush();
         $this->repondre('4', 'Oui');
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-23'), 'Numéro partagé.');
+        self::assertSame(Status::Planned, $this->statut('2027-01-23'), 'Numéro partagé.');
         self::assertSame([], $this->alertes());
     }
 
     public function testUnMessageEcritRecoitLesLiensPersonnels(): void
     {
         $this->rappeler('2027-01-16', '2027-01-23');
-        static::getContainer()->get(ReglagesWhatsapp::class)->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
+        static::getContainer()->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
         $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
         // Une réponse courte n'appelle pas les liens, même si elle ne change rien.
         $this->repondre('wamid.court', 'Tout est bon');
@@ -338,7 +338,7 @@ final class WebhookWhatsappTest extends WebTestCase
         self::assertCount(1, $whatsapp->textes);
         [$numero, $texte] = $whatsapp->textes[0];
         self::assertSame('+33639980001', $numero);
-        self::assertStringStartsWith(\App\Messagerie\EspacePersonnel::TEXTE, $texte);
+        self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $texte);
         self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $texte, $services));
         self::assertSame(1, preg_match('#Modifier tes paramètres : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $texte, $compte));
         // Un deuxième message dans l'heure : pas de deuxième réponse.
@@ -354,12 +354,12 @@ final class WebhookWhatsappTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'ta place est libérée');
         self::assertSelectorTextContains('[data-service]', 'Tu t’es dit indisponible');
-        self::assertSame(Statut::Refuse, $this->statut('2027-01-16'));
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-23'));
+        self::assertSame(Status::Refused, $this->statut('2027-01-16'));
+        self::assertSame(Status::Planned, $this->statut('2027-01-23'));
         self::assertNotEmpty($this->alertes());
         $reponse = array_values(array_filter($this->recus(), fn (\App\Entity\ReceivedMessage $m) => 'web' === $m->getChannel()));
         self::assertCount(1, $reponse);
-        self::assertSame(Statut::Refuse, $reponse[0]->getReply());
+        self::assertSame(Status::Refused, $reponse[0]->getReply());
 
         // Un service d'une autre personne ne peut pas être libéré par ce lien.
         $autre = new \App\Entity\Person('JULES');
@@ -370,7 +370,7 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->client->request('POST', $services[1], ['service' => $place->getId()]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'n’est plus le tien');
-        self::assertSame(Statut::Planifie, $this->statut('2027-01-23'));
+        self::assertSame(Status::Planned, $this->statut('2027-01-23'));
 
         // Les réglages, par le second lien.
         $crawler = $this->client->request('GET', $compte[1]);
@@ -405,15 +405,15 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->client->submit($formulaire, ['secret' => self::SECRET]);
         $this->client->request('GET', '/parametres');
         $page = $this->client->getResponse()->getContent();
-        $jeton = static::getContainer()->get(ReglagesWhatsapp::class)->jetonVerification();
+        $jeton = static::getContainer()->get(WhatsappSettings::class)->verifyToken();
         self::assertSame(40, \strlen($jeton));
         self::assertStringContainsString($jeton, $page);
         self::assertStringContainsString('http://localhost/webhook/whatsapp', $page);
         self::assertStringNotContainsString(self::SECRET, $page);
-        self::assertStringNotContainsString(self::SECRET, static::getContainer()->get(Reglages::class)->brut('whatsapp_secret_application'));
+        self::assertStringNotContainsString(self::SECRET, static::getContainer()->get(Settings::class)->raw('whatsapp_secret_application'));
 
         // Réenregistrer garde le jeton déjà donné à Meta.
         $this->client->submit($formulaire, ['secret' => '']);
-        self::assertSame($jeton, static::getContainer()->get(ReglagesWhatsapp::class)->jetonVerification());
+        self::assertSame($jeton, static::getContainer()->get(WhatsappSettings::class)->verifyToken());
     }
 }

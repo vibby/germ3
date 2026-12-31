@@ -2,10 +2,10 @@
 
 namespace App\Tests\Support;
 
-use App\Carte\Geocodeur;
+use App\Map\Geocoder;
 
 /** Ne joint aucun service : répond depuis une table, et note les adresses demandées. */
-final class FauxGeocodeur implements Geocodeur
+final class FauxGeocodeur implements Geocoder
 {
     /** @var array<string, array{float, float}> adresse (sur une ligne) => coordonnées */
     public array $connues = [
@@ -18,7 +18,7 @@ final class FauxGeocodeur implements Geocodeur
 
     public bool $enPanne = false;
 
-    public function trouver(string $adresse): ?array
+    public function find(string $adresse): ?array
     {
         $this->demandes[] = $adresse;
         if ($this->enPanne) {

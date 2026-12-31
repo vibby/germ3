@@ -3,7 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Person;
-use App\Planning\Grille\Texte;
+use App\Planning\Grid\Text;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -59,13 +59,13 @@ class PersonRepository extends ServiceEntityRepository
     /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */
     public function refusDuNom(string $nom, ?\App\Entity\Person $personne = null): string|TranslatableMessage|null
     {
-        if ('' === Texte::nom($nom)) {
+        if ('' === Text::name($nom)) {
             return 'Enter a name.';
         }
         if (mb_strlen($nom) > 100) {
             return 'A name cannot exceed 100 characters.';
         }
-        if (!Texte::estUnePersonne($nom)) {
+        if (!Text::isPerson($nom)) {
             return t('“%nom%” is not a person’s name in the schedule.', ['%nom%' => $nom]);
         }
         foreach ($this->findAll() as $autre) {
@@ -87,13 +87,13 @@ class PersonRepository extends ServiceEntityRepository
             $this->getEntityManager()->getUnitOfWork()->getScheduledEntityInsertions(),
             static fn (object $entite) => $entite instanceof \App\Entity\Person,
         );
-        $cle = Texte::cle($nom);
+        $cle = Text::key($nom);
         $meilleure = null;
         $ecartMax = max(1, intdiv(\strlen($cle), 4));
         foreach ([...$this->findAll(), ...array_values($nouvelles)] as $personne) {
             foreach ([$personne->getName(), ...$personne->getAlias()] as $connu) {
-                $ecart = levenshtein($cle, Texte::cle($connu));
-                if ($ecart <= $ecartMax && !Texte::initialesDifferentes($cle, $connu)) {
+                $ecart = levenshtein($cle, Text::key($connu));
+                if ($ecart <= $ecartMax && !Text::differentInitials($cle, $connu)) {
                     $meilleure = $personne;
                     $ecartMax = $ecart - 1;
                 }

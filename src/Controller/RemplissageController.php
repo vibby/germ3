@@ -3,10 +3,10 @@
 namespace App\Controller;
 
 use App\Entity\Quarter;
-use App\Langue\Phrases;
-use App\Langue\Traduisible;
-use App\Planning\Remplissage\Proposition;
-use App\Planning\Synchronisation\Synchroniseur;
+use App\Language\Phrases;
+use App\Language\Translatable;
+use App\Planning\Filling\Proposal;
+use App\Planning\Sync\Synchronizer;
 use App\Repository\AssignmentRepository;
 use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
@@ -22,11 +22,11 @@ use function Symfony\Component\Translation\t;
 final class RemplissageController extends AbstractController
 {
     #[Route('/remplissage/{id}', name: 'remplissage', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function remplir(\App\Entity\Quarter $trimestre, Request $request, Proposition $proposition, Synchroniseur $synchroniseur, \App\Repository\DutyRepository $postes, \App\Repository\PersonRepository $personnes, \App\Repository\AssignmentRepository $affectations, ClockInterface $horloge, \App\Security\Perimetre $perimetre): Response
+    public function remplir(\App\Entity\Quarter $trimestre, Request $request, Proposal $proposition, Synchronizer $synchroniseur, \App\Repository\DutyRepository $postes, \App\Repository\PersonRepository $personnes, \App\Repository\AssignmentRepository $affectations, ClockInterface $horloge, \App\Security\Scope $perimetre): Response
     {
         $aujourdhui = $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         // Un responsable de département ne propose et n'écrit que ses postes.
-        $listePostes = $perimetre->postes($postes->enOrdre());
+        $listePostes = $perimetre->duties($postes->enOrdre());
         $listePersonnes = $personnes->findBy([], ['name' => 'ASC']);
         $erreur = null;
 
@@ -40,7 +40,7 @@ final class RemplissageController extends AbstractController
             }
             $saisie = $request->request->all('choix');
             $choix = $aEcrire = [];
-            foreach ($proposition->placesLibres($trimestre, $aujourdhui) as $date => $parPoste) {
+            foreach ($proposition->freeSlots($trimestre, $aujourdhui) as $date => $parPoste) {
                 foreach ($listePostes as $poste) {
                     for ($i = 0; $i < ($parPoste[$poste->getId()] ?? 0); ++$i) {
                         $personne = $parId[(int) ($saisie[$date][$poste->getId()][$i] ?? 0)] ?? null;
@@ -53,7 +53,7 @@ final class RemplissageController extends AbstractController
                 }
             }
             try {
-                $resultat = $synchroniseur->remplir($trimestre, $aEcrire);
+                $resultat = $synchroniseur->fill($trimestre, $aEcrire);
                 $this->addFlash($resultat['ecrites'] > 0 ? 'succes' : 'erreur', new Phrases(
                     $trimestre->isLinked() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $resultat['ecrites']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $resultat['ecrites']]),
                     $resultat['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $resultat['ignorees']]) : null,
@@ -62,10 +62,10 @@ final class RemplissageController extends AbstractController
                 return $this->redirectToRoute('accueil', ['trimestre' => $trimestre->getId()]);
             } catch (\Throwable $e) {
                 // On garde les choix à l'écran.
-                $erreur = t('The Google Sheet could not be filled: %erreur%', ['%erreur%' => Traduisible::de($e)]);
+                $erreur = t('The Google Sheet could not be filled: %erreur%', ['%erreur%' => Translatable::of($e)]);
             }
         } else {
-            $choix = $proposition->proposer($trimestre, $aujourdhui);
+            $choix = $proposition->propose($trimestre, $aujourdhui);
         }
         $ids = array_map(static fn ($p) => $p->getId(), $listePostes);
         foreach ($choix as $date => $parPoste) {
@@ -95,7 +95,7 @@ final class RemplissageController extends AbstractController
         arsort($total);
         $dates = [];
         foreach (array_keys($choix) as $date) {
-            $dates[$date] = Synchroniseur::dateLisible($date, $request->getLocale());
+            $dates[$date] = Synchronizer::readableDate($date, $request->getLocale());
         }
 
         return $this->render('remplissage/apercu.html.twig', [

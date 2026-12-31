@@ -3,7 +3,7 @@
         {#- pre-line : pas d'espace autour du texte -#}
         <span data-apercu-target="apercu">{{ rempli }}</span>
     </div>
-    {% if modele.boutons or modele.lien or modele.suite %}
-        <div class="g-apercu__clavier">{% for b in modele.boutons %}<span>{{ b }}</span>{% endfor %}{% if modele.lien %}<span>↗ Mes disponibilités</span>{% endif %}{% if modele.suite %}<span>↗ Tes prochains services</span><span>↗ Modifier tes paramètres</span>{% endif %}</div>
+    {% if modele.buttons or modele.link or modele.followUp %}
+        <div class="g-apercu__clavier">{% for b in modele.buttons %}<span>{{ b }}</span>{% endfor %}{% if modele.link %}<span>↗ Mes disponibilités</span>{% endif %}{% if modele.followUp %}<span>↗ Tes prochains services</span><span>↗ Modifier tes paramètres</span>{% endif %}</div>
     {% endif %}
 </div>

@@ -3,7 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Department;
-use App\Planning\Grille\Texte;
+use App\Planning\Grid\Text;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -25,7 +25,7 @@ class DepartmentRepository extends ServiceEntityRepository
     public function nomme(string $nom, ?\App\Entity\Department $sauf = null): ?\App\Entity\Department
     {
         foreach ($this->findAll() as $departement) {
-            if ($departement !== $sauf && Texte::libelle($departement->getName()) === Texte::libelle($nom)) {
+            if ($departement !== $sauf && Text::label($departement->getName()) === Text::label($nom)) {
                 return $departement;
             }
         }

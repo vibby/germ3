@@ -8,7 +8,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use function Symfony\Component\Translation\t;
 
 /** API WhatsApp Cloud de Meta. */
-final class CloudApi implements ClientWhatsapp
+final class CloudApi implements WhatsappClient
 {
     private const API = 'https://graph.facebook.com/v27.0/';
 
@@ -23,16 +23,16 @@ final class CloudApi implements ClientWhatsapp
 
     public function __construct(
         private readonly HttpClientInterface $httpClient,
-        private readonly ReglagesWhatsapp $reglages,
+        private readonly WhatsappSettings $settings,
     ) {
     }
 
-    public function envoyerModele(string $numero, string $modele, string $langue, array $parametres, ?string $finDuLien = null): string
+    public function sendTemplate(string $numero, string $modele, string $langue, array $parametres, ?string $finDuLien = null): string
     {
-        if (!$this->reglages->estConfigure()) {
-            throw new EnvoiRefuse('WhatsApp is not configured.');
+        if (!$this->settings->isConfigured()) {
+            throw new SendRefused('WhatsApp is not configured.');
         }
-        [$statut, $donnees] = $this->appeler('POST', $this->reglages->idNumero().'/messages', ['json' => [
+        [$statut, $donnees] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
             'messaging_product' => 'whatsapp',
             'to' => ltrim($numero, '+'),
             'type' => 'template',
@@ -51,15 +51,15 @@ final class CloudApi implements ClientWhatsapp
         ]], 'WhatsApp did not answer: the message may have gone. Check before sending it again.');
         $id = $donnees['messages'][0]['id'] ?? null;
 
-        return \is_string($id) ? $id : throw self::refus($statut, $donnees);
+        return \is_string($id) ? $id : throw self::refusal($statut, $donnees);
     }
 
-    public function envoyerTexte(string $numero, string $texte): string
+    public function sendText(string $numero, string $texte): string
     {
-        if (!$this->reglages->estConfigure()) {
-            throw new EnvoiRefuse('WhatsApp is not configured.');
+        if (!$this->settings->isConfigured()) {
+            throw new SendRefused('WhatsApp is not configured.');
         }
-        [$statut, $donnees] = $this->appeler('POST', $this->reglages->idNumero().'/messages', ['json' => [
+        [$statut, $donnees] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
             'messaging_product' => 'whatsapp',
             'to' => ltrim($numero, '+'),
             'type' => 'text',
@@ -67,17 +67,17 @@ final class CloudApi implements ClientWhatsapp
         ]], 'WhatsApp did not answer: the message may have gone.');
         $id = $donnees['messages'][0]['id'] ?? null;
 
-        return \is_string($id) ? $id : throw self::refus($statut, $donnees);
+        return \is_string($id) ? $id : throw self::refusal($statut, $donnees);
     }
 
-    public function lireNumero(): NumeroWhatsapp
+    public function readNumber(): WhatsappNumber
     {
         $champs = 'display_phone_number,verified_name,name_status,quality_rating';
         // new_name_status n'existe pas pour tous les numéros : sans lui si Meta le refuse.
         foreach ([$champs.',new_name_status', $champs] as $liste) {
-            [$statut, $donnees] = $this->appeler('GET', $this->reglages->idNumero(), ['query' => ['fields' => $liste]], 'WhatsApp did not answer: the number’s status is unknown.');
+            [$statut, $donnees] = $this->call('GET', $this->settings->numberId(), ['query' => ['fields' => $liste]], 'WhatsApp did not answer: the number’s status is unknown.');
             if (isset($donnees['display_phone_number'])) {
-                return new NumeroWhatsapp(
+                return new WhatsappNumber(
                     (string) $donnees['display_phone_number'],
                     (string) ($donnees['verified_name'] ?? ''),
                     (string) ($donnees['name_status'] ?? 'NONE'),
@@ -87,18 +87,18 @@ final class CloudApi implements ClientWhatsapp
             }
         }
 
-        throw self::refus($statut, $donnees);
+        throw self::refusal($statut, $donnees);
     }
 
-    public function lireModele(string $modele, string $langue): ?ModeleMessage
+    public function readTemplate(string $modele, string $langue): ?WhatsappTemplate
     {
-        [$statut, $donnees] = $this->appeler('GET', $this->reglages->idCompte().'/message_templates', ['query' => [
+        [$statut, $donnees] = $this->call('GET', $this->settings->accountId().'/message_templates', ['query' => [
             'name' => $modele,
             'fields' => 'id,name,language,status,category,rejected_reason,components',
             'limit' => 100,
         ]], 'WhatsApp did not answer: the template’s status is unknown.');
         if (!\is_array($donnees['data'] ?? null)) {
-            throw self::refus($statut, $donnees);
+            throw self::refusal($statut, $donnees);
         }
         // Le filtre de Meta peut aussi rendre des noms voisins et d'autres langues.
         foreach ($donnees['data'] as $m) {
@@ -119,13 +119,13 @@ final class CloudApi implements ClientWhatsapp
             }
             $motif = $m['rejected_reason'] ?? 'NONE';
 
-            return new ModeleMessage((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $texte, 'NONE' === $motif ? null : $motif, $boutons);
+            return new WhatsappTemplate((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $texte, 'NONE' === $motif ? null : $motif, $boutons);
         }
 
         return null;
     }
 
-    public function soumettreModele(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons, ?array $lien = null): void
+    public function submitTemplate(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons, ?array $lien = null): void
     {
         $contenu = ['components' => [
             ['type' => 'BODY', 'text' => $texte, 'example' => ['body_text' => [$exemples]]],
@@ -139,9 +139,9 @@ final class CloudApi implements ClientWhatsapp
         if (null === $id) {
             $contenu = ['name' => $modele, 'language' => $langue, 'category' => 'UTILITY'] + $contenu;
         }
-        [$statut, $donnees] = $this->appeler('POST', $id ?? $this->reglages->idCompte().'/message_templates', ['json' => $contenu], 'WhatsApp did not answer: the text may have been submitted. Reload the page before trying again.');
+        [$statut, $donnees] = $this->call('POST', $id ?? $this->settings->accountId().'/message_templates', ['json' => $contenu], 'WhatsApp did not answer: the text may have been submitted. Reload the page before trying again.');
         if (!isset($donnees['id']) && true !== ($donnees['success'] ?? null)) {
-            throw self::refus($statut, $donnees);
+            throw self::refusal($statut, $donnees);
         }
     }
 
@@ -150,23 +150,23 @@ final class CloudApi implements ClientWhatsapp
      *
      * @return array{int, array<string, mixed>}
      */
-    private function appeler(string $methode, string $chemin, array $options, string $panne): array
+    private function call(string $methode, string $chemin, array $options, string $panne): array
     {
         try {
             $reponse = $this->httpClient->request($methode, self::API.$chemin, $options + [
-                'auth_bearer' => $this->reglages->jeton(),
+                'auth_bearer' => $this->settings->token(),
                 'timeout' => 15,
             ]);
             $donnees = json_decode($reponse->getContent(false), true);
 
             return [$reponse->getStatusCode(), \is_array($donnees) ? $donnees : []];
         } catch (ExceptionInterface) {
-            throw new EnvoiRefuse($panne);
+            throw new SendRefused($panne);
         }
     }
 
     /** @param array<string, mixed> $donnees */
-    private static function refus(int $statut, array $donnees): EnvoiRefuse
+    private static function refusal(int $statut, array $donnees): SendRefused
     {
         $erreur = $donnees['error'] ?? [];
         $code = $erreur['code'] ?? $statut;
@@ -176,7 +176,7 @@ final class CloudApi implements ClientWhatsapp
         $explication = self::EXPLICATIONS[$code] ?? null;
 
         return null === $explication
-            ? EnvoiRefuse::traduisible('Refused by WhatsApp: %detail% (code %code%).', $refus)
-            : EnvoiRefuse::traduisible('Refused by WhatsApp: %detail% (code %code%). %explication%', [...$refus, '%explication%' => t($explication)]);
+            ? SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%).', $refus)
+            : SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%). %explication%', [...$refus, '%explication%' => t($explication)]);
     }
 }

@@ -5,7 +5,7 @@
 {% block body %}
 <div class="g-page">
     <twig:EnTete titre="Messages received" :intro="messages is empty ? null : 'The last %nombre%. germ recognises “Je confirme” and “Je ne suis plus disponible” (or “Je ne peux pas”) in reply to a WhatsApp reminder; the rest is to be read. Texts written to the Telegram bot also arrive here. To any other message, germ replies that it cannot answer and sends the person’s personal links.'|trans({'%nombre%': max})" />
-    {% if not whatsapp.peutRecevoir %}
+    {% if not whatsapp.canReceive %}
         <twig:Alerte type="attention" class="g-etroit">{{ 'To receive WhatsApp replies, set up reception in the'|trans }} <a href="{{ path('parametres') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alerte>
     {% endif %}
 
@@ -48,7 +48,7 @@
                         <strong>{{ m.person ? m.person.fullName : (m.profileName ?: 'Unknown'|trans) }}</strong>
                         {% if m.channel == 'telegram' %}<twig:Pastille>{{ 'Telegram'|trans }}</twig:Pastille>{% elseif m.channel == 'email' %}<twig:Pastille>{{ 'link in an e-mail'|trans }}</twig:Pastille>{% elseif m.channel == 'web' %}<twig:Pastille>{{ '“My services” page'|trans }}</twig:Pastille>{% endif %}
                         {% if not m.person %}<twig:Pastille ton="attention">{{ 'not in People'|trans }}</twig:Pastille>{% endif %}
-                        {% if m.reply %}<twig:Pastille :ton="m.reply.value == 'confirme' ? 'ok' : (m.reply.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': m.reply.libelle|trans, '%date%': m.day|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
+                        {% if m.reply %}<twig:Pastille :ton="m.reply.value == 'confirme' ? 'ok' : (m.reply.value == 'refuse' ? 'vide' : 'neutre')">{{ '%reponse% for %date%'|trans({'%reponse%': m.reply.label|trans, '%date%': m.day|date('d/m/Y', false)}) }}</twig:Pastille>{% endif %}
                         <span class="g-aide">{{ m.phone ? m.phone ~ ' · ' : '' }}{{ m.sentAt|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
                     </header>
                     <p class="g-message__texte">{{ m.text }}</p>

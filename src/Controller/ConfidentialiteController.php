@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Confidentialite\Coordonnees;
+use App\Privacy\ContactDetails;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ConfidentialiteController extends AbstractController
 {
-    public function __construct(private readonly Coordonnees $coordonnees)
+    public function __construct(private readonly ContactDetails $coordonnees)
     {
     }
 
@@ -18,7 +18,7 @@ final class ConfidentialiteController extends AbstractController
     #[Route('/confidentialite', name: 'confidentialite', methods: ['GET'])]
     public function page(): Response
     {
-        if (!$this->coordonnees->sontCompletes()) {
+        if (!$this->coordonnees->isComplete()) {
             throw $this->createNotFoundException();
         }
 
@@ -29,7 +29,7 @@ final class ConfidentialiteController extends AbstractController
     #[Route('/mentions-legales', name: 'mentions_legales', methods: ['GET'])]
     public function mentionsLegales(): Response
     {
-        if (!$this->coordonnees->mentionsCompletes()) {
+        if (!$this->coordonnees->legalNoticeComplete()) {
             throw $this->createNotFoundException();
         }
 
@@ -42,11 +42,11 @@ final class ConfidentialiteController extends AbstractController
         if (!$this->isCsrfTokenValid('mentions_legales', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $erreur = $this->coordonnees->enregistrerMentions(...array_map(
+        $erreur = $this->coordonnees->saveLegalNotice(...array_map(
             static fn (string $champ) => trim((string) $request->request->get($champ)),
             ['directeur', 'hebergeur', 'hebergeur_adresse', 'hebergeur_telephone'],
         ));
-        $succes = $this->coordonnees->mentionsCompletes()
+        $succes = $this->coordonnees->legalNoticeComplete()
             ? 'Legal notice saved. The page is online.'
             : 'Legal notice saved. The page will go online once the responsible organisation\'s details are entered.';
         $this->addFlash(null === $erreur ? 'succes' : 'erreur', $erreur ?? $succes);
@@ -60,7 +60,7 @@ final class ConfidentialiteController extends AbstractController
         if (!$this->isCsrfTokenValid('confidentialite', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $erreur = $this->coordonnees->enregistrer(...array_map(
+        $erreur = $this->coordonnees->save(...array_map(
             static fn (string $champ) => trim((string) $request->request->get($champ)),
             ['responsable', 'email', 'adresse'],
         ));

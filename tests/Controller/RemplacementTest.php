@@ -9,17 +9,17 @@ use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Duty;
 use App\Entity\Quarter;
-use App\Planning\Disponibilites\Disponibilites;
-use App\Planning\Statut;
-use App\Planning\Synchronisation\Synchroniseur;
-use App\Planning\Trimestre\GenerateurTrimestre;
-use App\Planning\Trimestre\PeriodeTrimestre;
+use App\Planning\Availability\Availabilities;
+use App\Planning\Status;
+use App\Planning\Sync\Synchronizer;
+use App\Planning\Quarter\QuarterGenerator;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\BaseVide;
 use App\Tests\Support\Connexion;
 use App\Tests\Support\FauxSheets;
 use App\Tests\Support\FauxWhatsapp;
-use App\Whatsapp\Remplacements;
-use App\Whatsapp\ReglagesWhatsapp;
+use App\Whatsapp\Replacements;
+use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -54,9 +54,9 @@ final class RemplacementTest extends WebTestCase
         $this->whatsapp->messages = $this->whatsapp->textes = [];
         $this->whatsapp->refuse = null;
 
-        $reglages = $c->get(ReglagesWhatsapp::class);
-        $reglages->enregistrer('123456', 'jeton', 'rappel_planning', '654321');
-        $reglages->enregistrerReception(self::SECRET);
+        $reglages = $c->get(WhatsappSettings::class);
+        $reglages->save('123456', 'jeton', 'rappel_planning', '654321');
+        $reglages->saveReception(self::SECRET);
 
         $sono = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
         $video = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'video']);
@@ -77,13 +77,13 @@ final class RemplacementTest extends WebTestCase
             $this->em->persist($personne);
         }
         $this->em->flush();
-        $periode = new PeriodeTrimestre(2027, 1);
-        $c->get(Disponibilites::class)->repondre($this->personne('LÉA'), $periode, array_values(array_diff($periode->samedis(), [self::SAMEDI])));
+        $periode = new QuarterPeriod(2027, 1);
+        $c->get(Availabilities::class)->answer($this->personne('LÉA'), $periode, array_values(array_diff($periode->saturdays(), [self::SAMEDI])));
 
-        $this->trimestre = $c->get(GenerateurTrimestre::class)->genererVierge($periode);
+        $this->trimestre = $c->get(QuarterGenerator::class)->generateBlank($periode);
         // Iris à la sono le 16 janvier.
         $this->sheets->taper($this->trimestre->getSpreadsheetId(), 'E9', 'IRIS');
-        $c->get(Synchroniseur::class)->tirer($this->trimestre);
+        $c->get(Synchronizer::class)->pull($this->trimestre);
         $rappel = new \App\Entity\SentMessage($this->personne('IRIS'), new \DateTimeImmutable(self::SAMEDI), 'Rappel');
         $rappel->sent('rappel-iris');
         $this->em->persist($rappel);
@@ -117,11 +117,11 @@ final class RemplacementTest extends WebTestCase
     public function testRappelParEmailEtDesistementParLien(): void
     {
         $this->parEmail('IRIS', 'iris@example.org');
-        $rappels = static::getContainer()->get(\App\Whatsapp\Rappels::class);
-        $prepares = $rappels->preparer($this->trimestre, self::SAMEDI);
+        $rappels = static::getContainer()->get(\App\Whatsapp\Reminders::class);
+        $prepares = $rappels->prepare($this->trimestre, self::SAMEDI);
         $iris = $this->personne('IRIS');
         self::assertNull($prepares[$iris->getId()]['empechement']);
-        $envoi = $rappels->envoyer($this->trimestre, self::SAMEDI, [$iris->getId() => $prepares[$iris->getId()]['dernier']->getId()]);
+        $envoi = $rappels->send($this->trimestre, self::SAMEDI, [$iris->getId() => $prepares[$iris->getId()]['dernier']->getId()]);
         self::assertSame(1, $envoi['envoyes']);
         self::assertSame([], $this->whatsapp->messages, 'rien par WhatsApp');
         $courriel = self::getMailerMessages()[0];
@@ -132,12 +132,12 @@ final class RemplacementTest extends WebTestCase
         // Ouvrir le lien ne change rien : une messagerie peut l'avoir vérifié.
         $crawler = $this->client->request('GET', $lien);
         self::assertResponseIsSuccessful();
-        self::assertSame(Statut::Planifie, $this->place()->getStatus());
+        self::assertSame(Status::Planned, $this->place()->getStatus());
         self::assertSame('no-referrer', $this->client->getResponse()->headers->get('Referrer-Policy'));
 
         $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
         self::assertSelectorTextContains('#merci', 'ta place est libérée');
-        self::assertSame(Statut::Refuse, $this->place()->getStatus());
+        self::assertSame(Status::Refused, $this->place()->getStatus());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->demandesRecues()));
         $crawler = $this->client->request('GET', '/personnes/'.$this->personne('IRIS')->getId());
         self::assertStringContainsString('lien d’un e-mail', $crawler->filter('[data-historique]')->text());
@@ -152,10 +152,10 @@ final class RemplacementTest extends WebTestCase
     public function testChaqueEmailPorteLesLiensDesServicesEtDesReglages(): void
     {
         $this->parEmail('IRIS', 'iris@example.org');
-        $rappels = static::getContainer()->get(\App\Whatsapp\Rappels::class);
+        $rappels = static::getContainer()->get(\App\Whatsapp\Reminders::class);
         $iris = $this->personne('IRIS');
-        $prepares = $rappels->preparer($this->trimestre, self::SAMEDI);
-        $rappels->envoyer($this->trimestre, self::SAMEDI, [$iris->getId() => $prepares[$iris->getId()]['dernier']->getId()]);
+        $prepares = $rappels->prepare($this->trimestre, self::SAMEDI);
+        $rappels->send($this->trimestre, self::SAMEDI, [$iris->getId() => $prepares[$iris->getId()]['dernier']->getId()]);
         $courriel = self::getMailerMessages()[0];
         self::assertStringContainsString('Tes prochains services', (string) $courriel->getHtmlBody());
         self::assertStringContainsString('Modifier tes paramètres', (string) $courriel->getHtmlBody());
@@ -175,7 +175,7 @@ final class RemplacementTest extends WebTestCase
 
         // Un simple mot (« Merci, c'est noté ») les porte aussi.
         $this->parEmail('IRIS', 'iris@example.org');
-        static::getContainer()->get(\App\Messagerie\Messagerie::class)->ecrire($this->personne('IRIS'), 'Merci, c’est noté.');
+        static::getContainer()->get(\App\Messaging\Messenger::class)->write($this->personne('IRIS'), 'Merci, c’est noté.');
         self::assertStringContainsString('Modifier tes paramètres : http', end(self::getMailerMessages())->getTextBody());
     }
 
@@ -197,38 +197,38 @@ final class RemplacementTest extends WebTestCase
     public function testServicesDuTrimestreParEmail(): void
     {
         $this->parEmail('IRIS', 'iris@example.org');
-        $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
+        $resume = static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1));
         self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par e-mail.', $resume);
         self::assertStringStartsWith('/disponibilites/', $this->lienDeLEmail('iris@example.org', 'Mes disponibilités'));
 
         $crawler = $this->client->request('GET', $this->lienDeLEmail('iris@example.org', 'Tout est bon'));
         $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
         self::assertSelectorTextContains('#merci', '1 service(s) confirmé(s)');
-        self::assertSame(Statut::Confirme, $this->place()->getStatus());
+        self::assertSame(Status::Confirmed, $this->place()->getStatus());
     }
 
     public function testServicesDuTrimestreEtToutEstBon(): void
     {
-        $resume = static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
+        $resume = static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1));
 
         self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par WhatsApp.', $resume);
-        self::assertSame([['+33639980001', \App\Planning\Cycle\EnvoiDesSabbats::MODELE, 'fr', ['Iris', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation)']]], $this->whatsapp->messages);
+        self::assertSame([['+33639980001', \App\Planning\Cycle\SabbathMessages::TEMPLATE, 'fr', ['Iris', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation)']]], $this->whatsapp->messages);
         self::assertNotEmpty($this->whatsapp->liens[0], 'le bouton ouvre ses disponibilités');
 
         $this->bouton('w9', 'Tout est bon', 'wamid.1', '+33639980001');
         $this->em->clear();
         $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['person' => $this->personne('IRIS')]);
-        self::assertSame(Statut::Confirme, $place->getStatus());
+        self::assertSame(Status::Confirmed, $place->getStatus());
         self::assertSame([], $this->demandesRecues());
 
         // Relancée, l'étape n'écrit pas deux fois.
-        static::getContainer()->get(\App\Planning\Cycle\EnvoiDesSabbats::class)->executer(new PeriodeTrimestre(2027, 1));
+        static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1));
         self::assertCount(1, $this->whatsapp->messages);
     }
 
     public function testPlusDisponibleSurSaPageLanceUnRemplacement(): void
     {
-        $jeton = static::getContainer()->get(Disponibilites::class)->creerLien($this->personne('IRIS'), new PeriodeTrimestre(2027, 1));
+        $jeton = static::getContainer()->get(Availabilities::class)->createLink($this->personne('IRIS'), new QuarterPeriod(2027, 1));
         $this->client->request('POST', '/disponibilites/'.$jeton, ['reponse' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
         self::assertResponseRedirects();
         $crawler = $this->client->request('GET', '/personnes/'.$this->personne('IRIS')->getId());
@@ -236,7 +236,7 @@ final class RemplacementTest extends WebTestCase
 
         $this->em->clear();
         $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['person' => $this->personne('IRIS')]);
-        self::assertSame(Statut::Refuse, $place->getStatus());
+        self::assertSame(Status::Refused, $place->getStatus());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->demandesRecues()));
         self::assertStringContainsString('Iris ne peut pas venir', $this->alertes()[0]);
 
@@ -262,7 +262,7 @@ final class RemplacementTest extends WebTestCase
     {
         $recues = [];
         foreach ($this->whatsapp->messages as $i => [$numero, $modele]) {
-            if (Remplacements::MODELE === $modele) {
+            if (Replacements::TEMPLATE === $modele) {
                 $recues[$numero] = 'wamid.'.($i + 1);
             }
         }
@@ -294,14 +294,14 @@ final class RemplacementTest extends WebTestCase
         self::assertSame(['+33639980002', '+33639980003'], array_keys($recues));
         self::assertSame(['Jules', 'Iris', 'sonorisation', 'samedi 16 janv'], $this->whatsapp->messages[0][3]);
         self::assertStringContainsString('proposée par WhatsApp à 2 personne(s)', $this->alertes()[0]);
-        self::assertSame(Statut::Refuse, $this->place()->getStatus());
+        self::assertSame(Status::Refused, $this->place()->getStatus());
 
         $this->bouton('w2', 'Je le remplace', $recues['+33639980002'], '+33639980002');
 
         $place = $this->place();
         self::assertSame('JULES', $place->getPerson()->getName());
-        self::assertSame(Statut::Confirme, $place->getStatus());
-        self::assertSame('JULES', $this->sheets->lire($this->trimestre->getSpreadsheetId())[8][4], 'Écrit dans le Google Sheet.');
+        self::assertSame(Status::Confirmed, $place->getStatus());
+        self::assertSame('JULES', $this->sheets->read($this->trimestre->getSpreadsheetId())[8][4], 'Écrit dans le Google Sheet.');
         $demande = $this->em->getRepository(\App\Entity\ReplacementRequest::class)->findOneBy([]);
         self::assertSame(\App\Entity\ReplacementRequest::FILLED, $demande->getState());
         self::assertStringContainsString('Jules remplace Iris', $this->alertes()[1]);
@@ -329,12 +329,12 @@ final class RemplacementTest extends WebTestCase
     public function testSansVolontaireLeResponsableEstPrevenu(): void
     {
         $this->bouton('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
-        $remplacements = static::getContainer()->get(Remplacements::class);
+        $remplacements = static::getContainer()->get(Replacements::class);
 
-        self::assertSame(0, $remplacements->cloreLesEchues(), 'Pas encore l’échéance.');
+        self::assertSame(0, $remplacements->closeExpired(), 'Pas encore l’échéance.');
         // 48 heures plus tard.
         self::mockTime('2027-01-12 12:01');
-        self::assertSame(1, $remplacements->cloreLesEchues());
+        self::assertSame(1, $remplacements->closeExpired());
         self::assertStringContainsString('personne n’a accepté de remplacer Iris', end($this->alertes()));
         self::assertSame(\App\Entity\ReplacementRequest::UNANSWERED, $this->em->getRepository(\App\Entity\ReplacementRequest::class)->findOneBy([])->getState());
     }

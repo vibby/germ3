@@ -2,7 +2,7 @@
 
 namespace App\Controller;
 
-use App\Agenda\Agenda;
+use App\Calendar\Calendar;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,13 +16,13 @@ final class AgendaController extends AbstractController
     private const ESSAIS = 30;
 
     #[Route('/agenda/{id}/{jeton}.ics', name: 'agenda', methods: ['GET'], requirements: ['id' => '\d+', 'jeton' => '[A-Za-z0-9_-]{43}'])]
-    public function flux(int $id, string $jeton, Request $request, Agenda $agenda, #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache): Response
+    public function flux(int $id, string $jeton, Request $request, Calendar $agenda, #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache): Response
     {
         $essais = $cache->getItem('agenda_essais_'.hash('sha256', (string) $request->getClientIp()));
         if ($essais->isHit() && $essais->get() >= self::ESSAIS) {
             return new Response('Too many attempts. Try again in ten minutes.', 429);
         }
-        $personne = $agenda->trouver($id, $jeton);
+        $personne = $agenda->find($id, $jeton);
         if (null === $personne) {
             $cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
 
