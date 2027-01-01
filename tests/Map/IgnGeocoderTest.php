@@ -15,7 +15,7 @@ final class IgnGeocoderTest extends TestCase
             'type' => 'Feature',
             'geometry' => ['type' => 'Point', 'coordinates' => [-1.559, 47.214]],
             'properties' => ['label' => '2 Place Royale 44000 Nantes', 'score' => $score],
-        ]]]));
+        ]]], \JSON_THROW_ON_ERROR));
     }
 
     public function testFindsTheCoordinates(): void
@@ -29,8 +29,8 @@ final class IgnGeocoderTest extends TestCase
         $found = (new IgnGeocoder($http))->find("2 place Royale\n44000   Nantes");
 
         self::assertSame(['latitude' => 47.214, 'longitude' => -1.559, 'label' => '2 Place Royale 44000 Nantes'], $found);
-        self::assertStringStartsWith('https://data.geopf.fr/geocodage/search?', $request);
-        parse_str((string) parse_url($request, \PHP_URL_QUERY), $query);
+        self::assertStringStartsWith('https://data.geopf.fr/geocodage/search?', (string) $request);
+        parse_str((string) parse_url((string) $request, \PHP_URL_QUERY), $query);
         self::assertSame(['q' => '2 place Royale 44000 Nantes', 'limit' => '1', 'index' => 'address'], $query);
     }
 

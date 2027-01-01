@@ -3,6 +3,8 @@
 namespace App\Tests\Map;
 
 use App\Map\IgnTowns;
+use App\Support\Values;
+use App\Tests\Support\Given;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
@@ -10,15 +12,18 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /** IGN answers taken from real answers (December 2026), reduced. */
 final class IgnTownsTest extends TestCase
 {
-    /** @param array<string, list<array<string, string>>> $replies request (q, and citycode or postcode) => properties of the places */
+    /**
+     * @param array<array-key, list<array<string, string>>> $replies  request (q, and citycode or postcode) => properties of the places
+     * @param array<mixed>                                  $requests
+     */
     private static function ign(array $replies, ?array &$requests = []): IgnTowns
     {
         return new IgnTowns(new MockHttpClient(function (string $method, string $url) use ($replies, &$requests) {
             parse_str((string) parse_url($url, \PHP_URL_QUERY), $q);
             $requests[] = $q;
-            $key = $q['q'].(isset($q['citycode']) ? '@'.$q['citycode'] : '').(isset($q['postcode']) ? '#'.$q['postcode'] : '');
+            $key = Values::string($q, 'q').(isset($q['citycode']) ? '@'.Values::string($q, 'citycode') : '').(isset($q['postcode']) ? '#'.Values::string($q, 'postcode') : '');
 
-            return new MockResponse(json_encode(['features' => array_map(fn ($p) => ['properties' => $p], $replies[$key] ?? [])]));
+            return new MockResponse(json_encode(['features' => array_map(fn ($p) => ['properties' => $p], $replies[$key] ?? [])], \JSON_THROW_ON_ERROR));
         }));
     }
 
@@ -31,7 +36,7 @@ final class IgnTownsTest extends TestCase
             'avenue@44109' => [['postcode' => '44200']],
         ], $requests);
         self::assertSame([['town' => 'Nantes', 'postcodes' => ['44000', '44100', '44200', '44300']]], $ign->byName('Nantes'));
-        self::assertSame(['q' => 'Nantes', 'type' => 'municipality', 'limit' => '20', 'index' => 'address'], $requests[0]);
+        self::assertSame(['q' => 'Nantes', 'type' => 'municipality', 'limit' => '20', 'index' => 'address'], Given::first(Given::array($requests)));
     }
 
     public function testSameNamedTownsStayDistinct(): void

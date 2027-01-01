@@ -17,6 +17,7 @@ use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -61,7 +62,7 @@ final class FillingTest extends WebTestCase
 
     private function sync(): void
     {
-        static::getContainer()->get(Synchronizer::class)->pull($this->em->find(Quarter::class, $this->quarter->getId()));
+        static::getContainer()->get(Synchronizer::class)->pull(Given::found($this->em->find(Quarter::class, $this->quarter->getId())));
     }
 
     /** @return array<string, list<string>> date => noms */
@@ -70,8 +71,8 @@ final class FillingTest extends WebTestCase
         $this->em->clear();
         $result = [];
         foreach ($this->em->getRepository(Assignment::class)->findBy([], ['date' => 'ASC']) as $a) {
-            self::assertTrue($a->getPerson()->canTakeDuty($a->getDuty()));
-            $result[$a->getDate()->format('Y-m-d')][] = $a->getPerson()->getName();
+            self::assertTrue(Given::found($a->getPerson())->canTakeDuty($a->getDuty()));
+            $result[$a->getDate()->format('Y-m-d')][] = Given::found($a->getPerson())->getName();
         }
 
         return $result;
@@ -108,10 +109,10 @@ final class FillingTest extends WebTestCase
         }
         self::assertCount(11, $count);
         self::assertLessThanOrEqual(2, max($count) - min($count));
-        self::assertStringStartsWith("IRIS\n", $this->sheets->read($id)[8][3]);
+        self::assertStringStartsWith("IRIS\n", Given::string($this->sheets->read($id)[8][3]));
 
         // The Sheet read again gives exactly the same schedule.
-        $report = static::getContainer()->get(Synchronizer::class)->pull($this->em->find(Quarter::class, $this->quarter->getId()));
+        $report = static::getContainer()->get(Synchronizer::class)->pull(Given::found($this->em->find(Quarter::class, $this->quarter->getId())));
         self::assertSame([], $report->changes);
         self::assertSame([], $report->alerts);
 
@@ -137,7 +138,7 @@ final class FillingTest extends WebTestCase
         self::assertSelectorTextContains('main', 'ne vit plus que dans germ');
         self::assertSelectorNotExists('a[href*="docs.google.com"]');
         self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));
-        $quarter = $this->em->find(Quarter::class, $this->quarter->getId());
+        $quarter = Given::found($this->em->find(Quarter::class, $this->quarter->getId()));
         self::assertFalse($quarter->isLinked());
         self::assertSame(['2027-01-09' => ['IRIS']], $this->byDate(), 'Le planning est gardé.');
 
@@ -165,7 +166,7 @@ final class FillingTest extends WebTestCase
         $this->sheets->files['autre-sheet-00000000000'] = $sheet;
         $link = function (string $address) {
             $crawler = $this->client->request('GET', '/fr/planning');
-            $this->client->request('POST', $crawler->filter('#link-sheet form')->attr('action'), [
+            $this->client->request('POST', Given::found($crawler->filter('#link-sheet form')->attr('action')), [
                 '_token' => $crawler->filter('#link-sheet input[name="_token"]')->attr('value'),
                 'address' => $address,
             ]);
@@ -175,12 +176,12 @@ final class FillingTest extends WebTestCase
         // An unreadable file: nothing changes.
         $link('sheet-absent-0000000000');
         self::assertSelectorTextContains('.is-error', 'Ce Google Sheet n’est pas relié : sa lecture a échoué');
-        self::assertFalse($this->em->find(Quarter::class, $this->quarter->getId())->isLinked());
+        self::assertFalse(Given::found($this->em->find(Quarter::class, $this->quarter->getId()))->isLinked());
 
         $crawler = $link('autre-sheet-00000000000');
         self::assertSelectorTextContains('.is-success', 'est relié au nouveau Google Sheet');
         self::assertCount(1, $crawler->filter('button:contains("Synchroniser")'));
-        self::assertSame('autre-sheet-00000000000', $this->em->find(Quarter::class, $this->quarter->getId())->getSpreadsheetId());
+        self::assertSame('autre-sheet-00000000000', Given::found($this->em->find(Quarter::class, $this->quarter->getId()))->getSpreadsheetId());
         $byDate = $this->byDate();
         self::assertSame(['2027-01-09' => ['IRIS']], $byDate, 'Le contenu du fichier remplace le planning.');
     }
@@ -201,13 +202,13 @@ final class FillingTest extends WebTestCase
     public function testChoicesChangedBeforeWriting(): void
     {
         $id = $this->quarter->getSpreadsheetId();
-        $find = fn (string $className, array $criteriaList) => (string) $this->em->getRepository($className)->findOneBy($criteriaList)->getId();
-        [$slideshow, $video] = [$find(Duty::class, ['key' => 'diaporama']), $find(Duty::class, ['key' => 'video'])];
+        $find = fn (string $key) => (string) Given::found($this->em->getRepository(Duty::class)->findOneBy(['key' => $key]))->getId();
+        [$slideshow, $video] = [$find('diaporama'), $find('video')];
         $form = $this->client->request('GET', '/fr/remplissage/'.$this->quarter->getId())->selectButton('Écrire dans le Google Sheet')->form();
         // On the 2nd: nobody on slides. On the 9th: a compound first name, alone in the cell.
         foreach (['2027-01-02' => 'OLGA', '2027-01-09' => 'JEAN PAUL'] as $date => $name) {
-            $form["choice[$date][$slideshow][0]"]->setValue('');
-            $form["choice[$date][$video][0]"]->setValue($find(Person::class, ['name' => $name]));
+            Given::field($form, "choice[$date][$slideshow][0]")->setValue('');
+            Given::field($form, "choice[$date][$video][0]")->setValue((string) Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => $name]))->getId());
         }
         $this->client->submit($form);
 
@@ -248,7 +249,7 @@ final class FillingTest extends WebTestCase
     public function testTheProposalRespectsAvailability(): void
     {
         $this->reply();
-        $soundDuty = $this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation'])->getId();
+        $soundDuty = Given::found(Given::found($this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation']))->getId());
 
         $proposal = static::getContainer()->get(Proposal::class)->propose($this->quarter, new \DateTimeImmutable('2026-12-24'));
 
@@ -257,7 +258,7 @@ final class FillingTest extends WebTestCase
                 self::assertNotSame('IRIS', $person?->getName(), 'Iris n’est disponible aucun samedi.');
             }
         }
-        self::assertSame([null], array_unique($proposal['2027-01-16'][$soundDuty]), 'Personne n’est libre pour la sono le 16 janvier.');
+        self::assertSame([null], array_values(array_unique(array_map(fn (?Person $p) => $p?->getName(), $proposal['2027-01-16'][$soundDuty]))), 'Personne n’est libre pour la sono le 16 janvier.');
         self::assertNotNull($proposal['2027-01-23'][$soundDuty][0], 'Sans réponse ou disponible : proposé.');
     }
 
@@ -267,7 +268,7 @@ final class FillingTest extends WebTestCase
         $availabilities = static::getContainer()->get(Availabilities::class);
         $period = new QuarterPeriod(2027, 1);
         $all = $period->saturdays();
-        $soundDuty = $this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation'])->getId();
+        $soundDuty = Given::found(Given::found($this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation']))->getId());
         $slots = \count(static::getContainer()->get(Proposal::class)->propose($this->quarter, new \DateTimeImmutable('2026-12-24'))['2027-01-16'][$soundDuty] ?? []);
         foreach ($this->em->getRepository(Person::class)->findAll() as $person) {
             match ($person->getName()) {
@@ -290,18 +291,21 @@ final class FillingTest extends WebTestCase
     public function testEachEventHasItsDatesAndThePeopleOfItsVenue(): void
     {
         $event = fn (string $label) => $this->em->getRepository(Event::class)->findOneBy(['label' => $label]);
-        $brouzils = new Duty($event('Culte des Brouzils'), 'musique_brouzils', 'Musique', 'MUSIQUE LES BROUZILS', 1, 10);
-        $sunday = new Duty($event('Dimanche'), 'dimanche', 'Activité du dimanche', 'EN SEMAINE', 1, 11);
+        $brouzils = new Duty(Given::found($event('Culte des Brouzils')), 'musique_brouzils', 'Musique', 'MUSIQUE LES BROUZILS', 1, 10);
+        $sunday = new Duty(Given::found($event('Dimanche')), 'dimanche', 'Activité du dimanche', 'EN SEMAINE', 1, 11);
         $this->em->persist($brouzils);
         $this->em->persist($sunday);
         $venue = $this->em->getRepository(Venue::class)->findOneBy(['name' => 'Les Brouzils']);
         foreach ($this->em->getRepository(Person::class)->findAll() as $person) {
-            match ($person->getName()) {
-                // Aline is from Les Brouzils; Olga, from Nantes, ticked the duty but will not be offered there.
-                'ALINE' => [$person->setVenue($venue), $person->addDuty($brouzils)],
-                'OLGA' => [$person->addDuty($brouzils), $person->addDuty($sunday)],
-                default => null,
-            };
+            // Aline is from Les Brouzils; Olga, from Nantes, ticked the duty but will not be offered there.
+            if ('ALINE' === $person->getName()) {
+                $person->setVenue($venue);
+                $person->addDuty($brouzils);
+            }
+            if ('OLGA' === $person->getName()) {
+                $person->addDuty($brouzils);
+                $person->addDuty($sunday);
+            }
         }
         $this->em->flush();
 
@@ -322,20 +326,20 @@ final class FillingTest extends WebTestCase
 
         // When filling, the name goes in the Saturday's column, under the "EN SEMAINE" row.
         $first = array_key_first(array_filter($proposal, fn ($byDuty) => isset($byDuty[$sunday->getId()])));
-        static::getContainer()->get(Synchronizer::class)->fill($this->quarter, [$first => [$sunday->getId() => [$this->em->getRepository(Person::class)->findOneBy(['name' => 'OLGA'])]]]);
+        static::getContainer()->get(Synchronizer::class)->fill($this->quarter, [$first => [Given::found($sunday->getId()) => [Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'OLGA']))]]]);
         $this->em->clear();
-        $assignment = $this->em->getRepository(Assignment::class)->findOneBy(['duty' => $sunday->getId()]);
+        $assignment = Given::found($this->em->getRepository(Assignment::class)->findOneBy(['duty' => $sunday->getId()]));
         self::assertSame($first, $assignment->getDate()->format('Y-m-d'));
-        $read = (new \App\Planning\Grid\GridReader())->read($this->sheets->read($this->quarter->getSpreadsheetId()), [$this->em->find(Duty::class, $sunday->getId())]);
-        self::assertSame('OLGA', $read->text($this->em->find(Duty::class, $sunday->getId()), (new \DateTimeImmutable($first))->modify('-1 day')->format('Y-m-d')));
+        $read = (new \App\Planning\Grid\GridReader())->read($this->sheets->read($this->quarter->getSpreadsheetId()), [Given::found($this->em->find(Duty::class, $sunday->getId()))]);
+        self::assertSame('OLGA', $read->text(Given::found($this->em->find(Duty::class, $sunday->getId())), (new \DateTimeImmutable($first))->modify('-1 day')->format('Y-m-d')));
     }
 
     public function testARoleServesInEachVenue(): void
     {
         $event = fn (string $label) => $this->em->getRepository(Event::class)->findOneBy(['label' => $label]);
         $venue = fn (string $name) => $this->em->getRepository(Venue::class)->findOneBy(['name' => $name]);
-        $northLoire = new Duty($event('Culte de Nord Loire'), 'parole_nord', 'Prise de parole', 'PRÉDICATION NORD LOIRE', 1, 20);
-        $brouzils = new Duty($event('Culte des Brouzils'), 'parole_brouzils', $northLoire->getRole(), 'PRÉDICATION LES BROUZILS', 1, 21);
+        $northLoire = new Duty(Given::found($event('Culte de Nord Loire')), 'parole_nord', 'Prise de parole', 'PRÉDICATION NORD LOIRE', 1, 20);
+        $brouzils = new Duty(Given::found($event('Culte des Brouzils')), 'parole_brouzils', $northLoire->getRole(), 'PRÉDICATION LES BROUZILS', 1, 21);
         $this->em->persist($northLoire);
         $this->em->persist($brouzils);
         foreach (['PAUL' => 'Nord Loire', 'RUTH' => 'Les Brouzils'] as $name => $l) {
@@ -364,12 +368,12 @@ final class FillingTest extends WebTestCase
     {
         $event = fn (string $label) => $this->em->getRepository(Event::class)->findOneBy(['label' => $label]);
         $duties = [
-            new Duty($event('Culte de Nord Loire'), 'a', 'Prise de parole', 'PRÉDICATION NORD LOIRE'),
-            new Duty($event('Culte des Brouzils'), 'b', 'Prise de parole', 'PRÉDICATION LES BROUZILS'),
-            new Duty($event('Culte des Brouzils'), 'c', 'Musique', 'MUSIQUE LES BROUZILS'),
-            new Duty($event('Samedi après-midi'), 'd', 'Programme de l’après-midi', 'SABBAT APRÈS-MIDI'),
-            new Duty($event('Dimanche'), 'e', 'Activité du dimanche', 'EN SEMAINE'),
-            new Duty($event('Mercredi soir'), 'f', 'Réunion du mercredi', 'MERCREDI*'),
+            new Duty(Given::found($event('Culte de Nord Loire')), 'a', 'Prise de parole', 'PRÉDICATION NORD LOIRE'),
+            new Duty(Given::found($event('Culte des Brouzils')), 'b', 'Prise de parole', 'PRÉDICATION LES BROUZILS'),
+            new Duty(Given::found($event('Culte des Brouzils')), 'c', 'Musique', 'MUSIQUE LES BROUZILS'),
+            new Duty(Given::found($event('Samedi après-midi')), 'd', 'Programme de l’après-midi', 'SABBAT APRÈS-MIDI'),
+            new Duty(Given::found($event('Dimanche')), 'e', 'Activité du dimanche', 'EN SEMAINE'),
+            new Duty(Given::found($event('Mercredi soir')), 'f', 'Réunion du mercredi', 'MERCREDI*'),
         ];
 
         // The blank Sheet germ generates: each duty has its row, distinct from the others.

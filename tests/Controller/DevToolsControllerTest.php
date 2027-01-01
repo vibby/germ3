@@ -11,6 +11,7 @@ use App\Entity\Quarter;
 use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -52,7 +53,7 @@ final class DevToolsControllerTest extends WebTestCase
         self::assertSame(15, $em->getRepository(Person::class)->count([]));
         self::assertSame(2, $em->getRepository(Department::class)->count([]));
         // Outside dev, no password known to everyone.
-        $admin = $em->getRepository(Person::class)->findOneBy(['email' => DemoData::SUPER_ADMIN]);
+        $admin = Given::found($em->getRepository(Person::class)->findOneBy(['email' => DemoData::SUPER_ADMIN]));
         self::assertTrue($admin->isAdmin());
         self::assertNull($admin->getPassword());
         self::assertSame(1, $em->getRepository(GoogleAccount::class)->count([]));

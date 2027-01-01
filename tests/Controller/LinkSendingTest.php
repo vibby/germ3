@@ -12,6 +12,7 @@ use App\Planning\Cycle\QuarterCycle;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -87,7 +88,7 @@ final class LinkSendingTest extends WebTestCase
         self::assertSelectorTextContains('#banner', 'Bonjour Iris');
 
         // Jules's link went nowhere: it is revoked.
-        $jules = $this->em->getRepository(Person::class)->findOneBy(['name' => 'JULES']);
+        $jules = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'JULES']));
         foreach ($this->em->getRepository(AvailabilityLink::class)->findBy(['person' => $jules]) as $link) {
             self::assertFalse($link->isValid(new \DateTimeImmutable('2026-12-02 10:00')));
         }
@@ -153,10 +154,9 @@ final class LinkSendingTest extends WebTestCase
 
         $this->step()->run($this->period);
 
-        $email = self::getMailerMessage();
-        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $email);
+        $email = Given::email(self::getMailerMessage());
         self::assertSame('Planning: tu disponibilidad', $email->getSubject());
-        $text = (string) $email->getTextBody();
+        $text = (string) Given::string($email->getTextBody());
         self::assertStringContainsString('Hola Iris, soy Onésime', $text);
         self::assertStringContainsString('enero – marzo 2027', $text);
         // The button, the personal links and the e-mail's own note, in Spanish, with Spanish addresses.
@@ -179,7 +179,7 @@ final class LinkSendingTest extends WebTestCase
     public function testAllRefusedTheStepIsInError(): void
     {
         $this->whatsapp->refused = '+33639980001';
-        $jules = $this->em->getRepository(Person::class)->findOneBy(['name' => 'JULES']);
+        $jules = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'JULES']));
         $jules->giveWhatsappConsent(false);
         $this->em->flush();
 
@@ -203,9 +203,9 @@ final class LinkSendingTest extends WebTestCase
     public function testAReplyToTheLinkIsNotAReplyToAReminder(): void
     {
         $this->step()->run($this->period);
-        $message = $this->em->getRepository(SentMessage::class)->findOneBy(['externalId' => 'wamid.1']);
+        $message = Given::found($this->em->getRepository(SentMessage::class)->findOneBy(['externalId' => 'wamid.1']));
         self::assertSame(SentMessage::SUBJECT_AVAILABILITY, $message->getSubject());
-        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']));
         self::assertSame([], $this->em->getRepository(SentMessage::class)->remindedDays($iris, new \DateTimeImmutable('2026-01-01')));
     }
 
@@ -214,7 +214,7 @@ final class LinkSendingTest extends WebTestCase
         $crawler = $this->client->request('GET', '/fr/parametres/messages/disponibilites');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#preview-whatsapp', 'Mes disponibilités');
-        $crawler = $this->client->request('GET', $crawler->filter('#state-whatsapp [data-url]')->attr('data-url'));
+        $crawler = $this->client->request('GET', (string) $crawler->filter('#state-whatsapp [data-url]')->attr('data-url'));
         self::assertSelectorTextContains('body', 'n’existe pas encore');
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
         self::assertResponseRedirects('/fr/parametres/messages/disponibilites');

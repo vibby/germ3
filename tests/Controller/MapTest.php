@@ -5,8 +5,10 @@ namespace App\Tests\Controller;
 use App\Entity\Department;
 use App\Entity\Person;
 use App\Security\AdminUser;
+use App\Support\Values;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeGeocoder;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -41,6 +43,9 @@ final class MapTest extends WebTestCase
         return $person;
     }
 
+    /**
+     * @param array<mixed> $fields
+     */
     private function save(Person $person, array $fields): void
     {
         $crawler = $this->client->request('GET', '/fr/personnes/'.$person->getId());
@@ -51,7 +56,7 @@ final class MapTest extends WebTestCase
     {
         $this->em->clear();
 
-        return $this->em->find(Person::class, $person->getId());
+        return Given::found($this->em->find(Person::class, $person->getId()));
     }
 
     public function testTheAddressGivesTheCoordinates(): void
@@ -147,10 +152,10 @@ final class MapTest extends WebTestCase
         self::assertSelectorTextContains('#views [aria-current="page"]', 'Carte');
         self::assertSelectorTextNotContains('#main-menu', 'Carte');
         self::assertSelectorExists('#filters input[name="view"][value="map"]');
-        $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
+        $points = json_decode(Given::found($crawler->filter('[data-controller="map"]')->attr('data-map-points-value')), true);
         self::assertSame([['id' => $zoe->getId(), 'name' => 'Zoé Test', 'address' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'record' => '/fr/personnes/'.$zoe->getId()]], $points);
-        self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
-        self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
+        self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', Given::found($this->client->getResponse()->headers->get('Content-Security-Policy')));
+        self::assertStringContainsString('frame-ancestors \'none\'', Given::found($this->client->getResponse()->headers->get('Content-Security-Policy')));
         self::assertSelectorTextContains('#map-without-address', '1 personne n’a pas d’adresse postale');
         // From the record, a link shows the person on the map.
         $this->client->request('GET', '/fr/personnes/'.$zoe->getId());
@@ -162,7 +167,7 @@ final class MapTest extends WebTestCase
 
     public function testTheMapFollowsThePageFilters(): void
     {
-        $soundDuty = $this->em->getRepository(\App\Entity\Role::class)->findOneBy(['label' => 'Sonorisation']);
+        $soundDuty = Given::found($this->em->getRepository(\App\Entity\Role::class)->findOneBy(['label' => 'Sonorisation']));
         $zoe = $this->record();
         $zoe->locate(47.214, -1.559);
         $zoe->setRoles([$soundDuty]);
@@ -171,12 +176,12 @@ final class MapTest extends WebTestCase
         $this->em->flush();
 
         $crawler = $this->client->request('GET', '/fr/personnes?view=map&role='.$soundDuty->getId());
-        $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
-        self::assertSame(['Zoé Test'], array_column($points, 'name'));
+        $points = json_decode(Given::found($crawler->filter('[data-controller="map"]')->attr('data-map-points-value')), true);
+        self::assertSame(['Zoé Test'], array_column(Given::array($points), 'name'));
         // Switching to the list keeps the filter.
         self::assertSelectorExists('#views a[href="/fr/personnes?role='.$soundDuty->getId().'"]');
         $crawler = $this->client->request('GET', '/fr/personnes?view=map&name=noah');
-        self::assertSame(['Noah Test'], array_column(json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true), 'name'));
+        self::assertSame(['Noah Test'], array_column(Given::array(json_decode(Given::found($crawler->filter('[data-controller="map"]')->attr('data-map-points-value')), true)), 'name'));
     }
 
     public function testTheChurchIsOnTheMap(): void
@@ -190,8 +195,8 @@ final class MapTest extends WebTestCase
         // The Settings address starts with the association's name: only the lines with numbers find the church.
         static::getContainer()->get(\App\Privacy\ContactDetails::class)->save('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
         $crawler = $this->client->request('GET', '/fr/personnes?view=map');
-        $church = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-church-value'), true);
-        self::assertSame([47.214, -1.559], [$church['lat'], $church['lon']]);
+        $church = json_decode(Given::found($crawler->filter('[data-controller="map"]')->attr('data-map-church-value')), true);
+        self::assertSame([47.214, -1.559], [Values::at($church, 'lat'), Values::at($church, 'lon')]);
         self::assertSelectorTextContains('#map-church', '2 place Royale');
         // Found once: kept as long as the address does not change.
         $requests = \count($this->geocoder->requests);
@@ -211,7 +216,7 @@ final class MapTest extends WebTestCase
         $crawler = $this->client->request('GET', $token);
         self::assertSelectorExists('#address input[name="street"][autocomplete="address-line1"]');
         $form = $crawler->selectButton('Enregistrer mes choix')->form();
-        $form['channel']->select('email');
+        Given::choice($form, 'channel')->select('email');
         $this->client->submit($form, ['street' => '2 place Royale', 'postcode' => '44000', 'town' => 'Nantes']);
         $zoe = $this->reread($zoe);
         self::assertSame('2 place Royale, 44000 Nantes', $zoe->getAddress());
@@ -226,18 +231,18 @@ final class MapTest extends WebTestCase
     {
         static::getContainer()->get(\App\Security\Invitations::class)->invite('zoe@example.org', null, 'Marc');
         $link = null;
-        foreach (self::getMailerMessages() as $message) {
-            preg_match('#/fr/invitation/[A-Za-z0-9_-]{20,}#', $message->getTextBody(), $found) && $link = $found[0];
+        foreach (Given::emails(self::getMailerMessages()) as $message) {
+            preg_match('#/fr/invitation/[A-Za-z0-9_-]{20,}#', Given::string($message->getTextBody()), $found) && $link = $found[0];
         }
         $this->client->request('GET', '/fr/deconnexion');
-        $crawler = $this->client->request('GET', $link);
+        $crawler = $this->client->request('GET', (string) $link);
         self::assertSelectorExists('#address input[name="postcode"]');
         $this->client->submit($crawler->selectButton('Créer mon compte')->form([
             'first_name' => 'Zoé', 'last_name' => 'Test', 'password' => 'un mot de passe assez long', 'confirmation' => 'un mot de passe assez long',
             'street' => '1 rue du Jardin', 'postcode' => '44000', 'town' => 'Nantes',
         ]));
         self::assertResponseRedirects();
-        $zoe = $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = Given::found($this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']));
         $this->em->refresh($zoe);
         self::assertSame('1 rue du Jardin, 44000 Nantes', $zoe->getAddress());
         self::assertSame([47.2196, -1.5426], [$zoe->getLatitude(), $zoe->getLongitude()]);

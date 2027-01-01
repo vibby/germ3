@@ -4,10 +4,9 @@ namespace App\Tests\Controller;
 
 use App\Language\Languages;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\Translation\MessageCatalogueInterface;
-use Symfony\Component\Translation\TranslatorBagInterface;
 use Symfony\Component\Yaml\Yaml;
 
 final class LanguageTest extends WebTestCase
@@ -106,22 +105,21 @@ final class LanguageTest extends WebTestCase
         foreach (array_keys(Languages::NAMES) as $language) {
             $catalogue = Yaml::parseFile(__DIR__.'/../../translations/messages.'.$language.'.yaml');
             self::assertNotEmpty($catalogue);
-            foreach ($catalogue as $french => $translation) {
-                self::assertIsString($translation, $french);
+            foreach (Given::array($catalogue) as $french => $translation) {
+                self::assertIsString($translation, Given::string($french));
                 self::assertSame($this->variables((string) $french), $this->variables($translation), $language.' : '.$french);
                 self::assertSame(substr_count((string) $french, '<'), substr_count($translation, '<'), $language.' : '.$french);
             }
         }
 
         $translator = static::getContainer()->get('translator');
-        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
-        self::assertInstanceOf(MessageCatalogueInterface::class, $translator->getCatalogue('pt'));
+        self::assertTrue($translator->getCatalogue('pt')->has('Login'));
         self::assertSame('Iniciar sessão', $translator->trans('Login', [], null, 'pt'));
         self::assertSame('Connexion', $translator->trans('Login', [], null, 'fr'));
         // Every catalogue has the same keys.
-        $keys = array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.fr.yaml'));
+        $keys = array_keys(Given::array(Yaml::parseFile(__DIR__.'/../../translations/messages.fr.yaml')));
         foreach (array_keys(Languages::NAMES) as $language) {
-            self::assertSame($keys, array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.'.$language.'.yaml')), $language);
+            self::assertSame($keys, array_keys(Given::array(Yaml::parseFile(__DIR__.'/../../translations/messages.'.$language.'.yaml'))), $language);
         }
     }
 

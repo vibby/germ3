@@ -8,8 +8,10 @@ use App\Entity\Quarter;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Sync\Synchronizer;
+use App\Support\Values;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -92,7 +94,7 @@ final class QuarterGeneratorTest extends KernelTestCase
         // The merged grid is undone, not the title.
         $undone = array_column(array_column($this->sheets->requests, 'unmergeCells'), 'range');
         self::assertCount(1, $undone);
-        self::assertSame(8, $undone[0]['startRowIndex']);
+        self::assertSame(8, Values::at($undone, 0, 'startRowIndex'));
         // Nothing imported: the grid is empty.
         self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['quarter' => $new]));
     }
@@ -179,6 +181,6 @@ final class QuarterGeneratorTest extends KernelTestCase
         $this->generator->generate($this->source);
 
         $this->expectExceptionMessage('existe déjà');
-        $this->generator->generate($this->em->find(Quarter::class, $this->source->getId()));
+        $this->generator->generate(Given::found($this->em->find(Quarter::class, $this->source->getId())));
     }
 }

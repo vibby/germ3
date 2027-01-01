@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Person;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeTowns;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -27,6 +28,9 @@ final class AddressCompletionTest extends WebTestCase
         $this->emptyDatabase($this->em);
     }
 
+    /**
+     * @param array<mixed> $fields
+     */
     private function save(Person $person, array $fields): void
     {
         $crawler = $this->client->request('GET', '/fr/personnes/'.$person->getId());
@@ -47,7 +51,7 @@ final class AddressCompletionTest extends WebTestCase
     {
         $this->em->clear();
 
-        return $this->em->find(Person::class, $person->getId());
+        return Given::found($this->em->find(Person::class, $person->getId()));
     }
 
     public function testASinglePostcodeOrASingleTownIsCompleted(): void
@@ -102,13 +106,13 @@ final class AddressCompletionTest extends WebTestCase
         $this->em->flush();
         $token = '/fr/mon-compte/jeton-de-test-commune';
         $form = $this->client->request('GET', $token)->selectButton('Enregistrer mes choix')->form();
-        $form['channel']->select('email');
+        Given::choice($form, 'channel')->select('email');
         $this->client->submit($form, ['postcode' => '', 'town' => 'Nantes']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('#field-postcode-error', 'précise-le');
 
         $form = $this->client->request('GET', $token)->selectButton('Enregistrer mes choix')->form();
-        $form['channel']->select('email');
+        Given::choice($form, 'channel')->select('email');
         $this->client->submit($form, ['postcode' => '44800', 'town' => '']);
         self::assertResponseRedirects();
         self::assertSame('Saint-Herblain', $this->reread($zoe)->getTown());

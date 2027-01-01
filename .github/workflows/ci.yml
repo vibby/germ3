@@ -202,7 +202,6 @@ jobs:
             compose.yaml
             phpunit.dist.xml
             phpstan.dist.neon
-            phpstan-baseline.neon
             .php-cs-fixer.dist.php
             .env.dev
             .env.test

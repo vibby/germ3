@@ -10,6 +10,7 @@ use App\Entity\Quarter;
 use App\Messaging\PersonalSpace;
 use App\Planning\Status;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -93,7 +94,7 @@ final class CalendarTest extends WebTestCase
     public function testAWrongOrRenewedLinkDoesNotWork(): void
     {
         $address = $this->calendar()->url($this->iris);
-        $this->client->request('GET', preg_replace('#/[A-Za-z0-9_-]{43}\.ics$#', '/'.str_repeat('a', 43).'.ics', $address));
+        $this->client->request('GET', (string) preg_replace('#/[A-Za-z0-9_-]{43}\.ics$#', '/'.str_repeat('a', 43).'.ics', $address));
         self::assertResponseStatusCodeSame(404);
         // One person's token is not valid for another.
         $other = new Person('JULES');
@@ -104,7 +105,7 @@ final class CalendarTest extends WebTestCase
 
         // After a request, Doctrine starts from a fresh manager: the person is read again.
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $iris = $em->find(Person::class, $this->iris->getId());
+        $iris = Given::found($em->find(Person::class, $this->iris->getId()));
         $iris->renewCalendar();
         $em->flush();
         $this->client->request('GET', $address);
@@ -115,7 +116,7 @@ final class CalendarTest extends WebTestCase
 
     public function testTheServicesPageGivesAndRenewsTheLink(): void
     {
-        $page = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['links'][0]['address'];
+        $page = Given::found(static::getContainer()->get(PersonalSpace::class)->response($this->iris))['links'][0]['address'];
         $crawler = $this->client->request('GET', $page);
         $https = $crawler->filter('#calendar input[readonly]')->attr('value');
         self::assertSame($this->calendar()->url($this->iris), $https);
@@ -132,7 +133,7 @@ final class CalendarTest extends WebTestCase
 
     public function testTheSettingsPageAlsoGivesTheLink(): void
     {
-        $tally = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['links'][1]['address'];
+        $tally = Given::found(static::getContainer()->get(PersonalSpace::class)->response($this->iris))['links'][1]['address'];
         self::assertStringContainsString('/fr/mon-compte/', $tally);
         $crawler = $this->client->request('GET', $tally);
         self::assertResponseIsSuccessful();

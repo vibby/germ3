@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Invitation;
 use App\Entity\Person;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -47,14 +48,15 @@ final class InvitationTest extends WebTestCase
         $crawler = $this->client->request('GET', '/fr/personnes/responsables');
         $form = $crawler->selectButton('Envoyer l’invitation')->form(['email' => $email]);
         if (null !== $department) {
-            $form['department']->select((string) $department->getId());
+            Given::choice($form, 'department')->select((string) $department->getId());
         }
         if (null !== $record) {
-            $form['person']->select((string) $this->em->getRepository(Person::class)->findOneBy(['name' => $record])->getId());
+            Given::choice($form, 'person')->select((string) Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => $record]))->getId());
         }
         $this->client->submit($form);
         self::assertResponseRedirects('/fr/personnes/responsables#invite');
-        $this->email = self::getMailerMessage();
+        $message = self::getMailerMessage();
+        $this->email = $message instanceof Email ? $message : null;
         $link = null === $this->email ? null : $this->receivedLink();
         $this->client->followRedirect();
 
@@ -63,7 +65,7 @@ final class InvitationTest extends WebTestCase
 
     public function testTheInvitationGoesOutInTheRecordsLanguage(): void
     {
-        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']));
         $marc->setLanguage('es');
         $this->em->flush();
 
@@ -74,31 +76,31 @@ final class InvitationTest extends WebTestCase
         self::assertResponseRedirects('/en/people/coordinators');
         $crawler = $this->client->followRedirect();
         $form = $crawler->selectButton('Send the invitation')->form(['email' => 'marc@example.org']);
-        $form['person']->select((string) $marc->getId());
+        Given::choice($form, 'person')->select((string) $marc->getId());
         $this->client->submit($form);
-        $email = self::getMailerMessage();
-        self::assertInstanceOf(Email::class, $email);
+        $email = Given::email(self::getMailerMessage());
         self::assertSame('germ: cree su cuenta', $email->getSubject());
         self::assertStringContainsString('<html lang="es">', (string) $email->getHtmlBody());
 
         // An address without a record: in French.
         $crawler = $this->client->request('GET', '/en/people/coordinators');
         $this->client->submit($crawler->selectButton('Send the invitation')->form(['email' => 'nouveau@example.org']));
-        self::assertSame('germ : créer votre compte', self::getMailerMessage()?->getSubject());
+        self::assertSame('germ : créer votre compte', Given::email(self::getMailerMessage())->getSubject());
     }
 
     private ?Email $email = null;
 
     private function receivedLink(): string
     {
-        $email = self::getMailerMessage();
-        self::assertInstanceOf(Email::class, $email);
+        $email = Given::email(self::getMailerMessage());
         self::assertEmailCount(1);
-        preg_match('#http://localhost(/fr/invitation/[A-Za-z0-9_-]+)#', (string) $email->getTextBody(), $m);
 
-        return $m[1];
+        return Given::match('#http://localhost(/fr/invitation/[A-Za-z0-9_-]+)#', Given::string($email->getTextBody()), 1);
     }
 
+    /**
+     * @param array<mixed> $fields
+     */
     private function create(string $link, array $fields): void
     {
         $this->client->getCookieJar()->clear();
@@ -118,13 +120,13 @@ final class InvitationTest extends WebTestCase
         self::connect($this->client);
         $sound = new \App\Entity\Department('Son');
         $this->em->persist($sound);
-        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']));
         $marc->setEmail('marc@example.org');
         $this->em->flush();
         $crawler = $this->client->request('GET', '/fr/personnes/'.$marc->getId());
         $form = $crawler->selectButton('Envoyer l’invitation')->form();
-        self::assertSame('marc@example.org', $form['email']->getValue(), 'Son adresse est proposée.');
-        $form['department']->select((string) $sound->getId());
+        self::assertSame('marc@example.org', Given::field($form, 'email')->getValue(), 'Son adresse est proposée.');
+        Given::choice($form, 'department')->select((string) $sound->getId());
         $this->client->submit($form);
         self::assertResponseRedirects('/fr/personnes/'.$marc->getId().'#access');
         $link = $this->receivedLink();
@@ -153,7 +155,7 @@ final class InvitationTest extends WebTestCase
         $this->create($link, ['last_name' => 'Perrin']);
         self::assertResponseRedirects('/fr/connexion?username=marc@example.org');
         $this->em->clear();
-        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']));
         self::assertTrue($marc->canLogIn());
         self::assertTrue($marc->isSuperAdmin(), 'Aucun département choisi cette fois.');
         self::assertSame('Marc Perrin', $marc->getFullName());
@@ -164,11 +166,11 @@ final class InvitationTest extends WebTestCase
         $sound = new \App\Entity\Department('Son');
         $this->em->persist($sound);
         $this->em->flush();
-        $link = $this->invite('zoe@example.org', null, $sound);
+        $link = Given::found($this->invite('zoe@example.org', null, $sound));
         self::assertSelectorTextContains('[data-invitation]', 'département Son');
         $this->create($link, ['first_name' => 'Zoé', 'last_name' => 'Test']);
         $this->em->clear();
-        $zoe = $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = Given::found($this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']));
         self::assertSame('Son', $zoe->getDepartment()?->getName());
         self::assertFalse($zoe->isSuperAdmin());
         $this->logIn('zoe@example.org');
@@ -182,17 +184,17 @@ final class InvitationTest extends WebTestCase
         $link = $this->invite('yann@example.org', null, $sound);
         $em->createQuery('DELETE FROM '.\App\Entity\Department::class.' d')->execute();
         $this->client->getCookieJar()->clear();
-        $this->client->request('GET', $link);
+        $this->client->request('GET', (string) $link);
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testANewPersonCreatesTheirAccount(): void
     {
-        $link = $this->invite(' Zoe@Example.org ');
+        $link = Given::found($this->invite(' Zoe@Example.org '));
         self::assertSelectorTextContains('.g-flash', 'Invitation envoyée à zoe@example.org');
         self::assertSelectorTextContains('[data-invitation]', 'zoe@example.org');
-        self::assertEmailAddressContains($this->email, 'To', 'zoe@example.org');
-        self::assertEmailTextBodyContains($this->email, 'valable 24 heures');
+        self::assertEmailAddressContains(Given::email($this->email), 'To', 'zoe@example.org');
+        self::assertEmailTextBodyContains(Given::email($this->email), 'valable 24 heures');
 
         $this->create($link, ['first_name' => 'Zoé']);
         self::assertResponseStatusCodeSame(422);
@@ -200,7 +202,7 @@ final class InvitationTest extends WebTestCase
 
         $this->create($link, ['first_name' => 'Zoé', 'last_name' => 'Fontaine']);
         self::assertResponseRedirects('/fr/connexion?username=zoe@example.org');
-        $zoe = $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = Given::found($this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']));
         self::assertSame('ZOÉ', $zoe->getName());
         self::assertSame('Zoé Fontaine', $zoe->getFullName());
         self::assertTrue($zoe->isAdmin());
@@ -217,11 +219,11 @@ final class InvitationTest extends WebTestCase
 
     public function testInviteForAnExistingRecord(): void
     {
-        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']));
         $marc->identify('Marc', 'Perrin');
         $this->em->flush();
-        $link = $this->invite('marc@example.org', 'MARC');
-        self::assertEmailTextBodyContains($this->email, 'Bonjour Marc');
+        $link = Given::found($this->invite('marc@example.org', 'MARC'));
+        self::assertEmailTextBodyContains(Given::email($this->email), 'Bonjour Marc');
 
         $this->client->getCookieJar()->clear();
         $crawler = $this->client->request('GET', $link);
@@ -239,7 +241,7 @@ final class InvitationTest extends WebTestCase
         $link = $this->invite('zoe@example.org');
         self::mockTime('2027-01-11 12:01');
         $this->client->getCookieJar()->clear();
-        $this->client->request('GET', $link);
+        $this->client->request('GET', (string) $link);
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextContains('h1', 'Ce lien ne marche plus');
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow');
@@ -258,7 +260,7 @@ final class InvitationTest extends WebTestCase
 
         $this->client->getCookieJar()->clear();
         foreach ([$first, $second] as $link) {
-            $this->client->request('GET', $link);
+            $this->client->request('GET', (string) $link);
             self::assertResponseStatusCodeSame(404);
         }
     }

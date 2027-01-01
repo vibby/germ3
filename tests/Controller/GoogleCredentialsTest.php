@@ -6,6 +6,7 @@ use App\Entity\GoogleAccount;
 use App\Google\GoogleAuthorization;
 use App\Settings\Settings;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -86,7 +87,7 @@ final class GoogleCredentialsTest extends WebTestCase
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         self::assertSame(
             ['token' => 'jeton-d-acces-de-test', 'key' => 'AIza-cle-de-test', 'project' => '123456'],
-            json_decode($this->client->getResponse()->getContent(), true),
+            json_decode((string) $this->client->getResponse()->getContent(), true),
         );
     }
 
@@ -99,9 +100,9 @@ final class GoogleCredentialsTest extends WebTestCase
         $settings = static::getContainer()->get(Settings::class);
         self::assertSame(self::ID, $settings->read(GoogleAuthorization::SETTING_ID));
         self::assertSame('GOCSPX-secret-de-test', $settings->read(GoogleAuthorization::SETTING_SECRET));
-        self::assertStringNotContainsString('GOCSPX', $settings->raw(GoogleAuthorization::SETTING_SECRET));
+        self::assertStringNotContainsString('GOCSPX', Given::found($settings->raw(GoogleAuthorization::SETTING_SECRET)));
         // The secret is never shown again.
-        self::assertStringNotContainsString('GOCSPX', $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('GOCSPX', (string) $this->client->getResponse()->getContent());
     }
 
     public function testEmptySecretKeepsTheOldOne(): void
@@ -131,7 +132,7 @@ final class GoogleCredentialsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/fr/trimestres');
         $this->client->submit($crawler->selectButton('Connecter le compte Google')->form());
 
-        $address = $this->client->getResponse()->headers->get('Location');
+        $address = Given::found($this->client->getResponse()->headers->get('Location'));
         self::assertStringStartsWith('https://accounts.google.com/', $address);
         parse_str((string) parse_url($address, \PHP_URL_QUERY), $parameters);
         self::assertSame('select_account consent', $parameters['prompt']);
@@ -139,7 +140,7 @@ final class GoogleCredentialsTest extends WebTestCase
         self::assertSame('https://www.googleapis.com/auth/drive.file', $parameters['scope']);
 
         // On return, even when refused, we come back to the Quarters page.
-        $this->client->request('GET', '/google/retour?state='.$parameters['state'].'&error=access_denied');
+        $this->client->request('GET', '/google/retour?state='.Given::string($parameters['state']).'&error=access_denied');
         self::assertResponseRedirects('/fr/trimestres');
     }
 

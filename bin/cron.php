@@ -16,6 +16,7 @@ use Symfony\Bundle\FrameworkBundle\Console\Application;
 require dirname(__DIR__).'/vendor/autoload_runtime.php';
 
 return function (array $context) {
+    \assert(\is_string($context['APP_ENV']));
     $application = new Application(new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']));
     // Symfony's Runtime expects the application, not an exit code: it runs it itself.
     $application->setDefaultCommand('germ:synchroniser', true);

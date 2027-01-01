@@ -6,6 +6,7 @@ use App\Controller\Admin\PersonController;
 use App\Entity\Person;
 use App\Entity\Role;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -36,7 +37,7 @@ final class PeopleListTest extends WebTestCase
 
     private function role(string $label): Role
     {
-        return $this->em->getRepository(Role::class)->findOneBy(['label' => $label]);
+        return Given::found($this->em->getRepository(Role::class)->findOneBy(['label' => $label]));
     }
 
     public function testFilterByNameAndByRole(): void

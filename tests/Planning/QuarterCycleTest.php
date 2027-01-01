@@ -8,6 +8,7 @@ use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -80,17 +81,16 @@ final class QuarterCycleTest extends KernelTestCase
         self::assertSame(1, $this->quarters());
         self::assertSame('done', $this->states(new QuarterPeriod(2027, 2), '2027-01-02')['sheet']);
         // The coordinators are notified, in germ and by e-mail.
-        $alert = $this->em->getRepository(\App\Entity\Alert::class)->findOneBy([]);
+        $alert = Given::found($this->em->getRepository(\App\Entity\Alert::class)->findOneBy([]));
         self::assertStringContainsString('rangez-le dans le bon dossier du Drive', $alert->getMessage());
         self::assertStringContainsString('1 responsable(s) prévenu(s)', $result['done'][0]);
         self::assertEmailCount(1);
         // Each coordinator reads it in their language: the alert on the page, the e-mail in theirs.
         $alerts = static::getContainer()->get(\App\Planning\Alerts::class);
         self::assertStringStartsWith('germ created the Google Sheet “Avril – juin 2027”: put it in the right Drive folder', $alerts->of($alert, 'en'));
-        $email = self::getMailerMessage();
-        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $email);
+        $email = Given::email(self::getMailerMessage());
         self::assertSame('germ: Der Dienstplan avril – juin 2027 ist erstellt', $email->getSubject());
-        self::assertStringStartsWith('Hallo Ada,', (string) $email->getTextBody());
+        self::assertStringStartsWith('Hallo Ada,', (string) Given::string($email->getTextBody()));
 
         // On the Quarters page, the summary reads in the page's language.
         static::getContainer()->get('translator')->setLocale('en');

@@ -8,6 +8,7 @@ use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Entity\ReceivedMessage;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -56,7 +57,7 @@ final class UnknownSendersTest extends WebTestCase
     {
         $quarter = new Quarter('T1', 'sheet-de-test-0000000000');
         $this->em->persist($quarter);
-        $duty = $this->em->getRepository(Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $duty = Given::found($this->em->getRepository(Duty::class)->findOneBy([], ['id' => 'ASC']));
         $slot = new Assignment($quarter, new \DateTimeImmutable('2027-01-16'), $duty, 0);
         $slot->assign(null, 'ZOÉ', Assignment::BY_SHEET);
         $this->em->persist($slot);
@@ -72,7 +73,7 @@ final class UnknownSendersTest extends WebTestCase
         self::assertSelectorTextContains('.is-success', 'ZOÉ est maintenant dans la liste');
         self::assertCount(0, $crawler->filter('#to-handle'));
 
-        $zoe = $this->person('ZOÉ');
+        $zoe = Given::found($this->person('ZOÉ'));
         self::assertSame('+33639980009', $zoe->getPhone());
         self::assertNull($zoe->getWhatsappConsentAt(), 'Écrire ne vaut pas accord.');
         self::assertCount(1, $zoe->getRoles());
@@ -95,7 +96,7 @@ final class UnknownSendersTest extends WebTestCase
         self::assertSame(1, $this->withoutPerson());
 
         $this->client->submitForm('Créer', ['name' => 'Hugo B.', 'whatsapp_consent' => true]);
-        self::assertNotNull($this->person('HUGO B.')->getWhatsappConsentAt());
+        self::assertNotNull(Given::found($this->person('HUGO B.'))->getWhatsappConsentAt());
     }
 
     public function testLinkToAKnownPerson(): void
@@ -109,25 +110,25 @@ final class UnknownSendersTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'reconnu comme HUGO');
         self::assertSelectorTextNotContains('.is-success', 'remplace');
-        self::assertSame('+33639980008', $this->person('HUGO')->getPhone());
+        self::assertSame('+33639980008', Given::found($this->person('HUGO'))->getPhone());
 
         // Iris changed her number: the old one is announced.
-        $iris = (string) $this->person('IRIS')->getId();
+        $iris = (string) Given::found($this->person('IRIS'))->getId();
         $this->client->submit($crawler->selectButton('Associer')->form(['person' => $iris]));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'remplace le 06 39 98 00 01');
-        self::assertSame('+33639980007', $this->person('IRIS')->getPhone());
+        self::assertSame('+33639980007', Given::found($this->person('IRIS'))->getPhone());
         self::assertSame(0, $this->withoutPerson());
     }
 
     public function testWithoutANumberTheRecordKeepsItsOwn(): void
     {
         $this->receive('1', null, 'iris_44', 'FR.1');
-        $iris = (string) $this->person('IRIS')->getId();
+        $iris = (string) Given::found($this->person('IRIS'))->getId();
         $this->client->request('GET', '/fr/messages');
         $this->client->submitForm('Associer', ['person' => $iris]);
 
-        self::assertSame('+33639980001', $this->person('IRIS')->getPhone());
+        self::assertSame('+33639980001', Given::found($this->person('IRIS'))->getPhone());
         self::assertSame(0, $this->withoutPerson());
     }
 }

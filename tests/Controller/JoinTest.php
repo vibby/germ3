@@ -5,6 +5,7 @@ namespace App\Tests\Controller;
 use App\Entity\Person;
 use App\Entity\SignupRequest;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -64,7 +65,7 @@ final class JoinTest extends WebTestCase
         $this->ask('Zoé', 'Zoe@Example.org', '', 'Garnier');
         $this->client->followRedirect();
         self::assertSelectorTextContains('#thanks', 'ta demande est enregistrée');
-        self::assertSame([], self::getMailerMessages(), 'rien avant la validation');
+        self::assertSame([], Given::emails(self::getMailerMessages()), 'rien avant la validation');
         // The same address does not create a second request.
         $this->ask('Zoé B', 'zoe@example.org');
         self::assertCount(1, $this->requests());
@@ -74,12 +75,12 @@ final class JoinTest extends WebTestCase
         self::assertSelectorTextContains('[data-request]', 'zoe@example.org');
         self::assertSelectorTextContains('[data-request]', 'Zoé Garnier');
         $this->client->submit($crawler->selectButton('Valider')->form());
-        $mail = self::getMailerMessages()[0];
+        $mail = Given::emails(self::getMailerMessages())[0];
         self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $mail->getSubject());
         self::assertSame('zoe@example.org', $mail->getTo()[0]->getAddress());
         $crawler = $this->client->followRedirect();
         self::assertStringContainsString('Demande validée : Zoé Garnier a reçu l’e-mail', implode(' ', $crawler->filter('.g-flash')->each(fn ($n) => $n->text())));
-        $zoe = $this->em->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ']);
+        $zoe = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ']));
         self::assertSame('zoe@example.org', $zoe->getEmail());
         self::assertSame('Zoé Garnier', $zoe->getFullName());
         self::assertNotNull($zoe->getInvitedAt());
@@ -100,14 +101,13 @@ final class JoinTest extends WebTestCase
         self::assertResponseRedirects('/de/personen');
         $crawler = $this->client->followRedirect();
         $this->client->submit($crawler->selectButton('Bestätigen')->form());
-        $mail = self::getMailerMessages()[0];
-        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $mail);
+        $mail = Given::emails(self::getMailerMessages())[0];
         self::assertSame('Schedule: how do you want to receive your messages?', $mail->getSubject());
         self::assertStringContainsString('<html lang="en">', (string) $mail->getHtmlBody());
         self::assertStringContainsString('Choose how to receive my messages', (string) $mail->getHtmlBody());
 
         // Her link opens in English, even in a French browser, as long as she does not choose another language.
-        self::assertSame(1, preg_match('#https?://[^\s"]+/en/signup/[A-Za-z0-9_-]+#', (string) $mail->getTextBody(), $link));
+        self::assertSame(1, preg_match('#https?://[^\s"]+/en/signup/[A-Za-z0-9_-]+#', (string) Given::string($mail->getTextBody()), $link));
         $this->client->getCookieJar()->clear();
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'fr');
         $crawler = $this->client->request('GET', $link[0]);
@@ -118,7 +118,7 @@ final class JoinTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSame('pt', $crawler->filter('html')->attr('lang'));
         $this->em->clear();
-        self::assertSame('pt', $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org'])->getLanguage());
+        self::assertSame('pt', Given::found($this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']))->getLanguage());
     }
 
     public function testAttachToAnExistingRecordOrRefuse(): void
@@ -135,11 +135,11 @@ final class JoinTest extends WebTestCase
         $crawler = $this->client->request('GET', '/fr/personnes');
         // Karl's record is suggested straight away.
         $form = $crawler->filter('[data-request]')->eq(0)->selectButton('Valider')->form();
-        self::assertSame((string) $karl->getId(), $form['person']->getValue());
+        self::assertSame((string) $karl->getId(), Given::field($form, 'person')->getValue());
         $this->client->submit($form);
-        self::assertSame('karl@example.org', self::getMailerMessages()[0]->getTo()[0]->getAddress());
+        self::assertSame('karl@example.org', Given::emails(self::getMailerMessages())[0]->getTo()[0]->getAddress());
         $this->em->clear();
-        $karl = $this->em->getRepository(Person::class)->find($karl->getId());
+        $karl = Given::found($this->em->getRepository(Person::class)->find($karl->getId()));
         self::assertSame('karl@example.org', $karl->getEmail());
         self::assertSame('Karl Test', $karl->getFullName(), 'la fiche à compléter prend le prénom et le nom de la demande');
         self::assertCount(1, $this->em->getRepository(Person::class)->findAll());
@@ -147,7 +147,7 @@ final class JoinTest extends WebTestCase
         $crawler = $this->client->request('GET', '/fr/personnes');
         $this->client->submit($crawler->filter('[data-request]')->selectButton('Refuser')->form());
         self::assertSame([], $this->requests());
-        self::assertCount(0, self::getMailerMessages(), 'un refus n’écrit pas');
+        self::assertCount(0, Given::emails(self::getMailerMessages()), 'un refus n’écrit pas');
     }
 
     public function testFiveRequestsPerHourAtMost(): void

@@ -6,6 +6,7 @@ use App\Entity\Person;
 use App\Entity\ReceivedMessage;
 use App\Entity\SentMessage;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Console\Application;
@@ -138,7 +139,7 @@ final class PrivacyTest extends WebTestCase
 
     private function launch(): void
     {
-        $command = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
+        $command = new CommandTester((new Application(Given::found(static::$kernel)))->find('germ:synchroniser'));
         self::assertSame(0, $command->execute([]));
     }
 }

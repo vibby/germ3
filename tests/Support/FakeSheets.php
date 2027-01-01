@@ -3,6 +3,7 @@
 namespace App\Tests\Support;
 
 use App\Google\SheetsClient;
+use App\Support\Values;
 
 /** A Google Sheet in memory, with invented first names. */
 final class FakeSheets implements SheetsClient
@@ -10,7 +11,7 @@ final class FakeSheets implements SheetsClient
     /** Error message returned by create(), to simulate a Google outage. */
     public ?string $outage = null;
 
-    /** @var array<string, list<list<mixed>>> */
+    /** @var array<string, array<int, array<int, mixed>>> rows and cells, possibly with gaps */
     public array $files = [];
 
     /** @var list<array{string, string, string}> */
@@ -18,21 +19,41 @@ final class FakeSheets implements SheetsClient
 
     public function read(string $spreadsheetId): array
     {
-        return $this->files[$spreadsheetId] ?? throw new \RuntimeException('Sheet inconnu');
+        $rows = $this->files[$spreadsheetId] ?? throw new \RuntimeException('Sheet inconnu');
+
+        // Like the API: a list of rows, each a list of cells, the gaps empty.
+        return self::dense(array_map(self::dense(...), $rows), []);
+    }
+
+    /**
+     * @template T
+     *
+     * @param array<int, T> $values
+     * @param T             $gap
+     *
+     * @return list<T>
+     */
+    private static function dense(array $values, mixed $gap = ''): array
+    {
+        if (array_is_list($values)) {
+            return $values;
+        }
+        $list = [];
+        for ($i = 0, $end = max(array_keys($values)); $i <= $end; ++$i) {
+            $list[] = \array_key_exists($i, $values) ? $values[$i] : $gap;
+        }
+
+        return $list;
     }
 
     public function write(string $spreadsheetId, string $a1, string $value): void
     {
         $this->writes[] = [$spreadsheetId, $a1, $value];
-        preg_match('/^([A-Z]+)(\d+)$/', $a1, $m);
-        $column = 0;
-        foreach (str_split($m[1]) as $letter) {
-            $column = $column * 26 + \ord($letter) - 64;
-        }
-        $this->files[$spreadsheetId][(int) $m[2] - 1][$column - 1] = $value;
+        [$l, $c] = self::position($a1);
+        $this->files[$spreadsheetId][$l][$c] = $value;
     }
 
-    /** @var array<string, list<array<string, int>>> merged cells per file */
+    /** @var array<string, list<array{startRowIndex: int, endRowIndex: int, startColumnIndex: int, endColumnIndex: int}>> merged cells per file */
     public array $merges = [];
 
     /** @var array<string, string> nom de fichier par identifiant */
@@ -84,26 +105,26 @@ final class FakeSheets implements SheetsClient
             $this->requests[] = $r;
             $grid = &$this->files[$spreadsheetId];
             if (isset($r['updateCells'])) {
-                $z = $r['updateCells']['range'];
-                for ($l = $z['startRowIndex']; $l < $z['endRowIndex']; ++$l) {
-                    for ($c = $z['startColumnIndex']; $c < $z['endColumnIndex']; ++$c) {
+                $z = Values::at($r, 'updateCells', 'range');
+                for ($l = Values::int($z, 'startRowIndex'); $l < Values::int($z, 'endRowIndex'); ++$l) {
+                    for ($c = Values::int($z, 'startColumnIndex'); $c < Values::int($z, 'endColumnIndex'); ++$c) {
                         if (isset($grid[$l][$c])) {
                             $grid[$l][$c] = '';
                         }
                     }
                 }
             } elseif (isset($r['insertDimension'])) {
-                $z = $r['insertDimension']['range'];
+                $z = Values::at($r, 'insertDimension', 'range');
                 foreach ($grid as $l => $row) {
                     $row = array_replace(array_fill(0, max(array_keys($row ?: [0 => null])) + 1, null), $row);
-                    array_splice($row, $z['startIndex'], 0, array_fill(0, $z['endIndex'] - $z['startIndex'], null));
+                    array_splice($row, Values::int($z, 'startIndex'), 0, array_fill(0, Values::int($z, 'endIndex') - Values::int($z, 'startIndex'), null));
                     $grid[$l] = $row;
                 }
             } elseif (isset($r['deleteDimension'])) {
-                $z = $r['deleteDimension']['range'];
+                $z = Values::at($r, 'deleteDimension', 'range');
                 foreach ($grid as $l => $row) {
                     $row = array_replace(array_fill(0, max(array_keys($row ?: [0 => null])) + 1, null), $row);
-                    array_splice($row, $z['startIndex'], $z['endIndex'] - $z['startIndex']);
+                    array_splice($row, Values::int($z, 'startIndex'), Values::int($z, 'endIndex') - Values::int($z, 'startIndex'));
                     $grid[$l] = $row;
                 }
             }
@@ -114,7 +135,9 @@ final class FakeSheets implements SheetsClient
     /** @return array{int, int} row and column from 0 */
     private static function position(string $a1): array
     {
-        preg_match('/^([A-Z]+)(\d+)$/', $a1, $m);
+        if (1 !== preg_match('/^([A-Z]+)(\d+)$/', $a1, $m)) {
+            throw new \InvalidArgumentException('Not an A1 address: '.$a1);
+        }
         $column = 0;
         foreach (str_split($m[1]) as $letter) {
             $column = $column * 26 + \ord($letter) - 64;

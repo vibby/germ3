@@ -7,6 +7,7 @@ use App\Entity\Person;
 use App\Planning\Availability\Availabilities;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -50,7 +51,7 @@ final class AvailabilityTest extends WebTestCase
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Lien personnel de Iris');
-        preg_match('#http://localhost(/fr/disponibilites/[A-Za-z0-9_-]{43})#', $crawler->filter('.g-flash input')->attr('value'), $m);
+        preg_match('#http://localhost(/fr/disponibilites/[A-Za-z0-9_-]{43})#', Given::found($crawler->filter('.g-flash input')->attr('value')), $m);
         self::assertNotEmpty($m, 'L’adresse du lien est affichée une fois.');
 
         return $m[1];
@@ -74,21 +75,21 @@ final class AvailabilityTest extends WebTestCase
 
         // Not available the first two Saturdays, does not know yet for the third.
         $form = $crawler->selectButton('Enregistrer')->form();
-        $form['response['.$saturdays[0].']']->select('non');
-        $form['response['.$saturdays[1].']']->select('non');
-        $form['response['.$saturdays[2].']']->select('peut_etre');
+        Given::choice($form, 'response['.$saturdays[0].']')->select('non');
+        Given::choice($form, 'response['.$saturdays[1].']')->select('non');
+        Given::choice($form, 'response['.$saturdays[2].']')->select('peut_etre');
         $this->client->submit($form);
         self::assertResponseRedirects($address.'?saved=1', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#thanks', 'C’est enregistré');
         self::assertCount(\count($saturdays) - 3, $crawler->filter('input[value="oui"][checked]'));
         self::assertCount(2, $crawler->filter('input[value="non"][checked]'));
-        self::assertSame($saturdays[2], $crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset')->attr('data-saturday'));
+        self::assertSame($saturdays[2], Given::found($crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset'))->attr('data-saturday'));
 
         $availabilities = static::getContainer()->get(Availabilities::class);
         self::assertFalse($availabilities->isAvailable($this->iris, $saturdays[0]));
         self::assertTrue($availabilities->isAvailable($this->iris, $saturdays[2]), 'Pas sûr : pas exclu.');
-        self::assertTrue($availabilities->response($this->iris, $this->period)->isUncertain($saturdays[2]));
+        self::assertTrue(Given::found($availabilities->response($this->iris, $this->period))->isUncertain($saturdays[2]));
         self::assertTrue($availabilities->isAvailable($this->iris, $saturdays[3]));
 
         // On the coordinators' side.

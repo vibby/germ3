@@ -8,6 +8,7 @@ use App\Settings\Settings;
 use App\Telegram\TelegramSettings;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use App\Whatsapp\Reminders;
 use App\Whatsapp\Replacements;
@@ -46,7 +47,7 @@ final class MessagesTest extends WebTestCase
     {
         $url = $this->client->request('GET', $page)->filter('#state-whatsapp [data-url]')->attr('data-url');
 
-        return $this->client->request('GET', $url);
+        return $this->client->request('GET', (string) $url);
     }
 
     public function testTheListShowsEachLanguageAtMetaAndSubmitsTheMissingOnes(): void
@@ -57,7 +58,7 @@ final class MessagesTest extends WebTestCase
 
         $url = $this->client->request('GET', '/fr/parametres/messages')->filter('.g-message[data-code="rappel"] [data-url]')->attr('data-url');
         $this->whatsapp->reads = 0;
-        $crawler = $this->client->request('GET', $url);
+        $crawler = $this->client->request('GET', (string) $url);
         self::assertResponseIsSuccessful();
         self::assertSame(1, $this->whatsapp->reads, 'Meta gives the five languages in a single call.');
         self::assertSame(['Français · approuvé', 'English · pas encore soumis', 'Deutsch · pas encore soumis', 'Español · pas encore soumis', 'Português · pas encore soumis'],
@@ -71,7 +72,7 @@ final class MessagesTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash, [role="status"], .alert, body', 'Deutsch : WhatsApp : soumis à Meta');
 
-        $crawler = $this->client->request('GET', $url);
+        $crawler = $this->client->request('GET', (string) $url);
         self::assertSame('Deutsch · en cours de vérification', $crawler->filter('[data-language="de"]')->text());
         self::assertCount(0, $crawler->selectButton('Soumettre à Meta les langues manquantes'));
     }
@@ -90,7 +91,7 @@ final class MessagesTest extends WebTestCase
 
         $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de&format=csv');
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=utf-8');
-        $rows = array_map(str_getcsv(...), array_filter(preg_split('/\R(?=(?:[^"]*"[^"]*")*[^"]*$)/', ltrim((string) $this->client->getResponse()->getContent(), "\u{FEFF}"))));
+        $rows = array_map(str_getcsv(...), array_filter(preg_split('/\R(?=(?:[^"]*"[^"]*")*[^"]*$)/', ltrim((string) $this->client->getResponse()->getContent(), "\u{FEFF}")) ?: []));
         self::assertSame(['Message', 'Élément', 'Français', 'Deutsch', 'Correction'], $rows[0]);
         self::assertSame(['Rappel avant un service', 'Bouton', 'Je confirme', 'Ich bestätige', ''], $rows[2]);
         self::assertContains(['Phrases courtes envoyées aux personnes', 'Phrase', 'Merci, c’est confirmé !', 'Danke, es ist bestätigt!', ''], $rows);
@@ -152,10 +153,7 @@ final class MessagesTest extends WebTestCase
     {
         $review = static::getContainer()->get(\App\Messaging\TranslationReview::class);
         [$link] = $review->createLink('es', 'Elsa');
-        $key = 'Your answer for %date% is saved.';
-        if (!\in_array($key, \App\Messaging\Outgoing::SENTENCES, true)) {
-            $key = current(array_filter(\App\Messaging\Outgoing::SENTENCES, static fn (string $k) => str_contains($k, '%')));
-        }
+        $key = Given::first(array_filter(\App\Messaging\Outgoing::SENTENCES, static fn (string $k) => str_contains($k, '%')));
         self::assertSame(1, $review->propose($link, [\App\Messaging\TranslationReview::field(\App\Entity\TranslationProposal::SENTENCE, $key) => 'Sin valores'], []));
         $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=es');
         $this->client->submit($crawler->filter('[aria-labelledby="review-proposals"]')->selectButton('Accepter')->form());
@@ -169,6 +167,7 @@ final class MessagesTest extends WebTestCase
     {
         $found = [];
         foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(\dirname(__DIR__, 2).'/src')) as $file) {
+            \assert($file instanceof \SplFileInfo);
             if ($file->isFile() && str_ends_with($file->getFilename(), '.php')) {
                 preg_match_all('/(?:outgoing->to|\$say)\(\$[\w>()-]+, \'((?:[^\'\\\\]|\\\\.)*)\'/', (string) file_get_contents($file->getPathname()), $m);
                 array_push($found, ...$m[1]);
@@ -239,7 +238,7 @@ final class MessagesTest extends WebTestCase
         $this->client->submitForm('Rétablir le texte de départ');
         self::assertSame(Reminders::TEXT, $this->templates->text('rappel'));
         self::assertFalse($this->templates->isModified('rappel'));
-        self::assertSame(['42', Reminders::TEXT], [$this->whatsapp->submitted[1][0], $this->whatsapp->submitted[1][3]]);
+        self::assertSame(['42', Reminders::TEXT], [$this->submission(1)[0], $this->submission(1)[3]]);
     }
 
     public function testEachLanguageHasItsOwnTextAndItsVersionAtMeta(): void
@@ -270,7 +269,7 @@ final class MessagesTest extends WebTestCase
         $this->templates->save('remplacement', 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?');
         self::assertSame('Bonjour Iris, Marc ne peut pas assurer son le samedi 9 janv. Tu prends ?', $this->templates->fill('remplacement', ['Iris', 'Marc', 'son', 'samedi 9 janv']));
         $this->templates->save('reponse_libre', 'Je suis un assistant : voici tes liens.');
-        self::assertSame('Je suis un assistant : voici tes liens.', static::getContainer()->get(\App\Messaging\PersonalSpace::class)->response(self::person())['text']);
+        self::assertSame('Je suis un assistant : voici tes liens.', Given::found(static::getContainer()->get(\App\Messaging\PersonalSpace::class)->response(self::person()))['text']);
     }
 
     public function testARefusedTextStaysShown(): void
@@ -308,7 +307,7 @@ final class MessagesTest extends WebTestCase
         $crawler = $this->whatsappState();
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
         self::assertResponseRedirects(self::PAGE);
-        self::assertSame(['42', self::NOUVEAU], [$this->whatsapp->submitted[0][0], $this->whatsapp->submitted[0][3]]);
+        self::assertSame(['42', self::NOUVEAU], [$this->submission(0)[0], $this->submission(0)[3]]);
     }
 
     public function testStatesAtMeta(): void
@@ -405,5 +404,17 @@ final class MessagesTest extends WebTestCase
         $em->flush();
 
         return $person;
+    }
+
+    /**
+     * A template submitted to Meta, in the order of submission.
+     *
+     * @return array{?string, string, string, string, list<string>, list<string>}
+     */
+    private function submission(int $index): array
+    {
+        self::assertArrayHasKey($index, $this->whatsapp->submitted);
+
+        return $this->whatsapp->submitted[$index];
     }
 }

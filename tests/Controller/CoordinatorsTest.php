@@ -7,6 +7,7 @@ use App\Entity\Person;
 use App\Security\AdminUser;
 use App\Security\Invitations;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -55,9 +56,9 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorNotExists('section[aria-labelledby="invite"]');
         $this->client->click($crawler->selectLink('Responsables')->link());
         self::assertResponseIsSuccessful();
-        self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-coordinator] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(preg_replace('/\s+/', ' ', $s->text())))));
+        self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-coordinator] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(Given::found(preg_replace('/\s+/', ' ', $s->text()))))));
         // We invite for a record without an account.
-        self::assertSame(['', (string) $this->em->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="person"] option')->each(fn ($o) => $o->attr('value')));
+        self::assertSame(['', (string) Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ']))->getId()], $this->client->getCrawler()->filter('select[name="person"] option')->each(fn ($o) => $o->attr('value')));
     }
 
     public function testDemoteToPlainMember(): void
@@ -81,7 +82,7 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorNotExists('[data-invitation]');
 
         $this->em->clear();
-        $pauline = $this->em->find(Person::class, $pauline->getId());
+        $pauline = Given::found($this->em->find(Person::class, $pauline->getId()));
         self::assertFalse($pauline->isAdmin());
         self::assertNull($pauline->getDepartment());
         self::assertNull($pauline->getPassword());
@@ -105,7 +106,7 @@ final class CoordinatorsTest extends WebTestCase
         $this->client->request('GET', '/fr/personnes/responsables');
         self::assertResponseStatusCodeSame(403);
         $this->em->clear();
-        self::assertTrue($this->em->find(Person::class, $marc->getId())->isAdmin());
+        self::assertTrue(Given::found($this->em->find(Person::class, $marc->getId()))->isAdmin());
     }
 
     public function testASuperAdminDoesNotDemoteThemself(): void
@@ -140,7 +141,7 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorNotExists('form[action$="/supprimer"]');
         $form = $crawler->selectButton('Enregistrer')->form();
         $form['last_name'] = 'Martin';
-        $form['department']->setValue((string) $sound->getId());
+        Given::field($form, 'department')->setValue((string) $sound->getId());
         $this->client->submit($form);
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas changer votre propre département');
 
@@ -157,7 +158,7 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous inviter vous-même');
 
         $this->em->clear();
-        $marc = $this->em->find(Person::class, $marc->getId());
+        $marc = Given::found($this->em->find(Person::class, $marc->getId()));
         self::assertTrue($marc->isAdmin());
         self::assertNull($marc->getDepartment(), 'Toujours super admin.');
         self::assertNotNull($marc->getPassword());

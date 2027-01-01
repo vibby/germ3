@@ -13,8 +13,10 @@ use App\Entity\ReplacementRequest;
 use App\Entity\SyncedCell;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
+use App\Support\Values;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,9 +47,12 @@ final class ApiWriteTest extends WebTestCase
         $this->em->flush();
     }
 
+    /**
+     * @param array<string, mixed> $criteria
+     */
     private function person(array $criteria): Person
     {
-        return $this->em->getRepository(Person::class)->findOneBy($criteria);
+        return Given::found($this->em->getRepository(Person::class)->findOneBy($criteria));
     }
 
     /** A token put directly in the database: the page that creates them is tested in ApiTest. */
@@ -60,11 +65,16 @@ final class ApiWriteTest extends WebTestCase
         return $token;
     }
 
+    /**
+     * @param array<mixed> $body
+     *
+     * @return array<mixed>
+     */
     private function send(string $method, string $address, string $token, ?array $body = null): array
     {
-        $this->client->request($method, '/api/v1'.$address, server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'CONTENT_TYPE' => 'application/json'], content: null === $body ? null : json_encode($body));
+        $this->client->request($method, '/api/v1'.$address, server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'CONTENT_TYPE' => 'application/json'], content: null === $body ? null : json_encode($body, \JSON_THROW_ON_ERROR));
 
-        return json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        return Given::array(json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR));
     }
 
     private function code(): int
@@ -72,10 +82,14 @@ final class ApiWriteTest extends WebTestCase
         return $this->client->getResponse()->getStatusCode();
     }
 
-    /** A free slot of a duty, in the demo quarter: [date, duty]. */
+    /**
+     * A free slot of a duty, in the demo quarter: [date, duty].
+     *
+     * @return array{string, Duty}
+     */
     private function freeSlot(): array
     {
-        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
+        $quarter = Given::found($this->em->getRepository(Quarter::class)->findOneBy([]));
         foreach ($this->em->getRepository(Duty::class)->findAll() as $duty) {
             foreach ($quarter->getSaturdays() as $saturday) {
                 $date = (new \DateTimeImmutable($saturday))->modify(sprintf('+%d days', $duty->getEvent()->getDayOffset()))->format('Y-m-d');
@@ -91,10 +105,10 @@ final class ApiWriteTest extends WebTestCase
     {
         $this->demo();
         $token = $this->token(DemoData::SUPER_ADMIN, false);
-        $slot = $this->em->getRepository(Assignment::class)->findOneBy([]);
+        $slot = Given::found($this->em->getRepository(Assignment::class)->findOneBy([]));
         $response = $this->send('PUT', '/schedule/assignments/'.$slot->getId().'/status', $token, ['status' => 'confirmed']);
         self::assertSame(403, $this->code());
-        self::assertStringContainsString('read only', $response['error']['message']);
+        self::assertStringContainsString('read only', Given::string(Values::at($response, 'error', 'message')));
         $this->send('PATCH', '/people/'.$slot->getPerson()?->getId(), $token, ['first_name' => 'X']);
         self::assertContains($this->code(), [403, 405]);
         // An unknown method on a read address.
@@ -110,7 +124,7 @@ final class ApiWriteTest extends WebTestCase
         $without = $this->person(['name' => 'SACHA']); // no role
         $response = $this->send('POST', '/schedule/assignments', $token, ['date' => $date, 'duty_id' => $duty->getId(), 'person_id' => $without->getId()]);
         self::assertSame(422, $this->code());
-        self::assertArrayHasKey('person_id', $response['error']['fields']);
+        self::assertArrayHasKey('person_id', Given::array(Values::at($response, 'error', 'fields')));
 
         $who = null;
         foreach ($this->em->getRepository(Person::class)->findAll() as $p) {
@@ -118,9 +132,10 @@ final class ApiWriteTest extends WebTestCase
                 $who = $p;
             }
         }
+        $who = Given::found($who);
         $response = $this->send('POST', '/schedule/assignments', $token, ['date' => $date, 'duty_id' => $duty->getId(), 'person_id' => $who->getId()]);
-        self::assertSame(201, $this->code(), json_encode($response));
-        self::assertSame([$date, $duty->getId(), $who->getId(), 'planned'], [$response['data']['date'], $response['data']['duty_id'], $response['data']['person']['id'], $response['data']['status']]);
+        self::assertSame(201, $this->code(), json_encode($response, \JSON_THROW_ON_ERROR));
+        self::assertSame([$date, $duty->getId(), $who->getId(), 'planned'], [Values::at($response, 'data', 'date'), Values::at($response, 'data', 'duty_id'), Values::at($response, 'data', 'person', 'id'), Values::at($response, 'data', 'status')]);
         // A second time: already placed.
         $this->send('POST', '/schedule/assignments', $token, ['date' => $date, 'duty_id' => $duty->getId(), 'person_id' => $who->getId()]);
         self::assertSame(409, $this->code());
@@ -147,31 +162,32 @@ final class ApiWriteTest extends WebTestCase
                 break;
             }
         }
+        $slot = Given::found($slot);
         $id = $slot->getId();
-        self::assertSame('confirmed', $this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'confirmed'])['data']['status']);
+        self::assertSame('confirmed', Values::at($this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'confirmed']), 'data', 'status'));
         $this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'peut-être']);
         self::assertSame(422, $this->code());
 
         // A withdrawal: like the person's answer, an alert and a replacement request.
-        self::assertSame('refused', $this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'refused'])['data']['status']);
+        self::assertSame('refused', Values::at($this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'refused']), 'data', 'status'));
         $this->em->clear();
         self::assertSame(1, $this->em->getRepository(Alert::class)->count([]));
         // The withdrawal already asked for a replacement (or nobody could be reached): no second request.
         $pending = $this->em->getRepository(ReplacementRequest::class)->count(['state' => ReplacementRequest::OPEN]);
         $response = $this->send('POST', "/schedule/assignments/$id/replacement", $token);
         self::assertSame(409, $this->code());
-        self::assertStringContainsString($pending > 0 ? 'already under way' : 'No request sent', $response['error']['message']);
+        self::assertStringContainsString($pending > 0 ? 'already under way' : 'No request sent', Given::string(Values::at($response, 'error', 'message')));
         self::assertSame($pending, $this->em->getRepository(ReplacementRequest::class)->count(['state' => ReplacementRequest::OPEN]));
-        self::assertSame('planned', $this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'planned'])['data']['status']);
+        self::assertSame('planned', Values::at($this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'planned']), 'data', 'status'));
     }
 
     public function testADepartmentCoordinatorOnlyWritesTheirDuties(): void
     {
         $this->demo();
-        $event = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
+        $event = Given::found($this->em->getRepository(\App\Entity\Event::class)->findOneBy([]));
         $welcome = new Duty($event, 'accueil', 'Accueil', 'ACCUEIL');
         $this->em->persist($welcome);
-        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
+        $quarter = Given::found($this->em->getRepository(Quarter::class)->findOneBy([]));
         $outside = new Assignment($quarter, new \DateTimeImmutable($quarter->getSaturdays()[0]), $welcome, 0);
         $outside->assign($this->person(['name' => 'SACHA']), 'SACHA', Assignment::BY_AGENT);
         $this->em->persist($outside);
@@ -192,29 +208,29 @@ final class ApiWriteTest extends WebTestCase
         $token = $this->token(DemoData::SUPER_ADMIN);
         $sacha = $this->person(['name' => 'SACHA']);
         $id = $sacha->getId();
-        $sound = $this->em->getRepository(\App\Entity\Role::class)->findOneBy(['label' => 'Sonorisation']);
-        $brouzils = $this->em->getRepository(\App\Entity\Venue::class)->findOneBy(['name' => 'Les Brouzils']);
+        $sound = Given::found($this->em->getRepository(\App\Entity\Role::class)->findOneBy(['label' => 'Sonorisation']));
+        $brouzils = Given::found($this->em->getRepository(\App\Entity\Venue::class)->findOneBy(['name' => 'Les Brouzils']));
         self::assertNotNull($sacha->getWhatsappConsentAt());
 
         $response = $this->send('PATCH', "/people/$id", $token, ['last_name' => 'roussel', 'phone' => '06 39 98 00 77', 'roles' => [$sound->getId()], 'venue_id' => $brouzils->getId(), 'address' => ['street' => '', 'postcode' => '', 'town' => '']]);
-        self::assertSame(200, $this->code(), json_encode($response));
+        self::assertSame(200, $this->code(), json_encode($response, \JSON_THROW_ON_ERROR));
         $data = $response['data'];
-        self::assertSame(['SACHA', 'Sacha Roussel', '+33639980077', ['Sonorisation'], 'Les Brouzils'], [$data['name'], $data['full_name'], $data['contact']['phone'], array_column($data['roles'], 'label'), $data['venue']['name']]);
+        self::assertSame(['SACHA', 'Sacha Roussel', '+33639980077', ['Sonorisation'], 'Les Brouzils'], [Values::at($data, 'name'), Values::at($data, 'full_name'), Values::at($data, 'contact', 'phone'), array_column(Given::array(Values::at($data, 'roles')), 'label'), Values::at($data, 'venue', 'name')]);
         $this->em->clear();
-        self::assertNull($this->em->find(Person::class, $id)->getWhatsappConsentAt(), 'un nouveau numéro demande un nouvel accord');
+        self::assertNull(Given::found($this->em->find(Person::class, $id))->getWhatsappConsentAt(), 'un nouveau numéro demande un nouvel accord');
 
         // The first name changes: the schedule name follows, the old one is still recognised.
         $data = $this->send('PATCH', "/people/$id", $token, ['first_name' => 'Sasha', 'whatsapp_consent' => true])['data'];
-        self::assertSame(['SASHA', ['SACHA']], [$data['name'], $data['aliases']]);
+        self::assertSame(['SASHA', ['SACHA']], [Values::at($data, 'name'), Values::at($data, 'aliases')]);
 
         $response = $this->send('PATCH', "/people/$id", $token, ['first_name' => '', 'email' => 'claire@example.org', 'phone' => '12', 'channel' => 'pigeon', 'roles' => [999999], 'admin' => true]);
         self::assertSame(422, $this->code());
-        self::assertSame(['admin'], array_keys($response['error']['fields']), 'un champ non modifiable est refusé d’abord');
+        self::assertSame(['admin'], array_keys(Given::array(Values::at($response, 'error', 'fields'))), 'un champ non modifiable est refusé d’abord');
         $response = $this->send('PATCH', "/people/$id", $token, ['first_name' => '', 'email' => 'claire@example.org', 'phone' => '12', 'channel' => 'pigeon', 'roles' => [999999]]);
-        self::assertEqualsCanonicalizing(['first_name', 'email', 'phone', 'channel', 'roles'], array_keys($response['error']['fields']));
+        self::assertEqualsCanonicalizing(['first_name', 'email', 'phone', 'channel', 'roles'], array_keys(Given::array(Values::at($response, 'error', 'fields'))));
         $this->em->clear();
-        self::assertSame('Sasha', $this->em->find(Person::class, $id)->getEnteredFirstName(), 'rien n’est enregistré');
-        self::assertSame(404, $this->send('PATCH', '/people/999999', $token, ['first_name' => 'X'])['error']['code']);
+        self::assertSame('Sasha', Given::found($this->em->find(Person::class, $id))->getEnteredFirstName(), 'rien n’est enregistré');
+        self::assertSame(404, Values::at($this->send('PATCH', '/people/999999', $token, ['first_name' => 'X']), 'error', 'code'));
     }
 
     public function testTheGoogleSheetIsWrittenAndASheetChangeWins(): void
@@ -241,26 +257,27 @@ final class ApiWriteTest extends WebTestCase
                 break;
             }
         }
+        $slot = Given::found($slot);
         $replacement = $this->person(['name' => 'ARTHUR']);
         $replacement->setRoles([...$replacement->getRoles(), $slot->getDuty()->getRole()]);
         $this->em->flush();
         $sheets->writes = [];
 
         $response = $this->send('PUT', '/schedule/assignments/'.$slot->getId().'/person', $token, ['person_id' => $replacement->getId(), 'status' => 'confirmed']);
-        self::assertSame(200, $this->code(), json_encode($response));
-        self::assertSame(['ARTHUR', 'confirmed'], [$response['data']['person']['name'], $response['data']['status']]);
+        self::assertSame(200, $this->code(), json_encode($response, \JSON_THROW_ON_ERROR));
+        self::assertSame(['ARTHUR', 'confirmed'], [Values::at($response, 'data', 'person', 'name'), Values::at($response, 'data', 'status')]);
         self::assertNotEmpty($sheets->writes, 'le Google Sheet est écrit');
-        self::assertStringContainsString('ARTHUR', json_encode($sheets->writes));
+        self::assertStringContainsString('ARTHUR', json_encode($sheets->writes, \JSON_THROW_ON_ERROR));
 
         // Someone changed the cell in the Sheet in the meantime: nothing is written.
         $this->em->createQuery('UPDATE '.SyncedCell::class.' c SET c.value = :autre')->setParameter('autre', 'modifié à la main')->execute();
         $sheets->writes = [];
         $this->em->clear();
         $hugo = $this->person(['name' => 'HUGO']);
-        $hugo->setRoles([...$hugo->getRoles(), $this->em->find(Assignment::class, $slot->getId())->getDuty()->getRole()]);
+        $hugo->setRoles([...$hugo->getRoles(), Given::found($this->em->find(Assignment::class, $slot->getId()))->getDuty()->getRole()]);
         $this->em->flush();
         $response = $this->send('PUT', '/schedule/assignments/'.$slot->getId().'/person', $token, ['person_id' => $hugo->getId()]);
-        self::assertSame(409, $this->code(), json_encode($response));
+        self::assertSame(409, $this->code(), json_encode($response, \JSON_THROW_ON_ERROR));
         self::assertSame([], $sheets->writes);
     }
 }

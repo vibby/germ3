@@ -10,6 +10,7 @@ use App\Settings\Settings;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,7 +46,7 @@ final class WhatsappTest extends WebTestCase
         $c->get(Synchronizer::class)->pull($quarter);
         // On the 16th: Iris and Hugo on sound, Gaspard on slides, Félix on video.
         foreach (['IRIS' => '+33639980001', 'HUGO' => '+33639980002', 'GASPARD' => '+33639980003'] as $name => $number) {
-            $person = $this->em->getRepository(Person::class)->findOneBy(['name' => $name]);
+            $person = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => $name]));
             $person->setPhone($number);
             $person->giveWhatsappConsent('GASPARD' !== $name);
         }
@@ -90,8 +91,8 @@ final class WhatsappTest extends WebTestCase
     public function testSettingsAndTestMessage(): void
     {
         $this->configure();
-        self::assertStringNotContainsString('jeton-secret', $this->client->getResponse()->getContent());
-        self::assertStringNotContainsString('jeton-secret', static::getContainer()->get(Settings::class)->raw('whatsapp_jeton'));
+        self::assertStringNotContainsString('jeton-secret', (string) $this->client->getResponse()->getContent());
+        self::assertStringNotContainsString('jeton-secret', Given::found(static::getContainer()->get(Settings::class)->raw('whatsapp_jeton')));
 
         $this->client->submitForm('Envoyer un essai', ['number' => '06 39 98 00 09']);
         $this->client->followRedirect();
@@ -158,7 +159,7 @@ final class WhatsappTest extends WebTestCase
         // Sending the form twice does not write to Iris again; Hugo, refused, is tried again.
         $this->whatsapp->refused = null;
         $this->client->submit($form);
-        self::assertSame(['+33639980001', '+33639980002'], array_column($this->whatsapp->messages, 0));
+        self::assertSame(['+33639980001', '+33639980002'], array_column(static::getContainer()->get(FakeWhatsapp::class)->messages, 0));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('form', 'déjà envoyé le');
         self::assertCount(0, $crawler->filter('input[type=checkbox][checked]'));

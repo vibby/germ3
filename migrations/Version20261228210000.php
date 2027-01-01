@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace DoctrineMigrations;
 
-use App\Planning\Grille\Texte;
+use App\Planning\Grid\Text;
+use App\Support\Values;
 use Doctrine\DBAL\Schema\Schema;
 use Doctrine\Migrations\AbstractMigration;
 
@@ -67,8 +68,8 @@ final class Version20261228210000 extends AbstractMigration
         );
         $ids = [];
         foreach ($lignes as $ligne) {
-            if (\in_array(Texte::cle((string) $ligne['nom']), array_map([Texte::class, 'cle'], self::NOTES_DU_SHEET), true)) {
-                $ids[] = (int) $ligne['id'];
+            if (\in_array(Text::key(Values::string($ligne, 'nom')), array_map(Text::key(...), self::NOTES_DU_SHEET), true)) {
+                $ids[] = Values::int($ligne, 'id');
             }
         }
         if ([] === $ids) {

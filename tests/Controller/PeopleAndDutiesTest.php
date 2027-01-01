@@ -9,6 +9,7 @@ use App\Entity\Quarter;
 use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -32,7 +33,11 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->emptyDatabase($this->em);
     }
 
-    /** "name" is the first name; with no surname given, the record is called "Test". */
+    /**
+     * "name" is the first name; with no surname given, the record is called "Test".
+     *
+     * @param array<mixed> $fields
+     */
     private function save(string $address, array $fields): void
     {
         if (str_starts_with($address, '/fr/personnes/')) {
@@ -72,21 +77,25 @@ final class PeopleAndDutiesTest extends WebTestCase
 
     public function testLifecycleOfAPerson(): void
     {
-        $soundDuty = (string) $this->duty('sonorisation')->getRole()->getId();
+        $soundDuty = (string) Given::found($this->duty('sonorisation'))->getRole()->getId();
         $this->save('/fr/personnes/nouvelle', ['name' => 'zoé', 'alias' => 'Zozo, zo', 'roles' => [1 => $soundDuty]]); // Slides, Sound, Video
         self::assertResponseRedirects('/fr/personnes');
         $this->client->followRedirect();
         self::assertSelectorTextContains('tbody', 'Zoé');
         self::assertSelectorTextContains('tbody', 'Sonorisation');
 
-        $zoe = $this->person('ZOÉ');
+        $zoe = Given::found($this->person('ZOÉ'));
         self::assertSame(['ZOZO', 'ZO'], $zoe->getAlias());
         $form = $this->client->request('GET', '/fr/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['first_name' => 'Zélie', 'last_name' => 'Test', 'alias' => '']);
-        self::assertTrue($form['roles'][1]->hasValue());
-        $form['roles'][1]->untick();
+        $roles = $form['roles'];
+        self::assertIsArray($roles);
+        $soundRole = $roles[1];
+        self::assertInstanceOf(\Symfony\Component\DomCrawler\Field\ChoiceFormField::class, $soundRole);
+        self::assertTrue($soundRole->hasValue());
+        $soundRole->untick();
         $this->client->submit($form);
         self::assertResponseRedirects('/fr/personnes');
-        $zoe = $this->person('ZÉLIE');
+        $zoe = Given::found($this->person('ZÉLIE'));
         self::assertSame(['ZOÉ'], $zoe->getAlias());
         self::assertSame([], $zoe->getRoles());
 
@@ -108,10 +117,10 @@ final class PeopleAndDutiesTest extends WebTestCase
         self::assertSelectorTextContains('tbody', '06 39 98 00 01');
         self::assertSame('https://wa.me/33639980001', $crawler->filter('tbody a[href*="wa.me"]')->attr('href'));
 
-        $zoe = $this->person('ZOÉ');
+        $zoe = Given::found($this->person('ZOÉ'));
         self::assertSame('+33639980001', $zoe->getPhone());
         $this->save('/fr/personnes/'.$zoe->getId(), ['phone' => '']);
-        self::assertNull($this->person('ZOÉ')->getPhone());
+        self::assertNull(Given::found($this->person('ZOÉ'))->getPhone());
     }
 
     public function testReceiveMessagesByEmail(): void
@@ -122,7 +131,7 @@ final class PeopleAndDutiesTest extends WebTestCase
 
         $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé', 'channel' => 'email', 'email' => 'zoe@example.org']);
         self::assertResponseRedirects('/fr/personnes');
-        $zoe = $this->person('ZOÉ');
+        $zoe = Given::found($this->person('ZOÉ'));
         self::assertTrue($zoe->receivesByEmail());
         self::assertFalse($zoe->isAdmin(), 'une adresse e-mail ne donne pas accès à germ');
         $crawler = $this->client->request('GET', '/fr/personnes/'.$zoe->getId());
@@ -135,7 +144,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         // The first name is taken: the schedule name takes the surname's initial.
         $this->save('/fr/personnes/nouvelle', ['name' => 'fefe', 'last_name' => 'Durand']);
         self::assertResponseRedirects('/fr/personnes');
-        self::assertSame('Fefe Durand', $this->person('FEFE D.')->getFullName());
+        self::assertSame('Fefe Durand', Given::found($this->person('FEFE D.'))->getFullName());
         // The initial too: the full name.
         $this->save('/fr/personnes/nouvelle', ['name' => 'Fefe', 'last_name' => 'Dupuis']);
         self::assertNotNull($this->person('FEFE DUPUIS'));
@@ -157,7 +166,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         // A record that came from the Google Sheet is to be completed: its name suggests the first name.
         $this->em->persist(new Person('ROSE'));
         $this->em->flush();
-        $rose = $this->person('ROSE');
+        $rose = Given::found($this->person('ROSE'));
         $crawler = $this->client->request('GET', '/fr/personnes');
         self::assertSelectorTextContains('tbody', 'à compléter');
         $crawler = $this->client->request('GET', '/fr/personnes/'.$rose->getId());
@@ -166,7 +175,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['last_name' => 'Leclerc']));
         self::assertResponseRedirects('/fr/personnes');
         $this->em->clear();
-        $rose = $this->person('ROSE');
+        $rose = Given::found($this->person('ROSE'));
         self::assertSame('Rose Leclerc', $rose->getFullName());
         self::assertSame([], $rose->getAlias(), 'le nom du planning ne change pas');
         $this->client->request('GET', '/fr/personnes?name=lecl');
@@ -188,7 +197,7 @@ final class PeopleAndDutiesTest extends WebTestCase
     public function testANewDutyImportsItsRowAndItsPeople(): void
     {
         $this->sync();
-        self::assertSame([], $this->person('ALINE')->getRoles());
+        self::assertSame([], Given::found($this->person('ALINE'))->getRoles());
 
         $this->save('/fr/postes/nouveau', ['label' => 'Entretien', 'sheet_label' => 'Entretien', 'slots' => '3']);
         self::assertResponseRedirects('/fr/postes');
@@ -196,7 +205,7 @@ final class PeopleAndDutiesTest extends WebTestCase
 
         self::assertSame([], $report->alerts);
         self::assertSame([], $report->changes);
-        self::assertTrue($this->person('ALINE')->canTakeDuty($this->duty('entretien')));
+        self::assertTrue(Given::found($this->person('ALINE'))->canTakeDuty(Given::found($this->duty('entretien'))));
         $crawler = $this->client->request('GET', '/fr/planning');
         // Three slots for cleaning in the first week.
         $maintenance = $crawler->filter('.g-week')->first()->filter('.g-duties > div')->reduce(fn ($d) => 'Entretien' === $d->filter('dt')->text());
@@ -207,11 +216,11 @@ final class PeopleAndDutiesTest extends WebTestCase
     public function testEditAndDeleteADuty(): void
     {
         $this->sync();
-        $soundDuty = $this->duty('sonorisation');
+        $soundDuty = Given::found($this->duty('sonorisation'));
         $this->save('/fr/postes/'.$soundDuty->getId(), ['label' => 'Son', 'slots' => '3']);
         self::assertResponseRedirects('/fr/postes');
-        self::assertSame('Son', $this->duty('sonorisation')->getLabel());
-        self::assertSame('Son', $this->person('IRIS')->getRoles()[0]->getLabel(), 'Le rôle est renommé, Iris le garde.');
+        self::assertSame('Son', Given::found($this->duty('sonorisation'))->getLabel());
+        self::assertSame('Son', Given::found($this->person('IRIS'))->getRoles()[0]->getLabel(), 'Le rôle est renommé, Iris le garde.');
         // The row is read again without changing anything in the schedule.
         self::assertSame([], $this->sync()->changes);
 
@@ -231,9 +240,9 @@ final class PeopleAndDutiesTest extends WebTestCase
     public function testJoiningTwoDutiesRereadsTheSharedCell(): void
     {
         $this->sync();
-        $crawler = $this->client->request('GET', '/fr/postes/'.$this->duty('video')->getId());
+        $crawler = $this->client->request('GET', '/fr/postes/'.Given::found($this->duty('video'))->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
-        $this->save('/fr/postes/'.$this->duty('diaporama')->getId(), ['slots' => '2']);
+        $this->save('/fr/postes/'.Given::found($this->duty('diaporama'))->getId(), ['slots' => '2']);
         self::assertResponseRedirects('/fr/postes');
         $this->sync();
 

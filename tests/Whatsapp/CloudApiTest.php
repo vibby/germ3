@@ -2,7 +2,9 @@
 
 namespace App\Tests\Whatsapp;
 
+use App\Support\Values;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use App\Whatsapp\CloudApi;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\WhatsappSettings;
@@ -32,7 +34,7 @@ final class CloudApiTest extends KernelTestCase
 
         self::assertSame('wamid.X', $id);
         self::assertSame('https://graph.facebook.com/v27.0/123456789/messages', $response->getRequestUrl());
-        self::assertContains('Authorization: Bearer jeton-secret', $response->getRequestOptions()['headers']);
+        self::assertContains('Authorization: Bearer jeton-secret', Given::array($response->getRequestOptions()['headers']));
         self::assertSame([
             'messaging_product' => 'whatsapp',
             'to' => '33639980001',
@@ -42,7 +44,7 @@ final class CloudApiTest extends KernelTestCase
                 'language' => ['code' => 'fr'],
                 'components' => [['type' => 'body', 'parameters' => [['type' => 'text', 'text' => 'Zoé'], ['type' => 'text', 'text' => 'samedi']]]],
             ],
-        ], json_decode($response->getRequestOptions()['body'], true));
+        ], json_decode(Given::string($response->getRequestOptions()['body']), true));
     }
 
     public function testTemplateWithoutParameter(): void
@@ -52,7 +54,7 @@ final class CloudApiTest extends KernelTestCase
 
         self::assertSame(
             ['name' => 'hello_world', 'language' => ['code' => 'en_US']],
-            json_decode($response->getRequestOptions()['body'], true)['template'],
+            Values::at(json_decode(Given::string($response->getRequestOptions()['body']), true), 'template'),
         );
     }
 
@@ -64,7 +66,7 @@ final class CloudApiTest extends KernelTestCase
         self::assertSame('wamid.T', $id);
         self::assertSame(
             ['messaging_product' => 'whatsapp', 'to' => '33639980001', 'type' => 'text', 'text' => ['body' => 'Oui']],
-            json_decode($response->getRequestOptions()['body'], true),
+            json_decode(Given::string($response->getRequestOptions()['body']), true),
         );
     }
 
@@ -107,8 +109,8 @@ final class CloudApiTest extends KernelTestCase
             ['id' => '1', 'name' => 'rappel_planning_2', 'language' => 'fr', 'status' => 'APPROVED', 'category' => 'UTILITY', 'components' => $body],
             ['id' => '2', 'name' => 'rappel_planning', 'language' => 'en', 'status' => 'APPROVED', 'category' => 'UTILITY', 'components' => $body],
             ['id' => '3', 'name' => 'rappel_planning', 'language' => 'fr', 'status' => 'REJECTED', 'category' => 'UTILITY', 'rejected_reason' => 'INVALID_FORMAT', 'components' => $body],
-        ]]));
-        $template = (new CloudApi(new MockHttpClient($response), $this->settings))->readTemplate('rappel_planning', 'fr');
+        ]], \JSON_THROW_ON_ERROR));
+        $template = Given::found((new CloudApi(new MockHttpClient($response), $this->settings))->readTemplate('rappel_planning', 'fr'));
 
         self::assertSame(['3', 'REJECTED', 'Bonjour', 'INVALID_FORMAT'], [$template->id, $template->status, $template->text, $template->reason]);
         self::assertStringStartsWith('https://graph.facebook.com/v27.0/987654321/message_templates?', $response->getRequestUrl());
@@ -133,9 +135,9 @@ final class CloudApiTest extends KernelTestCase
                 ['type' => 'BODY', 'text' => 'Bonjour {{1}} !', 'example' => ['body_text' => [['Zoé']]]],
                 ['type' => 'BUTTONS', 'buttons' => [['type' => 'QUICK_REPLY', 'text' => 'Oui']]],
             ],
-        ], json_decode($creation->getRequestOptions()['body'], true));
+        ], json_decode(Given::string($creation->getRequestOptions()['body']), true));
         self::assertSame('https://graph.facebook.com/v27.0/3', $editing->getRequestUrl());
-        self::assertSame(['components'], array_keys(json_decode($editing->getRequestOptions()['body'], true)));
+        self::assertSame(['components'], array_keys(Given::array(json_decode(Given::string($editing->getRequestOptions()['body']), true))));
     }
 
     public function testAMessageWithoutButtonsHasNoButtonsComponent(): void
@@ -145,7 +147,7 @@ final class CloudApiTest extends KernelTestCase
         (new CloudApi(new MockHttpClient($creation), $this->settings))->submitTemplate(null, 'merci_trimestre', 'fr', 'Merci {{1}} !', ['Zoé'], []);
 
         self::assertSame([['type' => 'BODY', 'text' => 'Merci {{1}} !', 'example' => ['body_text' => [['Zoé']]]]],
-            json_decode($creation->getRequestOptions()['body'], true)['components']);
+            Values::at(json_decode(Given::string($creation->getRequestOptions()['body']), true), 'components'));
     }
 
     public function testExplainsATemplateRefusal(): void

@@ -6,6 +6,7 @@ use App\Entity\Person;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -110,12 +111,12 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString('Lui donner le rôle Vidéo, qu’elle soit créée ou associée', $crawler->filter('[data-unknown]')->text());
 
         $form = $crawler->selectButton('Créer Zoé')->form();
-        $form['with_duties']->untick();
+        Given::choice($form, 'with_duties')->untick();
         $client->submit($form);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
         self::assertCount(0, $crawler->filter('#to-handle'));
-        $zoe = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ']);
+        $zoe = Given::found(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ']));
         self::assertCount(0, $zoe->getRoles());
     }
 
@@ -139,7 +140,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', '« KARLL » est maintenant reconnu comme KARL');
         self::assertCount(0, $crawler->filter('#to-handle'));
 
-        $karl = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'KARL']);
+        $karl = Given::found(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'KARL']));
         self::assertSame(['KARLL'], $karl->getAlias());
         self::assertCount(2, $karl->getRoles());
 
@@ -224,22 +225,22 @@ final class ScheduleControllerTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertCount(0, $crawler->filter('#to-handle'));
         self::assertStringContainsString('Gaspard', $crawler->filter('.g-week')->eq(1)->text());
-        self::assertCount(2, $gaspard()->getRoles());
+        self::assertCount(2, Given::found($gaspard())->getRoles());
         self::assertCount(0, $sync()->filter('#to-handle'));
 
         // A new slot is pointed out; this time the duty is added to him.
         $sheets->type('sheet-de-test-0000000000', 'C9', "IRIS\nGASPARD");
         $client->submit($sync()->selectButton('Lui ajouter le rôle')->form());
         self::assertCount(0, $client->followRedirect()->filter('#to-handle'));
-        self::assertCount(3, $gaspard()->getRoles());
+        self::assertCount(3, Given::found($gaspard())->getRoles());
 
         // Linking an unknown name without giving the duty.
         $sheets->type('sheet-de-test-0000000000', 'D8', "HUGO\nIRISS");
         $form = $sync()->selectButton('Associer')->form();
-        $form['with_duties']->untick();
+        Given::choice($form, 'with_duties')->untick();
         $client->submit($form);
         self::assertCount(0, $client->followRedirect()->filter('#to-handle'));
-        $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = Given::found(static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'IRIS']));
         self::assertCount(1, $iris->getRoles());
     }
 
@@ -330,7 +331,7 @@ final class ScheduleControllerTest extends WebTestCase
         $client = $this->connected();
         $crawler = $client->request('GET', '/fr/parametres');
         $form = $crawler->selectButton('Enregistrer les départements')->form();
-        self::assertSame('LITURGIE', $form['departments[LECTURE BIBLIQUE]']->getValue());
+        self::assertSame('LITURGIE', Given::field($form, 'departments[LECTURE BIBLIQUE]')->getValue());
         $client->submit($form, [
             'departments[SONORISATION]' => ' Multimédia ',
             'departments[LECTURE BIBLIQUE]' => '',
@@ -338,7 +339,7 @@ final class ScheduleControllerTest extends WebTestCase
         ]);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Départements enregistrés');
-        self::assertSame('MULTIMÉDIA', $crawler->selectButton('Enregistrer les départements')->form()['departments[SONORISATION]']->getValue());
+        self::assertSame('MULTIMÉDIA', Given::field($crawler->selectButton('Enregistrer les départements')->form(), 'departments[SONORISATION]')->getValue());
 
         $crawler = $client->request('GET', '/fr/trimestres');
         $next = static::getContainer()->get(QuarterGenerator::class)->upcomingPeriod();
@@ -348,7 +349,7 @@ final class ScheduleControllerTest extends WebTestCase
         $values = $sheets->read((string) array_key_first($sheets->names));
         self::assertSame(['MULTIMÉDIA', 'SONORISATION'], [$values[8][0], $values[8][1]]);
         self::assertSame('CORPS PASTORAL', $values[14][0]);
-        self::assertArrayNotHasKey(0, $values[15]);
+        self::assertEmpty($values[15][0] ?? null, 'nothing in the first cell of this row');
         self::assertSame('PRIÈRE', $values[24][0]);
     }
 

@@ -17,6 +17,7 @@ use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -56,8 +57,8 @@ final class VolunteerViewsTest extends WebTestCase
         $this->whatsapp->refused = null;
         $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
 
-        $sound = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
-        $video = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'video']);
+        $sound = Given::found($this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']));
+        $video = Given::found($this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'video']));
         foreach (['IRIS' => [$sound, '+33639980001'], 'JULES' => [$sound, '+33639980002'], 'KARL' => [$sound, null], 'OLGA' => [$video, '+33639980007']] as $name => [$duty, $phone]) {
             $person = new Person($name);
             $person->setRoles([$duty->getRole()]);
@@ -76,21 +77,21 @@ final class VolunteerViewsTest extends WebTestCase
 
     private function person(string $name): Person
     {
-        return $this->em->getRepository(Person::class)->findOneBy(['name' => $name]);
+        return Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => $name]));
     }
 
     private function slot(string $date): Assignment
     {
         $this->em->clear();
 
-        return $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($date), 'position' => 0]);
+        return Given::found($this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($date), 'position' => 0]));
     }
 
     public function testTheBalanceShowsWhoCarriesTooMuchAndWhoIsNeverCalled(): void
     {
         $crawler = $this->client->request('GET', '/fr/planning/repartition');
         self::assertResponseIsSuccessful();
-        self::assertSame(['Iris beaucoup', 'Jules', 'Karl jamais appelé', 'Olga jamais appelé'], $crawler->filter('#balance tbody th')->each(fn ($n) => trim(preg_replace('/\s+/', ' ', $n->text()))));
+        self::assertSame(['Iris beaucoup', 'Jules', 'Karl jamais appelé', 'Olga jamais appelé'], $crawler->filter('#balance tbody th')->each(fn ($n) => trim(Given::found(preg_replace('/\s+/', ' ', $n->text())))));
         self::assertSame('4', $crawler->filter('#balance tbody tr')->first()->filter('td')->first()->text());
         self::assertStringContainsString('1 personne porte beaucoup plus que les autres. 2 personnes disponibles n’ont aucun service.', $crawler->filter('#summary')->text());
         // Without an answer, the available Saturdays are not known.
@@ -180,12 +181,12 @@ final class VolunteerViewsTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#thanks', 'Échange proposé à Jules');
         self::assertStringContainsString('en attente de réponse', $crawler->filter('[data-service]')->first()->text());
-        [$number, $template, , $values] = end($this->whatsapp->messages);
+        [$number, $template, , $values] = Given::last($this->whatsapp->messages);
         self::assertSame(['+33639980002', 'proposition_echange'], [$number, $template]);
         self::assertSame(['Jules', 'Iris', 'samedi 9 janv. (sonorisation)', 'samedi 16 janv. (sonorisation)'], $values);
 
         // The button of the message opens Jules's page, where the offer waits.
-        $crawler = $this->client->request('GET', '/fr/mes-services/'.end($this->whatsapp->links));
+        $crawler = $this->client->request('GET', '/fr/mes-services/'.Given::last($this->whatsapp->links));
         self::assertStringContainsString('Iris te propose son service du samedi 9 janv. (sonorisation) contre le tien, samedi 16 janv. (sonorisation).', $crawler->filter('#swaps')->text());
         $this->client->submit($crawler->filter('#swaps')->selectButton('Accepter l’échange')->form());
         $this->client->followRedirect();
@@ -197,9 +198,9 @@ final class VolunteerViewsTest extends WebTestCase
         $written = array_column(array_slice($this->sheets->writes, -2), 2, 1);
         self::assertSame(['D9' => 'JULES', 'E9' => 'IRIS'], $written);
         // The coordinator is told, Iris too.
-        $alert = $this->em->getRepository(Alert::class)->findOneBy([], ['id' => 'DESC']);
+        $alert = Given::found($this->em->getRepository(Alert::class)->findOneBy([], ['id' => 'DESC']));
         self::assertSame('Iris et Jules ont échangé leurs services : Jules prend le samedi 9 janv. (sonorisation), Iris prend le samedi 16 janv. (sonorisation).', $alert->getMessage());
-        self::assertSame(['+33639980001', 'Jules a accepté l’échange : tu es maintenant au planning le samedi 16 janv. (sonorisation).'], end($this->whatsapp->texts));
+        self::assertSame(['+33639980001', 'Jules a accepté l’échange : tu es maintenant au planning le samedi 16 janv. (sonorisation).'], Given::last($this->whatsapp->texts));
     }
 
     public function testAnExchangeCanBeRefusedOrCancelled(): void
@@ -214,7 +215,7 @@ final class VolunteerViewsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/fr/mes-services/'.$links->token($this->person('JULES')));
         $this->client->submit($crawler->filter('#swaps')->selectButton('Pas cette fois')->form());
         self::assertSame('IRIS', $this->slot('2027-01-09')->getPerson()?->getName());
-        self::assertSame(['+33639980001', 'Jules ne peut pas échanger cette fois. Ton service du samedi 9 janv. (sonorisation) reste le tien.'], end($this->whatsapp->texts));
+        self::assertSame(['+33639980001', 'Jules ne peut pas échanger cette fois. Ton service du samedi 9 janv. (sonorisation) reste le tien.'], Given::last($this->whatsapp->texts));
 
         // Offered again, then cancelled by Iris: Jules no longer sees it.
         $crawler = $this->client->request('GET', $irisPage);

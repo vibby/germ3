@@ -4,11 +4,11 @@ namespace App\Tests\Controller;
 
 use App\Entity\Person;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
-use Symfony\Component\Mime\Email;
 
 final class ForgottenPasswordTest extends WebTestCase
 {
@@ -50,11 +50,9 @@ final class ForgottenPasswordTest extends WebTestCase
 
     private function receivedLink(): string
     {
-        $email = self::getMailerMessage();
-        self::assertInstanceOf(Email::class, $email);
-        preg_match('#http://localhost(/fr/mot-de-passe/[A-Za-z0-9_-]+)#', (string) $email->getTextBody(), $m);
+        $email = Given::email(self::getMailerMessage());
 
-        return $m[1];
+        return Given::match('#http://localhost(/fr/mot-de-passe/[A-Za-z0-9_-]+)#', Given::string($email->getTextBody()), 1);
     }
 
     private function logIn(string $password): void
@@ -72,7 +70,7 @@ final class ForgottenPasswordTest extends WebTestCase
 
         $this->ask(' Iris@Example.org ');
         self::assertEmailCount(1);
-        $email = self::getMailerMessage();
+        $email = Given::email(self::getMailerMessage());
         self::assertEmailAddressContains($email, 'To', 'iris@example.org');
         self::assertEmailTextBodyContains($email, 'Bonjour Iris');
         $link = $this->receivedLink();
@@ -123,7 +121,7 @@ final class ForgottenPasswordTest extends WebTestCase
         $sentOnes = 0;
         for ($i = 0; $i < 5; ++$i) {
             $this->ask('iris@example.org');
-            $sentOnes += \count(self::getMailerMessages());
+            $sentOnes += \count(Given::emails(self::getMailerMessages()));
         }
         self::assertSame(3, $sentOnes);
     }
@@ -132,7 +130,7 @@ final class ForgottenPasswordTest extends WebTestCase
     {
         $this->ask('iris@example.org');
         $link = $this->receivedLink();
-        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']));
         $iris->setAdmin(false);
         $this->em->flush();
         $this->client->request('GET', $link);

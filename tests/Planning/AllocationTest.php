@@ -3,6 +3,7 @@
 namespace App\Tests\Planning;
 
 use App\Planning\Filling\Allocation;
+use App\Tests\Support\Given;
 use PHPUnit\Framework\TestCase;
 
 final class AllocationTest extends TestCase
@@ -40,7 +41,7 @@ final class AllocationTest extends TestCase
                     }
                 }
             }
-            $choices = Allocation::cheapest($costs);
+            $choices = array_map(Given::found(...), Allocation::cheapest(array_values(array_map(array_values(...), $costs))));
             self::assertCount(3, array_unique($choices));
             self::assertSame($best, $costs[0][$choices[0]] + $costs[1][$choices[1]] + $costs[2][$choices[2]]);
         }

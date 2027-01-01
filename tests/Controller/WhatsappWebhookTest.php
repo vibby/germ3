@@ -13,6 +13,7 @@ use App\Planning\Status;
 use App\Settings\Settings;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Given;
 use App\Tests\Support\Login;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -58,14 +59,14 @@ final class WhatsappWebhookTest extends WebTestCase
     /** @param array<mixed> $value */
     private function notifier(array $value, ?string $secret = self::SECRET, string $field = 'messages'): int
     {
-        $body = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => $field, 'value' => $value]]]]]);
+        $body = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => $field, 'value' => $value]]]]], \JSON_THROW_ON_ERROR);
         $headers = null === $secret ? [] : ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, $secret)];
         $this->client->request('POST', '/webhook/whatsapp', server: ['CONTENT_TYPE' => 'application/json'] + $headers, content: $body);
 
         return $this->client->getResponse()->getStatusCode();
     }
 
-    /** @return array<mixed> */
+    /** @return array{contacts: list<array<string, mixed>>, messages: list<array<string, mixed>>} */
     private static function translatableText(string $id, string $text, ?string $number = '33639980001'): array
     {
         return [
@@ -140,7 +141,7 @@ final class WhatsappWebhookTest extends WebTestCase
 
         $receivedOnes = $this->receivedOnes();
         self::assertCount(1, $receivedOnes);
-        self::assertSame('IRIS', $receivedOnes[0]->getPerson()->getName());
+        self::assertSame('IRIS', Given::found($receivedOnes[0]->getPerson())->getName());
         self::assertSame('Je ne peux pas samedi 😕', $receivedOnes[0]->getText());
         self::assertSame(1798131600, $receivedOnes[0]->getSentAt()->getTimestamp());
 
@@ -182,11 +183,11 @@ final class WhatsappWebhookTest extends WebTestCase
         [$unknownOne, , $withoutNumber] = $this->receivedOnes();
         self::assertNull($unknownOne->getPerson());
         self::assertNull($withoutNumber->getPhone());
-        self::assertSame('IRIS', $withoutNumber->getPerson()->getName());
+        self::assertSame('IRIS', Given::found($withoutNumber->getPerson())->getName());
 
         self::connect($this->client);
         $this->client->request('GET', '/fr/messages');
-        self::assertStringContainsString('&lt;b&gt;Bonjour', $this->client->getResponse()->getContent());
+        self::assertStringContainsString('&lt;b&gt;Bonjour', (string) $this->client->getResponse()->getContent());
         self::assertSelectorTextContains('main', 'pas dans Personnes');
     }
 
@@ -209,7 +210,7 @@ final class WhatsappWebhookTest extends WebTestCase
     public function testTracksRemindersDelivery(): void
     {
         $this->configure();
-        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']));
         foreach (['wamid.A', 'wamid.B'] as $id) {
             $message = new SentMessage($iris, new \DateTimeImmutable('2027-01-16'), 'Bonjour');
             $message->sent($id);
@@ -227,8 +228,8 @@ final class WhatsappWebhookTest extends WebTestCase
 
         $this->em->clear();
         $repository = $this->em->getRepository(SentMessage::class);
-        self::assertSame('lu', $repository->findOneBy(['externalId' => 'wamid.A'])->getReadableState());
-        self::assertSame('Non remis : Message undeliverable (code 131026).', $repository->findOneBy(['externalId' => 'wamid.B'])->getError());
+        self::assertSame('lu', Given::found($repository->findOneBy(['externalId' => 'wamid.A']))->getReadableState());
+        self::assertSame('Non remis : Message undeliverable (code 131026).', Given::found($repository->findOneBy(['externalId' => 'wamid.B']))->getError());
     }
 
     /** Iris is in the first slot of the first duty, and received a reminder, on each of these Saturdays. */
@@ -236,8 +237,8 @@ final class WhatsappWebhookTest extends WebTestCase
     {
         $this->configure();
         self::mockTime('2027-01-10 12:00');
-        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
-        $duty = $this->em->getRepository(Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $iris = Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']));
+        $duty = Given::found($this->em->getRepository(Duty::class)->findOneBy([], ['id' => 'ASC']));
         $quarter = new Quarter('T1', 'sheet-de-test-0000000000');
         $quarter->setSaturdays($days);
         $this->em->persist($quarter);
@@ -266,7 +267,7 @@ final class WhatsappWebhookTest extends WebTestCase
     {
         $this->em->clear();
 
-        return $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($day)])->getStatus();
+        return Given::found($this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($day)]))->getStatus();
     }
 
     /** @return list<string> */
@@ -297,7 +298,7 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/fr/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
-        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
+        $quarter = Given::found($this->em->getRepository(Quarter::class)->findOneBy([]));
         $this->client->request('GET', '/fr/rappels/'.$quarter->getId().'/2027-01-23');
         self::assertSelectorTextContains('form', 'Désisté');
     }
@@ -356,11 +357,11 @@ final class WhatsappWebhookTest extends WebTestCase
         $whatsapp = static::getContainer()->get(FakeWhatsapp::class);
         // A short answer does not call for the links, even if it changes nothing.
         $this->reply('wamid.court', 'Tout est bon');
-        self::assertSame([], $whatsapp->texts);
+        self::assertCount(0, $whatsapp->texts);
 
         $this->reply('wamid.libre', 'Je serai en retard samedi');
         self::assertCount(1, $whatsapp->texts);
-        [$number, $text] = $whatsapp->texts[0];
+        [$number, $text] = Given::first(static::getContainer()->get(FakeWhatsapp::class)->texts);
         self::assertSame('+33639980001', $number);
         self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $text);
         self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/fr/mes-services/[A-Za-z0-9_-]+)#', $text, $services));
@@ -388,7 +389,7 @@ final class WhatsappWebhookTest extends WebTestCase
         // Another person's service cannot be released through this link.
         $other = new Person('JULES');
         $this->em->persist($other);
-        $slot = $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
+        $slot = Given::found($this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]));
         $slot->assign($other, 'JULES', Assignment::BY_SHEET);
         $this->em->flush();
         $this->client->request('POST', $services[1], ['service' => $slot->getId()]);
@@ -404,7 +405,7 @@ final class WhatsappWebhookTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('#thanks', 'C’est enregistré');
         $this->em->clear();
-        self::assertSame('+33639980005', $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])->getPhone());
+        self::assertSame('+33639980005', Given::found($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']))->getPhone());
 
         // An invented link, or one too old, does not work.
         $this->client->request('GET', '/fr/mes-services/'.str_repeat('a', 43));
@@ -428,13 +429,13 @@ final class WhatsappWebhookTest extends WebTestCase
 
         $this->client->submit($form, ['secret' => self::SECRET]);
         $this->client->request('GET', '/fr/parametres');
-        $page = $this->client->getResponse()->getContent();
+        $page = (string) $this->client->getResponse()->getContent();
         $token = static::getContainer()->get(WhatsappSettings::class)->verifyToken();
         self::assertSame(40, \strlen($token));
         self::assertStringContainsString($token, $page);
         self::assertStringContainsString('http://localhost/webhook/whatsapp', $page);
         self::assertStringNotContainsString(self::SECRET, $page);
-        self::assertStringNotContainsString(self::SECRET, static::getContainer()->get(Settings::class)->raw('whatsapp_secret_application'));
+        self::assertStringNotContainsString(self::SECRET, Given::found(static::getContainer()->get(Settings::class)->raw('whatsapp_secret_application')));
 
         // Saving again keeps the token already given to Meta.
         $this->client->submit($form, ['secret' => '']);

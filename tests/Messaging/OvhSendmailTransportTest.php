@@ -3,6 +3,7 @@
 namespace App\Tests\Messaging;
 
 use App\Messaging\OvhSendmailTransport;
+use App\Tests\Support\Given;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\NullLogger;
 use Symfony\Component\Mailer\Envelope;
@@ -41,7 +42,7 @@ final class OvhSendmailTransportTest extends TestCase
 
     public function testOvhUnreadableCodeCountsAsSent(): void
     {
-        $sent = self::transport('Process failed with exit code -1: ')->send(self::email());
+        $sent = Given::found(self::transport('Process failed with exit code -1: ')->send(self::email()));
         self::assertSame('camille@example.org', $sent->getEnvelope()->getRecipients()[0]->getAddress());
     }
 

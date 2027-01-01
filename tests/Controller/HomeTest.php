@@ -3,7 +3,9 @@
 namespace App\Tests\Controller;
 
 use App\Privacy\ContactDetails;
+use App\Support\Values;
 use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Given;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -37,15 +39,16 @@ final class HomeTest extends WebTestCase
         // The demo journey: six steps, the real texts, screenshots present.
         self::assertCount(6, $crawler->filter('#journey .g-steps li'));
         self::assertSame('#rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
-        $steps = json_decode($crawler->filter('#journey')->attr('data-demo-steps-value'), true);
-        $texts = implode(' ', array_column(array_merge(...array_column($steps, 'actions')), 'text'));
+        $steps = Given::array(json_decode(Given::found($crawler->filter('#journey')->attr('data-demo-steps-value')), true));
+        $actions = array_merge(...array_map(Given::array(...), array_column($steps, 'actions')));
+        $texts = implode(' ', array_map(Given::string(...), array_column($actions, 'text')));
         self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $texts);
         self::assertStringNotContainsString('..', $texts);
-        foreach (array_merge(...array_column($steps, 'actions')) as $action) {
-            if (isset($action['image'])) {
+        foreach ($actions as $action) {
+            if (null !== Values::at($action, 'image')) {
                 // One screenshot per interface language.
                 foreach (array_keys(\App\Language\Languages::NAMES) as $language) {
-                    self::assertFileExists(__DIR__.'/../../public/images/demo/'.$language.'/'.$action['image'].'.webp');
+                    self::assertFileExists(__DIR__.'/../../public/images/demo/'.$language.'/'.Values::string($action, 'image').'.webp');
                 }
             }
         }
