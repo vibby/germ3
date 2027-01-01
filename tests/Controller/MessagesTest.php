@@ -2,19 +2,17 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Messaging\Templates\Templates;
 use App\Settings\Settings;
 use App\Telegram\TelegramSettings;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
-use App\Tests\Support\FakeTelegram;
 use App\Tests\Support\FakeWhatsapp;
-use App\Whatsapp\WhatsappTemplate;
+use App\Tests\Support\Login;
 use App\Whatsapp\Reminders;
-use App\Whatsapp\WhatsappSettings;
 use App\Whatsapp\Replacements;
+use App\Whatsapp\WhatsappSettings;
+use App\Whatsapp\WhatsappTemplate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -398,10 +396,10 @@ final class MessagesTest extends WebTestCase
         self::assertNull(Templates::textError($this->templates->template('remplacement'), Replacements::TEXT));
     }
 
-    private static function person(): \App\Entity\Person
+    private static function person(): Person
     {
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $person = new \App\Entity\Person('IRIS');
+        $person = new Person('IRIS');
         $person->setPhone('+33600000001');
         $em->persist($person);
         $em->flush();

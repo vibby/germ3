@@ -3,12 +3,12 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Person;
-use App\Planning\Availability\Availabilities;
-use App\Planning\Sync\Synchronizer;
-use App\Planning\Quarter\QuarterPeriod;
 use App\Entity\SentMessage;
-use App\Repository\SentMessageRepository;
+use App\Planning\Availability\Availabilities;
+use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Sync\Synchronizer;
 use App\Repository\PersonRepository;
+use App\Repository\SentMessageRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -25,26 +25,26 @@ final class AvailabilityTrackingController extends AbstractController
     }
 
     #[Route(['fr' => '/trimestres/{period}/disponibilites', 'en' => '/en/quarters/{period}/availability', 'de' => '/de/quartale/{period}/verfuegbarkeit', 'es' => '/es/trimestres/{period}/disponibilidad', 'pt' => '/pt/trimestres/{period}/disponibilidade'], name: 'availability_tracking', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['GET'])]
-    public function tracking(string $period, \App\Repository\PersonRepository $people, \App\Repository\SentMessageRepository $messages, Request $request): Response
+    public function tracking(string $period, PersonRepository $people, SentMessageRepository $messages, Request $request): Response
     {
         $period = self::period($period);
         $replies = $this->availabilities->responsesFor($period);
         $list = $people->findBy([], ['name' => 'ASC']);
         // The last WhatsApp sending of the link, per person.
         $sendings = [];
-        foreach ($messages->findBy(['subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $period->start()], ['id' => 'ASC']) as $message) {
+        foreach ($messages->findBy(['subject' => SentMessage::SUBJECT_AVAILABILITY, 'date' => $period->start()], ['id' => 'ASC']) as $message) {
             $sendings[$message->getPerson()->getId()] = $message;
         }
         $saturdays = [];
         foreach ($period->saturdays() as $saturday) {
-            $free = array_filter($list, fn (\App\Entity\Person $p) => ($replies[$p->getId()] ?? null)?->isAvailable($saturday) ?? true);
-            $uncertainOnes = array_filter($free, fn (\App\Entity\Person $p) => ($replies[$p->getId()] ?? null)?->isUncertain($saturday) ?? false);
+            $free = array_filter($list, fn (Person $p) => ($replies[$p->getId()] ?? null)?->isAvailable($saturday) ?? true);
+            $uncertainOnes = array_filter($free, fn (Person $p) => ($replies[$p->getId()] ?? null)?->isUncertain($saturday) ?? false);
             $saturdays[] = ['label' => Synchronizer::readableDate($saturday, $request->getLocale()), 'free' => \count($free) - \count($uncertainOnes), 'uncertain_ones' => \count($uncertainOnes)];
         }
 
         return $this->render('availability/tracking.html.twig', [
             'period' => $period,
-            'people' => array_map(fn (\App\Entity\Person $p) => [
+            'people' => array_map(fn (Person $p) => [
                 'person' => $p,
                 'response' => $replies[$p->getId()] ?? null,
                 'sending' => $sendings[$p->getId()] ?? null,
@@ -58,7 +58,7 @@ final class AvailabilityTrackingController extends AbstractController
     }
 
     #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/lien', 'en' => '/en/quarters/{period}/availability/{id}/link', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
-    public function createLink(string $period, \App\Entity\Person $person, Request $request): Response
+    public function createLink(string $period, Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('availability', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -73,7 +73,7 @@ final class AvailabilityTrackingController extends AbstractController
     }
 
     #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{period}/availability/{id}/revoke', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
-    public function revoke(string $period, \App\Entity\Person $person, Request $request): Response
+    public function revoke(string $period, Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('availability', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();

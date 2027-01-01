@@ -12,7 +12,7 @@ final class EmailChannel implements MessageChannel
 {
     public function code(): string
     {
-        return \App\Entity\Person::CHANNEL_EMAIL;
+        return Person::CHANNEL_EMAIL;
     }
 
     public function label(): string

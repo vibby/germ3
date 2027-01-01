@@ -2,15 +2,14 @@
 
 namespace App\Controller\Token;
 
-use App\Privacy\ContactDetails;
-use App\Entity\SentMessage;
-use App\Messaging\Responder;
+use App\Controller\PrivatePage;
 use App\Messaging\Reply;
+use App\Messaging\Responder;
 use App\Planning\Sync\Synchronizer;
+use App\Privacy\ContactDetails;
 use App\Repository\SentMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
-use App\Controller\PrivatePage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -31,7 +30,7 @@ final class ReplyController extends AbstractController
     private const ATTEMPTS = 30;
 
     public function __construct(
-        private readonly \App\Repository\SentMessageRepository $messages,
+        private readonly SentMessageRepository $messages,
         private readonly Responder $responder,
         private readonly EntityManagerInterface $em,
         private readonly ContactDetails $coordinates,

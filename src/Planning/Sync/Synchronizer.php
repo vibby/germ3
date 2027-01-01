@@ -2,22 +2,21 @@
 
 namespace App\Planning\Sync;
 
-use App\Entity\Assignment;
 use App\Entity\Alert;
-use App\Entity\SyncedCell;
+use App\Entity\Assignment;
+use App\Entity\Duty;
 use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\SyncedCell;
 use App\Google\SheetsClient;
 use App\Language\Impossible;
-use App\Planning\Grid\ReadGrid;
 use App\Planning\Grid\GridReader;
 use App\Planning\Grid\Text;
-use App\Entity\Duty;
 use App\Planning\Status;
 use App\Repository\AssignmentRepository;
-use App\Repository\SyncedCellRepository;
-use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
+use App\Repository\PersonRepository;
+use App\Repository\SyncedCellRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -38,10 +37,10 @@ final class Synchronizer
         private readonly SheetsClient $sheets,
         private readonly GridReader $reader,
         private readonly EntityManagerInterface $em,
-        private readonly \App\Repository\SyncedCellRepository $cells,
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\DutyRepository $duties,
+        private readonly SyncedCellRepository $cells,
+        private readonly AssignmentRepository $assignments,
+        private readonly PersonRepository $people,
+        private readonly DutyRepository $duties,
         private readonly \App\Repository\QuarterRepository $quarters,
         private readonly KnownNotes $notes,
         private readonly \App\Planning\Alerts $alerts,
@@ -49,7 +48,7 @@ final class Synchronizer
     }
 
     /** Sheet → database. Nothing for an unlinked quarter. */
-    public function pull(\App\Entity\Quarter $quarter): Report
+    public function pull(Quarter $quarter): Report
     {
         $report = new Report();
         if (!$quarter->isLinked()) {
@@ -104,7 +103,7 @@ final class Synchronizer
      * cell since the last sync: their change wins, and the database is
      * updated from the Sheet.
      */
-    public function replace(\App\Entity\Assignment $assignment, \App\Entity\Person $replacement, Status $status = Status::Confirmed): bool
+    public function replace(Assignment $assignment, Person $replacement, Status $status = Status::Confirmed): bool
     {
         $quarter = $assignment->getQuarter();
         $duty = $assignment->getDuty();
@@ -113,7 +112,7 @@ final class Synchronizer
             throw Impossible::translatable('%name% n’a pas le rôle « %duty% ».', ['%name%' => $replacement->getName(), '%duty%' => $duty->getLabel()]);
         }
         if (!$quarter->isLinked()) {
-            $assignment->assign($replacement, $replacement->getName(), \App\Entity\Assignment::BY_AGENT, $status);
+            $assignment->assign($replacement, $replacement->getName(), Assignment::BY_AGENT, $status);
             $this->em->flush();
 
             return true;
@@ -141,7 +140,7 @@ final class Synchronizer
         }
 
         $group = self::group($duty, $duties);
-        $rows = Text::bySlot($text, array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getSlots(), $group)));
+        $rows = Text::bySlot($text, array_sum(array_map(fn (Duty $r) => $r->getSlots(), $group)));
         $rows[$index] = $replacement->getName();
         $newText = Text::join($rows);
 
@@ -149,7 +148,7 @@ final class Synchronizer
         foreach ($group as $r) {
             $this->copy($quarter, $r, $saturday)?->setValue($newText);
         }
-        $assignment->assign($replacement, $replacement->getName(), \App\Entity\Assignment::BY_AGENT, $status);
+        $assignment->assign($replacement, $replacement->getName(), Assignment::BY_AGENT, $status);
         $this->em->flush();
 
         return true;
@@ -161,11 +160,11 @@ final class Synchronizer
      * Rereads the Sheet first. A name already written is never replaced: a
      * person for whom no slot is left is left aside.
      *
-     * @param array<string, array<int, list<\App\Entity\Person>>> $choices date => position id => people
+     * @param array<string, array<int, list<Person>>> $choices date => position id => people
      *
      * @return array{written: int, skipped: int}
      */
-    public function fill(\App\Entity\Quarter $quarter, array $choices): array
+    public function fill(Quarter $quarter, array $choices): array
     {
         if (!$quarter->isLinked()) {
             return $this->fillInDatabase($quarter, $choices);
@@ -178,7 +177,7 @@ final class Synchronizer
         foreach ($choices as $date => $byDuty) {
             foreach ($duties as $duty) {
                 $group = self::group($duty, $duties);
-                $requests = array_sum(array_map(fn (\App\Entity\Duty $r) => \count($byDuty[$r->getId()] ?? []), $group));
+                $requests = array_sum(array_map(fn (Duty $r) => \count($byDuty[$r->getId()] ?? []), $group));
                 // A shared cell is handled once, with its first position.
                 if ($group[0] !== $duty || 0 === $requests) {
                     continue;
@@ -223,8 +222,8 @@ final class Synchronizer
             $copy?->setValue($value);
         }
         foreach ($newOnes as [$duty, $date, $position, $person]) {
-            $assignment = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($date), $duty, $position);
-            $assignment->assign($person, $person->getName(), \App\Entity\Assignment::BY_AGENT);
+            $assignment = new Assignment($quarter, new \DateTimeImmutable($date), $duty, $position);
+            $assignment->assign($person, $person->getName(), Assignment::BY_AGENT);
             $this->em->persist($assignment);
         }
         $this->em->flush();
@@ -235,11 +234,11 @@ final class Synchronizer
     /**
      * Unlinked quarter: the free slots are filled in the database alone.
      *
-     * @param array<string, array<int, list<\App\Entity\Person>>> $choices
+     * @param array<string, array<int, list<Person>>> $choices
      *
      * @return array{written: int, skipped: int}
      */
-    private function fillInDatabase(\App\Entity\Quarter $quarter, array $choices): array
+    private function fillInDatabase(Quarter $quarter, array $choices): array
     {
         $duties = [];
         foreach ($this->duties->inOrder() as $duty) {
@@ -254,15 +253,15 @@ final class Synchronizer
                     continue;
                 }
                 $slots = $this->assignments->findBy(['quarter' => $quarter, 'date' => new \DateTimeImmutable($date), 'duty' => $duty]);
-                $names = array_map(fn (\App\Entity\Assignment $a) => Text::name($a->getNameInSheet()), $slots);
-                $position = [] === $slots ? 0 : max(array_map(fn (\App\Entity\Assignment $a) => $a->getPosition(), $slots)) + 1;
+                $names = array_map(fn (Assignment $a) => Text::name($a->getNameInSheet()), $slots);
+                $position = [] === $slots ? 0 : max(array_map(fn (Assignment $a) => $a->getPosition(), $slots)) + 1;
                 foreach ($people as $person) {
                     if (\count($names) >= $duty->getSlots() || \in_array($person->getName(), $names, true)) {
                         ++$ignored;
                         continue;
                     }
-                    $assignment = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($date), $duty, $position++);
-                    $assignment->assign($person, $person->getName(), \App\Entity\Assignment::BY_AGENT);
+                    $assignment = new Assignment($quarter, new \DateTimeImmutable($date), $duty, $position++);
+                    $assignment->assign($person, $person->getName(), Assignment::BY_AGENT);
                     $this->em->persist($assignment);
                     $names[] = $person->getName();
                     ++$writtenOnes;
@@ -296,11 +295,11 @@ final class Synchronizer
      * the same row, each takes its slots in display order; the last one also
      * takes the extra names.
      *
-     * @param list<\App\Entity\Duty> $duties in display order
+     * @param list<Duty> $duties in display order
      *
      * @return array<int, ?string> rank in the cell => name
      */
-    private static function dutyNames(string $text, \App\Entity\Duty $duty, array $duties): array
+    private static function dutyNames(string $text, Duty $duty, array $duties): array
     {
         $group = self::group($duty, $duties);
         $start = 0;
@@ -310,7 +309,7 @@ final class Synchronizer
             }
             $start += $other->getSlots();
         }
-        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getSlots(), $group));
+        $total = array_sum(array_map(fn (Duty $r) => $r->getSlots(), $group));
 
         return \array_slice(Text::bySlot($text, $total), $start, $duty === end($group) ? null : $duty->getSlots(), true);
     }
@@ -321,14 +320,14 @@ final class Synchronizer
      * several lines, becomes a single note for each position of the row.
      * Otherwise, each piece is a person or a note.
      *
-     * @param list<\App\Entity\Duty> $duties
+     * @param list<Duty> $duties
      *
      * @return array<int, array{string, bool}|null>
      */
-    private function dutyCells(string $text, \App\Entity\Duty $duty, array $duties): array
+    private function dutyCells(string $text, Duty $duty, array $duties): array
     {
         $group = self::group($duty, $duties);
-        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getSlots(), $group));
+        $total = array_sum(array_map(fn (Duty $r) => $r->getSlots(), $group));
         $parts = array_values(array_filter(Text::bySlot($text, $total), static fn (?string $m) => null !== $m));
         if (\count($parts) > $total && [] !== array_filter($parts, fn (string $m) => null === $this->findPerson($m) && $this->notes->isNote($m))) {
             return [0 => [Text::note($text), true]];
@@ -338,17 +337,17 @@ final class Synchronizer
     }
 
     /**
-     * @param list<\App\Entity\Duty> $duties
+     * @param list<Duty> $duties
      *
-     * @return list<\App\Entity\Duty> the positions that share the same row
+     * @return list<Duty> the positions that share the same row
      */
-    private static function group(\App\Entity\Duty $duty, array $duties): array
+    private static function group(Duty $duty, array $duties): array
     {
-        return array_values(array_filter($duties, fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($duty)));
+        return array_values(array_filter($duties, fn (Duty $r) => $r->sharesItsRowWith($duty)));
     }
 
     /** @param array<int, array{string, bool}|null> $boxes */
-    private function apply(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, string $date, array $boxes, Report $report, bool $firstImport): void
+    private function apply(Quarter $quarter, Duty $duty, string $date, array $boxes, Report $report, bool $firstImport): void
     {
         // A formula error ("#REF!") is neither a person nor a note.
         $boxes = array_values(array_filter($boxes, static fn (?array $c) => null !== $c && !str_starts_with(trim($c[0]), '#')));
@@ -383,13 +382,13 @@ final class Synchronizer
                 continue;
             }
             if (null === $assignment) {
-                $assignment = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($date), $duty, $p);
+                $assignment = new Assignment($quarter, new \DateTimeImmutable($date), $duty, $p);
                 $this->em->persist($assignment);
             }
             if ($note) {
                 $assignment->setNote($name);
             } else {
-                $assignment->assign($this->person($name, $duty, $quarter, $date, $report, $firstImport), $name, \App\Entity\Assignment::BY_SHEET);
+                $assignment->assign($this->person($name, $duty, $quarter, $date, $report, $firstImport), $name, Assignment::BY_SHEET);
             }
         }
     }
@@ -400,7 +399,7 @@ final class Synchronizer
      * each recognised person receives the role they hold; afterwards, a person
      * placed without the role is reported.
      */
-    private function person(string $name, \App\Entity\Duty $duty, \App\Entity\Quarter $quarter, string $date, Report $report, bool $firstImport): ?\App\Entity\Person
+    private function person(string $name, Duty $duty, Quarter $quarter, string $date, Report $report, bool $firstImport): ?Person
     {
         // The Sheet never creates a person: it also holds notes and
         // times. An unknown name goes into "To check", to create or to set aside.
@@ -429,11 +428,11 @@ final class Synchronizer
         return $person;
     }
 
-    private function findPerson(string $name): ?\App\Entity\Person
+    private function findPerson(string $name): ?Person
     {
         // The people created during this sync are not in the database yet.
         foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
-            if ($entity instanceof \App\Entity\Person && $entity->answersTo($name)) {
+            if ($entity instanceof Person && $entity->answersTo($name)) {
                 return $entity;
             }
         }
@@ -446,10 +445,10 @@ final class Synchronizer
         return null;
     }
 
-    private function copy(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, string $date): ?\App\Entity\SyncedCell
+    private function copy(Quarter $quarter, Duty $duty, string $date): ?SyncedCell
     {
         foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
-            if ($entity instanceof \App\Entity\SyncedCell && $entity->matches($quarter, $duty, $date)) {
+            if ($entity instanceof SyncedCell && $entity->matches($quarter, $duty, $date)) {
                 return $entity;
             }
         }
@@ -457,9 +456,9 @@ final class Synchronizer
         return $this->cells->findOneBy(['quarter' => $quarter, 'duty' => $duty, 'date' => new \DateTimeImmutable($date)]);
     }
 
-    private function newCopy(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, string $date): \App\Entity\SyncedCell
+    private function newCopy(Quarter $quarter, Duty $duty, string $date): SyncedCell
     {
-        $copy = new \App\Entity\SyncedCell($quarter, $duty, new \DateTimeImmutable($date));
+        $copy = new SyncedCell($quarter, $duty, new \DateTimeImmutable($date));
         $this->em->persist($copy);
 
         return $copy;

@@ -4,15 +4,15 @@ namespace App\Tests\Controller;
 
 use App\Entity\Alert;
 use App\Entity\AvailabilityLink;
-use App\Entity\SentMessage;
-use App\Entity\Person;
 use App\Entity\Duty;
-use App\Planning\Cycle\QuarterCycle;
+use App\Entity\Person;
+use App\Entity\SentMessage;
 use App\Planning\Cycle\LinkSending;
+use App\Planning\Cycle\QuarterCycle;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Login;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -46,7 +46,7 @@ final class LinkSendingTest extends WebTestCase
         $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
         $this->period = new QuarterPeriod(2027, 1);
 
-        $soundDuty = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
+        $soundDuty = $this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation']);
         // name => [duty, phone, consent]
         foreach ([
             'IRIS' => [$soundDuty, '+33639980001', true],
@@ -54,7 +54,7 @@ final class LinkSendingTest extends WebTestCase
             'KARL' => [$soundDuty, null, true],            // no number
             'LÉA' => [null, '+33639980004', true],    // no duty: not a volunteer
         ] as $name => [$duty, $phone, $consent]) {
-            $person = new \App\Entity\Person($name);
+            $person = new Person($name);
             $person->setRoles(null === $duty ? [] : [$duty->getRole()]);
             $person->setPhone($phone);
             $person->giveWhatsappConsent($consent);
@@ -87,11 +87,11 @@ final class LinkSendingTest extends WebTestCase
         self::assertSelectorTextContains('#banner', 'Bonjour Iris');
 
         // Jules's link went nowhere: it is revoked.
-        $jules = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'JULES']);
-        foreach ($this->em->getRepository(\App\Entity\AvailabilityLink::class)->findBy(['person' => $jules]) as $link) {
+        $jules = $this->em->getRepository(Person::class)->findOneBy(['name' => 'JULES']);
+        foreach ($this->em->getRepository(AvailabilityLink::class)->findBy(['person' => $jules]) as $link) {
             self::assertFalse($link->isValid(new \DateTimeImmutable('2026-12-02 10:00')));
         }
-        $alerts = array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $this->em->getRepository(\App\Entity\Alert::class)->findAll());
+        $alerts = array_map(fn (Alert $a) => $a->getMessage(), $this->em->getRepository(Alert::class)->findAll());
         self::assertCount(1, $alerts);
         self::assertStringContainsString('Karl', $alerts[0]);
 
@@ -179,7 +179,7 @@ final class LinkSendingTest extends WebTestCase
     public function testAllRefusedTheStepIsInError(): void
     {
         $this->whatsapp->refused = '+33639980001';
-        $jules = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'JULES']);
+        $jules = $this->em->getRepository(Person::class)->findOneBy(['name' => 'JULES']);
         $jules->giveWhatsappConsent(false);
         $this->em->flush();
 
@@ -203,10 +203,10 @@ final class LinkSendingTest extends WebTestCase
     public function testAReplyToTheLinkIsNotAReplyToAReminder(): void
     {
         $this->step()->run($this->period);
-        $message = $this->em->getRepository(\App\Entity\SentMessage::class)->findOneBy(['externalId' => 'wamid.1']);
-        self::assertSame(\App\Entity\SentMessage::SUBJECT_AVAILABILITY, $message->getSubject());
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
-        self::assertSame([], $this->em->getRepository(\App\Entity\SentMessage::class)->remindedDays($iris, new \DateTimeImmutable('2026-01-01')));
+        $message = $this->em->getRepository(SentMessage::class)->findOneBy(['externalId' => 'wamid.1']);
+        self::assertSame(SentMessage::SUBJECT_AVAILABILITY, $message->getSubject());
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        self::assertSame([], $this->em->getRepository(SentMessage::class)->remindedDays($iris, new \DateTimeImmutable('2026-01-01')));
     }
 
     public function testSubmitTheTemplateWithItsLinkButton(): void

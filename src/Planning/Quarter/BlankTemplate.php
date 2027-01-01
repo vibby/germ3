@@ -2,8 +2,8 @@
 
 namespace App\Planning\Quarter;
 
-use App\Planning\Grid\ReadGrid;
 use App\Planning\Grid\GridReader;
+use App\Planning\Grid\ReadGrid;
 use App\Planning\Grid\Text;
 
 /**

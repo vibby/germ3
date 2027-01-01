@@ -68,7 +68,7 @@ final class HomeTest extends WebTestCase
     public function testTheCoordinatorsNameLeadsToTheirRecord(): void
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
-        $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
+        $em = static::getContainer()->get(EntityManagerInterface::class);
         $this->emptyDatabase($em);
         $person = new \App\Entity\Person('Camille');
         $person->setAdmin(true);

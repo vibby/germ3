@@ -10,7 +10,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-#[ORM\Entity(repositoryClass: \App\Repository\PersonRepository::class)]
+#[ORM\Entity(repositoryClass: PersonRepository::class)]
 #[ORM\Table(name: 'person')]
 class Person
 {
@@ -42,7 +42,7 @@ class Person
     /** Place of worship; without a venue, the person belongs to the default venue. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'venue_id', onDelete: 'SET NULL')]
-    private ?\App\Entity\Venue $venue = null;
+    private ?Venue $venue = null;
 
     /** Roles the person can hold. @var Collection<int, Role> */
     #[ORM\ManyToMany(targetEntity: Role::class)]
@@ -126,7 +126,7 @@ class Person
      */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'department_id', onDelete: 'RESTRICT')]
-    private ?\App\Entity\Department $department = null;
+    private ?Department $department = null;
 
     /** Member of the admin group: can log in to germ. */
     #[ORM\Column(name: 'admin', options: ['default' => false])]
@@ -285,28 +285,28 @@ class Person
     }
 
     /** Has the role of this position (whatever its venue). */
-    public function canTakeDuty(\App\Entity\Duty $duty): bool
+    public function canTakeDuty(Duty $duty): bool
     {
         return $this->hasRole($duty->getRole());
     }
 
-    public function getVenue(): ?\App\Entity\Venue
+    public function getVenue(): ?Venue
     {
         return $this->venue;
     }
 
-    public function setVenue(?\App\Entity\Venue $venue): void
+    public function setVenue(?Venue $venue): void
     {
         $this->venue = $venue;
     }
 
-    public function belongsToVenue(\App\Entity\Venue $venue): bool
+    public function belongsToVenue(Venue $venue): bool
     {
         return null === $this->venue ? $venue->isDefault() : $this->venue === $venue;
     }
 
     /** Can be offered this position: they have its role, and it is a position of their venue. */
-    public function canHold(\App\Entity\Duty $duty): bool
+    public function canHold(Duty $duty): bool
     {
         return $this->canTakeDuty($duty) && $this->belongsToVenue($duty->getEvent()->getVenue());
     }
@@ -319,7 +319,7 @@ class Person
     }
 
     /** Gives them the role of this position. */
-    public function addDuty(\App\Entity\Duty $duty): void
+    public function addDuty(Duty $duty): void
     {
         $this->addRole($duty->getRole());
     }
@@ -556,12 +556,12 @@ class Person
         return $this->createdAt;
     }
 
-    public function getDepartment(): ?\App\Entity\Department
+    public function getDepartment(): ?Department
     {
         return $this->department;
     }
 
-    public function setDepartment(?\App\Entity\Department $department): void
+    public function setDepartment(?Department $department): void
     {
         $this->department = $department;
     }

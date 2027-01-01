@@ -31,7 +31,7 @@ final class Purge
     {
         $limit = $this->clock->now()->modify(self::RETENTION);
         $deleted = 0;
-        foreach ([\App\Entity\ReceivedMessage::class => 'sentAt', \App\Entity\SentMessage::class => 'createdAt'] as $className => $date) {
+        foreach ([ReceivedMessage::class => 'sentAt', SentMessage::class => 'createdAt'] as $className => $date) {
             $deleted += $this->em->createQueryBuilder()
                 ->delete($className, 'm')
                 ->where('m.'.$date.' < :limit')

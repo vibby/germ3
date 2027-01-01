@@ -41,6 +41,26 @@ jobs:
         run: php bin/console doctrine:schema:validate --env=test
       - run: php bin/phpunit
 
+  quality:
+    # Code style (php-cs-fixer, Symfony rules) and static analysis (PHPStan, highest level, with a
+    # baseline of the errors found when it came in: no new one passes).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, pdo_mysql
+          tools: composer:v2
+      - run: composer install --no-interaction --no-progress
+      - name: Code style
+        run: vendor/bin/php-cs-fixer check --diff --show-progress=none
+      # PHPStan's Symfony and Doctrine extensions read the test container.
+      - name: Test container
+        run: php bin/console cache:warmup --env=test
+      - name: Static analysis
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
   e2e:
     # The public pages in a real browser (Playwright), on desktop and on phone.
     runs-on: ubuntu-latest
@@ -90,7 +110,7 @@ jobs:
   deploiement:
     # Starts from main. Stops with an error, listing what is missing, as long
     # as the hosting is not configured in the repository's settings.
-    needs: [tests, e2e]
+    needs: [tests, quality, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     # The deployment's secrets and variables are in this GitHub environment.
@@ -181,6 +201,9 @@ jobs:
             Dockerfile
             compose.yaml
             phpunit.dist.xml
+            phpstan.dist.neon
+            phpstan-baseline.neon
+            .php-cs-fixer.dist.php
             .env.dev
             .env.test
             .editorconfig

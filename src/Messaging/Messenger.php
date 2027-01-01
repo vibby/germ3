@@ -2,15 +2,15 @@
 
 namespace App\Messaging;
 
-use App\Language\InLanguage;
-use App\Entity\SentMessage;
 use App\Entity\Person;
+use App\Entity\SentMessage;
+use App\Language\InLanguage;
+use App\Messaging\Templates\Templates;
 use App\Telegram\TelegramClient;
 use App\Telegram\TelegramSettings;
-use App\Whatsapp\WhatsappClient;
-use App\Messaging\Templates\Templates;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\TemplateNotInLanguage;
+use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\WhatsappSettings;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
@@ -55,7 +55,7 @@ final class Messenger
     }
 
     /** Why this person cannot be written to, as a translation key, or null. */
-    public function obstacle(\App\Entity\Person $person): ?string
+    public function obstacle(Person $person): ?string
     {
         if ($person->receivesByEmail()) {
             return null === $person->getEmail() ? 'no e-mail address' : null;
@@ -80,14 +80,14 @@ final class Messenger
      * Sends the message, logs it and notes how it went. Its text becomes the one sent, in the
      * language it went in.
      *
-     * @param string                          $code              the message, among Templates::CODES
-     * @param callable(string): list<string>  $parameters        values of {{1}}, {{2}}… in a language
-     * @param ?string                         $availabilityToken personal link to the availability page, if the message has one
-     * @param list<string>                    $replies           the possible answers, among Reply::*
+     * @param string                         $code              the message, among Templates::CODES
+     * @param callable(string): list<string> $parameters        values of {{1}}, {{2}}… in a language
+     * @param ?string                        $availabilityToken personal link to the availability page, if the message has one
+     * @param list<string>                   $replies           the possible answers, among Reply::*
      *
      * @throws SendRefused
      */
-    public function send(\App\Entity\SentMessage $message, string $code, callable $parameters, ?string $availabilityToken = null, array $replies = []): void
+    public function send(SentMessage $message, string $code, callable $parameters, ?string $availabilityToken = null, array $replies = []): void
     {
         $person = $message->getPerson();
         $language = InLanguage::of($person);
@@ -99,7 +99,7 @@ final class Messenger
         if ($person->receivesByTelegram()) {
             // Short: Telegram limits a button's data to 64 bytes.
             $token = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
-            $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $token);
+            $message->byChannel(Person::CHANNEL_TELEGRAM, $token);
             $buttons = array_map(fn (string $r) => ['text' => $this->templates->inLanguage(Reply::label($r), $language), 'response' => Reply::buttonPayload($token, $r)], $replies);
             if (null !== $availabilityToken) {
                 $buttons[] = ['text' => $availabilityButton, 'address' => $this->urls->generate($template->linkRoute, ['_locale' => $language, 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
@@ -115,7 +115,7 @@ final class Messenger
         }
 
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $message->byChannel(\App\Entity\Person::CHANNEL_EMAIL, $token);
+        $message->byChannel(Person::CHANNEL_EMAIL, $token);
         $links = [];
         foreach ($replies as $response) {
             $links[] = ['text' => $this->templates->inLanguage(Reply::label($response), $language), 'address' => $this->urls->generate('reply', ['_locale' => $language, 'token' => $token, 'response' => $response], UrlGeneratorInterface::ABSOLUTE_URL)];
@@ -134,7 +134,7 @@ final class Messenger
      *
      * @throws SendRefused
      */
-    private function sendOnWhatsapp(\App\Entity\SentMessage $message, string $code, callable $parameters, ?string $availabilityToken): void
+    private function sendOnWhatsapp(SentMessage $message, string $code, callable $parameters, ?string $availabilityToken): void
     {
         $person = $message->getPerson();
         $name = (string) $this->templates->template($code)->whatsappName;
@@ -157,7 +157,7 @@ final class Messenger
     }
 
     /** A word with no answer expected ("Merci, c'est noté"). A failure is only noted in the log. */
-    public function write(\App\Entity\Person $person, string $text): void
+    public function write(Person $person, string $text): void
     {
         try {
             if ($person->receivesByTelegram()) {
@@ -181,7 +181,7 @@ final class Messenger
      *
      * @throws SendRefused
      */
-    private function email(\App\Entity\Person $person, string $subject, string $text, array $links): void
+    private function email(Person $person, string $subject, string $text, array $links): void
     {
         // At the foot of every e-mail: with no way to answer the bot, it is the only path to their services and settings.
         $language = InLanguage::of($person);
@@ -202,17 +202,17 @@ final class Messenger
         }
     }
 
-    private function subject(\App\Entity\SentMessage $message): string
+    private function subject(SentMessage $message): string
     {
         $person = $message->getPerson();
         $date = ['%date%' => MessageLanguage::day($message->getDate()->format('Y-m-d'), InLanguage::of($person))];
 
         return match (true) {
             null !== $message->getRequest() => $this->outgoing->to($person, 'Schedule: a place to take over on %date%', $date),
-            \App\Entity\SentMessage::SUBJECT_AVAILABILITY === $message->getSubject() => $this->outgoing->to($person, 'Schedule: your availability'),
-            \App\Entity\SentMessage::SUBJECT_SERVICES === $message->getSubject() => $this->outgoing->to($person, 'Schedule: your services for the quarter'),
-            \App\Entity\SentMessage::SUBJECT_SWAP === $message->getSubject() => $this->outgoing->to($person, 'Schedule: an exchange of services offered'),
-            \App\Entity\SentMessage::SUBJECT_THANKS === $message->getSubject() => $this->outgoing->to($person, 'Schedule: thank you for this quarter!'),
+            SentMessage::SUBJECT_AVAILABILITY === $message->getSubject() => $this->outgoing->to($person, 'Schedule: your availability'),
+            SentMessage::SUBJECT_SERVICES === $message->getSubject() => $this->outgoing->to($person, 'Schedule: your services for the quarter'),
+            SentMessage::SUBJECT_SWAP === $message->getSubject() => $this->outgoing->to($person, 'Schedule: an exchange of services offered'),
+            SentMessage::SUBJECT_THANKS === $message->getSubject() => $this->outgoing->to($person, 'Schedule: thank you for this quarter!'),
             default => $this->outgoing->to($person, 'Schedule: reminder for %date%', $date),
         };
     }

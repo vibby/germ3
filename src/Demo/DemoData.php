@@ -4,10 +4,10 @@ namespace App\Demo;
 
 use App\Entity\Assignment;
 use App\Entity\Department;
-use App\Entity\Person;
 use App\Entity\Duty;
-use App\Entity\Role;
+use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\Role;
 use App\Planning\Status;
 use App\Security\AdminUser;
 use Doctrine\ORM\EntityManagerInterface;
@@ -60,7 +60,7 @@ final class DemoData
 
     public function isLoaded(): bool
     {
-        return null !== $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => self::SUPER_ADMIN]);
+        return null !== $this->em->getRepository(Person::class)->findOneBy(['email' => self::SUPER_ADMIN]);
     }
 
     /** @return array{people: int, services: int} */
@@ -71,12 +71,12 @@ final class DemoData
             $roles[$role->getLabel()] = $role;
         }
         $duties = [];
-        foreach ($this->em->getRepository(\App\Entity\Duty::class)->findAll() as $duty) {
+        foreach ($this->em->getRepository(Duty::class)->findAll() as $duty) {
             $duties[$duty->getKey()] = $duty;
         }
 
-        $sound = new \App\Entity\Department('Son et vidéo');
-        $music = new \App\Entity\Department('Musique');
+        $sound = new Department('Son et vidéo');
+        $music = new Department('Musique');
         $this->em->persist($sound);
         $this->em->persist($music);
         foreach (['sonorisation', 'diaporama', 'video'] as $key) {
@@ -85,17 +85,17 @@ final class DemoData
         ($duties['musique_brouzils'] ?? null)?->setDepartment($music);
 
         $fingerprint = $withAccounts ? $this->hasher->getPasswordHasher(AdminUser::class)->hash(self::PASSWORD) : null;
-        $admin = new \App\Entity\Person('ALEX');
+        $admin = new Person('ALEX');
         $admin->identify('Alex', 'Bertin');
         $admin->setEmail(self::SUPER_ADMIN);
         $admin->setAdmin(true);
         $admin->setPassword($fingerprint);
-        $admin->chooseChannel(\App\Entity\Person::CHANNEL_EMAIL);
+        $admin->chooseChannel(Person::CHANNEL_EMAIL);
         $this->em->persist($admin);
 
         $byName = [];
         foreach (self::PEOPLE as $i => [$name, $theirRoles, $street, $postcode, $town, $latitude, $longitude, $channel]) {
-            $person = new \App\Entity\Person($name);
+            $person = new Person($name);
             $person->identify(mb_convert_case($name, \MB_CASE_TITLE), self::FAMILIES[$i]);
             $person->setRoles(array_values(array_filter(array_map(fn ($r) => $roles[$r] ?? null, $theirRoles))));
             $person->setAddress($street, $postcode, $town);
@@ -122,15 +122,14 @@ final class DemoData
         $count = $this->quarter($duties, $byName);
         $this->em->flush();
 
-
         return ['people' => \count($byName) + 1, 'services' => $count];
     }
 
     /**
      * The quarter a month from now, with no Google Sheet linked, filled in turn.
      *
-     * @param array<string, \App\Entity\Duty>    $duties
-     * @param array<string, \App\Entity\Person> $people
+     * @param array<string, Duty>   $duties
+     * @param array<string, Person> $people
      */
     private function quarter(array $duties, array $people): int
     {
@@ -147,14 +146,14 @@ final class DemoData
                 $saturdays[] = $day;
             }
         }
-        $quarter = new \App\Entity\Quarter($label, 'demo');
+        $quarter = new Quarter($label, 'demo');
         $quarter->unlink();
         $quarter->setSaturdays(array_map(fn ($s) => $s->format('Y-m-d'), $saturdays));
         $this->em->persist($quarter);
 
         $count = 0;
         foreach ($duties as $duty) {
-            $candidates = array_values(array_filter($people, fn (\App\Entity\Person $p) => \in_array($duty->getRole(), $p->getRoles(), true)));
+            $candidates = array_values(array_filter($people, fn (Person $p) => \in_array($duty->getRole(), $p->getRoles(), true)));
             if ([] === $candidates) {
                 continue;
             }
@@ -165,7 +164,7 @@ final class DemoData
                         continue;
                     }
                     $person = $candidates[($s * $duty->getSlots() + $position) % \count($candidates)];
-                    $assignment = new \App\Entity\Assignment($quarter, \DateTimeImmutable::createFromFormat('Y-m-d', $duty->dateForSaturday($saturday->format('Y-m-d')))->setTime(0, 0), $duty, $position);
+                    $assignment = new Assignment($quarter, \DateTimeImmutable::createFromFormat('Y-m-d', $duty->dateForSaturday($saturday->format('Y-m-d')))->setTime(0, 0), $duty, $position);
                     $status = $saturday < $today ? Status::Confirmed : [Status::Planned, Status::Confirmed, Status::Planned, Status::Refused][($s + $position) % 4];
                     $assignment->assign($person, $person->getName(), 'démo', $status);
                     $this->em->persist($assignment);

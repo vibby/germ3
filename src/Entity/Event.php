@@ -17,7 +17,7 @@ use Doctrine\ORM\Mapping as ORM;
  * Without a section, the event is read at the top of the Sheet, with the
  * Saturday morning service.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\EventRepository::class)]
+#[ORM\Entity(repositoryClass: EventRepository::class)]
 #[ORM\Table(name: 'event')]
 class Event
 {
@@ -31,7 +31,7 @@ class Event
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'venue_id', nullable: false)]
-    private \App\Entity\Venue $venue;
+    private Venue $venue;
 
     /** Days after the Saturday: 0 on Saturday, 1 on Sunday, 4 on Wednesday. */
     #[ORM\Column(name: 'day_offset')]
@@ -48,12 +48,12 @@ class Event
     #[ORM\Column(name: 'section', length: 100, nullable: true)]
     private ?string $section;
 
-    public function __construct(string $label, \App\Entity\Venue $venue, int $offset = 0, ?string $time = null, int $order = 0, ?string $section = null)
+    public function __construct(string $label, Venue $venue, int $offset = 0, ?string $time = null, int $order = 0, ?string $section = null)
     {
         $this->update($label, $venue, $offset, $time, $order, $section);
     }
 
-    public function update(string $label, \App\Entity\Venue $venue, int $offset, ?string $time, int $order, ?string $section = null): void
+    public function update(string $label, Venue $venue, int $offset, ?string $time, int $order, ?string $section = null): void
     {
         $this->section = null === $section || '' === trim($section) ? null : trim($section);
         $this->label = $label;
@@ -73,7 +73,7 @@ class Event
         return $this->label;
     }
 
-    public function getVenue(): \App\Entity\Venue
+    public function getVenue(): Venue
     {
         return $this->venue;
     }

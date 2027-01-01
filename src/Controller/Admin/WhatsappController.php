@@ -2,18 +2,18 @@
 
 namespace App\Controller\Admin;
 
-use App\Entity\ReceivedMessage;
 use App\Entity\Quarter;
+use App\Entity\ReceivedMessage;
 use App\Language\Phrases;
 use App\Language\Translatable;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Phone;
-use App\Repository\ReceivedMessageRepository;
+use App\Planning\Sync\Synchronizer;
 use App\Repository\PersonRepository;
-use App\Whatsapp\WhatsappClient;
+use App\Repository\ReceivedMessageRepository;
+use App\Whatsapp\Reminders;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\UnknownSenders;
-use App\Whatsapp\Reminders;
+use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\WhatsappSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
@@ -33,7 +33,7 @@ final class WhatsappController extends AbstractController
 
     /** Preview of a Saturday's reminders, then sending to those ticked. */
     #[Route(['fr' => '/rappels/{id}/{date}', 'en' => '/en/reminders/{id}/{date}', 'de' => '/de/erinnerungen/{id}/{date}', 'es' => '/es/recordatorios/{id}/{date}', 'pt' => '/pt/lembretes/{id}/{date}'], name: 'reminders', requirements: ['id' => '\d+', 'date' => '\d{4}-\d{2}-\d{2}'], methods: ['GET', 'POST'])]
-    public function reminders(\App\Entity\Quarter $quarter, string $date, Request $request, Reminders $reminders, ClockInterface $clock): Response
+    public function reminders(Quarter $quarter, string $date, Request $request, Reminders $reminders, ClockInterface $clock): Response
     {
         if (!\in_array($date, $quarter->getSaturdays(), true)) {
             throw $this->createNotFoundException();
@@ -77,7 +77,7 @@ final class WhatsappController extends AbstractController
 
     /** The last messages received. */
     #[Route(['fr' => '/messages', 'en' => '/en/messages', 'de' => '/de/nachrichten', 'es' => '/es/mensajes', 'pt' => '/pt/mensagens'], name: 'messages', methods: ['GET'])]
-    public function messages(\App\Repository\ReceivedMessageRepository $receivedOnes, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
+    public function messages(ReceivedMessageRepository $receivedOnes, UnknownSenders $unknown, PersonRepository $people): Response
     {
         $messages = $receivedOnes->findBy([], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX_MESSAGES);
 
@@ -92,7 +92,7 @@ final class WhatsappController extends AbstractController
 
     /** Who wrote this message? A new person, or someone already known. */
     #[Route(['fr' => '/messages/{id}/identifier', 'en' => '/en/messages/{id}/identify', 'de' => '/de/nachrichten/{id}/zuordnen', 'es' => '/es/mensajes/{id}/identificar', 'pt' => '/pt/mensagens/{id}/identificar'], name: 'message_identify', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function identify(\App\Entity\ReceivedMessage $message, Request $request, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
+    public function identify(ReceivedMessage $message, Request $request, UnknownSenders $unknown, PersonRepository $people): Response
     {
         if (!$this->isCsrfTokenValid('message_identify', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();

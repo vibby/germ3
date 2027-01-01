@@ -4,7 +4,6 @@ namespace App\Language;
 
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Yaml\Yaml;
-use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
  * Texts to show, translated when displayed (|trans of flash messages, of Field errors…):

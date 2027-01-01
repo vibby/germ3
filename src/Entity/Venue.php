@@ -6,7 +6,7 @@ use App\Repository\VenueRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /** A place of worship: Nantes, Nord Loire, Les Brouzils. Each person has one. */
-#[ORM\Entity(repositoryClass: \App\Repository\VenueRepository::class)]
+#[ORM\Entity(repositoryClass: VenueRepository::class)]
 #[ORM\Table(name: 'venue')]
 class Venue
 {

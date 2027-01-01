@@ -2,22 +2,22 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Assignment;
 use App\Entity\Alert;
+use App\Entity\Assignment;
+use App\Entity\Duty;
+use App\Entity\Person;
+use App\Entity\Quarter;
 use App\Entity\ReplacementRequest;
 use App\Entity\SentMessage;
-use App\Entity\Person;
-use App\Entity\Duty;
-use App\Entity\Quarter;
 use App\Planning\Availability\Availabilities;
-use App\Planning\Status;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Status;
+use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeSheets;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Login;
 use App\Whatsapp\Replacements;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
@@ -38,7 +38,7 @@ final class ReplacementTest extends WebTestCase
     private EntityManagerInterface $em;
     private FakeSheets $sheets;
     private FakeWhatsapp $whatsapp;
-    private \App\Entity\Quarter $quarter;
+    private Quarter $quarter;
 
     protected function setUp(): void
     {
@@ -58,8 +58,8 @@ final class ReplacementTest extends WebTestCase
         $settings->save('123456', 'jeton', 'rappel_planning', '654321');
         $settings->saveReception(self::SECRET);
 
-        $soundDuty = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
-        $video = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'video']);
+        $soundDuty = $this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation']);
+        $video = $this->em->getRepository(Duty::class)->findOneBy(['key' => 'video']);
         // name => [duty, phone, consent]
         foreach ([
             'IRIS' => [$soundDuty, '+33639980001', true],
@@ -70,7 +70,7 @@ final class ReplacementTest extends WebTestCase
             'NILS' => [$soundDuty, null, true],            // no number
             'OLGA' => [$video, '+33639980007', true], // not the duty
         ] as $name => [$duty, $phone, $consent]) {
-            $person = new \App\Entity\Person($name);
+            $person = new Person($name);
             $person->setRoles([$duty->getRole()]);
             $person->setPhone($phone);
             $person->giveWhatsappConsent($consent);
@@ -84,15 +84,15 @@ final class ReplacementTest extends WebTestCase
         // Iris on sound on 16 January.
         $this->sheets->type($this->quarter->getSpreadsheetId(), 'E9', 'IRIS');
         $c->get(Synchronizer::class)->pull($this->quarter);
-        $reminder = new \App\Entity\SentMessage($this->person('IRIS'), new \DateTimeImmutable(self::SAMEDI), 'Rappel');
+        $reminder = new SentMessage($this->person('IRIS'), new \DateTimeImmutable(self::SAMEDI), 'Rappel');
         $reminder->sent('rappel-iris');
         $this->em->persist($reminder);
         $this->em->flush();
     }
 
-    private function person(string $name): \App\Entity\Person
+    private function person(string $name): Person
     {
-        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $name]);
+        return $this->em->getRepository(Person::class)->findOneBy(['name' => $name]);
     }
 
     /** The link of a button in the last e-mail sent to this address. */
@@ -110,7 +110,7 @@ final class ReplacementTest extends WebTestCase
     {
         $person = $this->person($name);
         $person->setEmail($address);
-        $person->chooseChannel(\App\Entity\Person::CHANNEL_EMAIL);
+        $person->chooseChannel(Person::CHANNEL_EMAIL);
         $this->em->flush();
     }
 
@@ -171,7 +171,7 @@ final class ReplacementTest extends WebTestCase
         $this->client->submit($form, ['phone' => '06 39 98 00 01']);
         self::assertResponseRedirects();
         $this->em->clear();
-        self::assertSame(\App\Entity\Person::CHANNEL_WHATSAPP, $this->person('IRIS')->getChannel());
+        self::assertSame(Person::CHANNEL_WHATSAPP, $this->person('IRIS')->getChannel());
 
         // A plain word ("Merci, c'est noté") carries them too.
         $this->byEmail('IRIS', 'iris@example.org');
@@ -217,7 +217,7 @@ final class ReplacementTest extends WebTestCase
 
         $this->button('w9', 'Tout est bon', 'wamid.1', '+33639980001');
         $this->em->clear();
-        $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['person' => $this->person('IRIS')]);
+        $slot = $this->em->getRepository(Assignment::class)->findOneBy(['person' => $this->person('IRIS')]);
         self::assertSame(Status::Confirmed, $slot->getStatus());
         self::assertSame([], $this->receivedRequests());
 
@@ -235,7 +235,7 @@ final class ReplacementTest extends WebTestCase
         self::assertSame('page des disponibilités Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv.', trim(preg_replace('/\s+\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/', '', $crawler->filter('[data-history]')->text())));
 
         $this->em->clear();
-        $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['person' => $this->person('IRIS')]);
+        $slot = $this->em->getRepository(Assignment::class)->findOneBy(['person' => $this->person('IRIS')]);
         self::assertSame(Status::Refused, $slot->getStatus());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->receivedRequests()));
         self::assertStringContainsString('Iris ne peut pas venir', $this->alerts()[0]);
@@ -275,14 +275,14 @@ final class ReplacementTest extends WebTestCase
     {
         $this->em->clear();
 
-        return array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $this->em->getRepository(\App\Entity\Alert::class)->findBy([], ['id' => 'ASC']));
+        return array_map(fn (Alert $a) => $a->getMessage(), $this->em->getRepository(Alert::class)->findBy([], ['id' => 'ASC']));
     }
 
-    private function slot(): \App\Entity\Assignment
+    private function slot(): Assignment
     {
         $this->em->clear();
 
-        return $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
+        return $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
     }
 
     public function testTheFirstVolunteerTakesTheSlot(): void
@@ -302,8 +302,8 @@ final class ReplacementTest extends WebTestCase
         self::assertSame('JULES', $slot->getPerson()->getName());
         self::assertSame(Status::Confirmed, $slot->getStatus());
         self::assertSame('JULES', $this->sheets->read($this->quarter->getSpreadsheetId())[8][4], 'Écrit dans le Google Sheet.');
-        $request = $this->em->getRepository(\App\Entity\ReplacementRequest::class)->findOneBy([]);
-        self::assertSame(\App\Entity\ReplacementRequest::FILLED, $request->getState());
+        $request = $this->em->getRepository(ReplacementRequest::class)->findOneBy([]);
+        self::assertSame(ReplacementRequest::FILLED, $request->getState());
         self::assertStringContainsString('Jules remplace Iris', $this->alerts()[1]);
         self::assertSame([
             ['+33639980002', 'Merci Jules ! C’est noté : le samedi 16 janv., tu es au poste sonorisation.'],
@@ -323,7 +323,7 @@ final class ReplacementTest extends WebTestCase
 
         self::assertSame('IRIS', $this->slot()->getPerson()->getName());
         self::assertSame([], $this->whatsapp->texts);
-        self::assertTrue($this->em->getRepository(\App\Entity\ReplacementRequest::class)->findOneBy([])->isOpen());
+        self::assertTrue($this->em->getRepository(ReplacementRequest::class)->findOneBy([])->isOpen());
     }
 
     public function testWithoutAVolunteerTheCoordinatorIsNotified(): void
@@ -336,14 +336,14 @@ final class ReplacementTest extends WebTestCase
         self::mockTime('2027-01-12 12:01');
         self::assertSame(1, $replacements->closeExpired());
         self::assertStringContainsString('personne n’a accepté de remplacer Iris', end($this->alerts()));
-        self::assertSame(\App\Entity\ReplacementRequest::UNANSWERED, $this->em->getRepository(\App\Entity\ReplacementRequest::class)->findOneBy([])->getState());
+        self::assertSame(ReplacementRequest::UNANSWERED, $this->em->getRepository(ReplacementRequest::class)->findOneBy([])->getState());
     }
 
     public function testTheEveningBeforeAtTheLatest(): void
     {
         self::mockTime('2027-01-14 18:00');
         $this->button('w1', 'Je ne peux pas', 'rappel-iris', '+33639980001');
-        $request = $this->em->getRepository(\App\Entity\ReplacementRequest::class)->findOneBy([]);
+        $request = $this->em->getRepository(ReplacementRequest::class)->findOneBy([]);
         self::assertSame('2027-01-15 20:00', $request->getDeadline()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d H:i'));
     }
 
@@ -358,6 +358,6 @@ final class ReplacementTest extends WebTestCase
 
         self::assertSame([], $this->receivedRequests());
         self::assertStringContainsString('personne de disponible n’a pu être prévenu', $this->alerts()[0]);
-        self::assertSame(0, $this->em->getRepository(\App\Entity\ReplacementRequest::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(ReplacementRequest::class)->count([]));
     }
 }

@@ -4,8 +4,8 @@ namespace App\Tests\Controller;
 
 use App\Entity\Person;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeTowns;
+use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -27,15 +27,15 @@ final class AddressCompletionTest extends WebTestCase
         $this->emptyDatabase($this->em);
     }
 
-    private function save(\App\Entity\Person $person, array $fields): void
+    private function save(Person $person, array $fields): void
     {
         $crawler = $this->client->request('GET', '/personnes/'.$person->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $fields);
     }
 
-    private function zoe(): \App\Entity\Person
+    private function zoe(): Person
     {
-        $zoe = new \App\Entity\Person('ZOÉ');
+        $zoe = new Person('ZOÉ');
         $zoe->identify(mb_convert_case($zoe->getName(), \MB_CASE_TITLE), 'Test');
         $this->em->persist($zoe);
         $this->em->flush();
@@ -43,11 +43,11 @@ final class AddressCompletionTest extends WebTestCase
         return $zoe;
     }
 
-    private function reread(\App\Entity\Person $person): \App\Entity\Person
+    private function reread(Person $person): Person
     {
         $this->em->clear();
 
-        return $this->em->find(\App\Entity\Person::class, $person->getId());
+        return $this->em->find(Person::class, $person->getId());
     }
 
     public function testASinglePostcodeOrASingleTownIsCompleted(): void

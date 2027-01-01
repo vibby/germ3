@@ -2,12 +2,12 @@
 
 namespace App\Tests\Planning;
 
-use App\Entity\Assignment;
 use App\Entity\Alert;
+use App\Entity\Assignment;
 use App\Entity\Quarter;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
 use Doctrine\ORM\EntityManagerInterface;
@@ -22,7 +22,7 @@ final class QuarterGeneratorTest extends KernelTestCase
     private EntityManagerInterface $em;
     private FakeSheets $sheets;
     private QuarterGenerator $generator;
-    private \App\Entity\Quarter $source;
+    private Quarter $source;
 
     protected function setUp(): void
     {
@@ -38,7 +38,7 @@ final class QuarterGeneratorTest extends KernelTestCase
             ['startRowIndex' => 8, 'endRowIndex' => 10, 'startColumnIndex' => 3, 'endColumnIndex' => 4],
         ];
         $this->generator = $c->get(QuarterGenerator::class);
-        $this->source = new \App\Entity\Quarter('T1 2027', self::ID);
+        $this->source = new Quarter('T1 2027', self::ID);
         $this->em->persist($this->source);
         $this->em->flush();
         $c->get(Synchronizer::class)->pull($this->source);
@@ -94,12 +94,12 @@ final class QuarterGeneratorTest extends KernelTestCase
         self::assertCount(1, $undone);
         self::assertSame(8, $undone[0]['startRowIndex']);
         // Nothing imported: the grid is empty.
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Assignment::class)->count(['quarter' => $new]));
+        self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['quarter' => $new]));
     }
 
     public function testAddsAColumnWhenThereIsOneMoreSaturday(): void
     {
-        $source = new \App\Entity\Quarter('T2 2028', 'sheet-de-test-2028-0000000');
+        $source = new Quarter('T2 2028', 'sheet-de-test-2028-0000000');
         $grid = FakeSheets::schedule();
         // Three Saturdays of April 2028 in place of those of January 2027.
         $grid[3][2] = FakeSheets::serial('2028-04-01');
@@ -135,7 +135,7 @@ final class QuarterGeneratorTest extends KernelTestCase
         self::assertSame('PLANNING-2028-T3-JUILLET-AOUT-SEPTEMBRE', $this->sheets->names[$id]);
         self::assertSame((new QuarterPeriod(2028, 3))->saturdays(), $new->getSaturdays());
         self::assertSame('PLANNING JUILLET AOÛT SEPTEMBRE 2028', $this->sheets->read($id)[1][1]);
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Assignment::class)->count(['quarter' => $new]));
+        self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['quarter' => $new]));
         // The usual grid, with the dates of the week.
         $values = $this->sheets->read($id);
         self::assertSame('ENTRETIEN', $values[4][1]);
@@ -143,11 +143,11 @@ final class QuarterGeneratorTest extends KernelTestCase
         self::assertSame(FakeSheets::serial('2028-07-02'), $values[22][2]);
         self::assertSame(FakeSheets::serial('2028-07-05'), $values[24][2]);
         // Both duty rows are recognised.
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Alert::class)->count(['quarter' => $new]));
+        self::assertSame(0, $this->em->getRepository(Alert::class)->count(['quarter' => $new]));
 
         $following = $this->generator->generate($new);
         self::assertSame('Octobre – décembre 2028', $following->getLabel());
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Alert::class)->count(['quarter' => $following]));
+        self::assertSame(0, $this->em->getRepository(Alert::class)->count(['quarter' => $following]));
         $values = $this->sheets->read($following->getSpreadsheetId());
         self::assertSame(FakeSheets::serial('2028-10-08'), $values[22][2]);
         self::assertSame('Version', $values[27][6]);
@@ -179,6 +179,6 @@ final class QuarterGeneratorTest extends KernelTestCase
         $this->generator->generate($this->source);
 
         $this->expectExceptionMessage('existe déjà');
-        $this->generator->generate($this->em->find(\App\Entity\Quarter::class, $this->source->getId()));
+        $this->generator->generate($this->em->find(Quarter::class, $this->source->getId()));
     }
 }

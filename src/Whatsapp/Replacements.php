@@ -2,29 +2,26 @@
 
 namespace App\Whatsapp;
 
-use App\Planning\Alerts;
-
-use App\Language\InLanguage;
-
-use App\Messaging\MessageLanguage;
-
-use App\Entity\Assignment;
 use App\Entity\Alert;
-use App\Entity\ReplacementRequest;
-use App\Entity\ReceivedMessage;
-use App\Entity\SentMessage;
+use App\Entity\Assignment;
 use App\Entity\Person;
+use App\Entity\ReceivedMessage;
+use App\Entity\ReplacementRequest;
+use App\Entity\SentMessage;
+use App\Language\InLanguage;
+use App\Messaging\MessageLanguage;
 use App\Messaging\Messenger;
-use App\Messaging\Templates\Templates;
 use App\Messaging\Reply;
+use App\Messaging\Templates\Templates;
+use App\Planning\Alerts;
 use App\Planning\Availability\Availabilities;
 use App\Planning\Grid\Text;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
 use App\Repository\AssignmentRepository;
+use App\Repository\PersonRepository;
 use App\Repository\ReplacementRequestRepository;
 use App\Repository\SentMessageRepository;
-use App\Repository\PersonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -63,10 +60,10 @@ final class Replacements
     private const DELAY = '+48 hours';
 
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\ReplacementRequestRepository $requests,
-        private readonly \App\Repository\SentMessageRepository $sent,
+        private readonly PersonRepository $people,
+        private readonly AssignmentRepository $assignments,
+        private readonly ReplacementRequestRepository $requests,
+        private readonly SentMessageRepository $sent,
         private readonly Availabilities $availabilities,
         private readonly Synchronizer $synchronizer,
         private readonly Messenger $messenger,
@@ -75,7 +72,7 @@ final class Replacements
         private readonly LoggerInterface $logger,
         private readonly Templates $templates,
         private readonly \App\Messaging\Outgoing $outgoing,
-        private readonly \App\Planning\Alerts $alerts,
+        private readonly Alerts $alerts,
     ) {
     }
 
@@ -83,9 +80,9 @@ final class Replacements
      * Who can replace: the position and its venue, available that week (no answer: yes),
      * not already on duty that day, and reachable through their channel.
      *
-     * @return list<\App\Entity\Person>
+     * @return list<Person>
      */
-    public function candidates(\App\Entity\Assignment $slot): array
+    public function candidates(Assignment $slot): array
     {
         $date = $slot->getDate()->format('Y-m-d');
         $busy = [];
@@ -97,7 +94,7 @@ final class Replacements
 
         return array_values(array_filter(
             $this->people->findBy([], ['name' => 'ASC']),
-            fn (\App\Entity\Person $p) => $p->canHold($slot->getDuty())
+            fn (Person $p) => $p->canHold($slot->getDuty())
                 && !isset($busy[$p->getId()])
                 && null === $this->messenger->obstacle($p)
                 && $this->availabilities->isAvailable($p, $slot->getDuty()->saturdayOf($date)),
@@ -109,7 +106,7 @@ final class Replacements
      *
      * @return int number of people reached; 0: no request (no candidate, Saturday passed)
      */
-    public function request(\App\Entity\Assignment $slot): int
+    public function request(Assignment $slot): int
     {
         $now = $this->clock->now();
         if ($slot->getDate()->format('Y-m-d') < $now->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')
@@ -121,7 +118,7 @@ final class Replacements
             return 0;
         }
 
-        $request = new \App\Entity\ReplacementRequest($slot, $slot->getPerson(), $now, $this->deadline($slot, $now));
+        $request = new ReplacementRequest($slot, $slot->getPerson(), $now, $this->deadline($slot, $now));
         $this->em->persist($request);
         $this->em->flush();
 
@@ -131,7 +128,7 @@ final class Replacements
             $date = $slot->getDate()->format('Y-m-d');
             // The template puts a full stop after the date: "janv." already gives one.
             $parameters = static fn (string $language): array => [...$names, rtrim(MessageLanguage::day($date, $language), '.')];
-            $message = (new \App\Entity\SentMessage($candidate, $slot->getDate(), $this->templates->fill('remplacement', $parameters('fr'))))
+            $message = (new SentMessage($candidate, $slot->getDate(), $this->templates->fill('remplacement', $parameters('fr'))))
                 ->forRequest($request);
             try {
                 $this->messenger->send($message, 'remplacement', $parameters, null, [Reply::REPLACES]);
@@ -143,7 +140,7 @@ final class Replacements
             $this->em->flush();
         }
         if (0 === $reached) {
-            $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
+            $request->end(ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
         }
 
@@ -151,7 +148,7 @@ final class Replacements
     }
 
     /** Answer to a request: "Je le remplace" or "Pas cette fois" button. */
-    public function answer(\App\Entity\ReceivedMessage $received, \App\Entity\SentMessage $sent): void
+    public function answer(ReceivedMessage $received, SentMessage $sent): void
     {
         if (self::accepts($received->getText())) {
             $this->accept($sent, 'WhatsApp reply', true);
@@ -166,7 +163,7 @@ final class Replacements
      *
      * @return string what they are told
      */
-    public function accept(\App\Entity\SentMessage $sent, string $by, bool $writeReply = false): string
+    public function accept(SentMessage $sent, string $by, bool $writeReply = false): string
     {
         $reply = fn (string $text): string => $writeReply ? $this->write($sent->getPerson(), $text) : $text;
         $request = $sent->getRequest();
@@ -177,7 +174,7 @@ final class Replacements
         $slot = $request->getAssignment();
         $now = $this->clock->now();
         // What the person is told, in their language, with the date written in it.
-        $say = fn (\App\Entity\Person $to, string $text, array $values = []): string => $this->outgoing->to($to, $text, [
+        $say = fn (Person $to, string $text, array $values = []): string => $this->outgoing->to($to, $text, [
             '%name%' => self::firstName($to),
             '%date%' => MessageLanguage::day($slot->getDate()->format('Y-m-d'), InLanguage::of($to)),
             ...$values,
@@ -188,8 +185,9 @@ final class Replacements
         }
         // The coordinator may have corrected the Sheet in the meantime.
         if ($slot->getPerson() !== $request->getAbsentee()) {
-            $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
+            $request->end(ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
+
             return $reply($say($person, 'Thank you %name%! A coordinator has already found someone for %date%.'));
         }
         if ([] !== $this->assignments->findBy(['date' => $slot->getDate(), 'person' => $person])) {
@@ -207,8 +205,9 @@ final class Replacements
             ], $slot->getDuty());
         }
         if (!$written) {
-            $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
+            $request->end(ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
+
             return $reply($say($person, 'Thank you %name%! A coordinator will get back to you about %date%.'));
         }
 
@@ -240,7 +239,7 @@ final class Replacements
         $closes = 0;
         foreach ($this->requests->overdue($now) as $request) {
             $slot = $request->getAssignment();
-            $request->end(\App\Entity\ReplacementRequest::UNANSWERED, $now);
+            $request->end(ReplacementRequest::UNANSWERED, $now);
             $this->alerts->add($slot->getQuarter(), 'On %date%, %duty%: nobody agreed to replace %absentee%. Find a replacement and correct the Google Sheet.', [
                 '%date%' => Alerts::day($slot->getDate()->format('Y-m-d')), '%duty%' => mb_strtolower($slot->getDuty()->getLabel()), '%absentee%' => $this->absenteeName($request),
             ], $slot->getDuty());
@@ -260,7 +259,7 @@ final class Replacements
     }
 
     /** 48 hours at most, and at the latest the day before the Saturday at 8 pm. */
-    private function deadline(\App\Entity\Assignment $slot, \DateTimeImmutable $now): \DateTimeImmutable
+    private function deadline(Assignment $slot, \DateTimeImmutable $now): \DateTimeImmutable
     {
         $eve = new \DateTimeImmutable($slot->getDate()->format('Y-m-d').' 20:00', new \DateTimeZone('Europe/Paris'));
         $dueDate = min($now->modify(self::DELAY), $eve->modify('-1 day'));
@@ -270,25 +269,25 @@ final class Replacements
     }
 
     /** By WhatsApp, only possible within the 24 hours after a message from the person. A refusal is ignored. */
-    private function write(\App\Entity\Person $person, string $text): string
+    private function write(Person $person, string $text): string
     {
         $this->messenger->write($person, $text);
 
         return $text;
     }
 
-    private function absenteeName(\App\Entity\ReplacementRequest $request): string
+    private function absenteeName(ReplacementRequest $request): string
     {
         return null === $request->getAbsentee() ? $request->getAssignment()->getNameInSheet() : self::firstName($request->getAbsentee());
     }
 
-    private static function firstName(\App\Entity\Person $person): string
+    private static function firstName(Person $person): string
     {
         return $person->getFirstName();
     }
 
     /** "sonorisation": positions are free-form, the article is avoided. */
-    private static function duty(\App\Entity\Assignment $slot): string
+    private static function duty(Assignment $slot): string
     {
         return mb_strtolower($slot->getDuty()->getLabel());
     }

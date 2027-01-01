@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  * positions, and the coordinators who fill their schedule. A coordinator
  * without a department is a super admin.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\DepartmentRepository::class)]
+#[ORM\Entity(repositoryClass: DepartmentRepository::class)]
 #[ORM\Table(name: 'department')]
 class Department
 {

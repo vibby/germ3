@@ -3,8 +3,8 @@
 namespace App\Google;
 
 use App\Entity\GoogleAccount;
-use App\Settings\Settings;
 use App\Repository\GoogleAccountRepository;
+use App\Settings\Settings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -29,7 +29,7 @@ final class GoogleAuthorization
     public function __construct(
         private readonly HttpClientInterface $httpClient,
         private readonly CacheInterface $cache,
-        private readonly \App\Repository\GoogleAccountRepository $accounts,
+        private readonly GoogleAccountRepository $accounts,
         private readonly EntityManagerInterface $em,
         private readonly Settings $settings,
         #[Autowire('%env(GOOGLE_CLIENT_ID)%')] private readonly string $defaultClientId,
@@ -144,7 +144,7 @@ final class GoogleAuthorization
         }
 
         $this->disconnect();
-        $this->em->persist(new \App\Entity\GoogleAccount($response['refresh_token']));
+        $this->em->persist(new GoogleAccount($response['refresh_token']));
         $this->em->flush();
         $this->cache->delete('google_jeton_acces');
     }
@@ -164,7 +164,7 @@ final class GoogleAuthorization
         });
     }
 
-    private function account(): ?\App\Entity\GoogleAccount
+    private function account(): ?GoogleAccount
     {
         return $this->accounts->findOneBy([], ['connectedAt' => 'DESC']);
     }

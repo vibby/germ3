@@ -6,7 +6,7 @@ use App\Repository\PasswordResetTokenRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /** "Forgotten password" link: single-use, valid for an hour. Only its fingerprint is kept. */
-#[ORM\Entity(repositoryClass: \App\Repository\PasswordResetTokenRepository::class)]
+#[ORM\Entity(repositoryClass: PasswordResetTokenRepository::class)]
 #[ORM\Table(name: 'password_reset_token')]
 class PasswordResetToken
 {
@@ -17,7 +17,7 @@ class PasswordResetToken
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Person $person;
+    private Person $person;
 
     #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
     private string $fingerprint;
@@ -31,7 +31,7 @@ class PasswordResetToken
     #[ORM\Column(name: 'used_at', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
-    public function __construct(\App\Entity\Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
+    public function __construct(Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
         $this->person = $person;
         $this->fingerprint = $fingerprint;
@@ -39,7 +39,7 @@ class PasswordResetToken
         $this->expiresAt = $expiresAt;
     }
 
-    public function getPerson(): \App\Entity\Person
+    public function getPerson(): Person
     {
         return $this->person;
     }

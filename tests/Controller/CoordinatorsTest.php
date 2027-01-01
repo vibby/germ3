@@ -4,8 +4,8 @@ namespace App\Tests\Controller;
 
 use App\Entity\Department;
 use App\Entity\Person;
-use App\Security\Invitations;
 use App\Security\AdminUser;
+use App\Security\Invitations;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
@@ -29,9 +29,9 @@ final class CoordinatorsTest extends WebTestCase
         $this->emptyDatabase($this->em);
     }
 
-    private function coordinator(string $name, ?\App\Entity\Department $department = null): \App\Entity\Person
+    private function coordinator(string $name, ?Department $department = null): Person
     {
-        $p = new \App\Entity\Person($name);
+        $p = new Person($name);
         $p->setAdmin(true);
         $p->setEmail(mb_strtolower($name).'@example.org');
         $p->setPassword('empreinte-de-test');
@@ -44,11 +44,11 @@ final class CoordinatorsTest extends WebTestCase
 
     public function testThePageListsCoordinatorsAndInvites(): void
     {
-        $sound = new \App\Entity\Department('Son');
+        $sound = new Department('Son');
         $this->em->persist($sound);
         $this->coordinator('PAULINE', $sound);
         $this->coordinator('MARC');
-        $this->em->persist(new \App\Entity\Person('ZOÉ'));
+        $this->em->persist(new Person('ZOÉ'));
         $this->em->flush();
 
         $crawler = $this->client->request('GET', '/personnes');
@@ -57,12 +57,12 @@ final class CoordinatorsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-coordinator] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(preg_replace('/\s+/', ' ', $s->text())))));
         // We invite for a record without an account.
-        self::assertSame(['', (string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="person"] option')->each(fn ($o) => $o->attr('value')));
+        self::assertSame(['', (string) $this->em->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="person"] option')->each(fn ($o) => $o->attr('value')));
     }
 
     public function testDemoteToPlainMember(): void
     {
-        $sound = new \App\Entity\Department('Son');
+        $sound = new Department('Son');
         $this->em->persist($sound);
         $pauline = $this->coordinator('PAULINE', $sound);
         // Without a password: she has not followed her invitation yet.
@@ -81,7 +81,7 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorNotExists('[data-invitation]');
 
         $this->em->clear();
-        $pauline = $this->em->find(\App\Entity\Person::class, $pauline->getId());
+        $pauline = $this->em->find(Person::class, $pauline->getId());
         self::assertFalse($pauline->isAdmin());
         self::assertNull($pauline->getDepartment());
         self::assertNull($pauline->getPassword());
@@ -90,7 +90,7 @@ final class CoordinatorsTest extends WebTestCase
 
     public function testDemotingNeedsATokenAndASuperAdmin(): void
     {
-        $sound = new \App\Entity\Department('Son');
+        $sound = new Department('Son');
         $this->em->persist($sound);
         $pauline = $this->coordinator('PAULINE', $sound);
         $marc = $this->coordinator('MARC', $sound);
@@ -105,16 +105,16 @@ final class CoordinatorsTest extends WebTestCase
         $this->client->request('GET', '/personnes/responsables');
         self::assertResponseStatusCodeSame(403);
         $this->em->clear();
-        self::assertTrue($this->em->find(\App\Entity\Person::class, $marc->getId())->isAdmin());
+        self::assertTrue($this->em->find(Person::class, $marc->getId())->isAdmin());
     }
 
     public function testASuperAdminDoesNotDemoteThemself(): void
     {
-        $sound = new \App\Entity\Department('Son');
+        $sound = new Department('Son');
         $this->em->persist($sound);
         $marc = $this->coordinator('MARC');
         $this->coordinator('PAULINE', $sound);
-        $zoe = new \App\Entity\Person('ZOÉ');
+        $zoe = new Person('ZOÉ');
         $this->em->persist($zoe);
         $this->em->flush();
         $this->client->loginUser(AdminUser::of($marc), 'main');
@@ -157,7 +157,7 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous inviter vous-même');
 
         $this->em->clear();
-        $marc = $this->em->find(\App\Entity\Person::class, $marc->getId());
+        $marc = $this->em->find(Person::class, $marc->getId());
         self::assertTrue($marc->isAdmin());
         self::assertNull($marc->getDepartment(), 'Toujours super admin.');
         self::assertNotNull($marc->getPassword());

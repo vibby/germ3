@@ -84,14 +84,14 @@ final class Locator
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
-    public static function fromPerson(?\App\Entity\Person $person): array
+    public static function fromPerson(?Person $person): array
     {
         return ['street' => $person?->getStreet() ?? '', 'postcode' => $person?->getPostcode() ?? '', 'town' => $person?->getTown() ?? ''];
     }
 
     /**
      * @param array{street: string, postcode: string, town: string} $input
-     * @param bool $informal volunteers' pages use "tu", the administration uses "vous"
+     * @param bool                                                  $informal volunteers' pages use "tu", the administration uses "vous"
      */
     public static function error(array $input, bool $informal = false): ?string
     {
@@ -117,7 +117,7 @@ final class Locator
      *
      * @return array{0: string, 1: string|TranslatableMessage}|null a message (type, text) for the administration
      */
-    public function locate(\App\Entity\Person $person, array $input, ?array $gps = null, bool $withGps = false): ?array
+    public function locate(Person $person, array $input, ?array $gps = null, bool $withGps = false): ?array
     {
         $before = [$person->getAddress(), $person->getLatitude(), $person->getLongitude()];
         $person->setAddress($input['street'], $input['postcode'], $input['town']);

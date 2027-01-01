@@ -3,13 +3,13 @@
 namespace App\Controller\Token;
 
 use App\Calendar\Calendar;
-use App\Privacy\ContactDetails;
+use App\Controller\PrivatePage;
 use App\Entity\Assignment;
 use App\Messaging\PersonalSpace;
 use App\Planning\Sync\Synchronizer;
+use App\Privacy\ContactDetails;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
-use App\Controller\PrivatePage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -64,8 +64,8 @@ final class MyServicesController extends AbstractController
         // Exchanges: offered from one of one's services, answered from the colleague's page.
         if ($request->isMethod('POST') && $request->request->has('swap')) {
             $proposal = $this->em->find(\App\Entity\SwapProposal::class, $request->request->getInt('proposal'));
-            $given = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
-            $taken = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('with'));
+            $given = $this->em->find(Assignment::class, $request->request->getInt('service'));
+            $taken = $this->em->find(Assignment::class, $request->request->getInt('with'));
             $result = match ($request->request->get('swap')) {
                 'offer' => null === $given || null === $taken ? 'This service no longer exists.' : $this->swaps->propose($person, $given, $taken),
                 'accept' => null === $proposal ? 'This service no longer exists.' : $this->swaps->accept($person, $proposal),
@@ -77,7 +77,7 @@ final class MyServicesController extends AbstractController
             return self::protect($this->redirectToRoute('my_services', ['token' => $token, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));
         }
         if ($request->isMethod('POST')) {
-            $slot = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
+            $slot = $this->em->find(Assignment::class, $request->request->getInt('service'));
             $result = null === $slot ? 'This service no longer exists.' : $this->space->declareUnavailable($person, $slot);
             $this->addFlash('success', $result);
 
@@ -88,11 +88,11 @@ final class MyServicesController extends AbstractController
             'contact' => $this->coordinates,
             'first_name' => $person->getFirstName(),
             'calendar' => $this->calendar->links($person),
-            'services' => array_map(fn (\App\Entity\Assignment $a) => [
+            'services' => array_map(fn (Assignment $a) => [
                 'slot' => $a,
                 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale()),
                 'offered' => $this->swaps->pendingFor($a),
-                'options' => array_map(static fn (\App\Entity\Assignment $o) => ['slot' => $o, 'text' => \App\Planning\Swap\Swaps::service($o, $request->getLocale())], $this->swaps->options($a)),
+                'options' => array_map(static fn (Assignment $o) => ['slot' => $o, 'text' => \App\Planning\Swap\Swaps::service($o, $request->getLocale())], $this->swaps->options($a)),
             ], $this->space->upcomingServices($person)),
             'swaps' => $this->swaps->pending($person),
             'locale' => $request->getLocale(),

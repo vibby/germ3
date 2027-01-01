@@ -64,8 +64,8 @@ final class HourlyTaskTest extends WebTestCase
 
     public function testAnErrorIsNotedWithoutFailingTheTask(): void
     {
-        $this->em->persist(new \App\Entity\GoogleAccount('jeton'));
-        $this->em->persist(new \App\Entity\Quarter('Janvier – mars 2027', 'sheet-introuvable'));
+        $this->em->persist(new GoogleAccount('jeton'));
+        $this->em->persist(new Quarter('Janvier – mars 2027', 'sheet-introuvable'));
         $this->em->flush();
 
         $this->launch();
@@ -76,7 +76,7 @@ final class HourlyTaskTest extends WebTestCase
 
     public function testGoogleNotConnectedIsFlagged(): void
     {
-        $this->em->persist(new \App\Entity\Quarter('Janvier – mars 2027', 'sheet'));
+        $this->em->persist(new Quarter('Janvier – mars 2027', 'sheet'));
         $this->em->flush();
 
         $this->launch();

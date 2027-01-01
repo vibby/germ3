@@ -2,9 +2,9 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\Person;
 use App\Entity\ReceivedMessage;
 use App\Entity\SentMessage;
-use App\Entity\Person;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
@@ -118,22 +118,22 @@ final class PrivacyTest extends WebTestCase
 
     public function testTheHourlyTaskErasesMessagesOlderThanAYear(): void
     {
-        $person = new \App\Entity\Person('Iris');
+        $person = new Person('Iris');
         $this->em->persist($person);
-        $this->em->persist(new \App\Entity\SentMessage($person, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
-        $this->em->persist(new \App\Entity\ReceivedMessage('ancien', null, null, null, '', 'vieux', new \DateTimeImmutable('-13 months')));
-        $this->em->persist(new \App\Entity\ReceivedMessage('recent', $person, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
+        $this->em->persist(new SentMessage($person, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
+        $this->em->persist(new ReceivedMessage('ancien', null, null, null, '', 'vieux', new \DateTimeImmutable('-13 months')));
+        $this->em->persist(new ReceivedMessage('recent', $person, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
         $this->em->flush();
 
         $this->launch();
-        self::assertSame(['recent'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getExternalId(), $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findAll()));
-        self::assertSame(1, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
+        self::assertSame(['recent'], array_map(fn (ReceivedMessage $m) => $m->getExternalId(), $this->em->getRepository(ReceivedMessage::class)->findAll()));
+        self::assertSame(1, $this->em->getRepository(SentMessage::class)->count([]));
 
         self::mockTime('+13 months');
         $this->launch();
-        self::assertSame(0, $this->em->getRepository(\App\Entity\ReceivedMessage::class)->count([]));
-        self::assertSame(0, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
-        self::assertSame(1, $this->em->getRepository(\App\Entity\Person::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(ReceivedMessage::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(SentMessage::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Person::class)->count([]));
     }
 
     private function launch(): void

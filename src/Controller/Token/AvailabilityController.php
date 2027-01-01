@@ -2,18 +2,18 @@
 
 namespace App\Controller\Token;
 
-use App\Entity\AvailabilityResponse;
-use App\Privacy\ContactDetails;
-use App\Planning\Availability\Availabilities;
-use App\Planning\Sync\Synchronizer;
-use App\Planning\Quarter\QuarterPeriod;
 use App\Controller\PrivatePage;
+use App\Entity\AvailabilityResponse;
+use App\Planning\Availability\Availabilities;
+use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Sync\Synchronizer;
+use App\Privacy\ContactDetails;
+use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Psr\Cache\CacheItemPoolInterface;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Public page where everyone gives their availability, through their personal link.
@@ -57,12 +57,12 @@ final class AvailabilityController extends AbstractController
         if ($request->isMethod('POST')) {
             // A Saturday without a choice stays available.
             $choices = $request->request->all('response');
-            $state = fn (string $saturday) => \is_string($choices[$saturday] ?? null) ? $choices[$saturday] : \App\Entity\AvailabilityResponse::AVAILABLE;
+            $state = fn (string $saturday) => \is_string($choices[$saturday] ?? null) ? $choices[$saturday] : AvailabilityResponse::AVAILABLE;
             $this->availabilities->answer(
                 $person,
                 $period,
-                array_values(array_filter($period->saturdays(), fn ($s) => !\in_array($state($s), [\App\Entity\AvailabilityResponse::UNAVAILABLE, \App\Entity\AvailabilityResponse::UNCERTAIN], true))),
-                array_values(array_filter($period->saturdays(), fn ($s) => \App\Entity\AvailabilityResponse::UNCERTAIN === $state($s))),
+                array_values(array_filter($period->saturdays(), fn ($s) => !\in_array($state($s), [AvailabilityResponse::UNAVAILABLE, AvailabilityResponse::UNCERTAIN], true))),
+                array_values(array_filter($period->saturdays(), fn ($s) => AvailabilityResponse::UNCERTAIN === $state($s))),
             );
             // Already placed on a Saturday that became unavailable: the slot is offered to others.
             $this->replies->withdrawUnavailable($person, $period);
@@ -82,7 +82,7 @@ final class AvailabilityController extends AbstractController
             'saturdays' => array_map(fn (string $saturday) => [
                 'date' => $saturday,
                 'label' => ucfirst(Synchronizer::readableDate($saturday, $request->getLocale())),
-                'state' => $response?->state($saturday) ?? \App\Entity\AvailabilityResponse::AVAILABLE,
+                'state' => $response?->state($saturday) ?? AvailabilityResponse::AVAILABLE,
             ], $period->saturdays()),
         ]));
     }

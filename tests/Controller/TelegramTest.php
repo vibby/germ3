@@ -3,24 +3,24 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Assignment;
-use App\Entity\Person;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Messaging\Reply;
-use App\Planning\Status;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Status;
+use App\Planning\Sync\Synchronizer;
 use App\Telegram\TelegramReceiver;
 use App\Telegram\TelegramSettings;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeSheets;
 use App\Tests\Support\FakeTelegram;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Login;
 use App\Whatsapp\Reminders;
-use App\Whatsapp\WhatsappSettings;
 use App\Whatsapp\Replacements;
+use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -39,7 +39,7 @@ final class TelegramTest extends WebTestCase
     private EntityManagerInterface $em;
     private FakeTelegram $telegram;
     private FakeWhatsapp $whatsapp;
-    private \App\Entity\Quarter $quarter;
+    private Quarter $quarter;
 
     protected function setUp(): void
     {
@@ -55,10 +55,10 @@ final class TelegramTest extends WebTestCase
         $this->whatsapp->messages = $this->whatsapp->texts = [];
         $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
 
-        $soundDuty = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'sonorisation']);
+        $soundDuty = $this->em->getRepository(Duty::class)->findOneBy(['key' => 'sonorisation']);
         foreach (['IRIS' => '+33639980001', 'JULES' => '+33639980002', 'KARL' => '+33639980003'] as $name => $phone) {
-            $person = new \App\Entity\Person($name);
-        $person->identify(mb_convert_case($person->getName(), \MB_CASE_TITLE), 'Test');
+            $person = new Person($name);
+            $person->identify(mb_convert_case($person->getName(), \MB_CASE_TITLE), 'Test');
             $person->setRoles([$soundDuty->getRole()]);
             $person->setPhone($phone);
             $person->giveWhatsappConsent(true);
@@ -70,11 +70,11 @@ final class TelegramTest extends WebTestCase
         $c->get(Synchronizer::class)->pull($this->quarter);
     }
 
-    private function person(string $name): \App\Entity\Person
+    private function person(string $name): Person
     {
         $this->em->clear();
 
-        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $name]);
+        return $this->em->getRepository(Person::class)->findOneBy(['name' => $name]);
     }
 
     private function linkBot(): void
@@ -198,7 +198,7 @@ final class TelegramTest extends WebTestCase
 
         $this->click(self::CHAT_IRIS, $buttons[1]['response']);
         $this->em->clear();
-        $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
+        $slot = $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable(self::SAMEDI)]);
         self::assertSame(Status::Refused, $slot->getStatus());
         self::assertStringContainsString('ta place est libérée', end($this->telegram->messages)[1]);
         $requests = array_filter($this->whatsapp->messages, fn ($m) => Replacements::TEMPLATE === $m[1]);
@@ -309,7 +309,7 @@ final class TelegramTest extends WebTestCase
     {
         $this->linkBot();
         $iris = $this->person('IRIS');
-        $iris->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
+        $iris->chooseChannel(Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $preparedOne = static::getContainer()->get(Reminders::class)->preparedOne($this->quarter, self::SAMEDI);
         self::assertSame('has not opened the Telegram bot yet', $preparedOne[$iris->getId()]['absence']);

@@ -22,7 +22,7 @@ final class PersonLanguage
     ) {
     }
 
-    public function follow(Request $request, \App\Entity\Person $person): void
+    public function follow(Request $request, Person $person): void
     {
         $picked = $request->cookies->get(Languages::COOKIE);
         if (Languages::isOffered($picked)) {
@@ -35,7 +35,7 @@ final class PersonLanguage
         }
     }
 
-    private function remember(\App\Entity\Person $person, string $language): void
+    private function remember(Person $person, string $language): void
     {
         if ($person->getLanguage() !== $language) {
             $person->setLanguage($language);

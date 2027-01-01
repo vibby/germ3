@@ -2,7 +2,6 @@
 
 namespace App\Planning\Cycle;
 
-use App\Entity\Alert;
 use App\Entity\Quarter;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
@@ -21,7 +20,7 @@ final class SheetCreation implements CycleStep
 {
     public function __construct(
         private readonly QuarterGenerator $generator,
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly PersonRepository $people,
         private readonly EntityManagerInterface $em,
         private readonly \App\Planning\Alerts $alerts,
         private readonly MailerInterface $mailer,
@@ -52,7 +51,7 @@ final class SheetCreation implements CycleStep
     }
 
     /** @return int number of admins told by e-mail */
-    private function notify(\App\Entity\Quarter $new): int
+    private function notify(Quarter $new): int
     {
         $key = 'germ created the Google Sheet “%quarter%”: put it in the right Drive folder and share it with the coordinators. %address%';
         $values = ['%quarter%' => $new->getLabel(), '%address%' => (string) $new->getUrl()];

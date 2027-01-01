@@ -8,8 +8,8 @@ use App\Language\Translatable;
 use App\Planning\Filling\Proposal;
 use App\Planning\Sync\Synchronizer;
 use App\Repository\AssignmentRepository;
-use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
+use App\Repository\PersonRepository;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +22,7 @@ use function Symfony\Component\Translation\t;
 final class FillController extends AbstractController
 {
     #[Route(['fr' => '/remplissage/{id}', 'en' => '/en/fill/{id}', 'de' => '/de/ausfuellen/{id}', 'es' => '/es/rellenar/{id}', 'pt' => '/pt/preencher/{id}'], name: 'fill', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function fill(\App\Entity\Quarter $quarter, Request $request, Proposal $proposal, Synchronizer $synchronizer, \App\Repository\DutyRepository $duties, \App\Repository\PersonRepository $people, \App\Repository\AssignmentRepository $assignments, ClockInterface $clock, \App\Security\Scope $scope): Response
+    public function fill(Quarter $quarter, Request $request, Proposal $proposal, Synchronizer $synchronizer, DutyRepository $duties, PersonRepository $people, AssignmentRepository $assignments, ClockInterface $clock, \App\Security\Scope $scope): Response
     {
         $today = $clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         // A department coordinator only suggests and writes their own positions.

@@ -2,18 +2,16 @@
 
 namespace App\Planning\Cycle;
 
-use App\Messaging\MessageLanguage;
-
-use App\Entity\Alert;
-use App\Entity\SentMessage;
 use App\Entity\Person;
+use App\Entity\SentMessage;
+use App\Messaging\MessageLanguage;
 use App\Messaging\Messenger;
 use App\Messaging\Templates\Templates;
 use App\Planning\Availability\Availabilities;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
-use App\Repository\SentMessageRepository;
 use App\Repository\PersonRepository;
+use App\Repository\SentMessageRepository;
 use App\Whatsapp\SendRefused;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -31,8 +29,8 @@ final class LinkSending implements CycleStep
     public const BUTTON = 'Mes disponibilités';
 
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\SentMessageRepository $sent,
+        private readonly PersonRepository $people,
+        private readonly SentMessageRepository $sent,
         private readonly Availabilities $availabilities,
         private readonly Messenger $messenger,
         private readonly EntityManagerInterface $em,
@@ -68,8 +66,8 @@ final class LinkSending implements CycleStep
             }
             $firstName = self::firstName($person);
             $parameters = static fn (string $language): array => [$firstName, MessageLanguage::quarter($period, $language)];
-            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('disponibilites', $parameters('fr'))))
-                ->forSubject(\App\Entity\SentMessage::SUBJECT_AVAILABILITY);
+            $message = (new SentMessage($person, $start, $this->templates->fill('disponibilites', $parameters('fr'))))
+                ->forSubject(SentMessage::SUBJECT_AVAILABILITY);
             $token = $this->availabilities->createLink($person, $period);
             try {
                 $this->messenger->send($message, 'disponibilites', $parameters, $token, []);
@@ -114,9 +112,9 @@ final class LinkSending implements CycleStep
         return $summary;
     }
 
-    private function alreadySent(\App\Entity\Person $person, \DateTimeImmutable $start): bool
+    private function alreadySent(Person $person, \DateTimeImmutable $start): bool
     {
-        foreach ($this->sent->findBy(['person' => $person, 'subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $start]) as $message) {
+        foreach ($this->sent->findBy(['person' => $person, 'subject' => SentMessage::SUBJECT_AVAILABILITY, 'date' => $start]) as $message) {
             if (null !== $message->getExternalId()) {
                 return true;
             }
@@ -125,7 +123,7 @@ final class LinkSending implements CycleStep
         return false;
     }
 
-    private static function firstName(\App\Entity\Person $person): string
+    private static function firstName(Person $person): string
     {
         return $person->getFirstName();
     }

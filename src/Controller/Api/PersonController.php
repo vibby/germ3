@@ -2,9 +2,9 @@
 
 namespace App\Controller\Api;
 
+use App\Api\InvalidInput;
 use App\Api\Output;
 use App\Entity\Role;
-use App\Api\InvalidInput;
 use App\Language\Translatable;
 use App\Map\Locator;
 use App\People\ScheduleName;

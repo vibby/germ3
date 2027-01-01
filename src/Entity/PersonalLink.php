@@ -19,7 +19,7 @@ class PersonalLink
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Person $person;
+    private Person $person;
 
     /** SHA-256 of the token. */
     #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
@@ -31,7 +31,7 @@ class PersonalLink
     #[ORM\Column(name: 'expires_at')]
     private \DateTimeImmutable $expiresAt;
 
-    public function __construct(\App\Entity\Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
+    public function __construct(Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
         $this->person = $person;
         $this->fingerprint = $fingerprint;
@@ -39,7 +39,7 @@ class PersonalLink
         $this->expiresAt = $expiresAt;
     }
 
-    public function getPerson(): \App\Entity\Person
+    public function getPerson(): Person
     {
         return $this->person;
     }

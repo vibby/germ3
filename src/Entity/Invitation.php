@@ -24,7 +24,7 @@ class Invitation
     /** The record to attach the account to; otherwise, a record is created. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: true, onDelete: 'CASCADE')]
-    private ?\App\Entity\Person $person;
+    private ?Person $person;
 
     #[ORM\Column(name: 'invited_by', length: 100)]
     private string $invitedBy;
@@ -32,7 +32,7 @@ class Invitation
     /** The future coordinator's department; null: super admin. Deleting the department cancels the invitation. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'department_id', onDelete: 'CASCADE')]
-    private ?\App\Entity\Department $department = null;
+    private ?Department $department = null;
 
     #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
     private string $fingerprint;
@@ -46,7 +46,7 @@ class Invitation
     #[ORM\Column(name: 'used_at', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
-    public function __construct(string $email, ?\App\Entity\Person $person, string $invitedBy, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
+    public function __construct(string $email, ?Person $person, string $invitedBy, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
         $this->email = $email;
         $this->person = $person;
@@ -61,12 +61,12 @@ class Invitation
         return $this->id;
     }
 
-    public function getDepartment(): ?\App\Entity\Department
+    public function getDepartment(): ?Department
     {
         return $this->department;
     }
 
-    public function setDepartment(?\App\Entity\Department $department): void
+    public function setDepartment(?Department $department): void
     {
         $this->department = $department;
     }
@@ -76,7 +76,7 @@ class Invitation
         return $this->email;
     }
 
-    public function getPerson(): ?\App\Entity\Person
+    public function getPerson(): ?Person
     {
         return $this->person;
     }

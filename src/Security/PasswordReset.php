@@ -26,8 +26,8 @@ final class PasswordReset
     public const LIFETIME = '+1 hour';
 
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\PasswordResetTokenRepository $tokens,
+        private readonly PersonRepository $people,
+        private readonly PasswordResetTokenRepository $tokens,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly MailerInterface $mailer,
@@ -56,7 +56,7 @@ final class PasswordReset
 
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $now = $this->clock->now();
-        $this->em->persist(new \App\Entity\PasswordResetToken($person, self::fingerprint($token), $now, $now->modify(self::LIFETIME)));
+        $this->em->persist(new PasswordResetToken($person, self::fingerprint($token), $now, $now->modify(self::LIFETIME)));
         $this->em->flush();
 
         $link = $this->urls->generate('new_password', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
@@ -70,7 +70,7 @@ final class PasswordReset
     }
 
     /** The link's person, if it is still valid. */
-    public function find(string $token): ?\App\Entity\PasswordResetToken
+    public function find(string $token): ?PasswordResetToken
     {
         $found = $this->tokens->findOneBy(['fingerprint' => self::fingerprint($token)]);
 
@@ -78,7 +78,7 @@ final class PasswordReset
     }
 
     /** Saves the new password; this link and the person's other links no longer work. */
-    public function change(\App\Entity\PasswordResetToken $token, string $password): \App\Entity\Person
+    public function change(PasswordResetToken $token, string $password): Person
     {
         $person = $token->getPerson();
         $person->setPassword($this->hasher->getPasswordHasher(AdminUser::class)->hash($password));
@@ -95,7 +95,7 @@ final class PasswordReset
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()
-            ->delete(\App\Entity\PasswordResetToken::class, 'j')
+            ->delete(PasswordResetToken::class, 'j')
             ->where('j.expiresAt < :limit')
             ->setParameter('limit', $this->clock->now()->modify('-1 day'), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();

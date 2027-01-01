@@ -29,11 +29,11 @@ final class ForgottenPasswordTest extends WebTestCase
         $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
 
-        $iris = new \App\Entity\Person('IRIS');
+        $iris = new Person('IRIS');
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
         $iris->setPassword(password_hash('ancien mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
-        $marc = new \App\Entity\Person('MARC');
+        $marc = new Person('MARC');
         $marc->setEmail('marc@example.org');
         $this->em->persist($iris);
         $this->em->persist($marc);
@@ -132,7 +132,7 @@ final class ForgottenPasswordTest extends WebTestCase
     {
         $this->ask('iris@example.org');
         $link = $this->receivedLink();
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(false);
         $this->em->flush();
         $this->client->request('GET', $link);

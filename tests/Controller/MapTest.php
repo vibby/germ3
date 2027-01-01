@@ -6,8 +6,8 @@ use App\Entity\Department;
 use App\Entity\Person;
 use App\Security\AdminUser;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeGeocoder;
+use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -31,9 +31,9 @@ final class MapTest extends WebTestCase
         $this->geocoder = static::getContainer()->get(FakeGeocoder::class);
     }
 
-    private function record(string $name = 'ZOÉ'): \App\Entity\Person
+    private function record(string $name = 'ZOÉ'): Person
     {
-        $person = new \App\Entity\Person($name);
+        $person = new Person($name);
         $person->identify(mb_convert_case($person->getName(), \MB_CASE_TITLE), 'Test');
         $this->em->persist($person);
         $this->em->flush();
@@ -41,17 +41,17 @@ final class MapTest extends WebTestCase
         return $person;
     }
 
-    private function save(\App\Entity\Person $person, array $fields): void
+    private function save(Person $person, array $fields): void
     {
         $crawler = $this->client->request('GET', '/personnes/'.$person->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $fields);
     }
 
-    private function reread(\App\Entity\Person $person): \App\Entity\Person
+    private function reread(Person $person): Person
     {
         $this->em->clear();
 
-        return $this->em->find(\App\Entity\Person::class, $person->getId());
+        return $this->em->find(Person::class, $person->getId());
     }
 
     public function testTheAddressGivesTheCoordinates(): void
@@ -237,7 +237,7 @@ final class MapTest extends WebTestCase
             'street' => '1 rue du Jardin', 'postcode' => '44000', 'town' => 'Nantes',
         ]));
         self::assertResponseRedirects();
-        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']);
         $this->em->refresh($zoe);
         self::assertSame('1 rue du Jardin, 44000 Nantes', $zoe->getAddress());
         self::assertSame([47.2196, -1.5426], [$zoe->getLatitude(), $zoe->getLongitude()]);
@@ -252,9 +252,9 @@ final class MapTest extends WebTestCase
 
     public function testADepartmentCoordinatorDoesNotSeeTheMap(): void
     {
-        $sound = new \App\Entity\Department('Son');
+        $sound = new Department('Son');
         $this->em->persist($sound);
-        $pauline = new \App\Entity\Person('PAULINE');
+        $pauline = new Person('PAULINE');
         $pauline->identify(mb_convert_case($pauline->getName(), \MB_CASE_TITLE), 'Test');
         $pauline->setAdmin(true);
         $pauline->setEmail('pauline@example.org');

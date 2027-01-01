@@ -15,15 +15,15 @@ use Doctrine\ORM\EntityManagerInterface;
 final class UnknownNames
 {
     public function __construct(
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly AssignmentRepository $assignments,
+        private readonly PersonRepository $people,
         private readonly EntityManagerInterface $em,
         private readonly KnownNotes $notes,
     ) {
     }
 
-    /** @return list<array{name: string, slots: list<string>, duties: list<string>, near: ?\App\Entity\Person}> */
-    public function of(\App\Entity\Quarter $quarter): array
+    /** @return list<array{name: string, slots: list<string>, duties: list<string>, near: ?Person}> */
+    public function of(Quarter $quarter): array
     {
         $unknown = [];
         foreach ($this->assignments->findBy(['quarter' => $quarter, 'person' => null, 'note' => false], ['date' => 'ASC']) as $a) {
@@ -42,7 +42,7 @@ final class UnknownNames
      * Creates the person. They receive the positions they already hold in the
      * schedule, or keep these slots without the positions.
      */
-    public function create(string $name, bool $withDuties = true): \App\Entity\Person
+    public function create(string $name, bool $withDuties = true): Person
     {
         $slots = $this->slots($name);
         foreach ($this->people->findAll() as $person) {
@@ -50,7 +50,7 @@ final class UnknownNames
                 throw Impossible::translatable('“%name%” already means %other%.', ['%name%' => $name, '%other%' => $person->getName()]);
             }
         }
-        $person = new \App\Entity\Person($name);
+        $person = new Person($name);
         $this->em->persist($person);
         $this->assign($person, $slots, $withDuties);
 
@@ -61,7 +61,7 @@ final class UnknownNames
      * The name becomes another spelling of the person. They receive the
      * positions held under this name, or keep these slots without the positions.
      */
-    public function associate(string $name, \App\Entity\Person $person, bool $withDuties): void
+    public function associate(string $name, Person $person, bool $withDuties): void
     {
         $slots = $this->slots($name);
         foreach ($this->people->findAll() as $other) {
@@ -93,20 +93,20 @@ final class UnknownNames
         return \count($slots);
     }
 
-    /** @return non-empty-list<\App\Entity\Assignment> in every quarter */
+    /** @return non-empty-list<Assignment> in every quarter */
     private function slots(string $name): array
     {
         $key = Text::key($name);
         $slots = array_values(array_filter(
             $this->assignments->findBy(['person' => null, 'note' => false]),
-            fn (\App\Entity\Assignment $a) => Text::key($a->getNameInSheet()) === $key,
+            fn (Assignment $a) => Text::key($a->getNameInSheet()) === $key,
         ));
 
         return $slots ?: throw Impossible::translatable('“%name%” is no longer an unknown name in the schedule.', ['%name%' => $name]);
     }
 
-    /** @param list<\App\Entity\Assignment> $slots */
-    private function assign(\App\Entity\Person $person, array $slots, bool $withDuties = true): void
+    /** @param list<Assignment> $slots */
+    private function assign(Person $person, array $slots, bool $withDuties = true): void
     {
         foreach ($slots as $assignment) {
             $assignment->recognize($person);

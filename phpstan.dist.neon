@@ -1,0 +1,25 @@
+# Static analysis at the highest level. Run: vendor/bin/phpstan analyse
+# The Symfony and Doctrine extensions read the test container and the entity mapping:
+# warm the cache first (php bin/console cache:warmup --env=test), as the CI does.
+# phpstan-baseline.neon holds the errors found when the analysis came in: fix them
+# bit by bit (vendor/bin/phpstan analyse --generate-baseline once fewer remain), add none.
+includes:
+    - phpstan-baseline.neon
+
+parameters:
+    level: max
+    paths:
+        - bin/
+        - config/
+        - public/
+        - src/
+        - tests/
+        - migrations/
+    excludePaths:
+        - config/reference.php
+    tmpDir: var/cache/phpstan
+    symfony:
+        containerXmlPath: var/cache/test/App_KernelTestDebugContainer.xml
+        consoleApplicationLoader: tests/phpstan/console-application.php
+    doctrine:
+        objectManagerLoader: tests/phpstan/object-manager.php

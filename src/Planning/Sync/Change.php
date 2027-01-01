@@ -9,7 +9,7 @@ final class Change
 {
     public function __construct(
         public readonly string $date,
-        public readonly \App\Entity\Duty $duty,
+        public readonly Duty $duty,
         public readonly ?string $before,
         public readonly ?string $after,
     ) {

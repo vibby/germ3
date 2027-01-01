@@ -4,8 +4,8 @@ namespace App\Tests\Planning;
 
 use App\Entity\Quarter;
 use App\Planning\Cycle\QuarterCycle;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
 use Doctrine\ORM\EntityManagerInterface;
@@ -43,7 +43,7 @@ final class QuarterCycleTest extends KernelTestCase
 
     private function quarters(): int
     {
-        return $this->em->getRepository(\App\Entity\Quarter::class)->count([]);
+        return $this->em->getRepository(Quarter::class)->count([]);
     }
 
     public function testDatesCountFromTheQuartersFirstDay(): void
@@ -105,7 +105,7 @@ final class QuarterCycleTest extends KernelTestCase
 
     public function testCopiesThePreviousQuarterIfLinked(): void
     {
-        $source = new \App\Entity\Quarter('T1 2027', 'sheet-de-test-0000000000');
+        $source = new Quarter('T1 2027', 'sheet-de-test-0000000000');
         $this->sheets->files[$source->getSpreadsheetId()] = FakeSheets::schedule();
         $this->em->persist($source);
         $this->em->flush();

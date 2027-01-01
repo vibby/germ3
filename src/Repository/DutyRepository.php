@@ -11,10 +11,10 @@ class DutyRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\Duty::class);
+        parent::__construct($registry, Duty::class);
     }
 
-    /** @return list<\App\Entity\Duty> in display order */
+    /** @return list<Duty> in display order */
     public function inOrder(): array
     {
         // By event, then in the event's order.

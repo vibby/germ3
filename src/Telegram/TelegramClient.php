@@ -23,7 +23,7 @@ interface TelegramClient
 
     /**
      * @param list<array{text: string, response?: string, address?: string}> $buttons
-     *        under the message: "response" comes back in the notification of a click, "address" opens a link
+     *                                                                                under the message: "response" comes back in the notification of a click, "address" opens a link
      *
      * @return string the message's id at Telegram
      *

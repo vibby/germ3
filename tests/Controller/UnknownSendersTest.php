@@ -3,10 +3,10 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Assignment;
-use App\Entity\ReceivedMessage;
-use App\Entity\Person;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\ReceivedMessage;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,38 +27,38 @@ final class UnknownSendersTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->emptyDatabase($this->em);
-        $iris = new \App\Entity\Person('IRIS');
+        $iris = new Person('IRIS');
         $iris->setPhone('+33639980001');
         $this->em->persist($iris);
-        $this->em->persist(new \App\Entity\Person('HUGO'));
+        $this->em->persist(new Person('HUGO'));
         $this->em->flush();
     }
 
     private function receive(string $id, ?string $number, string $profile, string $sender, string $day = '2027-01-10'): void
     {
-        $this->em->persist(new \App\Entity\ReceivedMessage($id, null, $number, $sender, $profile, 'Bonjour '.$id, new \DateTimeImmutable($day)));
+        $this->em->persist(new ReceivedMessage($id, null, $number, $sender, $profile, 'Bonjour '.$id, new \DateTimeImmutable($day)));
         $this->em->flush();
     }
 
-    private function person(string $name): ?\App\Entity\Person
+    private function person(string $name): ?Person
     {
         $this->em->clear();
 
-        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $name]);
+        return $this->em->getRepository(Person::class)->findOneBy(['name' => $name]);
     }
 
     private function withoutPerson(): int
     {
-        return $this->em->getRepository(\App\Entity\ReceivedMessage::class)->count(['person' => null]);
+        return $this->em->getRepository(ReceivedMessage::class)->count(['person' => null]);
     }
 
     public function testCreateThePerson(): void
     {
-        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $quarter = new Quarter('T1', 'sheet-de-test-0000000000');
         $this->em->persist($quarter);
-        $duty = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy([], ['id' => 'ASC']);
-        $slot = new \App\Entity\Assignment($quarter, new \DateTimeImmutable('2027-01-16'), $duty, 0);
-        $slot->assign(null, 'ZOÉ', \App\Entity\Assignment::BY_SHEET);
+        $duty = $this->em->getRepository(Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $slot = new Assignment($quarter, new \DateTimeImmutable('2027-01-16'), $duty, 0);
+        $slot->assign(null, 'ZOÉ', Assignment::BY_SHEET);
         $this->em->persist($slot);
         $this->receive('1', '+33639980009', 'Zoé Martin', 'FR.9');
         $this->receive('2', '+33639980009', 'Zoé Martin', 'FR.9', '2027-01-11');
@@ -70,7 +70,7 @@ final class UnknownSendersTest extends WebTestCase
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'ZOÉ est maintenant dans la liste');
-        self::assertSame(0, $crawler->filter('#to-handle')->count());
+        self::assertCount(0, $crawler->filter('#to-handle'));
 
         $zoe = $this->person('ZOÉ');
         self::assertSame('+33639980009', $zoe->getPhone());
@@ -103,7 +103,7 @@ final class UnknownSendersTest extends WebTestCase
         $this->receive('1', '+33639980008', 'Hugo Martin', 'FR.8');
         $this->receive('2', '+33639980007', 'Quelqu’un', 'FR.7', '2027-01-09');
         $crawler = $this->client->request('GET', '/messages');
-        self::assertSame(2, $crawler->selectButton('Associer')->count());
+        self::assertCount(2, $crawler->selectButton('Associer'));
         self::assertSame('Hugo', $crawler->filter('select[name=person] option[selected]')->text(), 'Reconnu par son prénom.');
         $this->client->submit($crawler->selectButton('Associer')->eq(0)->form());
         $crawler = $this->client->followRedirect();

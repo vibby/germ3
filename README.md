@@ -934,6 +934,26 @@ the page follows the system again (likewise, the other way round, with
 php bin/phpunit
 ```
 
+### Code style and static analysis
+
+The CI's `quality` job runs both; the deployment waits for it.
+
+```bash
+vendor/bin/php-cs-fixer fix
+```
+
+Symfony's rules (`.php-cs-fixer.dist.php`); `check --diff` only shows what
+would change.
+
+```bash
+php bin/console cache:warmup --env=test && vendor/bin/phpstan analyse
+```
+
+PHPStan at the highest level (`phpstan.dist.neon`), with the Symfony,
+Doctrine and PHPUnit extensions. `phpstan-baseline.neon` holds the errors
+found when the analysis came in: new code adds none, and the baseline shrinks
+as they are fixed (regenerate it with `--generate-baseline`).
+
 ### End to end (public pages)
 
 `e2e/` plays the public pages in a real browser with

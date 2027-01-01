@@ -6,7 +6,6 @@ use App\Repository\ApiTokenRepository;
 use App\Security\AdminUser;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
@@ -30,7 +29,7 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
     public const WRITE = '_api_token_write';
 
     public function __construct(
-        private readonly \App\Repository\ApiTokenRepository $tokens,
+        private readonly ApiTokenRepository $tokens,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly RateLimiterFactory $apiLimiter,

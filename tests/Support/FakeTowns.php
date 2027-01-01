@@ -2,8 +2,8 @@
 
 namespace App\Tests\Support;
 
-use App\Map\Towns;
 use App\Map\IgnTowns;
+use App\Map\Towns;
 
 /** Reaches no service: a few invented towns for the tests. */
 final class FakeTowns implements Towns

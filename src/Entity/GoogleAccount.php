@@ -7,7 +7,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /** The Google authorization given by the Sheets' owner (only one). */
-#[ORM\Entity(repositoryClass: \App\Repository\GoogleAccountRepository::class)]
+#[ORM\Entity(repositoryClass: GoogleAccountRepository::class)]
 #[ORM\Table(name: 'google_account')]
 class GoogleAccount
 {

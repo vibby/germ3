@@ -9,12 +9,12 @@ use App\Messaging\MessageLanguage;
 use App\Messaging\PersonalSpace;
 use App\Planning\Cycle\LinkSending;
 use App\Planning\Cycle\SabbathMessages;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Settings\Settings;
 use App\Whatsapp\Reminders;
-use App\Whatsapp\WhatsappSettings;
 use App\Whatsapp\Replacements;
 use App\Whatsapp\Replies;
-use App\Planning\Quarter\QuarterPeriod;
+use App\Whatsapp\WhatsappSettings;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -147,7 +147,7 @@ final class Templates
                 'reponse_libre', 'Reply to a written message', 'When a person writes to the assistant, at most once an hour.',
                 'The person’s message stays in Messages. Their two personal links are added after the text.',
                 PersonalSpace::TEXT, [], [], [], false,
-                null, '', [\App\Entity\Person::CHANNEL_WHATSAPP, \App\Entity\Person::CHANNEL_TELEGRAM],
+                null, '', [Person::CHANNEL_WHATSAPP, Person::CHANNEL_TELEGRAM],
                 ['Tes prochains services : https://…/mes-services/…', 'Modifier tes paramètres : https://…/mon-compte/…'],
             ),
             default => throw new \InvalidArgumentException(sprintf('Message inconnu : %s.', $code)),

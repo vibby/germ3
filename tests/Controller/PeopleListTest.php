@@ -42,12 +42,12 @@ final class PeopleListTest extends WebTestCase
     public function testFilterByNameAndByRole(): void
     {
         $soundDuty = $this->role('Sonorisation');
-        $zoe = new \App\Entity\Person('ZOÉ');
+        $zoe = new Person('ZOÉ');
         $zoe->setAlias(['ZOZO']);
         $zoe->setRoles([$soundDuty]);
         $this->em->persist($zoe);
-        $this->em->persist(new \App\Entity\Person('NOAH'));
-        $lea = new \App\Entity\Person('LÉA');
+        $this->em->persist(new Person('NOAH'));
+        $lea = new Person('LÉA');
         $lea->setRoles([$soundDuty]);
         $this->em->persist($lea);
         $this->em->flush();
@@ -81,7 +81,7 @@ final class PeopleListTest extends WebTestCase
     {
         $count = PersonController::PER_PAGE + 3;
         for ($i = 1; $i <= $count; ++$i) {
-            $this->em->persist(new \App\Entity\Person(sprintf('ANNE%02d', $i)));
+            $this->em->persist(new Person(sprintf('ANNE%02d', $i)));
         }
         $this->em->flush();
 

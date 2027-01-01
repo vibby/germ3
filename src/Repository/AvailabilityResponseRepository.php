@@ -11,6 +11,6 @@ final class AvailabilityResponseRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\AvailabilityResponse::class);
+        parent::__construct($registry, AvailabilityResponse::class);
     }
 }

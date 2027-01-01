@@ -35,3 +35,8 @@ __pycache__/
 
 # Check screenshots taken at the root
 /*.png
+
+###> friendsofphp/php-cs-fixer ###
+/.php-cs-fixer.php
+/.php-cs-fixer.cache
+###< friendsofphp/php-cs-fixer ###

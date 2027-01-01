@@ -2,19 +2,16 @@
 
 namespace App\Planning\Cycle;
 
-use App\Messaging\MessageLanguage;
-
-use App\Entity\Alert;
-use App\Entity\SentMessage;
 use App\Entity\Person;
+use App\Entity\SentMessage;
+use App\Messaging\MessageLanguage;
 use App\Messaging\Messenger;
-use App\Messaging\Templates\Templates;
 use App\Messaging\Reply;
+use App\Messaging\Templates\Templates;
 use App\Planning\Availability\Availabilities;
-use App\Planning\Status;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Status;
 use App\Repository\AssignmentRepository;
 use App\Repository\SentMessageRepository;
 use App\Whatsapp\SendRefused;
@@ -37,8 +34,8 @@ final class SabbathMessages implements CycleStep
 
     public function __construct(
         private readonly QuarterGenerator $generator,
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\SentMessageRepository $sent,
+        private readonly AssignmentRepository $assignments,
+        private readonly SentMessageRepository $sent,
         private readonly Availabilities $availabilities,
         private readonly Messenger $messenger,
         private readonly EntityManagerInterface $em,
@@ -73,8 +70,8 @@ final class SabbathMessages implements CycleStep
             }
             $firstName = self::firstName($person);
             $parameters = static fn (string $language): array => [$firstName, MessageLanguage::quarter($period, $language), implode(', ', $services($language))];
-            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('services', $parameters('fr')), $this->clock->now()))
-                ->forSubject(\App\Entity\SentMessage::SUBJECT_SERVICES);
+            $message = (new SentMessage($person, $start, $this->templates->fill('services', $parameters('fr')), $this->clock->now()))
+                ->forSubject(SentMessage::SUBJECT_SERVICES);
             $token = $this->availabilities->createLink($person, $period);
             try {
                 $this->messenger->send($message, 'services', $parameters, $token, [Reply::ALL_GOOD]);
@@ -121,7 +118,7 @@ final class SabbathMessages implements CycleStep
     /**
      * Everyone's upcoming services, by date: "samedi 2 janv. (sonorisation)".
      *
-     * @return array<int, array{person: \App\Entity\Person, services: callable(string): list<string>}>
+     * @return array<int, array{person: Person, services: callable(string): list<string>}>
      */
     private function services(\App\Entity\Quarter $quarter): array
     {
@@ -136,7 +133,7 @@ final class SabbathMessages implements CycleStep
             $byPerson[$person->getId()] = $person;
             $duties[$person->getId()][$date][$slot->getDuty()->getRank().'-'.$slot->getDuty()->getId()] = mb_strtolower($slot->getDuty()->getLabel());
         }
-        uasort($byPerson, fn (\App\Entity\Person $a, \App\Entity\Person $b) => $a->getName() <=> $b->getName());
+        uasort($byPerson, fn (Person $a, Person $b) => $a->getName() <=> $b->getName());
 
         $services = [];
         foreach ($byPerson as $id => $person) {
@@ -158,9 +155,9 @@ final class SabbathMessages implements CycleStep
         return $services;
     }
 
-    private function alreadySent(\App\Entity\Person $person, \DateTimeImmutable $start): bool
+    private function alreadySent(Person $person, \DateTimeImmutable $start): bool
     {
-        foreach ($this->sent->findBy(['person' => $person, 'subject' => \App\Entity\SentMessage::SUBJECT_SERVICES, 'date' => $start]) as $message) {
+        foreach ($this->sent->findBy(['person' => $person, 'subject' => SentMessage::SUBJECT_SERVICES, 'date' => $start]) as $message) {
             if (null !== $message->getExternalId()) {
                 return true;
             }
@@ -169,7 +166,7 @@ final class SabbathMessages implements CycleStep
         return false;
     }
 
-    private static function firstName(\App\Entity\Person $person): string
+    private static function firstName(Person $person): string
     {
         return $person->getFirstName();
     }

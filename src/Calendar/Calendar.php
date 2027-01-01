@@ -2,9 +2,9 @@
 
 namespace App\Calendar;
 
-use App\Language\InLanguage;
 use App\Entity\Assignment;
 use App\Entity\Person;
+use App\Language\InLanguage;
 use App\Planning\Status;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
@@ -36,7 +36,7 @@ final class Calendar
     ) {
     }
 
-    public function token(\App\Entity\Person $person): string
+    public function token(Person $person): string
     {
         $signature = hash_hmac('sha256', sprintf('agenda:%d:%d', $person->getId(), $person->getCalendarVersion()), $this->secret, true);
 
@@ -44,37 +44,37 @@ final class Calendar
     }
 
     /** The feed's https address. */
-    public function url(\App\Entity\Person $person): string
+    public function url(Person $person): string
     {
         return $this->urls->generate('calendar_feed', ['_locale' => InLanguage::of($person), 'id' => $person->getId(), 'token' => $this->token($person)], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     /** For the iPhone, the Mac and Outlook: the link opens the subscription. */
-    public function webcalUrl(\App\Entity\Person $person): string
+    public function webcalUrl(Person $person): string
     {
         return (string) preg_replace('#^https?://#', 'webcal://', $this->url($person));
     }
 
-    public function googleUrl(\App\Entity\Person $person): string
+    public function googleUrl(Person $person): string
     {
         return 'https://calendar.google.com/calendar/render?cid='.rawurlencode($this->webcalUrl($person));
     }
 
     /** @return array{https: string, webcal: string, google: string} */
-    public function links(\App\Entity\Person $person): array
+    public function links(Person $person): array
     {
         return ['https' => $this->url($person), 'webcal' => $this->webcalUrl($person), 'google' => $this->googleUrl($person)];
     }
 
-    public function find(int $id, string $token): ?\App\Entity\Person
+    public function find(int $id, string $token): ?Person
     {
-        $person = $this->em->find(\App\Entity\Person::class, $id);
+        $person = $this->em->find(Person::class, $id);
 
         return null !== $person && hash_equals($this->token($person), $token) ? $person : null;
     }
 
     /** The iCal feed (RFC 5545) of the person's services. */
-    public function ics(\App\Entity\Person $person): string
+    public function ics(Person $person): string
     {
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
         $rows = [
@@ -122,14 +122,14 @@ final class Calendar
         return implode("\r\n", array_map(self::fold(...), $rows))."\r\n";
     }
 
-    /** @return list<\App\Entity\Assignment> except those the person withdrew from */
-    private function services(\App\Entity\Person $person): array
+    /** @return list<Assignment> except those the person withdrew from */
+    private function services(Person $person): array
     {
         $since = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify(self::SINCE)->format('Y-m-d'));
 
         return $this->em->createQueryBuilder()
             ->select('a', 'p', 'e', 'l')
-            ->from(\App\Entity\Assignment::class, 'a')
+            ->from(Assignment::class, 'a')
             ->join('a.duty', 'p')
             ->join('p.event', 'e')
             ->join('e.venue', 'l')

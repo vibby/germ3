@@ -15,7 +15,7 @@ final class InLanguage
     {
     }
 
-    public static function of(?\App\Entity\Person $person): string
+    public static function of(?Person $person): string
     {
         return $person?->getLanguage() ?? Languages::DEFAULT;
     }

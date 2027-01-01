@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * from it was changed by a coordinator; the agent writes in a cell only if it
  * has not changed.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\SyncedCellRepository::class)]
+#[ORM\Entity(repositoryClass: SyncedCellRepository::class)]
 #[ORM\Table(name: 'synced_cell')]
 #[ORM\UniqueConstraint(name: 'synced_cell_slot', columns: ['quarter_id', 'duty_id', 'date'])]
 class SyncedCell
@@ -23,11 +23,11 @@ class SyncedCell
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'quarter_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Quarter $quarter;
+    private Quarter $quarter;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'duty_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Duty $duty;
+    private Duty $duty;
 
     #[ORM\Column(name: 'date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
@@ -38,7 +38,7 @@ class SyncedCell
     #[ORM\Column(name: 'updated_at')]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, \DateTimeImmutable $date)
+    public function __construct(Quarter $quarter, Duty $duty, \DateTimeImmutable $date)
     {
         $this->quarter = $quarter;
         $this->duty = $duty;
@@ -46,7 +46,7 @@ class SyncedCell
         $this->updatedAt = new \DateTimeImmutable();
     }
 
-    public function matches(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, string $date): bool
+    public function matches(Quarter $quarter, Duty $duty, string $date): bool
     {
         return $this->quarter === $quarter && $this->duty === $duty && $this->date->format('Y-m-d') === $date;
     }

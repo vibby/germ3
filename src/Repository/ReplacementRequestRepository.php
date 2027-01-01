@@ -12,20 +12,20 @@ final class ReplacementRequestRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\ReplacementRequest::class);
+        parent::__construct($registry, ReplacementRequest::class);
     }
 
-    public function pendingFor(\App\Entity\Assignment $slot): ?\App\Entity\ReplacementRequest
+    public function pendingFor(Assignment $slot): ?ReplacementRequest
     {
-        return $this->findOneBy(['assignment' => $slot, 'state' => \App\Entity\ReplacementRequest::OPEN]);
+        return $this->findOneBy(['assignment' => $slot, 'state' => ReplacementRequest::OPEN]);
     }
 
-    /** @return list<\App\Entity\ReplacementRequest> */
+    /** @return list<ReplacementRequest> */
     public function overdue(\DateTimeImmutable $now): array
     {
         return $this->createQueryBuilder('d')
             ->where('d.state = :state AND d.deadline <= :now')
-            ->setParameter('state', \App\Entity\ReplacementRequest::OPEN)
+            ->setParameter('state', ReplacementRequest::OPEN)
             ->setParameter('now', $now)
             ->getQuery()->getResult();
     }

@@ -2,13 +2,13 @@
 
 namespace App\Whatsapp;
 
-use App\Entity\ReceivedMessage;
-use App\Messaging\PersonalSpace;
-use App\Entity\SentMessage;
 use App\Entity\Person;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
+use App\Messaging\PersonalSpace;
+use App\Repository\PersonRepository;
 use App\Repository\ReceivedMessageRepository;
 use App\Repository\SentMessageRepository;
-use App\Repository\PersonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -24,9 +24,9 @@ final class Receiver
     ];
 
     public function __construct(
-        private readonly \App\Repository\ReceivedMessageRepository $received,
-        private readonly \App\Repository\SentMessageRepository $sent,
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly ReceivedMessageRepository $received,
+        private readonly SentMessageRepository $sent,
+        private readonly PersonRepository $people,
         private readonly Replies $replies,
         private readonly EntityManagerInterface $em,
         private readonly WhatsappClient $client,
@@ -38,7 +38,7 @@ final class Receiver
     }
 
     /** Message of a replacement request that the current message answers. */
-    private ?\App\Entity\SentMessage $quotedRequest = null;
+    private ?SentMessage $quotedRequest = null;
 
     /** @param array<mixed> $notification */
     public function record(array $notification): void
@@ -86,7 +86,7 @@ final class Receiver
      * @param array<mixed>       $message
      * @param list<array<mixed>> $contacts
      */
-    private function message(string $id, array $message, array $contacts): \App\Entity\ReceivedMessage
+    private function message(string $id, array $message, array $contacts): ReceivedMessage
     {
         $raw = $message['from'] ?? null;
         $number = \is_string($raw) && preg_match('/^\d{5,15}$/', $raw) ? '+'.$raw : null;
@@ -107,13 +107,13 @@ final class Receiver
         $reminder = null === $quoted ? null : $this->sent->findOneBy(['externalId' => $quoted]);
         $person = $reminder?->getPerson() ?? $this->person($number, $sender);
         // Answer to the quarter's services message: "Tout est bon" confirms their slots.
-        $services = \App\Entity\SentMessage::SUBJECT_SERVICES === $reminder?->getSubject() ? $reminder : null;
+        $services = SentMessage::SUBJECT_SERVICES === $reminder?->getSubject() ? $reminder : null;
         // Answer to a message that is not a reminder (availability link): nothing to confirm.
         if (null !== $reminder?->getSubject()) {
             $reminder = $quoted = null;
         }
 
-        $received = new \App\Entity\ReceivedMessage($id, $person, $number, $sender, $name, self::content($message), $date);
+        $received = new ReceivedMessage($id, $person, $number, $sender, $name, self::content($message), $date);
         $this->quotedRequest = null !== $reminder?->getRequest() ? $reminder : null;
         if (null !== $services) {
             $this->replies->allGood($received, $services);
@@ -129,7 +129,7 @@ final class Receiver
      * bot cannot answer, it sends the generic message with the links to the
      * settings and the next services.
      */
-    private function sendLinks(\App\Entity\ReceivedMessage $received): void
+    private function sendLinks(ReceivedMessage $received): void
     {
         $person = $received->getPerson();
         if (null === $person || null === $received->getPhone() || null !== $received->getReply() || Replies::isShortReply($received->getText())) {
@@ -147,7 +147,7 @@ final class Receiver
     }
 
     /** By their number or, if it is missing, from their earlier messages. */
-    private function person(?string $number, ?string $sender): ?\App\Entity\Person
+    private function person(?string $number, ?string $sender): ?Person
     {
         $person = null === $number ? null : $this->people->findOneBy(['phone' => $number]);
         if (null === $person && null === $number && null !== $sender) {

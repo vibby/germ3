@@ -2,8 +2,8 @@
 
 namespace App\Planning\Grid;
 
-use App\Entity\Event;
 use App\Entity\Duty;
+use App\Entity\Event;
 
 /**
  * Reads the grid of a quarterly Sheet: one Saturday per column, one position
@@ -27,15 +27,15 @@ final class GridReader
     ];
 
     /**
-     * @param list<list<mixed>>      $values the Sheet's rows, as the API returns them
-     *                                       (valueRenderOption=UNFORMATTED_VALUE, dates as serial numbers)
-     * @param list<\App\Entity\Duty> $duties positions whose row is read
+     * @param list<list<mixed>> $values the Sheet's rows, as the API returns them
+     *                                  (valueRenderOption=UNFORMATTED_VALUE, dates as serial numbers)
+     * @param list<Duty>        $duties positions whose row is read
      */
     public function read(array $values, array $duties): ReadGrid
     {
         [$dateRow, $columns] = $this->findDates($values);
 
-        /** @var array<int, \App\Entity\Event> $events */
+        /** @var array<int, Event> $events */
         $events = [];
         foreach ($duties as $duty) {
             $events[spl_object_id($duty->getEvent())] = $duty->getEvent();
@@ -52,7 +52,7 @@ final class GridReader
                 continue;
             }
             $normalized = Text::label($label);
-            $opens = array_values(array_filter($events, fn (\App\Entity\Event $e) => $e->opensItsSection($normalized)));
+            $opens = array_values(array_filter($events, fn (Event $e) => $e->opensItsSection($normalized)));
             if ([] !== $opens) {
                 $section = $opens[0];
             } elseif (null === $section && 1 === preg_match(self::SERVICE_END, $normalized)) {
@@ -64,7 +64,7 @@ final class GridReader
             foreach ($duties as $duty) {
                 $inItsSection = null === $duty->getEvent()->getSection()
                     ? null === $section
-                    : $section instanceof \App\Entity\Event && $section->sameSectionAs($duty->getEvent());
+                    : $section instanceof Event && $section->sameSectionAs($duty->getEvent());
                 if ($inItsSection && $duty->matches($normalized)) {
                     // "EN SEMAINE", "MERCREDI" block: the label's row carries the event's
                     // dates, the names are on the row below.

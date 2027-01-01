@@ -2,22 +2,22 @@
 
 namespace App\Controller\Admin;
 
-use Symfony\Component\Translation\TranslatableMessage;
-use App\Entity\SyncedCell;
-use App\Entity\Event;
 use App\Entity\Duty;
+use App\Entity\Event;
+use App\Entity\Role;
+use App\Entity\SyncedCell;
 use App\Language\Phrases;
 use App\Planning\Grid\Text;
+use App\Repository\DutyRepository;
 use App\Repository\EventRepository;
-use App\Entity\Role;
 use App\Repository\PersonRepository;
 use App\Repository\RoleRepository;
-use App\Repository\DutyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Translation\TranslatableMessage;
 
 use function Symfony\Component\Translation\t;
 
@@ -26,8 +26,8 @@ final class DutyController extends AbstractController
     private const MAX_SLOTS = 20;
 
     public function __construct(
-        private readonly \App\Repository\DutyRepository $duties,
-        private readonly \App\Repository\EventRepository $events,
+        private readonly DutyRepository $duties,
+        private readonly EventRepository $events,
         private readonly RoleRepository $roles,
         private readonly \App\Repository\DepartmentRepository $departments,
         private readonly EntityManagerInterface $em,
@@ -35,7 +35,7 @@ final class DutyController extends AbstractController
     }
 
     #[Route(['fr' => '/postes', 'en' => '/en/positions', 'de' => '/de/aufgaben', 'es' => '/es/puestos', 'pt' => '/pt/funcoes'], name: 'duties', methods: ['GET'])]
-    public function list(\App\Repository\PersonRepository $people): Response
+    public function list(PersonRepository $people): Response
     {
         $count = [];
         foreach ($people->findAll() as $person) {
@@ -68,13 +68,13 @@ final class DutyController extends AbstractController
     }
 
     #[Route(['fr' => '/postes/{id}', 'en' => '/en/positions/{id}', 'de' => '/de/aufgaben/{id}', 'es' => '/es/puestos/{id}', 'pt' => '/pt/funcoes/{id}'], name: 'duty_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function edit(\App\Entity\Duty $duty, Request $request): Response
+    public function edit(Duty $duty, Request $request): Response
     {
         return $this->form($request, $duty);
     }
 
     #[Route(['fr' => '/postes/{id}/supprimer', 'en' => '/en/positions/{id}/delete', 'de' => '/de/aufgaben/{id}/loeschen', 'es' => '/es/puestos/{id}/eliminar', 'pt' => '/pt/funcoes/{id}/excluir'], name: 'duty_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function delete(\App\Entity\Duty $duty, Request $request): Response
+    public function delete(Duty $duty, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('duty_delete', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -89,7 +89,7 @@ final class DutyController extends AbstractController
         return $this->redirectToRoute('duties');
     }
 
-    private function form(Request $request, ?\App\Entity\Duty $duty): Response
+    private function form(Request $request, ?Duty $duty): Response
     {
         $existing = $this->duties->inOrder();
         $events = $this->events->inOrder();
@@ -134,9 +134,9 @@ final class DutyController extends AbstractController
 
     /**
      * @param array{event: int, label: string, sheet_label: string, slots: int, order: int, department: int} $input
-     * @param list<\App\Entity\Duty>                                                                              $existing
+     * @param list<Duty>                                                                                     $existing
      */
-    private function error(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): string|TranslatableMessage|null
+    private function error(?Duty $duty, Event $event, array $input, array $existing): string|TranslatableMessage|null
     {
         if ('' === $input['label'] || '' === rtrim($input['sheet_label'], '* ')) {
             return 'Enter the position’s role and the label of its row in the Sheet.';
@@ -152,8 +152,8 @@ final class DutyController extends AbstractController
         }
         // Same label: the positions share the cell. Different labels that
         // recognise the same row would be ambiguous.
-        $candidate = new \App\Entity\Duty($event, '', $input['label'], $input['sheet_label']);
-        $normalized = fn (\App\Entity\Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
+        $candidate = new Duty($event, '', $input['label'], $input['sheet_label']);
+        $normalized = fn (Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
         foreach ($existing as $other) {
             if ($other !== $duty && !$other->sharesItsRowWith($candidate) && ($other->matches($normalized($candidate)) || $candidate->matches($normalized($other)))) {
                 return t('This Sheet row already belongs to the position “%duty%”. To share its cells, write the same label: %label%', ['%duty%' => $other->getLabel(), '%label%' => $other->getSheetLabel()]);
@@ -165,9 +165,9 @@ final class DutyController extends AbstractController
 
     /**
      * @param array{event: int, label: string, sheet_label: string, slots: int, order: int, department: int} $input
-     * @param list<\App\Entity\Duty>                                                                              $existing
+     * @param list<Duty>                                                                                     $existing
      */
-    private function save(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): Response
+    private function save(?Duty $duty, Event $event, array $input, array $existing): Response
     {
         $reread = null === $duty || $duty->getEvent() !== $event || $duty->getSheetLabel() !== $input['sheet_label'] || $duty->getSlots() !== $input['slots'] || $duty->getRank() !== $input['order'];
         $role = $this->roles->named($input['label']);
@@ -178,7 +178,7 @@ final class DutyController extends AbstractController
         }
         $role ??= new Role($input['label']);
         if (null === $duty) {
-            $duty = new \App\Entity\Duty($event, $this->key($input['label'], $existing), $role, $input['sheet_label'], $input['slots'], $input['order']);
+            $duty = new Duty($event, $this->key($input['label'], $existing), $role, $input['sheet_label'], $input['slots'], $input['order']);
             $this->em->persist($duty);
         } else {
             if ($reread) {
@@ -207,25 +207,25 @@ final class DutyController extends AbstractController
      * Without a copy of its cells, a row is reread in full at the next sync,
      * for all the positions that share it.
      */
-    private function rereadRow(\App\Entity\Duty $duty): void
+    private function rereadRow(Duty $duty): void
     {
-        $group = array_filter($this->duties->findAll(), fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($duty));
+        $group = array_filter($this->duties->findAll(), fn (Duty $r) => $r->sharesItsRowWith($duty));
         if ([] !== $group) {
-            $this->em->createQuery('DELETE FROM '.\App\Entity\SyncedCell::class.' c WHERE c.duty IN (:duties)')->execute(['duties' => array_values($group)]);
+            $this->em->createQuery('DELETE FROM '.SyncedCell::class.' c WHERE c.duty IN (:duties)')->execute(['duties' => array_values($group)]);
         }
     }
 
     /** A role no position uses any more disappears, from people's records too. */
     private function forgetRolesWithoutDuty(): void
     {
-        $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.\App\Entity\Duty::class.' p)')->execute();
+        $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.Duty::class.' p)')->execute();
     }
 
-    /** @param list<\App\Entity\Duty> $existing */
+    /** @param list<Duty> $existing */
     private function key(string $label, array $existing): string
     {
         $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Text::withoutAccents($label))), 0, 50), '_') ?: 'duty';
-        $taken = array_map(fn (\App\Entity\Duty $r) => $r->getKey(), $existing);
+        $taken = array_map(fn (Duty $r) => $r->getKey(), $existing);
         for ($key = $base, $n = 2; \in_array($key, $taken, true); ++$n) {
             $key = $base.'_'.$n;
         }

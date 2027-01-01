@@ -72,7 +72,7 @@ final class GoogleCredentialsTest extends WebTestCase
             'api_key' => 'AIza-cle-de-test',
         ]));
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->persist(new \App\Entity\GoogleAccount('jeton-de-renouvellement'));
+        $em->persist(new GoogleAccount('jeton-de-renouvellement'));
         $em->flush();
         static::getContainer()->get('cache.app')->delete('google_jeton_acces');
         static::getContainer()->get('cache.app')->get('google_jeton_acces', fn () => 'jeton-d-acces-de-test');
@@ -116,13 +116,13 @@ final class GoogleCredentialsTest extends WebTestCase
     {
         $this->save(self::ID, 'GOCSPX-secret-de-test');
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->persist(new \App\Entity\GoogleAccount('jeton-de-renouvellement'));
+        $em->persist(new GoogleAccount('jeton-de-renouvellement'));
         $em->flush();
 
         $this->save('autre-client.apps.googleusercontent.com', '');
 
         self::assertSelectorTextContains('.g-flash', 'reconnectez le compte Google');
-        self::assertSame(0, $em->getRepository(\App\Entity\GoogleAccount::class)->count([]));
+        self::assertSame(0, $em->getRepository(GoogleAccount::class)->count([]));
     }
 
     public function testConnectingLetsChooseTheAccount(): void

@@ -2,8 +2,8 @@
 
 namespace App\Repository;
 
-use App\Entity\SentMessage;
 use App\Entity\Person;
+use App\Entity\SentMessage;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -13,17 +13,17 @@ class SentMessageRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\SentMessage::class);
+        parent::__construct($registry, SentMessage::class);
     }
 
     /** The message sent by e-mail with this reply token. */
-    public function byReplyToken(string $token): ?\App\Entity\SentMessage
+    public function byReplyToken(string $token): ?SentMessage
     {
         return '' === $token ? null : $this->findOneBy(['replyToken' => hash('sha256', $token)]);
     }
 
     /** @return list<\DateTimeImmutable> the upcoming Saturdays already reminded to this person */
-    public function remindedDays(\App\Entity\Person $person, \DateTimeImmutable $since): array
+    public function remindedDays(Person $person, \DateTimeImmutable $since): array
     {
         $rows = $this->createQueryBuilder('m')
             ->select('DISTINCT m.date AS day')

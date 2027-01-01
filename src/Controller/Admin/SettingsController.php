@@ -3,11 +3,11 @@
 namespace App\Controller\Admin;
 
 use App\Command\HourlyTask;
-use App\Privacy\ContactDetails;
 use App\Google\GoogleAuthorization;
-use App\Planning\Sync\KnownNotes;
-use App\Planning\Quarter\Departments;
 use App\Planning\Quarter\BlankTemplate;
+use App\Planning\Quarter\Departments;
+use App\Planning\Sync\KnownNotes;
+use App\Privacy\ContactDetails;
 use App\Whatsapp\WhatsappSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;

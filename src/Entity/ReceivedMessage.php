@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /** Message received by WhatsApp, from a known person or not, or by Telegram, from a person linked to the bot. */
-#[ORM\Entity(repositoryClass: \App\Repository\ReceivedMessageRepository::class)]
+#[ORM\Entity(repositoryClass: ReceivedMessageRepository::class)]
 #[ORM\Table(name: 'received_message')]
 class ReceivedMessage
 {
@@ -19,7 +19,7 @@ class ReceivedMessage
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', onDelete: 'CASCADE')]
-    private ?\App\Entity\Person $person;
+    private ?Person $person;
 
     /** Id at Meta, which may send the same message twice. */
     #[ORM\Column(name: 'external_id', length: 255, unique: true)]
@@ -44,8 +44,8 @@ class ReceivedMessage
     private \DateTimeImmutable $sentAt;
 
     /** Person::CHANNEL_WHATSAPP, CHANNEL_TELEGRAM, or CHANNEL_EMAIL for an answer given through an e-mail's link. */
-    #[ORM\Column(name: 'channel', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
-    private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
+    #[ORM\Column(name: 'channel', length: 10, options: ['default' => Person::CHANNEL_WHATSAPP])]
+    private string $channel = Person::CHANNEL_WHATSAPP;
 
     /** Confirmation or withdrawal; null if the message was not understood. */
     #[ORM\Column(name: 'reply', length: 20, nullable: true, enumType: Status::class)]
@@ -55,7 +55,7 @@ class ReceivedMessage
     #[ORM\Column(name: 'day', type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $day = null;
 
-    public function __construct(string $identifier, ?\App\Entity\Person $person, ?string $number, ?string $sender, string $profileName, string $text, \DateTimeImmutable $sentAt)
+    public function __construct(string $identifier, ?Person $person, ?string $number, ?string $sender, string $profileName, string $text, \DateTimeImmutable $sentAt)
     {
         $this->externalId = $identifier;
         $this->person = $person;
@@ -66,16 +66,16 @@ class ReceivedMessage
         $this->sentAt = $sentAt;
     }
 
-    public static function byTelegram(string $identifier, \App\Entity\Person $person, string $profileName, string $text, \DateTimeImmutable $sentAt): self
+    public static function byTelegram(string $identifier, Person $person, string $profileName, string $text, \DateTimeImmutable $sentAt): self
     {
         $message = new self($identifier, $person, null, null, $profileName, $text, $sentAt);
-        $message->channel = \App\Entity\Person::CHANNEL_TELEGRAM;
+        $message->channel = Person::CHANNEL_TELEGRAM;
 
         return $message;
     }
 
     /** An e-mail or Telegram button: the answer is recorded as a message from the person. */
-    public static function buttonReply(string $channel, \App\Entity\Person $person, string $text, \DateTimeImmutable $sentAt): self
+    public static function buttonReply(string $channel, Person $person, string $text, \DateTimeImmutable $sentAt): self
     {
         $message = new self(sprintf('%s:reponse:%s', $channel, bin2hex(random_bytes(12))), $person, null, null, '', $text, $sentAt);
         $message->channel = $channel;
@@ -95,7 +95,7 @@ class ReceivedMessage
     }
 
     /** The sender was identified afterwards. */
-    public function recognize(\App\Entity\Person $person): void
+    public function recognize(Person $person): void
     {
         $this->person = $person;
     }
@@ -120,7 +120,7 @@ class ReceivedMessage
         return $this->externalId;
     }
 
-    public function getPerson(): ?\App\Entity\Person
+    public function getPerson(): ?Person
     {
         return $this->person;
     }

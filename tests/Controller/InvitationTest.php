@@ -31,12 +31,12 @@ final class InvitationTest extends WebTestCase
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->emptyDatabase($this->em);
 
-        $iris = new \App\Entity\Person('IRIS');
+        $iris = new Person('IRIS');
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
         $iris->setPassword(password_hash('mot de passe d’iris', \PASSWORD_BCRYPT, ['cost' => 4]));
         $this->em->persist($iris);
-        $this->em->persist(new \App\Entity\Person('MARC'));
+        $this->em->persist(new Person('MARC'));
         $this->em->flush();
     }
 
@@ -50,7 +50,7 @@ final class InvitationTest extends WebTestCase
             $form['department']->select((string) $department->getId());
         }
         if (null !== $record) {
-            $form['person']->select((string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $record])->getId());
+            $form['person']->select((string) $this->em->getRepository(Person::class)->findOneBy(['name' => $record])->getId());
         }
         $this->client->submit($form);
         self::assertResponseRedirects('/personnes/responsables#invite');
@@ -63,7 +63,7 @@ final class InvitationTest extends WebTestCase
 
     public function testTheInvitationGoesOutInTheRecordsLanguage(): void
     {
-        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
         $marc->setLanguage('es');
         $this->em->flush();
 
@@ -118,7 +118,7 @@ final class InvitationTest extends WebTestCase
         self::connect($this->client);
         $sound = new \App\Entity\Department('Son');
         $this->em->persist($sound);
-        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
         $marc->setEmail('marc@example.org');
         $this->em->flush();
         $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
@@ -153,7 +153,7 @@ final class InvitationTest extends WebTestCase
         $this->create($link, ['last_name' => 'Perrin']);
         self::assertResponseRedirects('/connexion?username=marc@example.org');
         $this->em->clear();
-        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
         self::assertTrue($marc->canLogIn());
         self::assertTrue($marc->isSuperAdmin(), 'Aucun département choisi cette fois.');
         self::assertSame('Marc Perrin', $marc->getFullName());
@@ -168,7 +168,7 @@ final class InvitationTest extends WebTestCase
         self::assertSelectorTextContains('[data-invitation]', 'département Son');
         $this->create($link, ['first_name' => 'Zoé', 'last_name' => 'Test']);
         $this->em->clear();
-        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']);
         self::assertSame('Son', $zoe->getDepartment()?->getName());
         self::assertFalse($zoe->isSuperAdmin());
         $this->logIn('zoe@example.org');
@@ -177,7 +177,7 @@ final class InvitationTest extends WebTestCase
 
         // Deleting the department cancels a pending invitation: it does not give a super admin account.
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $em->createQuery('UPDATE '.\App\Entity\Person::class.' p SET p.department = NULL')->execute();
+        $em->createQuery('UPDATE '.Person::class.' p SET p.department = NULL')->execute();
         $sound = $em->getRepository(\App\Entity\Department::class)->findOneBy(['name' => 'Son']);
         $link = $this->invite('yann@example.org', null, $sound);
         $em->createQuery('DELETE FROM '.\App\Entity\Department::class.' d')->execute();
@@ -200,7 +200,7 @@ final class InvitationTest extends WebTestCase
 
         $this->create($link, ['first_name' => 'Zoé', 'last_name' => 'Fontaine']);
         self::assertResponseRedirects('/connexion?username=zoe@example.org');
-        $zoe = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => 'zoe@example.org']);
+        $zoe = $this->em->getRepository(Person::class)->findOneBy(['email' => 'zoe@example.org']);
         self::assertSame('ZOÉ', $zoe->getName());
         self::assertSame('Zoé Fontaine', $zoe->getFullName());
         self::assertTrue($zoe->isAdmin());
@@ -217,7 +217,7 @@ final class InvitationTest extends WebTestCase
 
     public function testInviteForAnExistingRecord(): void
     {
-        $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
+        $marc = $this->em->getRepository(Person::class)->findOneBy(['name' => 'MARC']);
         $marc->identify('Marc', 'Perrin');
         $this->em->flush();
         $link = $this->invite('marc@example.org', 'MARC');
@@ -228,7 +228,7 @@ final class InvitationTest extends WebTestCase
         self::assertCount(0, $crawler->filter('input[name=first_name], input[name=last_name]'), 'Le nom est déjà connu.');
         $this->create($link, []);
         self::assertResponseRedirects('/connexion?username=marc@example.org');
-        self::assertCount(2, $this->em->getRepository(\App\Entity\Person::class)->findAll());
+        self::assertCount(2, $this->em->getRepository(Person::class)->findAll());
         $this->logIn('marc@example.org');
         self::assertResponseRedirects();
         self::assertStringNotContainsString('/connexion', (string) $this->client->getResponse()->headers->get('Location'));

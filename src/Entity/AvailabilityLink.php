@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
  * Personal link to a quarter's availability page. Only the token's
  * fingerprint is kept: a copy of the database does not give the links.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\AvailabilityLinkRepository::class)]
+#[ORM\Entity(repositoryClass: AvailabilityLinkRepository::class)]
 #[ORM\Table(name: 'availability_link')]
 class AvailabilityLink
 {
@@ -20,7 +20,7 @@ class AvailabilityLink
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Person $person;
+    private Person $person;
 
     /** « 2027-T2 » */
     #[ORM\Column(name: 'period', length: 7)]
@@ -39,7 +39,7 @@ class AvailabilityLink
     #[ORM\Column(name: 'revoked_at', nullable: true)]
     private ?\DateTimeImmutable $revokedAt = null;
 
-    public function __construct(\App\Entity\Person $person, string $period, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
+    public function __construct(Person $person, string $period, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
         $this->person = $person;
         $this->period = $period;
@@ -53,7 +53,7 @@ class AvailabilityLink
         return $this->id;
     }
 
-    public function getPerson(): \App\Entity\Person
+    public function getPerson(): Person
     {
         return $this->person;
     }

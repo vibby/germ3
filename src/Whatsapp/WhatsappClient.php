@@ -56,9 +56,9 @@ interface WhatsappClient
     /**
      * Creates the template (without an id) or replaces all its content, and submits it to Meta.
      *
-     * @param list<string> $examples example values of {{1}}, {{2}}…
-     * @param list<string> $buttons  "quick reply" buttons
-     * @param ?array{text: string, address: string, example: string} $link link button; the address ends with {{1}}
+     * @param list<string>                                           $examples example values of {{1}}, {{2}}…
+     * @param list<string>                                           $buttons  "quick reply" buttons
+     * @param ?array{text: string, address: string, example: string} $link     link button; the address ends with {{1}}
      *
      * @throws SendRefused
      */

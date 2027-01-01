@@ -3,9 +3,9 @@
 namespace App\Messaging;
 
 use App\Entity\Assignment;
+use App\Entity\Person;
 use App\Entity\PersonalLink;
 use App\Entity\ReceivedMessage;
-use App\Entity\Person;
 use App\Messaging\Templates\Templates;
 use App\Planning\Status;
 use App\Whatsapp\Replies;
@@ -45,11 +45,12 @@ final class PersonalSpace
      *
      * @return array{text: string, links: list<array{text: string, address: string}>}|null
      */
-    public function response(\App\Entity\Person $person): ?array
+    public function response(Person $person): ?array
     {
         if (null === $person->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$person->getId())->consume()->isAccepted()) {
             return null;
         }
+
         return ['text' => $this->templates->text('reponse_libre', \App\Language\InLanguage::of($person)), 'links' => $this->links->create($person)];
     }
 
@@ -64,19 +65,19 @@ final class PersonalSpace
         return implode("\n", $rows);
     }
 
-    public function find(string $token): ?\App\Entity\PersonalLink
+    public function find(string $token): ?PersonalLink
     {
-        $link = '' === $token ? null : $this->em->getRepository(\App\Entity\PersonalLink::class)->findOneBy(['fingerprint' => hash('sha256', $token)]);
+        $link = '' === $token ? null : $this->em->getRepository(PersonalLink::class)->findOneBy(['fingerprint' => hash('sha256', $token)]);
 
         return null !== $link && $link->isValid($this->clock->now()) ? $link : null;
     }
 
-    /** @return list<\App\Entity\Assignment> from today on, in order */
-    public function upcomingServices(\App\Entity\Person $person): array
+    /** @return list<Assignment> from today on, in order */
+    public function upcomingServices(Person $person): array
     {
         return $this->em->createQueryBuilder()
             ->select('a', 'p')
-            ->from(\App\Entity\Assignment::class, 'a')
+            ->from(Assignment::class, 'a')
             ->join('a.duty', 'p')
             ->where('a.person = :person')
             ->andWhere('a.date >= :today')
@@ -88,7 +89,7 @@ final class PersonalSpace
     }
 
     /** @return string what is shown to the person */
-    public function declareUnavailable(\App\Entity\Person $person, \App\Entity\Assignment $slot): string
+    public function declareUnavailable(Person $person, Assignment $slot): string
     {
         if ($slot->getPerson() !== $person || $slot->getDate() < $this->today()) {
             return $this->outgoing->to($person, 'This service is no longer yours.');
@@ -96,7 +97,7 @@ final class PersonalSpace
         if (Status::Refused === $slot->getStatus()) {
             return $this->outgoing->to($person, 'It was already noted.');
         }
-        $received = \App\Entity\ReceivedMessage::buttonReply(self::CHANNEL_PAGE, $person, sprintf('Indisponible pour %s', mb_strtolower($slot->getDuty()->getLabel())), $this->clock->now());
+        $received = ReceivedMessage::buttonReply(self::CHANNEL_PAGE, $person, sprintf('Indisponible pour %s', mb_strtolower($slot->getDuty()->getLabel())), $this->clock->now());
         $received->understand(Status::Refused, $slot->getDate());
         $this->em->persist($received);
         $this->replies->apply([$slot], Status::Refused);
@@ -108,7 +109,7 @@ final class PersonalSpace
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()
-            ->delete(\App\Entity\PersonalLink::class, 'l')
+            ->delete(PersonalLink::class, 'l')
             ->where('l.expiresAt < :now')
             ->setParameter('now', $this->clock->now(), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();

@@ -5,13 +5,11 @@ namespace App\Planning\Quarter;
 use App\Entity\Quarter;
 use App\Google\SheetsClient;
 use App\Language\Failure;
-use App\Planning\Grid\ReadGrid;
 use App\Planning\Grid\GridReader;
+use App\Planning\Grid\ReadGrid;
 use App\Planning\Sync\Synchronizer;
 use App\Repository\QuarterRepository;
 use Doctrine\ORM\EntityManagerInterface;
-
-use function Symfony\Component\Translation\t;
 
 /**
  * Prepares the next quarter's Google Sheet from a quarter's one: same layout,
@@ -29,20 +27,20 @@ final class QuarterGenerator
         private readonly SheetsClient $sheets,
         private readonly GridReader $reader,
         private readonly Synchronizer $synchronizer,
-        private readonly \App\Repository\QuarterRepository $quarters,
+        private readonly QuarterRepository $quarters,
         private readonly EntityManagerInterface $em,
         private readonly Departments $departments,
     ) {
     }
 
-    public function nextPeriod(\App\Entity\Quarter $source): ?QuarterPeriod
+    public function nextPeriod(Quarter $source): ?QuarterPeriod
     {
         $saturdays = $source->getSaturdays();
 
         return [] === $saturdays ? null : QuarterPeriod::containing($saturdays[intdiv(\count($saturdays), 2)])->next();
     }
 
-    public function alreadyGenerated(\App\Entity\Quarter $source): ?\App\Entity\Quarter
+    public function alreadyGenerated(Quarter $source): ?Quarter
     {
         $period = $this->nextPeriod($source);
 
@@ -61,7 +59,7 @@ final class QuarterGenerator
         return $period;
     }
 
-    public function quarterOf(QuarterPeriod $period): ?\App\Entity\Quarter
+    public function quarterOf(QuarterPeriod $period): ?Quarter
     {
         // Found by its dates: the name given to a quarter is free.
         $firstSaturday = $period->saturdays()[0];
@@ -74,7 +72,7 @@ final class QuarterGenerator
         return null;
     }
 
-    public function generate(\App\Entity\Quarter $source): \App\Entity\Quarter
+    public function generate(Quarter $source): Quarter
     {
         if (!$source->isLinked()) {
             throw new \RuntimeException('This quarter is no longer linked to a Google Sheet: create the next one as a blank Google Sheet from the Quarters page.');
@@ -147,7 +145,7 @@ final class QuarterGenerator
      * Creates a Google Sheet without starting from an existing quarter, with
      * the usual layout (see BlankTemplate) and an empty grid.
      */
-    public function generateBlank(QuarterPeriod $period): \App\Entity\Quarter
+    public function generateBlank(QuarterPeriod $period): Quarter
     {
         if (null !== $this->quarterOf($period)) {
             throw Failure::translatable('The quarter “%quarter%” already exists.', ['%quarter%' => $period->label()]);
@@ -160,9 +158,9 @@ final class QuarterGenerator
         return $this->link($period, $new['id']);
     }
 
-    private function link(QuarterPeriod $period, string $spreadsheetId): \App\Entity\Quarter
+    private function link(QuarterPeriod $period, string $spreadsheetId): Quarter
     {
-        $quarter = new \App\Entity\Quarter($period->label(), $spreadsheetId);
+        $quarter = new Quarter($period->label(), $spreadsheetId);
         $this->em->persist($quarter);
         $this->em->flush();
         $this->synchronizer->pull($quarter);

@@ -7,7 +7,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /** A quarter = a Google Sheet file. */
-#[ORM\Entity(repositoryClass: \App\Repository\QuarterRepository::class)]
+#[ORM\Entity(repositoryClass: QuarterRepository::class)]
 #[ORM\Table(name: 'quarter')]
 class Quarter
 {

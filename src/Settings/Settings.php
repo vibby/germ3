@@ -22,7 +22,7 @@ final class Settings
 
     public function read(string $name): ?string
     {
-        $value = $this->em->find(\App\Entity\Setting::class, $name)?->getValue();
+        $value = $this->em->find(Setting::class, $name)?->getValue();
         if (null === $value || !str_starts_with($value, self::ENCRYPTED_PREFIX)) {
             return $value;
         }
@@ -47,9 +47,9 @@ final class Settings
             $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
             $value = self::ENCRYPTED_PREFIX.base64_encode($nonce.sodium_crypto_secretbox($value, $nonce, $this->key()));
         }
-        $setting = $this->em->find(\App\Entity\Setting::class, $name);
+        $setting = $this->em->find(Setting::class, $name);
         if (null === $setting) {
-            $this->em->persist(new \App\Entity\Setting($name, $value));
+            $this->em->persist(new Setting($name, $value));
         } else {
             $setting->change($value);
         }
@@ -59,7 +59,7 @@ final class Settings
     /** The value as stored in the database. */
     public function raw(string $name): ?string
     {
-        return $this->em->find(\App\Entity\Setting::class, $name)?->getValue();
+        return $this->em->find(Setting::class, $name)?->getValue();
     }
 
     private function key(): string

@@ -29,7 +29,7 @@ trait EmptyDatabase
     {
         foreach (['ALINE', 'BRUNO', 'CÉCILE', 'DORIAN', 'FÉLIX', 'GASPARD', 'HUGO', 'IRIS', 'JULES', 'KARL', 'LÉA', 'LOUIS', 'ARTHUR'] as $name) {
             if (!\in_array($name, $except, true)) {
-                $em->persist(new \App\Entity\Person($name));
+                $em->persist(new Person($name));
             }
         }
         $em->flush();

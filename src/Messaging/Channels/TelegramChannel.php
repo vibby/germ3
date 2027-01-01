@@ -7,6 +7,7 @@ use App\Messaging\Templates\ChannelStatus;
 use App\Messaging\Templates\MessageTemplate;
 use App\Telegram\TelegramSettings;
 use Symfony\Contracts\Translation\TranslatableInterface;
+
 use function Symfony\Component\Translation\t;
 
 /** Telegram: the text and the buttons go as they are, without approval. */
@@ -20,7 +21,7 @@ final class TelegramChannel implements MessageChannel
 
     public function code(): string
     {
-        return \App\Entity\Person::CHANNEL_TELEGRAM;
+        return Person::CHANNEL_TELEGRAM;
     }
 
     public function label(): string

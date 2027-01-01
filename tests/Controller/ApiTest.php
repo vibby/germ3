@@ -34,9 +34,9 @@ final class ApiTest extends WebTestCase
         $this->em->flush();
     }
 
-    private function person(string $email): \App\Entity\Person
+    private function person(string $email): Person
     {
-        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => $email]);
+        return $this->em->getRepository(Person::class)->findOneBy(['email' => $email]);
     }
 
     /** Creates a token from the tokens page, logged in as this person, and returns it. */
@@ -67,8 +67,8 @@ final class ApiTest extends WebTestCase
     {
         $token = $this->token(DemoData::SUPER_ADMIN);
         // Only the fingerprint is kept.
-        self::assertNull($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy(['fingerprint' => $token]));
-        self::assertSame(substr($token, -4), $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->getEnding());
+        self::assertNull($this->em->getRepository(ApiToken::class)->findOneBy(['fingerprint' => $token]));
+        self::assertSame(substr($token, -4), $this->em->getRepository(ApiToken::class)->findOneBy([])->getEnding());
 
         self::assertSame(['id' => $this->person(DemoData::SUPER_ADMIN)->getId(), 'full_name' => 'Alex Bertin', 'super_admin' => true, 'department' => null], $this->read('/me', $token)['data']);
 
@@ -179,8 +179,8 @@ final class ApiTest extends WebTestCase
 
         // Expired.
         $this->em->clear();
-        $inDatabase = $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([]);
-        (new \ReflectionProperty(\App\Entity\ApiToken::class, 'expiresAt'))->setValue($inDatabase, new \DateTimeImmutable('-1 minute'));
+        $inDatabase = $this->em->getRepository(ApiToken::class)->findOneBy([]);
+        (new \ReflectionProperty(ApiToken::class, 'expiresAt'))->setValue($inDatabase, new \DateTimeImmutable('-1 minute'));
         $this->em->flush();
         self::assertStringContainsString('expired', $this->read('/me', $token)['error']['message']);
 
@@ -221,12 +221,12 @@ final class ApiTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => ' ']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'Donnez un nom au jeton');
-        self::assertSame(0, $this->em->getRepository(\App\Entity\ApiToken::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(ApiToken::class)->count([]));
 
         // A write token, if the box is ticked.
         $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => 'Outil', 'write' => true]));
         self::assertResponseIsSuccessful();
-        self::assertTrue($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->canWrite());
+        self::assertTrue($this->em->getRepository(ApiToken::class)->findOneBy([])->canWrite());
         self::assertSelectorTextContains('[data-token]', 'lecture et écriture');
         // Their account link leads to their tokens.
         self::assertSelectorExists('#my-account-link[href="/jetons-api"]');

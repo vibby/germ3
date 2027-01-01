@@ -4,8 +4,8 @@ namespace App\Controller\Admin;
 
 use App\Entity\Invitation;
 use App\Language\Translatable;
-use App\Security\Invitations;
 use App\Security\AdminUser;
+use App\Security\Invitations;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;

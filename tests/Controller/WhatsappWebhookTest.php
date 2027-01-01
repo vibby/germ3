@@ -2,18 +2,18 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Assignment;
 use App\Entity\Alert;
+use App\Entity\Assignment;
+use App\Entity\Duty;
+use App\Entity\Person;
+use App\Entity\Quarter;
 use App\Entity\ReceivedMessage;
 use App\Entity\SentMessage;
-use App\Entity\Person;
-use App\Entity\Duty;
-use App\Entity\Quarter;
 use App\Planning\Status;
 use App\Settings\Settings;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeWhatsapp;
+use App\Tests\Support\Login;
 use App\Whatsapp\WhatsappSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -38,7 +38,7 @@ final class WhatsappWebhookTest extends WebTestCase
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
         $this->emptyDatabase($this->em);
-        $iris = new \App\Entity\Person('IRIS');
+        $iris = new Person('IRIS');
         $iris->setPhone('+33639980001');
         $this->em->persist($iris);
         $this->em->flush();
@@ -74,12 +74,12 @@ final class WhatsappWebhookTest extends WebTestCase
         ];
     }
 
-    /** @return list<\App\Entity\ReceivedMessage> */
+    /** @return list<ReceivedMessage> */
     private function receivedOnes(): array
     {
         $this->em->clear();
 
-        return $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findBy([], ['id' => 'ASC']);
+        return $this->em->getRepository(ReceivedMessage::class)->findBy([], ['id' => 'ASC']);
     }
 
     public function testMetasAnswerOnALanguageIsAnAlert(): void
@@ -97,11 +97,11 @@ final class WhatsappWebhookTest extends WebTestCase
         $event('APPROVED', 'en', 'un_autre_modele');
         $event('APPROVED', 'it');
 
-        $alerts = $this->em->getRepository(\App\Entity\Alert::class)->findBy([], ['id' => 'ASC']);
+        $alerts = $this->em->getRepository(Alert::class)->findBy([], ['id' => 'ASC']);
         self::assertSame([
             '« Lien des disponibilités », version en allemand : approuvée par Meta. WhatsApp l’envoie désormais dans cette langue.',
             '« Lien des disponibilités », version en portugais : refusée par Meta (raison : INCORRECT_CATEGORY). Corrigez le texte dans son onglet de langue et enregistrez-le à nouveau.',
-        ], array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $alerts));
+        ], array_map(fn (Alert $a) => $a->getMessage(), $alerts));
         self::assertNull($alerts[0]->getQuarter());
         self::assertSame('“Availability link”, German version: approved by Meta. WhatsApp now sends it in this language.', static::getContainer()->get(\App\Planning\Alerts::class)->of($alerts[0], 'en'));
     }
@@ -201,7 +201,7 @@ final class WhatsappWebhookTest extends WebTestCase
             ['type' => 'text'],
             'n’importe quoi',
         ]]);
-        self::assertSame(['Je confirme', 'Non', '[image] Regarde', '[message non lisible ici]'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getText(), $this->receivedOnes()));
+        self::assertSame(['Je confirme', 'Non', '[image] Regarde', '[message non lisible ici]'], array_map(fn (ReceivedMessage $m) => $m->getText(), $this->receivedOnes()));
 
         self::assertSame(200, $this->notifier(['messages' => 'non', 'statuses' => [['id' => ['a'], 'status' => 3]]]));
     }
@@ -209,9 +209,9 @@ final class WhatsappWebhookTest extends WebTestCase
     public function testTracksRemindersDelivery(): void
     {
         $this->configure();
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         foreach (['wamid.A', 'wamid.B'] as $id) {
-            $message = new \App\Entity\SentMessage($iris, new \DateTimeImmutable('2027-01-16'), 'Bonjour');
+            $message = new SentMessage($iris, new \DateTimeImmutable('2027-01-16'), 'Bonjour');
             $message->sent($id);
             $this->em->persist($message);
         }
@@ -226,7 +226,7 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSame(200, $status('wamid.inconnu', 'sent'));
 
         $this->em->clear();
-        $repository = $this->em->getRepository(\App\Entity\SentMessage::class);
+        $repository = $this->em->getRepository(SentMessage::class);
         self::assertSame('lu', $repository->findOneBy(['externalId' => 'wamid.A'])->getReadableState());
         self::assertSame('Non remis : Message undeliverable (code 131026).', $repository->findOneBy(['externalId' => 'wamid.B'])->getError());
     }
@@ -236,16 +236,16 @@ final class WhatsappWebhookTest extends WebTestCase
     {
         $this->configure();
         self::mockTime('2027-01-10 12:00');
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
-        $duty = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy([], ['id' => 'ASC']);
-        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        $duty = $this->em->getRepository(Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $quarter = new Quarter('T1', 'sheet-de-test-0000000000');
         $quarter->setSaturdays($days);
         $this->em->persist($quarter);
         foreach ($days as $day) {
-            $slot = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($day), $duty, 0);
-            $slot->assign($iris, 'IRIS', \App\Entity\Assignment::BY_SHEET);
+            $slot = new Assignment($quarter, new \DateTimeImmutable($day), $duty, 0);
+            $slot->assign($iris, 'IRIS', Assignment::BY_SHEET);
             $this->em->persist($slot);
-            $reminder = new \App\Entity\SentMessage($iris, new \DateTimeImmutable($day), 'Bonjour');
+            $reminder = new SentMessage($iris, new \DateTimeImmutable($day), 'Bonjour');
             $reminder->sent('rappel-'.$day);
             $this->em->persist($reminder);
         }
@@ -266,13 +266,13 @@ final class WhatsappWebhookTest extends WebTestCase
     {
         $this->em->clear();
 
-        return $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($day)])->getStatus();
+        return $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($day)])->getStatus();
     }
 
     /** @return list<string> */
     private function alerts(): array
     {
-        return array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $this->em->getRepository(\App\Entity\Alert::class)->findBy([], ['id' => 'ASC']));
+        return array_map(fn (Alert $a) => $a->getMessage(), $this->em->getRepository(Alert::class)->findBy([], ['id' => 'ASC']));
     }
 
     public function testButtonsChangeTheStatusOfTheRightSaturday(): void
@@ -297,7 +297,7 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
-        $quarter = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
+        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
         $this->client->request('GET', '/rappels/'.$quarter->getId().'/2027-01-23');
         self::assertSelectorTextContains('form', 'Désisté');
     }
@@ -340,7 +340,7 @@ final class WhatsappWebhookTest extends WebTestCase
         $this->reply('3', 'Je confirme', 'rappel-2027-01-16');
         self::assertSame(Status::Planned, $this->statusOn('2027-01-16'), 'Samedi passé.');
 
-        $hugo = new \App\Entity\Person('HUGO');
+        $hugo = new Person('HUGO');
         $hugo->setPhone('+33639980001');
         $this->em->persist($hugo);
         $this->em->flush();
@@ -381,15 +381,15 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSame(Status::Refused, $this->statusOn('2027-01-16'));
         self::assertSame(Status::Planned, $this->statusOn('2027-01-23'));
         self::assertNotEmpty($this->alerts());
-        $response = array_values(array_filter($this->receivedOnes(), fn (\App\Entity\ReceivedMessage $m) => 'web' === $m->getChannel()));
+        $response = array_values(array_filter($this->receivedOnes(), fn (ReceivedMessage $m) => 'web' === $m->getChannel()));
         self::assertCount(1, $response);
         self::assertSame(Status::Refused, $response[0]->getReply());
 
         // Another person's service cannot be released through this link.
-        $other = new \App\Entity\Person('JULES');
+        $other = new Person('JULES');
         $this->em->persist($other);
-        $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
-        $slot->assign($other, 'JULES', \App\Entity\Assignment::BY_SHEET);
+        $slot = $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
+        $slot->assign($other, 'JULES', Assignment::BY_SHEET);
         $this->em->flush();
         $this->client->request('POST', $services[1], ['service' => $slot->getId()]);
         $this->client->followRedirect();
@@ -404,7 +404,7 @@ final class WhatsappWebhookTest extends WebTestCase
         $this->client->followRedirect();
         self::assertSelectorTextContains('#thanks', 'C’est enregistré');
         $this->em->clear();
-        self::assertSame('+33639980005', $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->getPhone());
+        self::assertSame('+33639980005', $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])->getPhone());
 
         // An invented link, or one too old, does not work.
         $this->client->request('GET', '/mes-services/'.str_repeat('a', 43));

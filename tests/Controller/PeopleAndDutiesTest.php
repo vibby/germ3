@@ -3,13 +3,13 @@
 namespace App\Tests\Controller;
 
 use App\Entity\Assignment;
-use App\Entity\Person;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -46,22 +46,22 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $fields);
     }
 
-    private function person(string $name): ?\App\Entity\Person
+    private function person(string $name): ?Person
     {
-        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $name]);
+        return $this->em->getRepository(Person::class)->findOneBy(['name' => $name]);
     }
 
-    private function duty(string $key): ?\App\Entity\Duty
+    private function duty(string $key): ?Duty
     {
-        return $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => $key]);
+        return $this->em->getRepository(Duty::class)->findOneBy(['key' => $key]);
     }
 
     private function sync(): \App\Planning\Sync\Report
     {
-        $quarter = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
+        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
         if (null === $quarter) {
             static::getContainer()->get(FakeSheets::class)->files[self::SHEET] = FakeSheets::schedule();
-            $quarter = new \App\Entity\Quarter('T1', self::SHEET);
+            $quarter = new Quarter('T1', self::SHEET);
             $this->em->persist($quarter);
             $this->knowVolunteers($this->em);
             $this->em->flush();
@@ -93,7 +93,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
         self::assertResponseRedirects('/personnes');
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Person::class)->count([]));
+        self::assertSame(0, $this->em->getRepository(Person::class)->count([]));
     }
 
     public function testPhoneAndWhatsappLink(): void
@@ -143,7 +143,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->save('/personnes/nouvelle', ['name' => 'Félix', 'last_name' => 'Morel']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'désigne déjà FÉLIX');
-        self::assertSame(3, $this->em->getRepository(\App\Entity\Person::class)->count([]));
+        self::assertSame(3, $this->em->getRepository(Person::class)->count([]));
     }
 
     public function testFirstNameAndSurnameAreRequired(): void
@@ -155,7 +155,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         self::assertSelectorTextContains('.is-error', 'Indiquez le prénom.');
 
         // A record that came from the Google Sheet is to be completed: its name suggests the first name.
-        $this->em->persist(new \App\Entity\Person('ROSE'));
+        $this->em->persist(new Person('ROSE'));
         $this->em->flush();
         $rose = $this->person('ROSE');
         $crawler = $this->client->request('GET', '/personnes');
@@ -178,11 +178,11 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->sync();
         static::getContainer()->get(FakeSheets::class)->type(self::SHEET, 'D8', "HUGO\nZOÉ");
         $this->sync();
-        self::assertSame(1, $this->em->getRepository(\App\Entity\Assignment::class)->count(['person' => null]));
+        self::assertSame(1, $this->em->getRepository(Assignment::class)->count(['person' => null]));
 
         $this->save('/personnes/nouvelle', ['name' => 'Zoé']);
 
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Assignment::class)->count(['person' => null]));
+        self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['person' => null]));
     }
 
     public function testANewDutyImportsItsRowAndItsPeople(): void
@@ -221,7 +221,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         self::assertResponseRedirects('/postes');
         $this->em->clear();
         self::assertNull($this->duty('sonorisation'));
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Assignment::class)->count(['duty' => $id]));
+        self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['duty' => $id]));
         self::assertNotNull($this->person('IRIS'));
         $this->sync();
         $this->client->request('GET', '/planning');
@@ -238,7 +238,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->sync();
 
         // Félix and Gaspard, Hugo, Gaspard and Félix.
-        self::assertSame(5, $this->em->getRepository(\App\Entity\Assignment::class)->count(['duty' => $this->duty('diaporama')]));
+        self::assertSame(5, $this->em->getRepository(Assignment::class)->count(['duty' => $this->duty('diaporama')]));
     }
 
     public function testTwoDutiesCannotReadTheSameRow(): void

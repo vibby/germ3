@@ -3,20 +3,18 @@
 namespace App\Whatsapp;
 
 use App\Entity\Assignment;
-use App\Entity\Alert;
+use App\Entity\Person;
 use App\Entity\ReceivedMessage;
 use App\Entity\SentMessage;
-use App\Entity\Person;
 use App\Planning\Availability\Availabilities;
 use App\Planning\Grid\Text;
-use App\Planning\Status;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterPeriod;
-use Doctrine\DBAL\Types\Types;
+use App\Planning\Status;
 use App\Repository\AssignmentRepository;
+use App\Repository\PersonRepository;
 use App\Repository\ReceivedMessageRepository;
 use App\Repository\SentMessageRepository;
-use App\Repository\PersonRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -62,10 +60,10 @@ final class Replies
     ];
 
     public function __construct(
-        private readonly \App\Repository\ReceivedMessageRepository $received,
-        private readonly \App\Repository\SentMessageRepository $sent,
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly ReceivedMessageRepository $received,
+        private readonly SentMessageRepository $sent,
+        private readonly AssignmentRepository $assignments,
+        private readonly PersonRepository $people,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly Replacements $replacements,
@@ -78,10 +76,10 @@ final class Replies
     /**
      * To call before saving the message.
      *
-     * @param bool                     $quoted   the message answers a specific message
-     * @param ?\App\Entity\SentMessage $reminder that message, if it is one of our reminders
+     * @param bool         $quoted   the message answers a specific message
+     * @param ?SentMessage $reminder that message, if it is one of our reminders
      */
-    public function handle(\App\Entity\ReceivedMessage $message, bool $quoted, ?\App\Entity\SentMessage $reminder): void
+    public function handle(ReceivedMessage $message, bool $quoted, ?SentMessage $reminder): void
     {
         $response = self::understand($message->getText());
         $person = $message->getPerson();
@@ -112,7 +110,7 @@ final class Replies
      * person's upcoming slots, this quarter, are confirmed. Another text is
      * left for the coordinator to read.
      */
-    public function allGood(\App\Entity\ReceivedMessage $message, \App\Entity\SentMessage $sending): void
+    public function allGood(ReceivedMessage $message, SentMessage $sending): void
     {
         $text = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($message->getText())));
         if (!\in_array($text, self::ALL_GOOD, true)) {
@@ -127,9 +125,9 @@ final class Replies
     /**
      * Confirms the upcoming slots, still planned, of this services message's quarter.
      *
-     * @return list<\App\Entity\Assignment> the slots confirmed, by date
+     * @return list<Assignment> the slots confirmed, by date
      */
-    public function confirmQuarter(\App\Entity\SentMessage $sending): array
+    public function confirmQuarter(SentMessage $sending): array
     {
         $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
         $period = QuarterPeriod::containing($sending->getDate()->format('Y-m-d'));
@@ -154,7 +152,7 @@ final class Replies
      *
      * @return int number of days freed
      */
-    public function withdrawUnavailable(\App\Entity\Person $person, QuarterPeriod $period): int
+    public function withdrawUnavailable(Person $person, QuarterPeriod $period): int
     {
         $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
         $byDay = [];
@@ -195,7 +193,7 @@ final class Replies
     }
 
     /** Without a quoted reminder, there must be a single possible Saturday and a number that is not shared. */
-    private function onlyRemindedDay(\App\Entity\ReceivedMessage $message, \DateTimeImmutable $today): ?\DateTimeImmutable
+    private function onlyRemindedDay(ReceivedMessage $message, \DateTimeImmutable $today): ?\DateTimeImmutable
     {
         $number = $message->getPhone() ?? $message->getPerson()->getPhone();
         if (null !== $number && $this->people->count(['phone' => $number]) > 1) {
@@ -210,7 +208,7 @@ final class Replies
      * Confirmation or withdrawal. A withdrawal frees the slot, tells the
      * coordinator and asks for a replacement. The flush is up to the caller.
      *
-     * @param non-empty-list<\App\Entity\Assignment> $slots of the same person, on the same day
+     * @param non-empty-list<Assignment> $slots of the same person, on the same day
      */
     public function apply(array $slots, Status $response): void
     {

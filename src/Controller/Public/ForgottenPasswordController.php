@@ -2,6 +2,7 @@
 
 namespace App\Controller\Public;
 
+use App\Controller\PrivatePage;
 use App\Security\PasswordReset;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -9,7 +10,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 use Symfony\Component\Routing\Attribute\Route;
-use App\Controller\PrivatePage;
 
 /** A coordinator who forgot their password asks for a link by e-mail (Token\NewPasswordController). */
 final class ForgottenPasswordController extends AbstractController

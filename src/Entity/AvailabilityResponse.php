@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * available, and those when they do not know yet. On the other Saturdays, and
  * on every Saturday without an answer, they are available.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\AvailabilityResponseRepository::class)]
+#[ORM\Entity(repositoryClass: AvailabilityResponseRepository::class)]
 #[ORM\Table(name: 'availability_response')]
 #[ORM\UniqueConstraint(name: 'availability_response_unique', columns: ['person_id', 'period'])]
 class AvailabilityResponse
@@ -23,7 +23,7 @@ class AvailabilityResponse
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Person $person;
+    private Person $person;
 
     /** « 2027-T2 » */
     #[ORM\Column(name: 'period', length: 7)]
@@ -44,14 +44,14 @@ class AvailabilityResponse
     #[ORM\Column(name: 'answered_at')]
     private \DateTimeImmutable $answeredAt;
 
-    public function __construct(\App\Entity\Person $person, string $period)
+    public function __construct(Person $person, string $period)
     {
         $this->person = $person;
         $this->period = $period;
         $this->answeredAt = new \DateTimeImmutable();
     }
 
-    public function getPerson(): \App\Entity\Person
+    public function getPerson(): Person
     {
         return $this->person;
     }

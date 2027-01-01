@@ -2,10 +2,10 @@
 
 namespace App\Tests\Planning;
 
-use App\Entity\Assignment;
 use App\Entity\Alert;
-use App\Entity\Person;
+use App\Entity\Assignment;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
@@ -23,7 +23,7 @@ final class SynchronizerTest extends KernelTestCase
     private EntityManagerInterface $em;
     private FakeSheets $sheets;
     private Synchronizer $sync;
-    private \App\Entity\Quarter $quarter;
+    private Quarter $quarter;
 
     protected function setUp(): void
     {
@@ -35,7 +35,7 @@ final class SynchronizerTest extends KernelTestCase
         $this->sheets = $c->get(FakeSheets::class);
         $this->sheets->files[self::ID] = FakeSheets::schedule();
         $this->sync = $c->get(Synchronizer::class);
-        $this->quarter = new \App\Entity\Quarter('Janvier – mars 2027', self::ID);
+        $this->quarter = new Quarter('Janvier – mars 2027', self::ID);
         $this->em->persist($this->quarter);
         $this->em->flush();
     }
@@ -45,7 +45,7 @@ final class SynchronizerTest extends KernelTestCase
     {
         $this->em->clear();
         $result = [];
-        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy([], ['date' => 'ASC', 'position' => 'ASC']) as $a) {
+        foreach ($this->em->getRepository(Assignment::class)->findBy([], ['date' => 'ASC', 'position' => 'ASC']) as $a) {
             $result[$a->getDate()->format('Y-m-d').' '.$a->getDuty()->getKey()][] = $a->getPerson()?->getName() ?? '?'.$a->getNameInSheet();
         }
         ksort($result);
@@ -55,7 +55,7 @@ final class SynchronizerTest extends KernelTestCase
 
     private function alerts(): array
     {
-        return array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $this->em->getRepository(\App\Entity\Alert::class)->findAll());
+        return array_map(fn (Alert $a) => $a->getMessage(), $this->em->getRepository(Alert::class)->findAll());
     }
 
     public function testFirstSyncImportsTheGridAndGivesRoles(): void
@@ -75,12 +75,12 @@ final class SynchronizerTest extends KernelTestCase
             '2027-01-16 video' => ['FÉLIX'],
         ], $this->scheduleInDatabase());
 
-        $hugo = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'HUGO']);
+        $hugo = $this->em->getRepository(Person::class)->findOneBy(['name' => 'HUGO']);
         self::assertEqualsCanonicalizing(['Diaporama', 'Sonorisation'], array_map(fn (\App\Entity\Role $r) => $r->getLabel(), $hugo->getRoles()));
         // Cleaning is not part of V1.
-        self::assertSame([], $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ALINE'])->getRoles());
+        self::assertSame([], $this->em->getRepository(Person::class)->findOneBy(['name' => 'ALINE'])->getRoles());
 
-        $quarter = $this->em->find(\App\Entity\Quarter::class, $this->quarter->getId());
+        $quarter = $this->em->find(Quarter::class, $this->quarter->getId());
         self::assertSame(['2027-01-09' => ['retraite'], '2027-01-16' => ['sainte_cene']], $quarter->getPrograms());
         self::assertNotNull($quarter->getLastSync());
     }
@@ -88,7 +88,7 @@ final class SynchronizerTest extends KernelTestCase
     public function testSecondSyncWithoutChangeDoesNothing(): void
     {
         $this->sync->pull($this->quarter);
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertSame([], $report->changes);
         self::assertSame([], $this->alerts());
@@ -99,7 +99,7 @@ final class SynchronizerTest extends KernelTestCase
         $this->sync->pull($this->quarter);
         $this->sheets->type(self::ID, 'D9', "JULES\nIRIS");
 
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertCount(1, $report->changes);
         self::assertSame('2027-01-09', $report->changes[0]->date);
@@ -114,7 +114,7 @@ final class SynchronizerTest extends KernelTestCase
         $this->sync->pull($this->quarter);
         $this->sheets->type(self::ID, 'C9', 'IRIS');
 
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertSame('JULES', $report->changes[0]->before);
         self::assertNull($report->changes[0]->after);
@@ -126,13 +126,13 @@ final class SynchronizerTest extends KernelTestCase
         $this->sync->pull($this->quarter);
         $this->sheets->type(self::ID, 'D8', "HUGO\nZOÉ");
 
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertCount(1, $report->alerts);
         self::assertStringContainsString('« ZOÉ » ne correspond à personne', $report->alerts[0]);
         self::assertSame([], $this->alerts());
         self::assertSame(['?ZOÉ'], $this->scheduleInDatabase()['2027-01-09 video']);
-        self::assertNull($this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ']));
+        self::assertNull($this->em->getRepository(Person::class)->findOneBy(['name' => 'ZOÉ']));
     }
 
     public function testAProgrammeInACellIsANote(): void
@@ -140,11 +140,11 @@ final class SynchronizerTest extends KernelTestCase
         $this->sync->pull($this->quarter);
         $this->sheets->type(self::ID, 'D9', "Baptême\nJULES");
 
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertSame([], $report->alerts);
-        $slots = $this->em->getRepository(\App\Entity\Assignment::class)->findBy(['date' => new \DateTimeImmutable('2027-01-09'), 'position' => 0]);
-        $soundDuty = array_values(array_filter($slots, fn (\App\Entity\Assignment $a) => 'sonorisation' === $a->getDuty()->getKey()))[0];
+        $slots = $this->em->getRepository(Assignment::class)->findBy(['date' => new \DateTimeImmutable('2027-01-09'), 'position' => 0]);
+        $soundDuty = array_values(array_filter($slots, fn (Assignment $a) => 'sonorisation' === $a->getDuty()->getKey()))[0];
         self::assertTrue($soundDuty->isNote());
         self::assertSame('Baptême', $soundDuty->getNameInSheet());
         self::assertNull($soundDuty->getPerson());
@@ -157,7 +157,7 @@ final class SynchronizerTest extends KernelTestCase
         // A cell merged over the slides and video rows, written on several lines.
         $this->sheets->type(self::ID, 'D8', "Assemblée\nrégionale\nOuest\nà\nRennes");
 
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertSame([], $report->alerts);
         $schedule = $this->scheduleInDatabase();
@@ -170,7 +170,7 @@ final class SynchronizerTest extends KernelTestCase
         $this->sync->pull($this->quarter);
         $this->sheets->type(self::ID, 'D9', "JULES\n(Plessé)\nIRIS");
 
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertSame([], $report->alerts);
         self::assertSame(['JULES', 'IRIS'], $this->scheduleInDatabase()['2027-01-09 sonorisation']);
@@ -180,7 +180,7 @@ final class SynchronizerTest extends KernelTestCase
     {
         $this->sheets->type(self::ID, 'D9', "JULES P.\nJULES G.");
         $this->sheets->type(self::ID, 'D8', "HUGO\nGASPAR");
-        $people = $this->em->getRepository(\App\Entity\Person::class)->count([]);
+        $people = $this->em->getRepository(Person::class)->count([]);
 
         $report = $this->sync->pull($this->quarter);
 
@@ -191,31 +191,31 @@ final class SynchronizerTest extends KernelTestCase
         self::assertSame(['?GASPAR'], $schedule['2027-01-09 video']);
         // Two different initials: it is not Jules.
         self::assertSame(['?JULES P.', '?JULES G.'], $schedule['2027-01-09 sonorisation']);
-        self::assertSame($people, $this->em->getRepository(\App\Entity\Person::class)->count([]));
+        self::assertSame($people, $this->em->getRepository(Person::class)->count([]));
     }
 
     public function testAVariantWithoutAccentsIsTheSamePerson(): void
     {
         $this->sync->pull($this->quarter);
 
-        $felix = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'FÉLIX']);
+        $felix = $this->em->getRepository(Person::class)->findOneBy(['name' => 'FÉLIX']);
         self::assertSame('FÉLIX', $felix->getName());
         self::assertSame(['FELIX'], $felix->getAlias());
         self::assertCount(1, array_filter(
-            $this->em->getRepository(\App\Entity\Person::class)->findAll(),
-            fn (\App\Entity\Person $p) => $p->answersTo('Felix'),
+            $this->em->getRepository(Person::class)->findAll(),
+            fn (Person $p) => $p->answersTo('Felix'),
         ));
     }
 
     public function testAnAliasIsRecognised(): void
     {
         $this->sync->pull($this->quarter);
-        $felix = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'FÉLIX']);
+        $felix = $this->em->getRepository(Person::class)->findOneBy(['name' => 'FÉLIX']);
         $felix->addAlias('Féfé');
         $this->em->flush();
         $this->sheets->type(self::ID, 'D8', "HUGO\nFéfé");
 
-        $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
 
         self::assertSame(['FÉLIX'], $this->scheduleInDatabase()['2027-01-09 video']);
         self::assertSame([], $this->alerts());
@@ -225,7 +225,7 @@ final class SynchronizerTest extends KernelTestCase
     {
         $this->sync->pull($this->quarter);
         $karl = $this->findAssignment('2027-01-09', 'sonorisation', 1);
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
 
         self::assertTrue($this->sync->replace($karl, $iris));
 
@@ -234,10 +234,10 @@ final class SynchronizerTest extends KernelTestCase
         $assignment = $this->findAssignment('2027-01-09', 'sonorisation', 1);
         self::assertSame('IRIS', $assignment->getPerson()->getName());
         self::assertSame(Status::Confirmed, $assignment->getStatus());
-        self::assertSame(\App\Entity\Assignment::BY_AGENT, $assignment->getModifiedBy());
+        self::assertSame(Assignment::BY_AGENT, $assignment->getModifiedBy());
 
         // The next sync does not see its own writing as a change.
-        $report = $this->sync->pull($this->em->find(\App\Entity\Quarter::class, $this->quarter->getId()));
+        $report = $this->sync->pull($this->em->find(Quarter::class, $this->quarter->getId()));
         self::assertSame([], $report->changes);
     }
 
@@ -245,7 +245,7 @@ final class SynchronizerTest extends KernelTestCase
     {
         $this->sync->pull($this->quarter);
         $karl = $this->findAssignment('2027-01-09', 'sonorisation', 1);
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         // Meanwhile, a coordinator has already put Hugo in Karl's place.
         $this->sheets->type(self::ID, 'D9', "JULES\nHUGO");
 
@@ -268,7 +268,7 @@ final class SynchronizerTest extends KernelTestCase
         self::assertSame(['JULES', 'GASPARD'], $this->scheduleInDatabase()['2027-01-09 sonorisation']);
 
         $jules = $this->findAssignment('2027-01-09', 'sonorisation', 0);
-        $gaspard = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'GASPARD']);
+        $gaspard = $this->em->getRepository(Person::class)->findOneBy(['name' => 'GASPARD']);
         $this->expectException(\DomainException::class);
         $this->sync->replace($jules, $gaspard);
     }
@@ -289,7 +289,7 @@ final class SynchronizerTest extends KernelTestCase
     public function testReplacingInASharedCellKeepsTheOtherDuty(): void
     {
         $this->sync->pull($this->quarter);
-        $people = $this->em->getRepository(\App\Entity\Person::class);
+        $people = $this->em->getRepository(Person::class);
 
         self::assertTrue($this->sync->replace($this->findAssignment('2027-01-02', 'video', 0), $people->findOneBy(['name' => 'FÉLIX'])));
         // The cell changed, but not by a coordinator's hand: no conflict for the other duty.
@@ -299,10 +299,10 @@ final class SynchronizerTest extends KernelTestCase
         self::assertSame([], $this->sync->pull($this->quarter)->changes);
     }
 
-    private function findAssignment(string $date, string $duty, int $position): \App\Entity\Assignment
+    private function findAssignment(string $date, string $duty, int $position): Assignment
     {
-        return $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy([
-            'date' => new \DateTimeImmutable($date), 'duty' => $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => $duty]), 'position' => $position,
+        return $this->em->getRepository(Assignment::class)->findOneBy([
+            'date' => new \DateTimeImmutable($date), 'duty' => $this->em->getRepository(Duty::class)->findOneBy(['key' => $duty]), 'position' => $position,
         ]);
     }
 }

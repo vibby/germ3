@@ -7,7 +7,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /** Log of the messages sent, or refused, to a person for a Saturday, by WhatsApp, e-mail or Telegram. */
-#[ORM\Entity(repositoryClass: \App\Repository\SentMessageRepository::class)]
+#[ORM\Entity(repositoryClass: SentMessageRepository::class)]
 #[ORM\Table(name: 'sent_message')]
 class SentMessage
 {
@@ -21,7 +21,7 @@ class SentMessage
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Person $person;
+    private Person $person;
 
     #[ORM\Column(name: 'date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
@@ -46,15 +46,15 @@ class SentMessage
     /** The replacement request this message carries, if it carries one. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'request_id', nullable: true, onDelete: 'SET NULL')]
-    private ?\App\Entity\ReplacementRequest $request = null;
+    private ?ReplacementRequest $request = null;
 
     /** Something other than a service reminder, for instance SUBJECT_AVAILABILITY. */
     #[ORM\Column(name: 'subject', length: 20, nullable: true)]
     private ?string $subject = null;
 
     /** Person::CHANNEL_WHATSAPP, CHANNEL_EMAIL or CHANNEL_TELEGRAM. */
-    #[ORM\Column(name: 'channel', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
-    private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
+    #[ORM\Column(name: 'channel', length: 10, options: ['default' => Person::CHANNEL_WHATSAPP])]
+    private string $channel = Person::CHANNEL_WHATSAPP;
 
     /** SHA-256 fingerprint of the token for the answers of an e-mail or a Telegram message (the token is not kept). */
     #[ORM\Column(name: 'reply_token', length: 64, unique: true, nullable: true)]
@@ -68,7 +68,7 @@ class SentMessage
     /** The thanks at the end of a quarter. */
     public const SUBJECT_THANKS = 'merci';
 
-    public function __construct(\App\Entity\Person $person, \DateTimeImmutable $date, string $text, ?\DateTimeImmutable $createdAt = null)
+    public function __construct(Person $person, \DateTimeImmutable $date, string $text, ?\DateTimeImmutable $createdAt = null)
     {
         $this->person = $person;
         $this->date = $date;
@@ -76,7 +76,7 @@ class SentMessage
         $this->createdAt = $createdAt ?? new \DateTimeImmutable();
     }
 
-    public function forRequest(\App\Entity\ReplacementRequest $request): self
+    public function forRequest(ReplacementRequest $request): self
     {
         $this->request = $request;
 
@@ -95,7 +95,7 @@ class SentMessage
         return $this->subject;
     }
 
-    public function getRequest(): ?\App\Entity\ReplacementRequest
+    public function getRequest(): ?ReplacementRequest
     {
         return $this->request;
     }
@@ -131,8 +131,8 @@ class SentMessage
     public function getReadableState(): string
     {
         return match ($this->channel) {
-            \App\Entity\Person::CHANNEL_EMAIL => 'envoyé par e-mail',
-            \App\Entity\Person::CHANNEL_TELEGRAM => 'envoyé par Telegram',
+            Person::CHANNEL_EMAIL => 'envoyé par e-mail',
+            Person::CHANNEL_TELEGRAM => 'envoyé par Telegram',
             default => self::STATES[$this->state ?? 'sent'],
         };
     }
@@ -160,7 +160,7 @@ class SentMessage
         return $this->id;
     }
 
-    public function getPerson(): \App\Entity\Person
+    public function getPerson(): Person
     {
         return $this->person;
     }

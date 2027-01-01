@@ -4,8 +4,8 @@ namespace App\Tests\Controller;
 
 use App\Calendar\Calendar;
 use App\Entity\Assignment;
-use App\Entity\Person;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Messaging\PersonalSpace;
 use App\Planning\Status;
@@ -24,7 +24,7 @@ final class CalendarTest extends WebTestCase
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private \App\Entity\Person $iris;
+    private Person $iris;
 
     protected function setUp(): void
     {
@@ -36,23 +36,23 @@ final class CalendarTest extends WebTestCase
         static::getContainer()->get('cache.rate_limiter')->clear();
         self::mockTime('2027-01-10 12:00');
 
-        $this->iris = new \App\Entity\Person('IRIS');
+        $this->iris = new Person('IRIS');
         $this->iris->setPhone('+33639980001');
         $this->em->persist($this->iris);
-        $duties = $this->em->getRepository(\App\Entity\Duty::class)->findBy([], ['id' => 'ASC']);
+        $duties = $this->em->getRepository(Duty::class)->findBy([], ['id' => 'ASC']);
         $withTime = $duties[0];
         $event = $withTime->getEvent();
         $event->update('Culte du samedi matin', $event->getVenue(), 0, '10:30', $event->getRank());
         $programme = new \App\Entity\Event('Programme, sans heure', $event->getVenue(), 0, null, 99);
         $this->em->persist($programme);
-        $withoutTime = new \App\Entity\Duty($programme, 'programme-test', $withTime->getRole(), 'Programme test');
+        $withoutTime = new Duty($programme, 'programme-test', $withTime->getRole(), 'Programme test');
         $this->em->persist($withoutTime);
-        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $quarter = new Quarter('T1', 'sheet-de-test-0000000000');
         $quarter->setSaturdays(['2026-10-03', '2027-01-16', '2027-01-23', '2027-07-03']);
         $this->em->persist($quarter);
         foreach ([['2026-10-03', $withTime, Status::Confirmed], ['2027-01-16', $withTime, Status::Confirmed], ['2027-01-23', $withoutTime, Status::Planned], ['2027-07-03', $withTime, Status::Refused]] as [$day, $duty, $status]) {
-            $slot = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($day), $duty, 0);
-            $slot->assign($this->iris, 'IRIS', \App\Entity\Assignment::BY_SHEET, $status);
+            $slot = new Assignment($quarter, new \DateTimeImmutable($day), $duty, 0);
+            $slot->assign($this->iris, 'IRIS', Assignment::BY_SHEET, $status);
             $this->em->persist($slot);
         }
         $this->em->flush();
@@ -96,7 +96,7 @@ final class CalendarTest extends WebTestCase
         $this->client->request('GET', preg_replace('#/[A-Za-z0-9_-]{43}\.ics$#', '/'.str_repeat('a', 43).'.ics', $address));
         self::assertResponseStatusCodeSame(404);
         // One person's token is not valid for another.
-        $other = new \App\Entity\Person('JULES');
+        $other = new Person('JULES');
         $this->em->persist($other);
         $this->em->flush();
         $this->client->request('GET', str_replace('/agenda/'.$this->iris->getId().'/', '/agenda/'.$other->getId().'/', $address));
@@ -104,7 +104,7 @@ final class CalendarTest extends WebTestCase
 
         // After a request, Doctrine starts from a fresh manager: the person is read again.
         $em = static::getContainer()->get(EntityManagerInterface::class);
-        $iris = $em->find(\App\Entity\Person::class, $this->iris->getId());
+        $iris = $em->find(Person::class, $this->iris->getId());
         $iris->renewCalendar();
         $em->flush();
         $this->client->request('GET', $address);

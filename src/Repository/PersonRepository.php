@@ -15,7 +15,7 @@ class PersonRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\Person::class);
+        parent::__construct($registry, Person::class);
     }
 
     /**
@@ -23,7 +23,7 @@ class PersonRepository extends ServiceEntityRepository
      * spelling) contains the searched text, ignoring case and accents; the
      * person has the chosen role.
      *
-     * @return array{people: list<\App\Entity\Person>, total: int}
+     * @return array{people: list<Person>, total: int}
      */
     /**
      * How many people receive the assistant's messages (those with a role) in each language, most first.
@@ -79,7 +79,7 @@ class PersonRepository extends ServiceEntityRepository
     }
 
     /** Why this name cannot be given to this person (null: a new one). */
-    public function nameRefusalFor(string $name, ?\App\Entity\Person $person = null): string|TranslatableMessage|null
+    public function nameRefusalFor(string $name, ?Person $person = null): string|TranslatableMessage|null
     {
         if ('' === Text::name($name)) {
             return 'Enter a name.';
@@ -103,11 +103,11 @@ class PersonRepository extends ServiceEntityRepository
      * A person with an almost identical name: probably a typo.
      * Also counts people created but not yet saved.
      */
-    public function nearest(string $name): ?\App\Entity\Person
+    public function nearest(string $name): ?Person
     {
         $newOnes = array_filter(
             $this->getEntityManager()->getUnitOfWork()->getScheduledEntityInsertions(),
-            static fn (object $entity) => $entity instanceof \App\Entity\Person,
+            static fn (object $entity) => $entity instanceof Person,
         );
         $key = Text::key($name);
         $bestOne = null;

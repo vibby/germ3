@@ -2,14 +2,14 @@
 
 namespace App\Whatsapp;
 
-use App\Entity\ReceivedMessage;
 use App\Entity\Person;
+use App\Entity\ReceivedMessage;
 use App\Language\Impossible;
 use App\Planning\Grid\Text;
 use App\Planning\Phone;
 use App\Repository\AssignmentRepository;
-use App\Repository\ReceivedMessageRepository;
 use App\Repository\PersonRepository;
+use App\Repository\ReceivedMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 use function Symfony\Component\Translation\t;
@@ -18,17 +18,17 @@ use function Symfony\Component\Translation\t;
 final class UnknownSenders
 {
     public function __construct(
-        private readonly \App\Repository\ReceivedMessageRepository $received,
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\AssignmentRepository $assignments,
+        private readonly ReceivedMessageRepository $received,
+        private readonly PersonRepository $people,
+        private readonly AssignmentRepository $assignments,
         private readonly EntityManagerInterface $em,
     ) {
     }
 
     /**
-     * @param list<\App\Entity\ReceivedMessage> $messages from the most recent to the oldest
+     * @param list<ReceivedMessage> $messages from the most recent to the oldest
      *
-     * @return list<array{message: \App\Entity\ReceivedMessage, name: string, near: ?\App\Entity\Person}> one per sender
+     * @return list<array{message: ReceivedMessage, name: string, near: ?Person}> one per sender
      */
     public function among(array $messages): array
     {
@@ -50,13 +50,13 @@ final class UnknownSenders
     }
 
     /** Sending a message is not consent to receive reminders: it is given separately. */
-    public function create(\App\Entity\ReceivedMessage $message, string $name, bool $consent): \App\Entity\Person
+    public function create(ReceivedMessage $message, string $name, bool $consent): Person
     {
         $this->check($message);
         if (null !== $refusal = $this->people->nameRefusalFor($name)) {
             throw Impossible::translatable('%refusal%', ['%refusal%' => \is_string($refusal) ? t($refusal) : $refusal]);
         }
-        $person = new \App\Entity\Person($name);
+        $person = new Person($name);
         $person->giveWhatsappConsent($consent);
         $this->em->persist($person);
         // This name may already have been waiting in the schedule.
@@ -72,7 +72,7 @@ final class UnknownSenders
     }
 
     /** @return ?string the record's number that has just been replaced */
-    public function associate(\App\Entity\ReceivedMessage $message, \App\Entity\Person $person): ?string
+    public function associate(ReceivedMessage $message, Person $person): ?string
     {
         $this->check($message);
         $old = $person->getReadablePhone();
@@ -81,7 +81,7 @@ final class UnknownSenders
         return $old === $person->getReadablePhone() ? null : $old;
     }
 
-    private function check(\App\Entity\ReceivedMessage $message): void
+    private function check(ReceivedMessage $message): void
     {
         if (null !== $message->getPerson()) {
             throw Impossible::translatable('This message is already linked to %name%.', ['%name%' => $message->getPerson()->getName()]);
@@ -89,7 +89,7 @@ final class UnknownSenders
     }
 
     /** The number goes into the record, to recognise the next messages, and the old ones are attached. */
-    private function link(\App\Entity\ReceivedMessage $message, \App\Entity\Person $person): void
+    private function link(ReceivedMessage $message, Person $person): void
     {
         $phone = Phone::normalize($message->getPhone() ?? '');
         if (null !== $phone) {
@@ -105,7 +105,7 @@ final class UnknownSenders
     }
 
     /** By the number, otherwise by the profile name, which often also holds the surname. */
-    private function closest(\App\Entity\ReceivedMessage $message): ?\App\Entity\Person
+    private function closest(ReceivedMessage $message): ?Person
     {
         $number = $message->getPhone();
         $name = Text::name($message->getProfileName());

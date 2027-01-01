@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  * A position of an event: a row of the Sheet (sound, preaching…), held every
  * week by one or more people of the event's venue.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\DutyRepository::class)]
+#[ORM\Entity(repositoryClass: DutyRepository::class)]
 #[ORM\Table(name: 'duty')]
 class Duty
 {
@@ -21,7 +21,7 @@ class Duty
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'event_id', nullable: false)]
-    private \App\Entity\Event $event;
+    private Event $event;
 
     /** Stable id, which does not change when the position is renamed. */
     #[ORM\Column(name: 'duty_key', length: 60, unique: true)]
@@ -43,14 +43,14 @@ class Duty
     /** The department that fills this position; null: super admins only. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'department_id', onDelete: 'SET NULL')]
-    private ?\App\Entity\Department $department = null;
+    private ?Department $department = null;
 
     /** Display order in the schedule. */
     #[ORM\Column(name: 'sort_order')]
     private int $rank;
 
     /** @param Role|string $role a name creates a new role */
-    public function __construct(\App\Entity\Event $event, string $key, Role|string $role, string $sheetLabel, int $slots = 1, int $order = 0)
+    public function __construct(Event $event, string $key, Role|string $role, string $sheetLabel, int $slots = 1, int $order = 0)
     {
         $this->event = $event;
         $this->key = $key;
@@ -62,12 +62,12 @@ class Duty
         return $this->role;
     }
 
-    public function getEvent(): \App\Entity\Event
+    public function getEvent(): Event
     {
         return $this->event;
     }
 
-    public function move(\App\Entity\Event $event): void
+    public function move(Event $event): void
     {
         $this->event = $event;
     }
@@ -92,12 +92,12 @@ class Duty
         $this->rank = $order;
     }
 
-    public function getDepartment(): ?\App\Entity\Department
+    public function getDepartment(): ?Department
     {
         return $this->department;
     }
 
-    public function setDepartment(?\App\Entity\Department $department): void
+    public function setDepartment(?Department $department): void
     {
         $this->department = $department;
     }

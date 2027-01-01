@@ -11,15 +11,15 @@ final class VenueRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\Venue::class);
+        parent::__construct($registry, Venue::class);
     }
 
-    public function byDefault(): ?\App\Entity\Venue
+    public function byDefault(): ?Venue
     {
         return $this->findOneBy(['isDefault' => true]) ?? $this->findOneBy([], ['rank' => 'ASC', 'id' => 'ASC']);
     }
 
-    /** @return list<\App\Entity\Venue> in display order */
+    /** @return list<Venue> in display order */
     public function inOrder(): array
     {
         return $this->findBy([], ['rank' => 'ASC', 'id' => 'ASC']);

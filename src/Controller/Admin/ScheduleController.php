@@ -3,17 +3,16 @@
 namespace App\Controller\Admin;
 
 use App\Entity\Alert;
-use App\Entity\Quarter;
 use App\Planning\Filling\Proposal;
+use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Status;
-use App\Planning\Sync\UnknownNames;
 use App\Planning\Sync\MissingDuties;
 use App\Planning\Sync\Synchronizer;
-use App\Planning\Quarter\QuarterGenerator;
-use App\Repository\AssignmentRepository;
+use App\Planning\Sync\UnknownNames;
 use App\Repository\AlertRepository;
-use App\Repository\PersonRepository;
+use App\Repository\AssignmentRepository;
 use App\Repository\DutyRepository;
+use App\Repository\PersonRepository;
 use App\Repository\QuarterRepository;
 use App\Security\Scope;
 use Doctrine\ORM\EntityManagerInterface;
@@ -27,7 +26,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 final class ScheduleController extends AbstractController
 {
     #[Route(['fr' => '/planning', 'en' => '/en/schedule', 'de' => '/de/dienstplan', 'es' => '/es/planificacion', 'pt' => '/pt/escala'], name: 'schedule', methods: ['GET'])]
-    public function home(Request $request, \App\Repository\QuarterRepository $quarters, \App\Repository\AssignmentRepository $assignments, \App\Repository\AlertRepository $alerts, \App\Repository\DutyRepository $duties, QuarterGenerator $generator, ClockInterface $clock, UnknownNames $unknown, MissingDuties $missing, Proposal $proposal, \App\Repository\PersonRepository $people, \App\Google\GoogleAuthorization $google, Scope $scope, TranslatorInterface $translator): Response
+    public function home(Request $request, QuarterRepository $quarters, AssignmentRepository $assignments, AlertRepository $alerts, DutyRepository $duties, QuarterGenerator $generator, ClockInterface $clock, UnknownNames $unknown, MissingDuties $missing, Proposal $proposal, PersonRepository $people, \App\Google\GoogleAuthorization $google, Scope $scope, TranslatorInterface $translator): Response
     {
         $super = $scope->isSuperAdmin();
         $quarter = $request->query->has('quarter')
@@ -113,7 +112,7 @@ final class ScheduleController extends AbstractController
     }
 
     #[Route(['fr' => '/alertes/{id}/traiter', 'en' => '/en/alerts/{id}/resolve', 'de' => '/de/warnungen/{id}/erledigen', 'es' => '/es/alertas/{id}/resolver', 'pt' => '/pt/alertas/{id}/resolver'], name: 'alert_resolve', methods: ['POST'])]
-    public function resolveAlert(\App\Entity\Alert $alert, Request $request, EntityManagerInterface $em, Scope $scope): Response
+    public function resolveAlert(Alert $alert, Request $request, EntityManagerInterface $em, Scope $scope): Response
     {
         if (!$this->isCsrfTokenValid('alert', (string) $request->request->get('_token')) || [] === $scope->alerts([$alert])) {
             throw $this->createAccessDeniedException();

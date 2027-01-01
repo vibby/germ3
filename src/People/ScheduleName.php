@@ -15,12 +15,12 @@ use App\Repository\PersonRepository;
  */
 final class ScheduleName
 {
-    public function __construct(private readonly \App\Repository\PersonRepository $people)
+    public function __construct(private readonly PersonRepository $people)
     {
     }
 
     /** @return string the name to give; if it is refused, PersonRepository::nameRefusalFor says why */
-    public function for(string $firstName, string $lastName, ?\App\Entity\Person $person = null): string
+    public function for(string $firstName, string $lastName, ?Person $person = null): string
     {
         $firstName = Text::name($firstName);
         $family = Text::name($lastName);

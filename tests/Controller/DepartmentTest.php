@@ -2,11 +2,11 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Assignment;
 use App\Entity\Alert;
+use App\Entity\Assignment;
 use App\Entity\Department;
-use App\Entity\Person;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
@@ -27,8 +27,8 @@ final class DepartmentTest extends WebTestCase
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private \App\Entity\Quarter $quarter;
-    /** @var array<string, \App\Entity\Duty> */
+    private Quarter $quarter;
+    /** @var array<string, Duty> */
     private array $duties = [];
 
     protected function setUp(): void
@@ -39,12 +39,12 @@ final class DepartmentTest extends WebTestCase
         $c = static::getContainer();
         $this->em = $c->get(EntityManagerInterface::class);
         $this->emptyDatabase($this->em);
-        foreach ($this->em->getRepository(\App\Entity\Duty::class)->findAll() as $duty) {
+        foreach ($this->em->getRepository(Duty::class)->findAll() as $duty) {
             $this->duties[$duty->getKey()] = $duty;
         }
         foreach (['IRIS' => 'sonorisation', 'JULES' => 'sonorisation', 'KARL' => 'sonorisation', 'FÉLIX' => 'diaporama', 'HUGO' => 'diaporama', 'OLGA' => 'diaporama'] as $name => $key) {
-            $person = new \App\Entity\Person($name);
-        $person->identify(mb_convert_case($person->getName(), \MB_CASE_TITLE), 'Test');
+            $person = new Person($name);
+            $person->identify(mb_convert_case($person->getName(), \MB_CASE_TITLE), 'Test');
             $person->setRoles([$this->duties[$key]->getRole()]);
             $this->em->persist($person);
         }
@@ -53,12 +53,12 @@ final class DepartmentTest extends WebTestCase
     }
 
     /** Pauline, coordinator of the Sound department, attached to the sound duty. */
-    private function soundCoordinator(): \App\Entity\Person
+    private function soundCoordinator(): Person
     {
-        $sound = new \App\Entity\Department('Son');
+        $sound = new Department('Son');
         $this->em->persist($sound);
-        $this->em->find(\App\Entity\Duty::class, $this->duties['sonorisation']->getId())->setDepartment($sound);
-        $pauline = new \App\Entity\Person('PAULINE');
+        $this->em->find(Duty::class, $this->duties['sonorisation']->getId())->setDepartment($sound);
+        $pauline = new Person('PAULINE');
         $pauline->identify(mb_convert_case($pauline->getName(), \MB_CASE_TITLE), 'Test');
         $pauline->setAdmin(true);
         $pauline->setEmail('pauline@example.org');
@@ -70,7 +70,7 @@ final class DepartmentTest extends WebTestCase
         return $pauline;
     }
 
-    private function logInAs(\App\Entity\Person $person): void
+    private function logInAs(Person $person): void
     {
         $this->client->loginUser(AdminUser::of($person), 'main');
     }
@@ -87,10 +87,10 @@ final class DepartmentTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Ajouter un département')->form(['name' => 'SON ET VIDEO']));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'existe déjà');
-        self::assertSame(1, $this->em->getRepository(\App\Entity\Department::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Department::class)->count([]));
         $this->client->submit($crawler->selectButton('Renommer')->form(['name' => 'Son']));
         $this->client->followRedirect();
-        $sound = $this->em->getRepository(\App\Entity\Department::class)->findOneBy([]);
+        $sound = $this->em->getRepository(Department::class)->findOneBy([]);
         self::assertSame('Son', $sound->getName());
 
         // The sound duty joins the department.
@@ -98,11 +98,11 @@ final class DepartmentTest extends WebTestCase
         $crawler = $this->client->request('GET', '/postes/'.$soundDuty->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => (string) $sound->getId()]));
         $crawler = $this->client->followRedirect();
-        self::assertSame($sound->getId(), $this->em->find(\App\Entity\Duty::class, $soundDuty->getId())->getDepartment()?->getId());
+        self::assertSame($sound->getId(), $this->em->find(Duty::class, $soundDuty->getId())->getDepartment()?->getId());
         self::assertSelectorTextContains('[data-department="'.$sound->getId().'"]', 'Sonorisation');
 
         // Iris, already an admin, becomes its coordinator, from her record.
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(true);
         $iris->setEmail('iris@example.org');
         $iris->setPassword('empreinte-de-test');
@@ -111,7 +111,7 @@ final class DepartmentTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => (string) $sound->getId()]));
         $this->client->followRedirect();
         $this->em->clear();
-        $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertSame('Son', $iris->getDepartment()?->getName());
         self::assertFalse($iris->isSuperAdmin());
 
@@ -121,20 +121,20 @@ final class DepartmentTest extends WebTestCase
         $this->client->submit($crawler->filter('[data-department="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'a encore 1 responsable(s)');
-        self::assertSame(1, $this->em->getRepository(\App\Entity\Department::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Department::class)->count([]));
 
         // Without a coordinator, it can be deleted; its duties no longer have a department.
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => '0']));
         $this->em->clear();
-        self::assertTrue($this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->isSuperAdmin());
+        self::assertTrue($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])->isSuperAdmin());
         $crawler = $this->client->request('GET', '/postes');
         $this->client->submit($crawler->filter('[data-department="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'est supprimé');
         $this->em->clear();
-        self::assertSame(0, $this->em->getRepository(\App\Entity\Department::class)->count([]));
-        self::assertNull($this->em->find(\App\Entity\Duty::class, $soundDuty->getId())->getDepartment());
+        self::assertSame(0, $this->em->getRepository(Department::class)->count([]));
+        self::assertNull($this->em->find(Duty::class, $soundDuty->getId())->getDepartment());
     }
 
     public function testADepartmentCoordinatorOnlyFillsTheirDuties(): void
@@ -161,18 +161,18 @@ final class DepartmentTest extends WebTestCase
         $soundDuty = $this->duties['sonorisation']->getId();
         $selects = $crawler->filter('select');
         self::assertGreaterThan(0, $selects->count());
-        self::assertSame($selects->count(), $crawler->filter('select[name*="['.$soundDuty.']"]')->count());
+        self::assertCount($selects->count(), $crawler->filter('select[name*="['.$soundDuty.']"]'));
 
         // Even a forged input for another duty writes only hers.
         $form = $crawler->selectButton('Écrire dans le Google Sheet')->form();
         $values = $form->getPhpValues();
         $date = array_key_first($values['choice']);
-        $felix = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'FÉLIX']);
+        $felix = $this->em->getRepository(Person::class)->findOneBy(['name' => 'FÉLIX']);
         $values['choice'][$date][$this->duties['diaporama']->getId()][0] = (string) $felix->getId();
         $this->client->request('POST', $form->getUri(), $values);
         $this->client->followRedirect();
         $this->em->clear();
-        $duties = array_unique(array_map(fn (\App\Entity\Assignment $a) => $a->getDuty()->getKey(), $this->em->getRepository(\App\Entity\Assignment::class)->findAll()));
+        $duties = array_unique(array_map(fn (Assignment $a) => $a->getDuty()->getKey(), $this->em->getRepository(Assignment::class)->findAll()));
         self::assertSame(['sonorisation'], array_values($duties));
     }
 
@@ -212,10 +212,10 @@ final class DepartmentTest extends WebTestCase
     public function testEveryoneSeesTheAlertsOfTheirDuties(): void
     {
         $pauline = $this->soundCoordinator();
-        $quarter = $this->em->find(\App\Entity\Quarter::class, $this->quarter->getId());
-        $this->em->persist(new \App\Entity\Alert($quarter, 'Alerte de la sonorisation', $this->em->find(\App\Entity\Duty::class, $this->duties['sonorisation']->getId())));
-        $this->em->persist($slides = new \App\Entity\Alert($quarter, 'Alerte du diaporama', $this->em->find(\App\Entity\Duty::class, $this->duties['diaporama']->getId())));
-        $this->em->persist($general = new \App\Entity\Alert($quarter, 'Alerte générale'));
+        $quarter = $this->em->find(Quarter::class, $this->quarter->getId());
+        $this->em->persist(new Alert($quarter, 'Alerte de la sonorisation', $this->em->find(Duty::class, $this->duties['sonorisation']->getId())));
+        $this->em->persist($slides = new Alert($quarter, 'Alerte du diaporama', $this->em->find(Duty::class, $this->duties['diaporama']->getId())));
+        $this->em->persist($general = new Alert($quarter, 'Alerte générale'));
         $this->em->flush();
 
         $this->logInAs($pauline);
@@ -244,7 +244,7 @@ final class DepartmentTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         // Now a super admin: her rights change, she logs in again.
-        $this->em->find(\App\Entity\Person::class, $pauline->getId())->setDepartment(null);
+        $this->em->find(Person::class, $pauline->getId())->setDepartment(null);
         $this->em->flush();
         $this->client->request('GET', '/planning');
         self::assertResponseRedirects('/connexion');

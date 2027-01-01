@@ -2,6 +2,7 @@
 
 namespace App\Controller\Token;
 
+use App\Controller\PrivatePage;
 use App\Planning\Insight\PublicSchedule;
 use App\Planning\Insight\ScheduleTable;
 use App\Repository\DutyRepository;
@@ -11,7 +12,6 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use App\Controller\PrivatePage;
 
 /** The read-only schedule shared by a link (created on the print page). */
 final class SharedScheduleController extends AbstractController
@@ -44,6 +44,7 @@ final class SharedScheduleController extends AbstractController
             ksort($tables);
             $response = $this->render('schedule/shared.html.twig', ['tables' => array_values($tables), 'token' => $token]);
         }
+
         return self::protect($response);
     }
 }

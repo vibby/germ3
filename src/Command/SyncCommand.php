@@ -2,14 +2,14 @@
 
 namespace App\Command;
 
-use App\Privacy\Purge;
 use App\Controller\Admin\QuarterController;
 use App\Google\GoogleAuthorization;
 use App\Planning\Cycle\QuarterCycle;
+use App\Planning\Sync\Synchronizer;
+use App\Privacy\Purge;
+use App\Repository\QuarterRepository;
 use App\Whatsapp\Reminders;
 use App\Whatsapp\Replacements;
-use App\Planning\Sync\Synchronizer;
-use App\Repository\QuarterRepository;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -24,7 +24,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 final class SyncCommand extends Command
 {
     public function __construct(
-        private readonly \App\Repository\QuarterRepository $quarters,
+        private readonly QuarterRepository $quarters,
         private readonly Synchronizer $synchronizer,
         private readonly Purge $purge,
         private readonly GoogleAuthorization $google,

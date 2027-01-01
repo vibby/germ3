@@ -2,13 +2,13 @@
 
 namespace App\Controller\Token;
 
+use App\Controller\Admin\PersonController;
+use App\Controller\PrivatePage;
 use App\Security\PasswordReset;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use App\Controller\PrivatePage;
-use App\Controller\Admin\PersonController;
 
 use function Symfony\Component\Translation\t;
 

@@ -2,9 +2,9 @@
 
 namespace App\Messaging;
 
-use App\Language\InLanguage;
-use App\Entity\PersonalLink;
 use App\Entity\Person;
+use App\Entity\PersonalLink;
+use App\Language\InLanguage;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -25,18 +25,18 @@ final class PersonalLinks
     }
 
     /** A new personal token (services page, settings), for a message's link button. */
-    public function token(\App\Entity\Person $person): string
+    public function token(Person $person): string
     {
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $now = $this->clock->now();
-        $this->em->persist(new \App\Entity\PersonalLink($person, hash('sha256', $token), $now, $now->modify(PersonalSpace::LIFETIME)));
+        $this->em->persist(new PersonalLink($person, hash('sha256', $token), $now, $now->modify(PersonalSpace::LIFETIME)));
         $this->em->flush();
 
         return $token;
     }
 
     /** @return list<array{text: string, address: string}> */
-    public function create(\App\Entity\Person $person): array
+    public function create(Person $person): array
     {
         $token = $this->token($person);
 

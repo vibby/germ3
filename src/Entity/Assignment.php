@@ -8,7 +8,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /** A slot of a position, on a Saturday. */
-#[ORM\Entity(repositoryClass: \App\Repository\AssignmentRepository::class)]
+#[ORM\Entity(repositoryClass: AssignmentRepository::class)]
 #[ORM\Table(name: 'assignment')]
 #[ORM\UniqueConstraint(name: 'assignment_slot', columns: ['quarter_id', 'date', 'duty_id', 'position'])]
 class Assignment
@@ -23,14 +23,14 @@ class Assignment
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'quarter_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Quarter $quarter;
+    private Quarter $quarter;
 
     #[ORM\Column(name: 'date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'duty_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Duty $duty;
+    private Duty $duty;
 
     /** 0 for the position's first slot, 1 for the second… */
     #[ORM\Column(name: 'position')]
@@ -39,7 +39,7 @@ class Assignment
     /** Null if the name written in the Sheet matches nobody known. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', onDelete: 'SET NULL')]
-    private ?\App\Entity\Person $person = null;
+    private ?Person $person = null;
 
     /** The name as written in the Sheet (or the text of a note). */
     #[ORM\Column(name: 'name_in_sheet', length: 255)]
@@ -65,7 +65,7 @@ class Assignment
     #[ORM\Column(name: 'modified_at')]
     private \DateTimeImmutable $modifiedAt;
 
-    public function __construct(\App\Entity\Quarter $quarter, \DateTimeImmutable $date, \App\Entity\Duty $duty, int $position)
+    public function __construct(Quarter $quarter, \DateTimeImmutable $date, Duty $duty, int $position)
     {
         $this->quarter = $quarter;
         $this->date = $date;
@@ -74,7 +74,7 @@ class Assignment
         $this->modifiedAt = new \DateTimeImmutable();
     }
 
-    public function assign(?\App\Entity\Person $person, string $nameInSheet, string $by, Status $status = Status::Planned): void
+    public function assign(?Person $person, string $nameInSheet, string $by, Status $status = Status::Planned): void
     {
         $this->person = $person;
         $this->nameInSheet = $nameInSheet;
@@ -103,7 +103,7 @@ class Assignment
     }
 
     /** A name that stayed unknown turns out to be this person. */
-    public function recognize(\App\Entity\Person $person): void
+    public function recognize(Person $person): void
     {
         $this->person = $person;
     }
@@ -113,7 +113,7 @@ class Assignment
         return $this->id;
     }
 
-    public function getQuarter(): \App\Entity\Quarter
+    public function getQuarter(): Quarter
     {
         return $this->quarter;
     }
@@ -123,7 +123,7 @@ class Assignment
         return $this->date;
     }
 
-    public function getDuty(): \App\Entity\Duty
+    public function getDuty(): Duty
     {
         return $this->duty;
     }
@@ -133,7 +133,7 @@ class Assignment
         return $this->position;
     }
 
-    public function getPerson(): ?\App\Entity\Person
+    public function getPerson(): ?Person
     {
         return $this->person;
     }

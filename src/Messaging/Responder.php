@@ -4,11 +4,11 @@ namespace App\Messaging;
 
 use App\Entity\ReceivedMessage;
 use App\Entity\SentMessage;
-use Doctrine\ORM\EntityManagerInterface;
 use App\Planning\Status;
 use App\Repository\AssignmentRepository;
 use App\Whatsapp\Replacements;
 use App\Whatsapp\Replies;
+use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 final class Responder
 {
     public function __construct(
-        private readonly \App\Repository\AssignmentRepository $assignments,
+        private readonly AssignmentRepository $assignments,
         private readonly Replies $replies,
         private readonly Replacements $replacements,
         private readonly ClockInterface $clock,
@@ -28,18 +28,18 @@ final class Responder
     }
 
     /** @return list<string> the answers this message offers */
-    public function possible(\App\Entity\SentMessage $message): array
+    public function possible(SentMessage $message): array
     {
         return match (true) {
             null !== $message->getRequest() => [Reply::REPLACES],
-            \App\Entity\SentMessage::SUBJECT_SERVICES === $message->getSubject() => [Reply::ALL_GOOD],
+            SentMessage::SUBJECT_SERVICES === $message->getSubject() => [Reply::ALL_GOOD],
             $message->isReminder() => [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE],
             default => [],
         };
     }
 
     /** The message's Saturday has passed: nothing left to answer (except "all good", which holds for what follows). */
-    public function isPast(\App\Entity\SentMessage $message, string $response): bool
+    public function isPast(SentMessage $message, string $response): bool
     {
         $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
 
@@ -53,11 +53,11 @@ final class Responder
      *
      * @return string the thank-you word, to show to the person
      */
-    public function apply(\App\Entity\SentMessage $message, string $response, string $channel): string
+    public function apply(SentMessage $message, string $response, string $channel): string
     {
         $person = $message->getPerson();
         // Kept as a message from the person: it can be read in Messages and on their record.
-        $received = \App\Entity\ReceivedMessage::buttonReply($channel, $message->getPerson(), Reply::label($response), $this->clock->now());
+        $received = ReceivedMessage::buttonReply($channel, $message->getPerson(), Reply::label($response), $this->clock->now());
         if (Reply::REPLACES !== $response) {
             $received->understand(Reply::NO_LONGER_AVAILABLE === $response ? Status::Refused : Status::Confirmed, $message->getDate());
         }

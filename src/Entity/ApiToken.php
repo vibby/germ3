@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  * application: read-only, or with write access too. It gives its holder's
  * rights, no more. Only its fingerprint is kept: the token is shown only once.
  */
-#[ORM\Entity(repositoryClass: \App\Repository\ApiTokenRepository::class)]
+#[ORM\Entity(repositoryClass: ApiTokenRepository::class)]
 #[ORM\Table(name: 'api_token')]
 class ApiToken
 {
@@ -25,7 +25,7 @@ class ApiToken
     /** The holder; deleting their record deletes their tokens. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Person $person;
+    private Person $person;
 
     /** What it is for, to find one's way ("Dashboard"). */
     #[ORM\Column(name: 'name', length: 100)]
@@ -51,7 +51,7 @@ class ApiToken
     #[ORM\Column(name: 'can_write', options: ['default' => false])]
     private bool $canWrite = false;
 
-    public function __construct(\App\Entity\Person $person, string $name, string $token, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, bool $writable = false)
+    public function __construct(Person $person, string $name, string $token, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, bool $writable = false)
     {
         $this->canWrite = $writable;
         $this->person = $person;
@@ -72,7 +72,7 @@ class ApiToken
         return $this->id;
     }
 
-    public function getPerson(): \App\Entity\Person
+    public function getPerson(): Person
     {
         return $this->person;
     }

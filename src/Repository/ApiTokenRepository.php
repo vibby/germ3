@@ -12,16 +12,16 @@ class ApiTokenRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\ApiToken::class);
+        parent::__construct($registry, ApiToken::class);
     }
 
-    public function byToken(string $token): ?\App\Entity\ApiToken
+    public function byToken(string $token): ?ApiToken
     {
-        return $this->findOneBy(['fingerprint' => \App\Entity\ApiToken::fingerprint($token)]);
+        return $this->findOneBy(['fingerprint' => ApiToken::fingerprint($token)]);
     }
 
-    /** @return list<\App\Entity\ApiToken> most recent first */
-    public function de(\App\Entity\Person $person): array
+    /** @return list<ApiToken> most recent first */
+    public function de(Person $person): array
     {
         return $this->findBy(['person' => $person], ['createdAt' => 'DESC', 'id' => 'DESC']);
     }

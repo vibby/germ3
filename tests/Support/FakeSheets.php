@@ -3,7 +3,6 @@
 namespace App\Tests\Support;
 
 use App\Google\SheetsClient;
-use App\Planning\Grid\ReadGrid;
 
 /** A Google Sheet in memory, with invented first names. */
 final class FakeSheets implements SheetsClient

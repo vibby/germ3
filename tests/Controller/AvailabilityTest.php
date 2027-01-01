@@ -2,8 +2,8 @@
 
 namespace App\Tests\Controller;
 
-use App\Entity\Person;
 use App\Entity\AvailabilityResponse;
+use App\Entity\Person;
 use App\Planning\Availability\Availabilities;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\EmptyDatabase;
@@ -17,11 +17,10 @@ final class AvailabilityTest extends WebTestCase
     use EmptyDatabase;
     use Login;
 
-
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private QuarterPeriod $period;
-    private \App\Entity\Person $iris;
+    private Person $iris;
 
     protected function setUp(): void
     {
@@ -32,9 +31,9 @@ final class AvailabilityTest extends WebTestCase
         $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.app')->clear();
         $this->period = QuarterPeriod::nextAfter(new \DateTimeImmutable());
-        $this->iris = new \App\Entity\Person('IRIS');
+        $this->iris = new Person('IRIS');
         $this->em->persist($this->iris);
-        $this->em->persist(new \App\Entity\Person('MARC'));
+        $this->em->persist(new Person('MARC'));
         $this->em->flush();
     }
 
@@ -147,6 +146,6 @@ final class AvailabilityTest extends WebTestCase
         $availabilities->answer($this->iris, $this->period, []);
 
         self::assertSame(2, $availabilities->deleteOld());
-        self::assertSame(1, $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(AvailabilityResponse::class)->count([]));
     }
 }

@@ -8,10 +8,10 @@ use App\Language\Translatable;
 use App\Messaging\MessageLanguage;
 use App\Messaging\Templates\ChannelStatus;
 use App\Messaging\Templates\MessageTemplate;
-use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\SendRefused;
-use App\Whatsapp\WhatsappTemplate;
+use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\WhatsappSettings;
+use App\Whatsapp\WhatsappTemplate;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
@@ -38,7 +38,7 @@ final class WhatsappChannel implements MessageChannel
 
     public function code(): string
     {
-        return \App\Entity\Person::CHANNEL_WHATSAPP;
+        return Person::CHANNEL_WHATSAPP;
     }
 
     public function label(): string
@@ -134,7 +134,7 @@ final class WhatsappChannel implements MessageChannel
      * In a word, where the version of the template's language stands at Meta, for the list of messages.
      *
      * @param array<string, WhatsappTemplate>|false|null $versions every language at Meta, read once with versions()
-     *                                                        for several languages; false: unreadable; null: read now
+     *                                                             for several languages; false: unreadable; null: read now
      *
      * @return array{tone: string, label: string, toSubmit: bool} toSubmit: Meta lacks this text and would take it now
      */
@@ -153,7 +153,9 @@ final class WhatsappChannel implements MessageChannel
         }
 
         return [
-            'tone' => match ($atMeta->status) { 'APPROVED' => 'ok', 'REJECTED' => 'error', default => 'warning' },
+            'tone' => match ($atMeta->status) {
+                'APPROVED' => 'ok', 'REJECTED' => 'error', default => 'warning',
+            },
             'label' => $atMeta->readableStatus(),
             'toSubmit' => 'REJECTED' === $atMeta->status,
         ];

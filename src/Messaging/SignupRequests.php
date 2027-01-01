@@ -2,8 +2,8 @@
 
 namespace App\Messaging;
 
-use App\Entity\SignupRequest;
 use App\Entity\Person;
+use App\Entity\SignupRequest;
 use App\Language\Refusal;
 use App\Planning\Grid\Text;
 use App\Repository\PersonRepository;
@@ -25,7 +25,7 @@ final class SignupRequests
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly PersonRepository $people,
         private readonly Signups $signups,
         private readonly ClockInterface $clock,
         private readonly \App\People\ScheduleName $scheduleName,
@@ -52,18 +52,18 @@ final class SignupRequests
             return;
         }
         $own = static fn (string $t) => trim((string) preg_replace('/\s+/u', ' ', $t));
-        $this->em->persist(new \App\Entity\SignupRequest($own($firstName), $own($lastName), $email, $this->clock->now(), $language));
+        $this->em->persist(new SignupRequest($own($firstName), $own($lastName), $email, $this->clock->now(), $language));
         $this->em->flush();
     }
 
-    /** @return list<\App\Entity\SignupRequest> oldest first */
+    /** @return list<SignupRequest> oldest first */
     public function pending(): array
     {
         return $this->repository()->findBy([], ['createdAt' => 'ASC', 'id' => 'ASC']);
     }
 
     /** The record that probably has this name, to suggest it to the admin. */
-    public function likelyPerson(\App\Entity\SignupRequest $request): ?\App\Entity\Person
+    public function likelyPerson(SignupRequest $request): ?Person
     {
         $firstName = $request->getFirstName();
         $family = (string) $request->getLastName();
@@ -84,12 +84,12 @@ final class SignupRequests
      * Attaches the address to an existing record, or creates the record, then
      * sends the invitation to choose their messages. The request is deleted.
      *
-     * @return \App\Entity\Person the record
+     * @return Person the record
      *
      * @throws \InvalidArgumentException name or address refused; nothing is changed
-     * @throws SendRefused                the e-mail was not sent; the record is saved
+     * @throws SendRefused               the e-mail was not sent; the record is saved
      */
-    public function approve(\App\Entity\SignupRequest $request, ?\App\Entity\Person $record, string $invitedBy): \App\Entity\Person
+    public function approve(SignupRequest $request, ?Person $record, string $invitedBy): Person
     {
         $holder = $this->people->findOneBy(['email' => $request->getEmail()]);
         if (null !== $holder && $holder !== $record) {
@@ -100,7 +100,7 @@ final class SignupRequests
             if (null !== $refusal = $this->people->nameRefusalFor($name)) {
                 throw Refusal::translatable('%refusal% Choose the existing record, or create the person by hand.', ['%refusal%' => \is_string($refusal) ? t($refusal) : $refusal]);
             }
-            $record = new \App\Entity\Person($name);
+            $record = new Person($name);
             $this->em->persist($record);
         } elseif (null !== $record->getEmail() && $record->getEmail() !== $request->getEmail()) {
             throw Refusal::translatable('%name% already has another e-mail address (%email%): change it in their record if it is really them.', ['%name%' => $record->getFullName(), '%email%' => $record->getEmail()]);
@@ -120,7 +120,7 @@ final class SignupRequests
         return $record;
     }
 
-    public function reject(\App\Entity\SignupRequest $request): void
+    public function reject(SignupRequest $request): void
     {
         $this->em->remove($request);
         $this->em->flush();
@@ -129,15 +129,15 @@ final class SignupRequests
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()
-            ->delete(\App\Entity\SignupRequest::class, 'd')
+            ->delete(SignupRequest::class, 'd')
             ->where('d.createdAt < :limit')
             ->setParameter('limit', $this->clock->now()->modify(self::LIFETIME), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }
 
-    /** @return \Doctrine\ORM\EntityRepository<\App\Entity\SignupRequest> */
+    /** @return \Doctrine\ORM\EntityRepository<SignupRequest> */
     private function repository(): \Doctrine\ORM\EntityRepository
     {
-        return $this->em->getRepository(\App\Entity\SignupRequest::class);
+        return $this->em->getRepository(SignupRequest::class);
     }
 }

@@ -3,14 +3,14 @@
 namespace App\Tests\Controller;
 
 use App\Demo\DemoData;
-use App\Entity\Assignment;
 use App\Entity\Alert;
-use App\Entity\SyncedCell;
-use App\Entity\ReplacementRequest;
 use App\Entity\ApiToken;
-use App\Entity\Person;
+use App\Entity\Assignment;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\ReplacementRequest;
+use App\Entity\SyncedCell;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
 use App\Tests\Support\EmptyDatabase;
@@ -45,16 +45,16 @@ final class ApiWriteTest extends WebTestCase
         $this->em->flush();
     }
 
-    private function person(array $criteria): \App\Entity\Person
+    private function person(array $criteria): Person
     {
-        return $this->em->getRepository(\App\Entity\Person::class)->findOneBy($criteria);
+        return $this->em->getRepository(Person::class)->findOneBy($criteria);
     }
 
     /** A token put directly in the database: the page that creates them is tested in ApiTest. */
     private function token(string $email, bool $writable = true): string
     {
-        $token = \App\Entity\ApiToken::PREFIX.bin2hex(random_bytes(16));
-        $this->em->persist(new \App\Entity\ApiToken($this->person(['email' => $email]), 'test', $token, new \DateTimeImmutable(), new \DateTimeImmutable('+1 day'), $writable));
+        $token = ApiToken::PREFIX.bin2hex(random_bytes(16));
+        $this->em->persist(new ApiToken($this->person(['email' => $email]), 'test', $token, new \DateTimeImmutable(), new \DateTimeImmutable('+1 day'), $writable));
         $this->em->flush();
 
         return $token;
@@ -75,11 +75,11 @@ final class ApiWriteTest extends WebTestCase
     /** A free slot of a duty, in the demo quarter: [date, duty]. */
     private function freeSlot(): array
     {
-        $quarter = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
-        foreach ($this->em->getRepository(\App\Entity\Duty::class)->findAll() as $duty) {
+        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
+        foreach ($this->em->getRepository(Duty::class)->findAll() as $duty) {
             foreach ($quarter->getSaturdays() as $saturday) {
                 $date = (new \DateTimeImmutable($saturday))->modify(sprintf('+%d days', $duty->getEvent()->getDayOffset()))->format('Y-m-d');
-                if (\count($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['date' => new \DateTimeImmutable($date), 'duty' => $duty])) < $duty->getSlots()) {
+                if (\count($this->em->getRepository(Assignment::class)->findBy(['date' => new \DateTimeImmutable($date), 'duty' => $duty])) < $duty->getSlots()) {
                     return [$date, $duty];
                 }
             }
@@ -91,7 +91,7 @@ final class ApiWriteTest extends WebTestCase
     {
         $this->demo();
         $token = $this->token(DemoData::SUPER_ADMIN, false);
-        $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy([]);
+        $slot = $this->em->getRepository(Assignment::class)->findOneBy([]);
         $response = $this->send('PUT', '/schedule/assignments/'.$slot->getId().'/status', $token, ['status' => 'confirmed']);
         self::assertSame(403, $this->code());
         self::assertStringContainsString('read only', $response['error']['message']);
@@ -113,8 +113,8 @@ final class ApiWriteTest extends WebTestCase
         self::assertArrayHasKey('person_id', $response['error']['fields']);
 
         $who = null;
-        foreach ($this->em->getRepository(\App\Entity\Person::class)->findAll() as $p) {
-            if ($p->canHold($duty) && null === $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($date), 'duty' => $duty, 'person' => $p])) {
+        foreach ($this->em->getRepository(Person::class)->findAll() as $p) {
+            if ($p->canHold($duty) && null === $this->em->getRepository(Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($date), 'duty' => $duty, 'person' => $p])) {
                 $who = $p;
             }
         }
@@ -141,7 +141,7 @@ final class ApiWriteTest extends WebTestCase
         $token = $this->token(DemoData::SUPER_ADMIN);
         $today = new \DateTimeImmutable('today');
         $slot = null;
-        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy([], ['date' => 'ASC']) as $a) {
+        foreach ($this->em->getRepository(Assignment::class)->findBy([], ['date' => 'ASC']) as $a) {
             if (null !== $a->getPerson() && Status::Planned === $a->getStatus() && $a->getDate() >= $today) {
                 $slot = $a;
                 break;
@@ -155,13 +155,13 @@ final class ApiWriteTest extends WebTestCase
         // A withdrawal: like the person's answer, an alert and a replacement request.
         self::assertSame('refused', $this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'refused'])['data']['status']);
         $this->em->clear();
-        self::assertSame(1, $this->em->getRepository(\App\Entity\Alert::class)->count([]));
+        self::assertSame(1, $this->em->getRepository(Alert::class)->count([]));
         // The withdrawal already asked for a replacement (or nobody could be reached): no second request.
-        $pending = $this->em->getRepository(\App\Entity\ReplacementRequest::class)->count(['state' => \App\Entity\ReplacementRequest::OPEN]);
+        $pending = $this->em->getRepository(ReplacementRequest::class)->count(['state' => ReplacementRequest::OPEN]);
         $response = $this->send('POST', "/schedule/assignments/$id/replacement", $token);
         self::assertSame(409, $this->code());
         self::assertStringContainsString($pending > 0 ? 'already under way' : 'No request sent', $response['error']['message']);
-        self::assertSame($pending, $this->em->getRepository(\App\Entity\ReplacementRequest::class)->count(['state' => \App\Entity\ReplacementRequest::OPEN]));
+        self::assertSame($pending, $this->em->getRepository(ReplacementRequest::class)->count(['state' => ReplacementRequest::OPEN]));
         self::assertSame('planned', $this->send('PUT', "/schedule/assignments/$id/status", $token, ['status' => 'planned'])['data']['status']);
     }
 
@@ -169,11 +169,11 @@ final class ApiWriteTest extends WebTestCase
     {
         $this->demo();
         $event = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
-        $welcome = new \App\Entity\Duty($event, 'accueil', 'Accueil', 'ACCUEIL');
+        $welcome = new Duty($event, 'accueil', 'Accueil', 'ACCUEIL');
         $this->em->persist($welcome);
-        $quarter = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
-        $outside = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($quarter->getSaturdays()[0]), $welcome, 0);
-        $outside->assign($this->person(['name' => 'SACHA']), 'SACHA', \App\Entity\Assignment::BY_AGENT);
+        $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
+        $outside = new Assignment($quarter, new \DateTimeImmutable($quarter->getSaturdays()[0]), $welcome, 0);
+        $outside->assign($this->person(['name' => 'SACHA']), 'SACHA', Assignment::BY_AGENT);
         $this->em->persist($outside);
         $this->em->flush();
         $token = $this->token(DemoData::DEPARTMENT_ADMIN);
@@ -201,7 +201,7 @@ final class ApiWriteTest extends WebTestCase
         $data = $response['data'];
         self::assertSame(['SACHA', 'Sacha Roussel', '+33639980077', ['Sonorisation'], 'Les Brouzils'], [$data['name'], $data['full_name'], $data['contact']['phone'], array_column($data['roles'], 'label'), $data['venue']['name']]);
         $this->em->clear();
-        self::assertNull($this->em->find(\App\Entity\Person::class, $id)->getWhatsappConsentAt(), 'un nouveau numéro demande un nouvel accord');
+        self::assertNull($this->em->find(Person::class, $id)->getWhatsappConsentAt(), 'un nouveau numéro demande un nouvel accord');
 
         // The first name changes: the schedule name follows, the old one is still recognised.
         $data = $this->send('PATCH', "/people/$id", $token, ['first_name' => 'Sasha', 'whatsapp_consent' => true])['data'];
@@ -213,7 +213,7 @@ final class ApiWriteTest extends WebTestCase
         $response = $this->send('PATCH', "/people/$id", $token, ['first_name' => '', 'email' => 'claire@example.org', 'phone' => '12', 'channel' => 'pigeon', 'roles' => [999999]]);
         self::assertEqualsCanonicalizing(['first_name', 'email', 'phone', 'channel', 'roles'], array_keys($response['error']['fields']));
         $this->em->clear();
-        self::assertSame('Sasha', $this->em->find(\App\Entity\Person::class, $id)->getEnteredFirstName(), 'rien n’est enregistré');
+        self::assertSame('Sasha', $this->em->find(Person::class, $id)->getEnteredFirstName(), 'rien n’est enregistré');
         self::assertSame(404, $this->send('PATCH', '/people/999999', $token, ['first_name' => 'X'])['error']['code']);
     }
 
@@ -221,10 +221,10 @@ final class ApiWriteTest extends WebTestCase
     {
         $sheets = static::getContainer()->get(FakeSheets::class);
         $sheets->files['sheet-api-0000000000'] = FakeSheets::schedule();
-        $quarter = new \App\Entity\Quarter('T1', 'sheet-api-0000000000');
+        $quarter = new Quarter('T1', 'sheet-api-0000000000');
         $this->em->persist($quarter);
         $this->knowVolunteers($this->em);
-        $admin = new \App\Entity\Person('ALEX');
+        $admin = new Person('ALEX');
         $admin->identify('Alex', 'Bertin');
         $admin->setAdmin(true);
         $admin->setEmail('alex@example.org');
@@ -235,7 +235,7 @@ final class ApiWriteTest extends WebTestCase
         $token = $this->token('alex@example.org');
 
         $slot = null;
-        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['quarter' => $quarter], ['date' => 'ASC', 'id' => 'ASC']) as $a) {
+        foreach ($this->em->getRepository(Assignment::class)->findBy(['quarter' => $quarter], ['date' => 'ASC', 'id' => 'ASC']) as $a) {
             if (null !== $a->getPerson()) {
                 $slot = $a;
                 break;
@@ -253,11 +253,11 @@ final class ApiWriteTest extends WebTestCase
         self::assertStringContainsString('ARTHUR', json_encode($sheets->writes));
 
         // Someone changed the cell in the Sheet in the meantime: nothing is written.
-        $this->em->createQuery('UPDATE '.\App\Entity\SyncedCell::class.' c SET c.value = :autre')->setParameter('autre', 'modifié à la main')->execute();
+        $this->em->createQuery('UPDATE '.SyncedCell::class.' c SET c.value = :autre')->setParameter('autre', 'modifié à la main')->execute();
         $sheets->writes = [];
         $this->em->clear();
         $hugo = $this->person(['name' => 'HUGO']);
-        $hugo->setRoles([...$hugo->getRoles(), $this->em->find(\App\Entity\Assignment::class, $slot->getId())->getDuty()->getRole()]);
+        $hugo->setRoles([...$hugo->getRoles(), $this->em->find(Assignment::class, $slot->getId())->getDuty()->getRole()]);
         $this->em->flush();
         $response = $this->send('PUT', '/schedule/assignments/'.$slot->getId().'/person', $token, ['person_id' => $hugo->getId()]);
         self::assertSame(409, $this->code(), json_encode($response));

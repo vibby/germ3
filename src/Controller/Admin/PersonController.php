@@ -6,15 +6,15 @@ use App\Entity\Person;
 use App\Entity\Role;
 use App\Language\Translatable;
 use App\Planning\Grid\Text;
-use App\Planning\Sync\UnknownNames;
-use App\Planning\Sync\MissingDuties;
 use App\Planning\Phone;
+use App\Planning\Sync\MissingDuties;
+use App\Planning\Sync\UnknownNames;
 use App\Repository\AssignmentRepository;
-use App\Repository\VenueRepository;
-use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
-use App\Repository\RoleRepository;
+use App\Repository\PersonRepository;
 use App\Repository\QuarterRepository;
+use App\Repository\RoleRepository;
+use App\Repository\VenueRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -30,11 +30,11 @@ final class PersonController extends AbstractController
     public const PER_PAGE = 25;
 
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\DutyRepository $duties,
-        private readonly \App\Repository\VenueRepository $venues,
+        private readonly PersonRepository $people,
+        private readonly DutyRepository $duties,
+        private readonly VenueRepository $venues,
         private readonly RoleRepository $roles,
-        private readonly \App\Repository\AssignmentRepository $assignments,
+        private readonly AssignmentRepository $assignments,
         private readonly EntityManagerInterface $em,
         private readonly \App\Telegram\TelegramSettings $telegram,
         private readonly \App\Messaging\Signups $signups,
@@ -126,7 +126,7 @@ final class PersonController extends AbstractController
 
     /** From "To check": a person placed on a position whose role they do not have. */
     #[Route(['fr' => '/personnes/{id}/poste-manquant', 'en' => '/en/people/{id}/missing-position', 'de' => '/de/personen/{id}/fehlende-aufgabe', 'es' => '/es/personas/{id}/puesto-faltante', 'pt' => '/pt/pessoas/{id}/funcao-em-falta'], name: 'person_missing_duty', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function missingDuty(\App\Entity\Person $person, Request $request, MissingDuties $missing, \App\Repository\QuarterRepository $quarters): Response
+    public function missingDuty(Person $person, Request $request, MissingDuties $missing, QuarterRepository $quarters): Response
     {
         if (!$this->isCsrfTokenValid('missing_duty', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -145,13 +145,13 @@ final class PersonController extends AbstractController
     }
 
     #[Route(['fr' => '/personnes/{id}', 'en' => '/en/people/{id}', 'de' => '/de/personen/{id}', 'es' => '/es/personas/{id}', 'pt' => '/pt/pessoas/{id}'], name: 'person_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
-    public function edit(\App\Entity\Person $person, Request $request): Response
+    public function edit(Person $person, Request $request): Response
     {
         return $this->form($request, $person);
     }
 
     #[Route(['fr' => '/personnes/{id}/supprimer', 'en' => '/en/people/{id}/delete', 'de' => '/de/personen/{id}/loeschen', 'es' => '/es/personas/{id}/eliminar', 'pt' => '/pt/pessoas/{id}/excluir'], name: 'person_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function delete(\App\Entity\Person $person, Request $request): Response
+    public function delete(Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('person_delete', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -168,7 +168,7 @@ final class PersonController extends AbstractController
         return $this->redirectToRoute('people');
     }
 
-    private function form(Request $request, ?\App\Entity\Person $person): Response
+    private function form(Request $request, ?Person $person): Response
     {
         $input = [
             'name' => $person?->getName() ?? '',
@@ -187,7 +187,7 @@ final class PersonController extends AbstractController
             'department' => $person?->getDepartment()?->getId() ?? 0,
             'email' => $person?->getEmail() ?? '',
             'language' => $person?->getLanguage() ?? '',
-            'channel' => $person?->getChannel() ?? \App\Entity\Person::CHANNEL_WHATSAPP,
+            'channel' => $person?->getChannel() ?? Person::CHANNEL_WHATSAPP,
             'invite' => false,
         ];
         $error = null;
@@ -215,7 +215,7 @@ final class PersonController extends AbstractController
                 'department' => (int) $request->request->get('department'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
                 'language' => (string) $request->request->get('language'),
-                'channel' => (string) $request->request->get('channel', \App\Entity\Person::CHANNEL_WHATSAPP),
+                'channel' => (string) $request->request->get('channel', Person::CHANNEL_WHATSAPP),
                 'invite' => $request->request->getBoolean('invite'),
             ];
             $alias = array_values(array_filter(array_map([Text::class, 'name'], preg_split('/[,\n]/', $input['alias']) ?: [])));
@@ -230,7 +230,7 @@ final class PersonController extends AbstractController
                 $error = 'This phone number is not valid. Examples: 06 39 98 00 01, or +44 7700 900123 abroad.';
             }
             $error ??= $input['invite'] && '' === $input['email'] ? 'Enter their e-mail address to send them the invitation.' : null;
-            $error ??= \App\Entity\Person::CHANNEL_EMAIL === $input['channel'] && '' === $input['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
+            $error ??= Person::CHANNEL_EMAIL === $input['channel'] && '' === $input['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
             $error ??= $this->loginError($person, $input['admin'], $input['email']);
             $error ??= $this->departmentError($input['department']);
             // Safeguard: a super admin does not put themselves in a department (they would lose management of the tool).
@@ -253,7 +253,7 @@ final class PersonController extends AbstractController
             'roles' => $this->roles->inOrder(),
             'duties' => $this->duties->inOrder(),
             'venues' => $this->venues->inOrder(),
-            'channels' => \App\Entity\Person::CHANNELS,
+            'channels' => Person::CHANNELS,
             'telegram_configured' => $this->telegram->isConfigured(),
             'history' => null === $person ? [] : $this->history->latest($person),
             // The pending invitation to this record, or to its address.
@@ -264,7 +264,7 @@ final class PersonController extends AbstractController
     }
 
     /** @param list<string> $alias */
-    private function error(?\App\Entity\Person $person, string $name, array $alias): string|TranslatableMessage|null
+    private function error(?Person $person, string $name, array $alias): string|TranslatableMessage|null
     {
         foreach ([$name, ...$alias] as $n) {
             if (null !== $refusal = $this->people->nameRefusalFor($n, $person)) {
@@ -275,10 +275,6 @@ final class PersonController extends AbstractController
         return null;
     }
 
-    /**
-     * @param list<string> $alias
-     * @param list<int>    $roleIds
-     */
     /**
      * The coordinates entered: both, or neither. The decimal comma is accepted.
      *
@@ -306,7 +302,7 @@ final class PersonController extends AbstractController
         return 0 !== $departmentId && null === $this->departments->find($departmentId) ? 'This department no longer exists. Choose another one.' : null;
     }
 
-    private function loginError(?\App\Entity\Person $person, bool $admin, string $email): string|TranslatableMessage|null
+    private function loginError(?Person $person, bool $admin, string $email): string|TranslatableMessage|null
     {
         if ('' !== $email && false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'This e-mail address is not valid.';
@@ -324,10 +320,10 @@ final class PersonController extends AbstractController
         return null;
     }
 
-    private function save(?\App\Entity\Person $person, string $name, array $alias, array $roleIds, int $venueId, ?string $phone, bool $whatsappConsent, bool $admin, string $email, string $channel = \App\Entity\Person::CHANNEL_WHATSAPP, bool $invite = false, int $departmentId = 0, array $address = ['street' => '', 'postcode' => '', 'town' => ''], ?array $gps = null, string $firstName = '', string $lastName = '', string $language = ''): Response
+    private function save(?Person $person, string $name, array $alias, array $roleIds, int $venueId, ?string $phone, bool $whatsappConsent, bool $admin, string $email, string $channel = Person::CHANNEL_WHATSAPP, bool $invite = false, int $departmentId = 0, array $address = ['street' => '', 'postcode' => '', 'town' => ''], ?array $gps = null, string $firstName = '', string $lastName = '', string $language = ''): Response
     {
         if (null === $person) {
-            $person = new \App\Entity\Person($name);
+            $person = new Person($name);
             $this->em->persist($person);
         }
         $person->setAlias($alias);

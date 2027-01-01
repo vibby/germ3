@@ -2,11 +2,11 @@
 
 namespace App\Tests\Planning;
 
+use App\Entity\Duty;
 use App\Entity\Event;
 use App\Entity\Venue;
-use App\Entity\Duty;
-use App\Planning\Grid\ReadGrid;
 use App\Planning\Grid\GridReader;
+use App\Planning\Grid\ReadGrid;
 use App\Tests\Support\FakeSheets;
 use App\Tests\Support\StartingDuties;
 use PHPUnit\Framework\TestCase;
@@ -33,17 +33,17 @@ final class GridReaderTest extends TestCase
 
     public function testEachEventReadsItsSectionOfTheSheet(): void
     {
-        $nantes = new \App\Entity\Venue('Nantes', 1, true);
-        $worship = new \App\Entity\Event('Culte du samedi matin', $nantes);
-        $afternoon = new \App\Entity\Event('Samedi après-midi', $nantes, 0, null, 2, 'SABBAT APRÈS-MIDI');
-        $sunday = new \App\Entity\Event('Dimanche', $nantes, 1, null, 3, 'EN SEMAINE');
-        $wednesday = new \App\Entity\Event('Mercredi soir', $nantes, 4, '19:30', 4, 'MERCREDI*');
+        $nantes = new Venue('Nantes', 1, true);
+        $worship = new Event('Culte du samedi matin', $nantes);
+        $afternoon = new Event('Samedi après-midi', $nantes, 0, null, 2, 'SABBAT APRÈS-MIDI');
+        $sunday = new Event('Dimanche', $nantes, 1, null, 3, 'EN SEMAINE');
+        $wednesday = new Event('Mercredi soir', $nantes, 4, '19:30', 4, 'MERCREDI*');
         $duties = [
-            new \App\Entity\Duty($worship, 'sonorisation', 'Sonorisation', 'SONORISATION'),
-            $afternoonSound = new \App\Entity\Duty($afternoon, 'sono_apres_midi', 'Sonorisation', 'SONORISATION'),
-            $meal = new \App\Entity\Duty($afternoon, 'repas', 'Programme', 'SABBAT APRÈS-MIDI'),
-            $week = new \App\Entity\Duty($sunday, 'dimanche', 'Activité', 'EN SEMAINE'),
-            new \App\Entity\Duty($wednesday, 'mercredi', 'Réunion', 'MERCREDI*'),
+            new Duty($worship, 'sonorisation', 'Sonorisation', 'SONORISATION'),
+            $afternoonSound = new Duty($afternoon, 'sono_apres_midi', 'Sonorisation', 'SONORISATION'),
+            $meal = new Duty($afternoon, 'repas', 'Programme', 'SABBAT APRÈS-MIDI'),
+            $week = new Duty($sunday, 'dimanche', 'Activité', 'EN SEMAINE'),
+            new Duty($wednesday, 'mercredi', 'Réunion', 'MERCREDI*'),
         ];
 
         $grid = (new GridReader())->read(FakeSheets::schedule(), $duties);

@@ -17,7 +17,7 @@ final class Channels
         foreach ($channels as $channel) {
             $this->channels[$channel->code()] = $channel;
         }
-        $order = array_flip(array_keys(\App\Entity\Person::CHANNELS));
+        $order = array_flip(array_keys(Person::CHANNELS));
         uksort($this->channels, static fn (string $a, string $b) => ($order[$a] ?? \PHP_INT_MAX) <=> ($order[$b] ?? \PHP_INT_MAX) ?: strcmp($a, $b));
     }
 

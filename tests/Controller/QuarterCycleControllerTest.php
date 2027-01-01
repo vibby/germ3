@@ -6,8 +6,8 @@ use App\Entity\Quarter;
 use App\Planning\Cycle\QuarterCycle;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Tests\Support\EmptyDatabase;
-use App\Tests\Support\Login;
 use App\Tests\Support\FakeSheets;
+use App\Tests\Support\Login;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -47,7 +47,7 @@ final class QuarterCycleControllerTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', $period->label());
         self::assertSame('done', $crawler->filter('tr[data-step="sheet"]')->attr('data-state'));
-        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(Quarter::class)->count([]));
         self::assertCount(0, $crawler->filter('tr[data-step="sheet"] button'));
     }
 

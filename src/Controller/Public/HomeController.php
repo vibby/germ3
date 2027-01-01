@@ -2,16 +2,16 @@
 
 namespace App\Controller\Public;
 
-use App\Privacy\ContactDetails;
 use App\Language\FrenchContent;
 use App\Messaging\SignupRequests;
 use App\Messaging\Templates\Templates;
 use App\Planning\Cycle\LinkSending;
 use App\Planning\Cycle\SabbathMessages;
+use App\Presentation\DemoScreenshots;
+use App\Privacy\ContactDetails;
 use App\Whatsapp\Replacements;
 use App\Whatsapp\Replies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use App\Presentation\DemoScreenshots;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\RateLimiter\RateLimiterFactory;

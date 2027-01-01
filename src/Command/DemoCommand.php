@@ -35,7 +35,7 @@ final class DemoCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        if ($input->getOption('if-empty') && $this->em->getRepository(\App\Entity\Person::class)->count([]) > 0) {
+        if ($input->getOption('if-empty') && $this->em->getRepository(Person::class)->count([]) > 0) {
             return Command::SUCCESS;
         }
         if ($this->demo->isLoaded()) {

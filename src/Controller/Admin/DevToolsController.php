@@ -3,15 +3,15 @@
 namespace App\Controller\Admin;
 
 use App\Demo\DemoData;
-use App\Entity\Assignment;
 use App\Entity\Alert;
-use App\Entity\SyncedCell;
-use App\Entity\SignupRequest;
+use App\Entity\Assignment;
 use App\Entity\Department;
-use App\Entity\ReceivedMessage;
-use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\ReceivedMessage;
+use App\Entity\SentMessage;
+use App\Entity\SignupRequest;
+use App\Entity\SyncedCell;
 use App\Language\Phrases;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -28,7 +28,7 @@ use function Symfony\Component\Translation\t;
 final class DevToolsController extends AbstractController
 {
     /** In the order they can be deleted in. Positions, settings and the Google account stay. */
-    private const TO_EMPTY = [\App\Entity\ReceivedMessage::class, \App\Entity\SentMessage::class, \App\Entity\Assignment::class, \App\Entity\SyncedCell::class, \App\Entity\Alert::class, \App\Entity\Quarter::class, \App\Entity\SignupRequest::class, \App\Entity\Person::class, \App\Entity\Department::class];
+    private const TO_EMPTY = [ReceivedMessage::class, SentMessage::class, Assignment::class, SyncedCell::class, Alert::class, Quarter::class, SignupRequest::class, Person::class, Department::class];
 
     public function __construct(
         #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] private readonly bool $enabled,

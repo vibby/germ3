@@ -2,12 +2,12 @@
 
 namespace App\Messaging;
 
-use App\Entity\ReceivedMessage;
-use App\Entity\Person;
 use App\Entity\AvailabilityResponse;
+use App\Entity\Person;
+use App\Entity\ReceivedMessage;
+use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
-use App\Planning\Quarter\QuarterPeriod;
 use App\Repository\ReceivedMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -21,7 +21,7 @@ final class History
     public const MAX = 10;
 
     public function __construct(
-        private readonly \App\Repository\ReceivedMessageRepository $received,
+        private readonly ReceivedMessageRepository $received,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -29,7 +29,7 @@ final class History
     /**
      * @return list<array{on: \DateTimeImmutable, by: string, text: string, response: ?Status, day: ?\DateTimeImmutable}>
      */
-    public function latest(\App\Entity\Person $person): array
+    public function latest(Person $person): array
     {
         $rows = [];
         foreach ($this->received->findBy(['person' => $person], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX) as $m) {
@@ -41,7 +41,7 @@ final class History
                 'day' => $m->getDay(),
             ];
         }
-        $replies = $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->findBy(['person' => $person], ['answeredAt' => 'DESC'], self::MAX);
+        $replies = $this->em->getRepository(AvailabilityResponse::class)->findBy(['person' => $person], ['answeredAt' => 'DESC'], self::MAX);
         foreach ($replies as $r) {
             $rows[] = ['on' => $r->getAnsweredAt(), 'by' => 'availability page', 'text' => self::availabilities($r), 'response' => null, 'day' => null];
         }
@@ -50,19 +50,19 @@ final class History
         return \array_slice($rows, 0, self::MAX);
     }
 
-    private static function by(\App\Entity\ReceivedMessage $m): string
+    private static function by(ReceivedMessage $m): string
     {
         $button = '' === $m->getProfileName() && str_contains($m->getExternalId(), ':reponse:');
 
         return match ($m->getChannel()) {
-            \App\Entity\Person::CHANNEL_EMAIL => 'link in an e-mail',
-            \App\Entity\Person::CHANNEL_TELEGRAM => $button ? 'Telegram button' : 'Telegram',
+            Person::CHANNEL_EMAIL => 'link in an e-mail',
+            Person::CHANNEL_TELEGRAM => $button ? 'Telegram button' : 'Telegram',
             default => 'WhatsApp',
         };
     }
 
     /** "Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv. ; ne sait pas encore pour…" (kept in French) */
-    private static function availabilities(\App\Entity\AvailabilityResponse $r): string
+    private static function availabilities(AvailabilityResponse $r): string
     {
         [$year, $number] = explode('-T', $r->getPeriod());
         $parts = [];

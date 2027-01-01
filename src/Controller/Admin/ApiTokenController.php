@@ -25,7 +25,7 @@ final class ApiTokenController extends AbstractController
     public const DURATIONS = [30 => '30 jours', 90 => '3 mois', 365 => '1 an'];
 
     public function __construct(
-        private readonly \App\Repository\ApiTokenRepository $tokens,
+        private readonly ApiTokenRepository $tokens,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
     ) {
@@ -49,9 +49,9 @@ final class ApiTokenController extends AbstractController
                 default => null,
             };
             if (null === $error) {
-                $new = \App\Entity\ApiToken::PREFIX.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
+                $new = ApiToken::PREFIX.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
                 $now = $this->clock->now();
-                $this->em->persist(new \App\Entity\ApiToken($person, $input['name'], $new, $now, $now->modify(sprintf('+%d days', $input['duration'])), $input['write']));
+                $this->em->persist(new ApiToken($person, $input['name'], $new, $now, $now->modify(sprintf('+%d days', $input['duration'])), $input['write']));
                 $this->em->flush();
                 $input = ['name' => '', 'duration' => 90, 'write' => false];
             }
@@ -73,7 +73,7 @@ final class ApiTokenController extends AbstractController
     }
 
     #[Route(['fr' => '/jetons-api/{id}/revoquer', 'en' => '/en/api-tokens/{id}/revoke', 'de' => '/de/api-token/{id}/widerrufen', 'es' => '/es/tokens-api/{id}/revocar', 'pt' => '/pt/tokens-api/{id}/revogar'], name: 'api_token_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function revoke(\App\Entity\ApiToken $token, Request $request): Response
+    public function revoke(ApiToken $token, Request $request): Response
     {
         if ($token->getPerson() !== $this->owner() || !$this->isCsrfTokenValid('api_token_revoke_'.$token->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -86,10 +86,10 @@ final class ApiTokenController extends AbstractController
     }
 
     /** The logged-in coordinator's record; null for the fallback account. */
-    private function owner(): ?\App\Entity\Person
+    private function owner(): ?Person
     {
         $user = $this->getUser();
 
-        return $user instanceof AdminUser ? $this->em->find(\App\Entity\Person::class, $user->getId()) : null;
+        return $user instanceof AdminUser ? $this->em->find(Person::class, $user->getId()) : null;
     }
 }

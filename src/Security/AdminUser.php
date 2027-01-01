@@ -22,7 +22,7 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
     ) {
     }
 
-    public static function of(\App\Entity\Person $person): self
+    public static function of(Person $person): self
     {
         return new self((int) $person->getId(), (string) $person->getEmail(), $person->getName(), $person->getPassword(), $person->getDepartment()?->getId());
     }
@@ -31,7 +31,7 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
      * Safeguard: a coordinator does not demote themselves (neither "Demote", nor a department on their record,
      * nor deleting their record, nor an invitation to themselves). Another super admin does it for them.
      */
-    public static function isSelf(mixed $user, ?\App\Entity\Person $person): bool
+    public static function isSelf(mixed $user, ?Person $person): bool
     {
         return $user instanceof self && null !== $person && $user->getId() === $person->getId();
     }

@@ -2,11 +2,11 @@
 
 namespace App\Tests\Support;
 
-use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\TemplateNotInLanguage;
-use App\Whatsapp\WhatsappTemplate;
+use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\WhatsappNumber;
+use App\Whatsapp\WhatsappTemplate;
 
 /** Sends nothing: keeps the messages in memory. */
 final class FakeWhatsapp implements WhatsappClient

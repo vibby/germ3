@@ -2,16 +2,16 @@
 
 namespace App\Controller\Token;
 
-use App\Privacy\ContactDetails;
+use App\Controller\PrivatePage;
 use App\Entity\Person;
 use App\Messaging\PersonalSpace;
 use App\Messaging\Signups;
 use App\Planning\Phone;
+use App\Privacy\ContactDetails;
 use App\Telegram\TelegramSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
-use App\Controller\PrivatePage;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
@@ -76,7 +76,7 @@ final class SignupController extends AbstractController
         return $this->settings($link->getPerson(), $request, 'my_account', $token, $link->getExpiresAt(), true);
     }
 
-    private function settings(\App\Entity\Person $person, Request $request, string $route, string $token, ?\DateTimeImmutable $expiresAt, bool $tally): Response
+    private function settings(Person $person, Request $request, string $route, string $token, ?\DateTimeImmutable $expiresAt, bool $tally): Response
     {
         $this->language->follow($request, $person);
         $channels = $this->signups->channels();
@@ -95,7 +95,7 @@ final class SignupController extends AbstractController
                 ...\App\Map\Locator::input($request),
             ];
             $phone = Phone::normalize($input['phone']);
-            $whatsapp = \App\Entity\Person::CHANNEL_WHATSAPP === $input['channel'];
+            $whatsapp = Person::CHANNEL_WHATSAPP === $input['channel'];
             $error = match (true) {
                 !isset($channels[$input['channel']]) => 'Choose how to receive the messages.',
                 $whatsapp && '' === $input['phone'] => 'For WhatsApp, enter your phone number.',
@@ -109,7 +109,7 @@ final class SignupController extends AbstractController
                 $person->chooseChannel($input['channel']);
                 $person->setPhone($phone);
                 // Without WhatsApp offered, the box is not shown: consent already given stays.
-                if (isset($channels[\App\Entity\Person::CHANNEL_WHATSAPP])) {
+                if (isset($channels[Person::CHANNEL_WHATSAPP])) {
                     $person->giveWhatsappConsent($input['whatsapp_consent'] && null !== $phone);
                 }
                 // An address that cannot be found does not prevent saving: coordinators will see it on the map.
@@ -123,7 +123,7 @@ final class SignupController extends AbstractController
 
         // The link to the bot is remade on each display: only the last one works.
         $telegramLink = null;
-        if (\App\Entity\Person::CHANNEL_TELEGRAM === $person->getChannel() && null === $person->getTelegramChat() && $this->telegram->isConfigured()) {
+        if (Person::CHANNEL_TELEGRAM === $person->getChannel() && null === $person->getTelegramChat() && $this->telegram->isConfigured()) {
             $telegramLink = $this->telegram->startLink($person->createTelegramToken($this->clock->now()));
             $this->em->flush();
         }

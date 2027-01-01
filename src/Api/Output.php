@@ -4,12 +4,12 @@ namespace App\Api;
 
 use App\Entity\Assignment;
 use App\Entity\Department;
-use App\Entity\Event;
-use App\Entity\Venue;
-use App\Entity\Person;
 use App\Entity\Duty;
-use App\Entity\Role;
+use App\Entity\Event;
+use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\Role;
+use App\Entity\Venue;
 use App\Planning\Status;
 
 /**
@@ -27,7 +27,7 @@ final class Output
         return (string) array_search($status, self::STATUSES, true);
     }
 
-    public static function quarter(\App\Entity\Quarter $t): array
+    public static function quarter(Quarter $t): array
     {
         $saturdays = $t->getSaturdays();
 
@@ -42,7 +42,7 @@ final class Output
         ];
     }
 
-    public static function venue(\App\Entity\Venue $l): array
+    public static function venue(Venue $l): array
     {
         return ['id' => $l->getId(), 'name' => $l->getName(), 'default' => $l->isDefault()];
     }
@@ -52,12 +52,12 @@ final class Output
         return ['id' => $r->getId(), 'label' => $r->getLabel()];
     }
 
-    public static function department(?\App\Entity\Department $d): ?array
+    public static function department(?Department $d): ?array
     {
         return null === $d ? null : ['id' => $d->getId(), 'name' => $d->getName()];
     }
 
-    public static function event(\App\Entity\Event $e): array
+    public static function event(Event $e): array
     {
         return [
             'id' => $e->getId(),
@@ -69,7 +69,7 @@ final class Output
         ];
     }
 
-    public static function duty(\App\Entity\Duty $p): array
+    public static function duty(Duty $p): array
     {
         return [
             'id' => $p->getId(),
@@ -83,12 +83,12 @@ final class Output
     }
 
     /** A person as they appear in the schedule: their name, not their contact details. */
-    public static function schedulePerson(?\App\Entity\Person $p): ?array
+    public static function schedulePerson(?Person $p): ?array
     {
         return null === $p ? null : ['id' => $p->getId(), 'name' => $p->getName(), 'full_name' => $p->getFullName()];
     }
 
-    public static function assignment(\App\Entity\Assignment $a): array
+    public static function assignment(Assignment $a): array
     {
         return [
             'id' => $a->getId(),
@@ -108,7 +108,7 @@ final class Output
     }
 
     /** @param list<string> $fields "contact", "address": only on request */
-    public static function person(\App\Entity\Person $p, array $fields = []): array
+    public static function person(Person $p, array $fields = []): array
     {
         $output = [
             'id' => $p->getId(),

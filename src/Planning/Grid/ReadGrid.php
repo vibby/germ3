@@ -29,13 +29,13 @@ final class ReadGrid
         return array_keys($this->columns);
     }
 
-    public function text(\App\Entity\Duty $duty, string $date): string
+    public function text(Duty $duty, string $date): string
     {
         return $this->cells[$duty->getKey()][$date] ?? '';
     }
 
     /** A1 address of a position's cell for a Saturday. */
-    public function a1(\App\Entity\Duty $duty, string $date): ?string
+    public function a1(Duty $duty, string $date): ?string
     {
         if (!isset($this->rows[$duty->getKey()], $this->columns[$date])) {
             return null;

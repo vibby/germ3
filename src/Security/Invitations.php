@@ -5,6 +5,7 @@ namespace App\Security;
 use App\Entity\Invitation;
 use App\Entity\Person;
 use App\Language\InLanguage;
+use App\Language\Refusal;
 use App\Repository\AssignmentRepository;
 use App\Repository\InvitationRepository;
 use App\Repository\PersonRepository;
@@ -15,7 +16,6 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
-use App\Language\Refusal;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
@@ -33,8 +33,8 @@ final class Invitations
 
     public function __construct(
         private readonly InvitationRepository $invitations,
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\AssignmentRepository $assignments,
+        private readonly PersonRepository $people,
+        private readonly AssignmentRepository $assignments,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly MailerInterface $mailer,
@@ -48,7 +48,7 @@ final class Invitations
     }
 
     /** Why this address cannot be invited, or null. */
-    public function refusal(string $email, ?\App\Entity\Person $person): string|TranslatableMessage|null
+    public function refusal(string $email, ?Person $person): string|TranslatableMessage|null
     {
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'This e-mail address is not valid.';
@@ -68,10 +68,10 @@ final class Invitations
     /**
      * Sends the link. Earlier invitations to this address no longer work.
      *
-     * @throws \InvalidArgumentException                                          address refused
+     * @throws \InvalidArgumentException                                       address refused
      * @throws \Symfony\Component\Mailer\Exception\TransportExceptionInterface
      */
-    public function invite(string $email, ?\App\Entity\Person $person, string $invitedBy, ?\App\Entity\Department $department = null): Invitation
+    public function invite(string $email, ?Person $person, string $invitedBy, ?\App\Entity\Department $department = null): Invitation
     {
         $email = mb_strtolower(trim($email));
         $person ??= $this->people->findOneBy(['email' => $email]);
@@ -119,7 +119,7 @@ final class Invitations
     }
 
     /** A person's invitations that are still valid. @return list<Invitation> */
-    public function pendingFor(\App\Entity\Person $person): array
+    public function pendingFor(Person $person): array
     {
         return array_values(array_filter($this->pending(), fn (Invitation $i) => $i->getPerson()?->getId() === $person->getId()));
     }
@@ -154,11 +154,11 @@ final class Invitations
     }
 
     /** Creates the account (or completes the planned record); the link no longer works. */
-    public function accept(Invitation $invitation, string $firstName, string $lastName, string $password, ?string $language = null): \App\Entity\Person
+    public function accept(Invitation $invitation, string $firstName, string $lastName, string $password, ?string $language = null): Person
     {
         $person = $invitation->getPerson() ?? $this->people->findOneBy(['email' => $invitation->getEmail()]);
         if (null === $person) {
-            $person = new \App\Entity\Person($this->scheduleName->for($firstName, $lastName));
+            $person = new Person($this->scheduleName->for($firstName, $lastName));
             $this->em->persist($person);
             foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $assignment) {
                 if ($person->answersTo($assignment->getNameInSheet())) {

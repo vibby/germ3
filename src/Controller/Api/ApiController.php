@@ -2,18 +2,18 @@
 
 namespace App\Controller\Api;
 
-use App\Api\Output;
-use App\Planning\Status;
-use App\Security\Scope;
-use App\Security\AdminUser;
-use Doctrine\ORM\EntityManagerInterface;
-use App\Api\TokenAuthenticator;
 use App\Api\Conflict;
 use App\Api\InvalidInput;
-use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
+use App\Api\Output;
+use App\Api\TokenAuthenticator;
+use App\Planning\Status;
+use App\Security\AdminUser;
+use App\Security\Scope;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Contracts\Service\Attribute\Required;

@@ -7,7 +7,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /** A point the coordinator must look at. */
-#[ORM\Entity(repositoryClass: \App\Repository\AlertRepository::class)]
+#[ORM\Entity(repositoryClass: AlertRepository::class)]
 #[ORM\Table(name: 'alert')]
 class Alert
 {
@@ -18,7 +18,7 @@ class Alert
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'quarter_id', onDelete: 'CASCADE')]
-    private ?\App\Entity\Quarter $quarter;
+    private ?Quarter $quarter;
 
     #[ORM\Column(name: 'message', type: Types::TEXT)]
     private string $message;
@@ -26,7 +26,7 @@ class Alert
     /** The position concerned: the alert also goes to its department's coordinators. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'duty_id', onDelete: 'SET NULL')]
-    private ?\App\Entity\Duty $duty;
+    private ?Duty $duty;
 
     /** The English key of the text and its values (see App\Planning\Alerts), to show it in the reader's language; null for the alerts of before. */
     #[ORM\Column(name: 'text_key', type: Types::TEXT, nullable: true)]
@@ -46,7 +46,7 @@ class Alert
      * @param string                    $message the text in French, for logs and the alerts of before
      * @param array<string, mixed>|null $values
      */
-    public function __construct(?\App\Entity\Quarter $quarter, string $message, ?\App\Entity\Duty $duty = null, ?string $key = null, ?array $values = null)
+    public function __construct(?Quarter $quarter, string $message, ?Duty $duty = null, ?string $key = null, ?array $values = null)
     {
         $this->key = $key;
         $this->values = null === $key ? null : ($values ?? []);
@@ -61,12 +61,12 @@ class Alert
         return $this->id;
     }
 
-    public function getQuarter(): ?\App\Entity\Quarter
+    public function getQuarter(): ?Quarter
     {
         return $this->quarter;
     }
 
-    public function getDuty(): ?\App\Entity\Duty
+    public function getDuty(): ?Duty
     {
         return $this->duty;
     }

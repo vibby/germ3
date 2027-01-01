@@ -26,7 +26,7 @@ use Twig\Environment;
 final class Signups
 {
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly PersonRepository $people,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly MailerInterface $mailer,
@@ -44,7 +44,7 @@ final class Signups
      *
      * @throws SendRefused
      */
-    public function invite(\App\Entity\Person $person, string $invitedBy): void
+    public function invite(Person $person, string $invitedBy): void
     {
         if (null === $person->getEmail()) {
             throw new SendRefused('First enter their e-mail address.');
@@ -70,7 +70,7 @@ final class Signups
         }
     }
 
-    public function find(string $token): ?\App\Entity\Person
+    public function find(string $token): ?Person
     {
         $person = '' === $token ? null : $this->people->findOneBy(['signupToken' => hash('sha256', $token)]);
 
@@ -80,9 +80,9 @@ final class Signups
     /** @return array<string, string> the channels germ can use today */
     public function channels(): array
     {
-        return array_filter(\App\Entity\Person::CHANNELS, fn (string $channel) => match ($channel) {
-            \App\Entity\Person::CHANNEL_WHATSAPP => $this->whatsapp->isConfigured(),
-            \App\Entity\Person::CHANNEL_TELEGRAM => $this->telegram->isConfigured(),
+        return array_filter(Person::CHANNELS, fn (string $channel) => match ($channel) {
+            Person::CHANNEL_WHATSAPP => $this->whatsapp->isConfigured(),
+            Person::CHANNEL_TELEGRAM => $this->telegram->isConfigured(),
             default => true,
         }, \ARRAY_FILTER_USE_KEY);
     }

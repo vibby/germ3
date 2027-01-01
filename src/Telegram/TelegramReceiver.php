@@ -2,13 +2,13 @@
 
 namespace App\Telegram;
 
-use App\Entity\ReceivedMessage;
 use App\Entity\Person;
-use App\Repository\ReceivedMessageRepository;
-use App\Messaging\Responder;
+use App\Entity\ReceivedMessage;
 use App\Messaging\Reply;
-use App\Repository\SentMessageRepository;
+use App\Messaging\Responder;
 use App\Repository\PersonRepository;
+use App\Repository\ReceivedMessageRepository;
+use App\Repository\SentMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -26,9 +26,9 @@ final class TelegramReceiver
     public const UNKNOWN = 'Je ne sais pas encore qui tu es : ouvre le lien Telegram reçu de ton responsable de planning.';
 
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\SentMessageRepository $messages,
-        private readonly \App\Repository\ReceivedMessageRepository $received,
+        private readonly PersonRepository $people,
+        private readonly SentMessageRepository $messages,
+        private readonly ReceivedMessageRepository $received,
         private readonly Responder $responder,
         private readonly TelegramClient $client,
         private readonly EntityManagerInterface $em,
@@ -87,7 +87,7 @@ final class TelegramReceiver
         }
         $name = trim(implode(' ', array_filter([$message['from']['first_name'] ?? null, $message['from']['last_name'] ?? null], 'is_string')));
         $sentAt = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->clock->now();
-        $this->em->persist(\App\Entity\ReceivedMessage::byTelegram($identifier, $person, mb_substr($name, 0, 255), $text, $sentAt));
+        $this->em->persist(ReceivedMessage::byTelegram($identifier, $person, mb_substr($name, 0, 255), $text, $sentAt));
         $this->em->flush();
         // The bot cannot answer: it gives the links to the settings and the next services.
         $response = $this->personalSpace->response($person);
@@ -109,7 +109,7 @@ final class TelegramReceiver
             return;
         }
         $person->linkTelegram($chat, $now);
-        $person->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
+        $person->chooseChannel(Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $this->write($chat, sprintf('Bonjour %s, c’est Onésime, l’assistant du planning. C’est noté : tu recevras ici les rappels et les messages du planning. Écris /stop pour ne plus les recevoir.', self::firstName($person)));
     }
@@ -137,7 +137,7 @@ final class TelegramReceiver
             return;
         }
 
-        $thanks = $this->responder->apply($message, $button[1], \App\Entity\Person::CHANNEL_TELEGRAM);
+        $thanks = $this->responder->apply($message, $button[1], Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $this->client->acknowledgeClick($id, Reply::label($button[1]));
         $this->write($chat, $thanks);
@@ -161,7 +161,7 @@ final class TelegramReceiver
         return \is_int($value) || (\is_string($value) && '' !== $value) ? (string) $value : null;
     }
 
-    private static function firstName(\App\Entity\Person $person): string
+    private static function firstName(Person $person): string
     {
         return $person->getFirstName();
     }

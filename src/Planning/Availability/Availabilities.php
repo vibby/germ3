@@ -3,8 +3,8 @@
 namespace App\Planning\Availability;
 
 use App\Entity\AvailabilityLink;
-use App\Entity\Person;
 use App\Entity\AvailabilityResponse;
+use App\Entity\Person;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Repository\AvailabilityLinkRepository;
 use App\Repository\AvailabilityResponseRepository;
@@ -18,8 +18,8 @@ use Symfony\Component\Clock\ClockInterface;
 final class Availabilities
 {
     public function __construct(
-        private readonly \App\Repository\AvailabilityLinkRepository $links,
-        private readonly \App\Repository\AvailabilityResponseRepository $responses,
+        private readonly AvailabilityLinkRepository $links,
+        private readonly AvailabilityResponseRepository $responses,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
     ) {
@@ -30,10 +30,10 @@ final class Availabilities
      *
      * @return string the token, to put in the address; it is kept nowhere
      */
-    public function createLink(\App\Entity\Person $person, QuarterPeriod $period): string
+    public function createLink(Person $person, QuarterPeriod $period): string
     {
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->em->persist(new \App\Entity\AvailabilityLink(
+        $this->em->persist(new AvailabilityLink(
             $person,
             $period->code(),
             self::fingerprint($token),
@@ -45,7 +45,7 @@ final class Availabilities
         return $token;
     }
 
-    public function find(string $token): ?\App\Entity\AvailabilityLink
+    public function find(string $token): ?AvailabilityLink
     {
         if (!preg_match('/^[A-Za-z0-9_-]{43}$/', $token)) {
             return null;
@@ -56,7 +56,7 @@ final class Availabilities
     }
 
     /** Revokes all the person's links for this quarter. @return int number of links revoked */
-    public function revoke(\App\Entity\Person $person, QuarterPeriod $period): int
+    public function revoke(Person $person, QuarterPeriod $period): int
     {
         $n = 0;
         foreach ($this->links->findBy(['person' => $person, 'period' => $period->code()]) as $link) {
@@ -70,7 +70,7 @@ final class Availabilities
         return $n;
     }
 
-    public function response(\App\Entity\Person $person, QuarterPeriod $period): ?\App\Entity\AvailabilityResponse
+    public function response(Person $person, QuarterPeriod $period): ?AvailabilityResponse
     {
         return $this->responses->findOneBy(['person' => $person, 'period' => $period->code()]);
     }
@@ -79,11 +79,11 @@ final class Availabilities
      * @param list<string> $available Saturdays available
      * @param list<string> $uncertain "I don't know yet" Saturdays; the quarter's other Saturdays are unavailable
      */
-    public function answer(\App\Entity\Person $person, QuarterPeriod $period, array $available, array $uncertain = []): \App\Entity\AvailabilityResponse
+    public function answer(Person $person, QuarterPeriod $period, array $available, array $uncertain = []): AvailabilityResponse
     {
         $response = $this->response($person, $period);
         if (null === $response) {
-            $response = new \App\Entity\AvailabilityResponse($person, $period->code());
+            $response = new AvailabilityResponse($person, $period->code());
             $this->em->persist($response);
         }
         $uncertain = array_values(array_intersect($period->saturdays(), array_diff($uncertain, $available)));
@@ -93,12 +93,12 @@ final class Availabilities
         return $response;
     }
 
-    public function isAvailable(\App\Entity\Person $person, string $saturday): bool
+    public function isAvailable(Person $person, string $saturday): bool
     {
         return $this->response($person, QuarterPeriod::containing($saturday))?->isAvailable($saturday) ?? true;
     }
 
-    /** @return array<int, \App\Entity\AvailabilityResponse> person id => answer */
+    /** @return array<int, AvailabilityResponse> person id => answer */
     public function responsesFor(QuarterPeriod $period): array
     {
         $byPerson = [];
@@ -114,7 +114,7 @@ final class Availabilities
     {
         $limit = QuarterPeriod::containing($this->clock->now()->modify('-1 year')->format('Y-m-d'))->code();
         $n = 0;
-        foreach ([\App\Entity\AvailabilityLink::class, \App\Entity\AvailabilityResponse::class] as $className) {
+        foreach ([AvailabilityLink::class, AvailabilityResponse::class] as $className) {
             $n += $this->em->createQueryBuilder()->delete($className, 'x')
                 ->where('x.period < :limit')->setParameter('limit', $limit)
                 ->getQuery()->execute();

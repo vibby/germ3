@@ -3,14 +3,14 @@
 namespace App\Planning\Filling;
 
 use App\Entity\Assignment;
-use App\Entity\Person;
 use App\Entity\Duty;
+use App\Entity\Person;
 use App\Entity\Quarter;
 use App\Planning\Availability\Availabilities;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Repository\AssignmentRepository;
-use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
+use App\Repository\PersonRepository;
 
 /**
  * Suggests whom to put in a quarter's free slots. Writes nothing.
@@ -33,9 +33,9 @@ final class Proposal
     private const DAYS_BEFORE = 91;
 
     public function __construct(
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\PersonRepository $people,
-        private readonly \App\Repository\DutyRepository $duties,
+        private readonly AssignmentRepository $assignments,
+        private readonly PersonRepository $people,
+        private readonly DutyRepository $duties,
         private readonly Availabilities $availabilities,
     ) {
     }
@@ -45,7 +45,7 @@ final class Proposal
      *
      * @return array<string, array<int, int>> date => position => number of slots
      */
-    public function freeSlots(\App\Entity\Quarter $quarter, \DateTimeImmutable $today): array
+    public function freeSlots(Quarter $quarter, \DateTimeImmutable $today): array
     {
         $taken = [];
         foreach ($this->assignments->findBy(['quarter' => $quarter]) as $a) {
@@ -73,8 +73,8 @@ final class Proposal
         return $free;
     }
 
-    /** @return array<string, array<int, list<?\App\Entity\Person>>> date => position => one person per free slot, null if nobody fits */
-    public function propose(\App\Entity\Quarter $quarter, \DateTimeImmutable $today): array
+    /** @return array<string, array<int, list<?Person>>> date => position => one person per free slot, null if nobody fits */
+    public function propose(Quarter $quarter, \DateTimeImmutable $today): array
     {
         $free = $this->freeSlots($quarter, $today);
         if ([] === $free) {
@@ -104,7 +104,7 @@ final class Proposal
                 // Availability is asked per Saturday: it holds for its week.
                 $saturday = $duties[$dutyId]->saturdayOf($date);
                 $unavailable = $replies[QuarterPeriod::containing($saturday)->code()] ?? [];
-                $costs[] = array_map(function (\App\Entity\Person $p) use ($unavailable, $date, $saturday, $duties, $dutyId, $start, $services) {
+                $costs[] = array_map(function (Person $p) use ($unavailable, $date, $saturday, $duties, $dutyId, $start, $services) {
                     $response = $unavailable[$p->getId()] ?? null;
                     if (false === $response?->isAvailable($saturday)) {
                         return null;
@@ -127,7 +127,7 @@ final class Proposal
     }
 
     /** @return array<int, list<array{string, int}>> personne => [date, poste] de ses services */
-    private function services(\App\Entity\Quarter $quarter, string $start): array
+    private function services(Quarter $quarter, string $start): array
     {
         $since = (new \DateTimeImmutable($start))->modify(sprintf('-%d days', self::DAYS_BEFORE))->format('Y-m-d');
         $services = [];
@@ -143,7 +143,7 @@ final class Proposal
     }
 
     /** @param list<array{string, int}> $services */
-    private function cost(\App\Entity\Person $person, \App\Entity\Duty $duty, string $date, string $start, array $services): ?float
+    private function cost(Person $person, Duty $duty, string $date, string $start, array $services): ?float
     {
         if (!$person->canHold($duty)) {
             return null;

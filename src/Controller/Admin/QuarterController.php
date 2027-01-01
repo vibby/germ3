@@ -7,10 +7,10 @@ use App\Google\GoogleAuthorization;
 use App\Language\Phrases;
 use App\Language\Translatable;
 use App\Planning\Cycle\QuarterCycle;
+use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Sync\Report;
 use App\Planning\Sync\Synchronizer;
-use App\Planning\Quarter\QuarterGenerator;
 use App\Repository\QuarterRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -24,7 +24,7 @@ use function Symfony\Component\Translation\t;
 final class QuarterController extends AbstractController
 {
     public function __construct(
-        private readonly \App\Repository\QuarterRepository $quarters,
+        private readonly QuarterRepository $quarters,
         private readonly Synchronizer $synchronizer,
         private readonly EntityManagerInterface $em,
     ) {
@@ -62,7 +62,7 @@ final class QuarterController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $label = trim((string) $request->request->get('label'));
-        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('address'));
+        $id = Quarter::idFromUrl((string) $request->request->get('address'));
         if ('' === $label || null === $id) {
             $this->addFlash('error', 'Enter a name and choose the Google Sheet in Google Drive.');
 
@@ -74,7 +74,7 @@ final class QuarterController extends AbstractController
             return $this->redirectToRoute('quarters');
         }
 
-        $quarter = new \App\Entity\Quarter($label, $id);
+        $quarter = new Quarter($label, $id);
         $this->em->persist($quarter);
         $this->em->flush();
         try {
@@ -150,7 +150,7 @@ final class QuarterController extends AbstractController
     }
 
     #[Route(['fr' => '/trimestres/{id}/delier', 'en' => '/en/quarters/{id}/unlink', 'de' => '/de/quartale/{id}/trennen', 'es' => '/es/trimestres/{id}/desvincular', 'pt' => '/pt/trimestres/{id}/desvincular'], name: 'quarter_unlink', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function unlink(\App\Entity\Quarter $quarter, Request $request): Response
+    public function unlink(Quarter $quarter, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('unlink_'.$quarter->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -171,12 +171,12 @@ final class QuarterController extends AbstractController
      * file is read in full and becomes the schedule's source.
      */
     #[Route(['fr' => '/trimestres/{id}/relier', 'en' => '/en/quarters/{id}/link', 'de' => '/de/quartale/{id}/verbinden', 'es' => '/es/trimestres/{id}/vincular', 'pt' => '/pt/trimestres/{id}/vincular'], name: 'quarter_link', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function link(\App\Entity\Quarter $quarter, Request $request): Response
+    public function link(Quarter $quarter, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('link_'.$quarter->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('address'));
+        $id = Quarter::idFromUrl((string) $request->request->get('address'));
         $back = $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
         if ($quarter->isLinked() || null === $id) {
             $this->addFlash('error', $quarter->isLinked() ? 'This quarter is already linked: unlink it first.' : 'Choose the Google Sheet in Google Drive.');
@@ -216,7 +216,7 @@ final class QuarterController extends AbstractController
     }
 
     #[Route(['fr' => '/trimestres/{id}/synchroniser', 'en' => '/en/quarters/{id}/sync', 'de' => '/de/quartale/{id}/synchronisieren', 'es' => '/es/trimestres/{id}/sincronizar', 'pt' => '/pt/trimestres/{id}/sincronizar'], name: 'quarter_sync', methods: ['POST'])]
-    public function sync(\App\Entity\Quarter $quarter, Request $request): Response
+    public function sync(Quarter $quarter, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('sync', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -226,7 +226,7 @@ final class QuarterController extends AbstractController
     }
 
     #[Route(['fr' => '/trimestres/{id}/suivant', 'en' => '/en/quarters/{id}/next', 'de' => '/de/quartale/{id}/naechstes', 'es' => '/es/trimestres/{id}/siguiente', 'pt' => '/pt/trimestres/{id}/seguinte'], name: 'quarter_next', methods: ['POST'])]
-    public function generateNext(\App\Entity\Quarter $quarter, Request $request, QuarterGenerator $generator): Response
+    public function generateNext(Quarter $quarter, Request $request, QuarterGenerator $generator): Response
     {
         if (!$this->isCsrfTokenValid('next', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
@@ -242,7 +242,7 @@ final class QuarterController extends AbstractController
         return $this->announceNew($new);
     }
 
-    private function announceNew(\App\Entity\Quarter $new): Response
+    private function announceNew(Quarter $new): Response
     {
         $this->addFlash('success', t(
             'The Google Sheet “%quarter%” is ready, at the root of your Google Drive. File it with the others and share it with the coordinators.',
@@ -252,7 +252,7 @@ final class QuarterController extends AbstractController
         return $this->redirectToRoute('schedule', ['quarter' => $new->getId()]);
     }
 
-    private function syncAndReturn(\App\Entity\Quarter $quarter): Response
+    private function syncAndReturn(Quarter $quarter): Response
     {
         try {
             $this->addFlash('success', self::summary($this->synchronizer->pull($quarter)));

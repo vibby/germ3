@@ -2,8 +2,8 @@
 
 namespace App\Repository;
 
-use App\Entity\ReceivedMessage;
 use App\Entity\Person;
+use App\Entity\ReceivedMessage;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -12,10 +12,10 @@ class ReceivedMessageRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\ReceivedMessage::class);
+        parent::__construct($registry, ReceivedMessage::class);
     }
 
-    public function lastReply(\App\Entity\Person $person, \DateTimeImmutable $day): ?\App\Entity\ReceivedMessage
+    public function lastReply(Person $person, \DateTimeImmutable $day): ?ReceivedMessage
     {
         return $this->findOneBy(['person' => $person, 'day' => $day], ['sentAt' => 'DESC', 'id' => 'DESC']);
     }

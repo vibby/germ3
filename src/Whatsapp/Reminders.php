@@ -2,15 +2,14 @@
 
 namespace App\Whatsapp;
 
-use App\Language\InLanguage;
-use App\Messaging\MessageLanguage;
-
-use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Quarter;
+use App\Entity\SentMessage;
+use App\Language\InLanguage;
+use App\Messaging\MessageLanguage;
 use App\Messaging\Messenger;
-use App\Messaging\Templates\Templates;
 use App\Messaging\Reply;
+use App\Messaging\Templates\Templates;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
 use App\Repository\AssignmentRepository;
@@ -39,8 +38,8 @@ final class Reminders
     public const END_HOUR = 20;
 
     public function __construct(
-        private readonly \App\Repository\AssignmentRepository $assignments,
-        private readonly \App\Repository\SentMessageRepository $messages,
+        private readonly AssignmentRepository $assignments,
+        private readonly SentMessageRepository $messages,
         private readonly Messenger $messenger,
         private readonly WhatsappSettings $settings,
         private readonly EntityManagerInterface $em,
@@ -74,7 +73,7 @@ final class Reminders
             ->orderBy('a.date')
             ->getQuery()->getResult();
         foreach ($days as ['quarter' => $id, 'day' => $day]) {
-            $quarter = $this->em->find(\App\Entity\Quarter::class, $id);
+            $quarter = $this->em->find(Quarter::class, $id);
             $date = $day->format('Y-m-d');
             $dueDate = $this->deadline($day, $today);
             $reminders = $this->preparedOne($quarter, $date);
@@ -111,7 +110,7 @@ final class Reminders
     }
 
     /** No successful reminder since the start of the deadline, nor a failure in the last 24 hours. */
-    private function isDue(\App\Entity\Person $person, \DateTimeImmutable $day, \DateTimeImmutable $dueDate, \DateTimeImmutable $now): bool
+    private function isDue(Person $person, \DateTimeImmutable $day, \DateTimeImmutable $dueDate, \DateTimeImmutable $now): bool
     {
         $start = new \DateTimeImmutable($dueDate->format('Y-m-d'), new \DateTimeZone('Europe/Paris'));
         foreach ($this->messages->findBy(['person' => $person, 'date' => $day, 'subject' => null, 'request' => null]) as $message) {
@@ -127,9 +126,9 @@ final class Reminders
     /**
      * One reminder per person, even if they hold several positions.
      *
-     * @return array<int, array{person: \App\Entity\Person, parameters: callable(string): list<string>, text: string, absence: ?string, status: Status, last: ?\App\Entity\SentMessage, failed: ?string}>
+     * @return array<int, array{person: Person, parameters: callable(string): list<string>, text: string, absence: ?string, status: Status, last: ?SentMessage, failed: ?string}>
      */
-    public function preparedOne(\App\Entity\Quarter $quarter, string $date): array
+    public function preparedOne(Quarter $quarter, string $date): array
     {
         $day = new \DateTimeImmutable($date);
         $duties = $people = $statuses = [];
@@ -140,7 +139,7 @@ final class Reminders
                 $duties[$p->getId()][$a->getDuty()->getRank().'-'.$a->getDuty()->getId()] = mb_strtolower($a->getDuty()->getLabel());
             }
         }
-        uasort($people, fn (\App\Entity\Person $a, \App\Entity\Person $b) => $a->getName() <=> $b->getName());
+        uasort($people, fn (Person $a, Person $b) => $a->getName() <=> $b->getName());
 
         $reminders = [];
         foreach ($people as $id => $person) {
@@ -169,7 +168,7 @@ final class Reminders
      *
      * @return array{sent: int, errors: list<string>}
      */
-    public function send(\App\Entity\Quarter $quarter, string $date, array $chosen): array
+    public function send(Quarter $quarter, string $date, array $chosen): array
     {
         $sentOnes = 0;
         $errors = [];
@@ -177,7 +176,7 @@ final class Reminders
             if (!isset($chosen[$id]) || null !== $reminder['absence'] || ($reminder['last']?->getId() ?? 0) !== $chosen[$id]) {
                 continue;
             }
-            $message = new \App\Entity\SentMessage($reminder['person'], new \DateTimeImmutable($date), $reminder['text'], $this->clock->now());
+            $message = new SentMessage($reminder['person'], new \DateTimeImmutable($date), $reminder['text'], $this->clock->now());
             try {
                 $this->messenger->send($message, 'rappel', $reminder['parameters'], null, [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE]);
                 ++$sentOnes;
@@ -192,5 +191,4 @@ final class Reminders
 
         return ['sent' => $sentOnes, 'errors' => $errors];
     }
-
 }

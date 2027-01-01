@@ -21,7 +21,7 @@ use Symfony\Component\Security\Core\User\UserProviderInterface;
 final class AdminUserProvider implements UserProviderInterface, PasswordUpgraderInterface
 {
     public function __construct(
-        private readonly \App\Repository\PersonRepository $people,
+        private readonly PersonRepository $people,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -40,6 +40,7 @@ final class AdminUserProvider implements UserProviderInterface, PasswordUpgrader
         if ($person->getId() !== $user->getId()) {
             throw new UserNotFoundException();
         }
+
         // If the password has changed, Symfony compares the hashes and logs out.
         return AdminUser::of($person);
     }
@@ -57,7 +58,7 @@ final class AdminUserProvider implements UserProviderInterface, PasswordUpgrader
         }
     }
 
-    private function person(string $email): \App\Entity\Person
+    private function person(string $email): Person
     {
         $person = $this->people->findOneBy(['email' => mb_strtolower(trim($email))]);
         if (null === $person || !$person->canLogIn()) {

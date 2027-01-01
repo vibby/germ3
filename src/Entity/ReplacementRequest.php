@@ -6,7 +6,7 @@ use App\Repository\ReplacementRequestRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /** After a withdrawal: the slot offered by WhatsApp to the available people. */
-#[ORM\Entity(repositoryClass: \App\Repository\ReplacementRequestRepository::class)]
+#[ORM\Entity(repositoryClass: ReplacementRequestRepository::class)]
 #[ORM\Table(name: 'replacement_request')]
 class ReplacementRequest
 {
@@ -22,16 +22,16 @@ class ReplacementRequest
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'assignment_id', nullable: false, onDelete: 'CASCADE')]
-    private \App\Entity\Assignment $assignment;
+    private Assignment $assignment;
 
     /** Who withdrew. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'absentee_id', nullable: true, onDelete: 'SET NULL')]
-    private ?\App\Entity\Person $absentee;
+    private ?Person $absentee;
 
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'replacement_id', nullable: true, onDelete: 'SET NULL')]
-    private ?\App\Entity\Person $replacement = null;
+    private ?Person $replacement = null;
 
     #[ORM\Column(name: 'state', length: 16)]
     private string $state = self::OPEN;
@@ -46,7 +46,7 @@ class ReplacementRequest
     #[ORM\Column(name: 'ended_at', nullable: true)]
     private ?\DateTimeImmutable $endedAt = null;
 
-    public function __construct(\App\Entity\Assignment $slot, ?\App\Entity\Person $absent, \DateTimeImmutable $createdOn, \DateTimeImmutable $dueDate)
+    public function __construct(Assignment $slot, ?Person $absent, \DateTimeImmutable $createdOn, \DateTimeImmutable $dueDate)
     {
         $this->assignment = $slot;
         $this->absentee = $absent;
@@ -59,17 +59,17 @@ class ReplacementRequest
         return $this->id;
     }
 
-    public function getAssignment(): \App\Entity\Assignment
+    public function getAssignment(): Assignment
     {
         return $this->assignment;
     }
 
-    public function getAbsentee(): ?\App\Entity\Person
+    public function getAbsentee(): ?Person
     {
         return $this->absentee;
     }
 
-    public function getReplacement(): ?\App\Entity\Person
+    public function getReplacement(): ?Person
     {
         return $this->replacement;
     }
@@ -99,7 +99,7 @@ class ReplacementRequest
         return $this->endedAt;
     }
 
-    public function fill(\App\Entity\Person $replacement, \DateTimeImmutable $the): void
+    public function fill(Person $replacement, \DateTimeImmutable $the): void
     {
         $this->replacement = $replacement;
         $this->end(self::FILLED, $the);

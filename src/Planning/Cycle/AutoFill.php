@@ -2,11 +2,10 @@
 
 namespace App\Planning\Cycle;
 
-use App\Entity\Alert;
 use App\Planning\Filling\Proposal;
-use App\Planning\Sync\Synchronizer;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Planning\Sync\Synchronizer;
 use App\Repository\DutyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -22,7 +21,7 @@ final class AutoFill implements CycleStep
         private readonly QuarterGenerator $generator,
         private readonly Proposal $proposal,
         private readonly Synchronizer $synchronizer,
-        private readonly \App\Repository\DutyRepository $duties,
+        private readonly DutyRepository $duties,
         private readonly EntityManagerInterface $em,
         private readonly \App\Planning\Alerts $alerts,
         private readonly ClockInterface $clock,

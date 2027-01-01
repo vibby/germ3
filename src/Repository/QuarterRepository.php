@@ -11,6 +11,6 @@ class QuarterRepository extends ServiceEntityRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
-        parent::__construct($registry, \App\Entity\Quarter::class);
+        parent::__construct($registry, Quarter::class);
     }
 }

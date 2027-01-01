@@ -26,14 +26,14 @@ final class Scope
     }
 
     /** null for a super admin. */
-    public function department(): ?\App\Entity\Department
+    public function department(): ?Department
     {
         if ($this->isSuperAdmin()) {
             return null;
         }
         $user = $this->security->getUser();
         $id = $user instanceof AdminUser ? $user->getDepartment() : null;
-        $department = null === $id ? null : $this->em->find(\App\Entity\Department::class, $id);
+        $department = null === $id ? null : $this->em->find(Department::class, $id);
         if (null === $department) {
             // Neither super admin, nor a known department: nothing.
             throw new \LogicException('Responsable sans périmètre.');
@@ -42,15 +42,15 @@ final class Scope
         return $department;
     }
 
-    public function covers(\App\Entity\Duty $duty): bool
+    public function covers(Duty $duty): bool
     {
         return $this->isSuperAdmin() || (null !== $duty->getDepartment() && $duty->getDepartment()->getId() === $this->department()->getId());
     }
 
     /**
-     * @param list<\App\Entity\Duty> $duties
+     * @param list<Duty> $duties
      *
-     * @return list<\App\Entity\Duty> those the coordinator fills, in the same order
+     * @return list<Duty> those the coordinator fills, in the same order
      */
     public function duties(array $duties): array
     {
@@ -61,12 +61,12 @@ final class Scope
      * A super admin sees every alert; a department coordinator, those of the
      * positions of their department.
      *
-     * @param list<\App\Entity\Alert> $alerts
+     * @param list<Alert> $alerts
      *
-     * @return list<\App\Entity\Alert>
+     * @return list<Alert>
      */
     public function alerts(array $alerts): array
     {
-        return $this->isSuperAdmin() ? $alerts : array_values(array_filter($alerts, fn (\App\Entity\Alert $a) => null !== $a->getDuty() && $this->covers($a->getDuty())));
+        return $this->isSuperAdmin() ? $alerts : array_values(array_filter($alerts, fn (Alert $a) => null !== $a->getDuty() && $this->covers($a->getDuty())));
     }
 }
