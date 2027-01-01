@@ -300,6 +300,9 @@ fieldset.g-field{border:0;padding:0;margin:0}
   .g-cards td[data-label]::before{content:attr(data-label);float:left;width:7.75rem;margin-left:-8.5rem;line-height:1.4;font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--g-gray);padding-top:.125rem}
   .g-cards td:empty{display:none}
   .g-cards td:not([data-label]):not(:empty){padding-top:.5rem}
+  /* Long texts to compare: the column name above, the text on the whole width. */
+  .g-review td[data-label]{padding-left:0}
+  .g-review td[data-label]::before{float:none;display:block;width:auto;margin-left:0}
 }
 
 /* ---------- Pages ---------- */
@@ -665,3 +668,4 @@ body .g-theme-toggle svg [stroke]{fill:none;stroke:currentColor}
 .u-theme--dark .g-theme-toggle .g-sun-icon{display:block}
 /* On a phone, the items of the secondary navigation squeeze together to fit on one line. */
 @media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link,body .c-header__nav-secondary button.g-theme-toggle{padding-left:.3rem;padding-right:.3rem}}
+.g-review__text{white-space:pre-line}

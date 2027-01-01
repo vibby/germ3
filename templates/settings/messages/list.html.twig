@@ -4,7 +4,9 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader title="Assistant messages" intro="Each message has one text per language, sent in each person’s language on the channel they have chosen: WhatsApp, e-mail or Telegram. Edit it once, it changes on every channel." :back="{text: 'Settings', href: path('settings')}" />
+    <twig:PageHeader title="Assistant messages" intro="Each message has one text per language, sent in each person’s language on the channel they have chosen: WhatsApp, e-mail or Telegram. Edit it once, it changes on every channel." :back="{text: 'Settings', href: path('settings')}">
+        <twig:block name="actions"><twig:Alps:Button variant="secondary" :href="path('settings_messages_review')">{{ 'Review the translations'|trans }}</twig:Alps:Button></twig:block>
+    </twig:PageHeader>
     <div class="g-stack g-narrow">
         {% for m in messages %}
             <twig:Card :title="m.template.title" :id="'message-' ~ m.template.code" class="g-message" data-code="{{ m.template.code }}">

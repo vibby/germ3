@@ -36,6 +36,7 @@ final class QuarterCycle
         private readonly Settings $settings,
         private readonly ClockInterface $clock,
         #[AutowireIterator(CycleStep::class)] iterable $actions,
+        private readonly \App\Planning\Alerts $alerts,
     ) {
         foreach ($actions as $action) {
             $this->actions[$action->code()] = $action;
@@ -86,7 +87,8 @@ final class QuarterCycle
                 'date' => $date,
                 'state' => $state,
                 'on' => isset($note['le']) ? new \DateTimeImmutable($note['le']) : null,
-                'detail' => $note['faite'] ?? $note['erreur'] ?? null,
+                // In the page's language when the step kept its sentences, otherwise the French text of before.
+                'detail' => isset($note['sentences']) ? $this->alerts->summary(new Summary($note['sentences'])) : ($note['faite'] ?? $note['erreur'] ?? null),
             ];
         }
 
@@ -115,7 +117,7 @@ final class QuarterCycle
                 continue;
             }
             try {
-                $result['done'][] = $period->label().' : '.$this->launch($step['code'], $period);
+                $result['done'][] = $period->label().' : '.$this->alerts->summary($this->run($step['code'], $period), 'fr');
             } catch (\Throwable $e) {
                 $result['errors'][] = $period->label().', '.mb_strtolower(\App\Language\Translatable::french($step['label'])).' : '.$e->getMessage();
                 break;
@@ -125,8 +127,14 @@ final class QuarterCycle
         return $result;
     }
 
-    /** Runs a step, by hand or through the hourly task, and notes the result. */
+    /** Runs a step by hand: what it did, in the page's language. */
     public function launch(string $code, QuarterPeriod $period): string
+    {
+        return $this->alerts->summary($this->run($code, $period));
+    }
+
+    /** Runs a step, by hand or through the hourly task, and notes the result. */
+    private function run(string $code, QuarterPeriod $period): Summary
     {
         $action = $this->actions[$code] ?? throw new \InvalidArgumentException('Cette étape n’est pas encore programmée dans germ.');
         try {
@@ -135,12 +143,12 @@ final class QuarterCycle
             $this->record($period, $code, ['erreur' => $e->getMessage()]);
             throw $e;
         }
-        $this->record($period, $code, ['faite' => $summary]);
+        $this->record($period, $code, ['faite' => $this->alerts->summary($summary, 'fr'), 'sentences' => $summary->sentences]);
 
         return $summary;
     }
 
-    /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string}>> stored as is (French keys) */
+    /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>}>> stored as is (French keys of before) */
     private function state(): array
     {
         $state = json_decode((string) $this->settings->read(self::SETTING_STATE), true);
@@ -148,7 +156,7 @@ final class QuarterCycle
         return \is_array($state) ? $state : [];
     }
 
-    /** @param array{faite?: string, erreur?: string} $note */
+    /** @param array{faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>} $note */
     private function record(QuarterPeriod $period, string $code, array $note): void
     {
         $state = $this->state();

@@ -92,6 +92,11 @@ final class CloudApi implements WhatsappClient
 
     public function readTemplate(string $template, string $language): ?WhatsappTemplate
     {
+        return $this->readTemplates($template)[$language] ?? null;
+    }
+
+    public function readTemplates(string $template): array
+    {
         [$status, $data] = $this->call('GET', $this->settings->accountId().'/message_templates', ['query' => [
             'name' => $template,
             'fields' => 'id,name,language,status,category,rejected_reason,components',
@@ -100,9 +105,10 @@ final class CloudApi implements WhatsappClient
         if (!\is_array($data['data'] ?? null)) {
             throw self::refusal($status, $data);
         }
-        // Meta's filter may also return neighbouring names and other languages.
+        $byLanguage = [];
+        // Meta's filter may also return neighbouring names.
         foreach ($data['data'] as $m) {
-            if ($template !== ($m['name'] ?? null) || $language !== ($m['language'] ?? null)) {
+            if ($template !== ($m['name'] ?? null) || !\is_string($m['language'] ?? null)) {
                 continue;
             }
             $text = '';
@@ -118,11 +124,10 @@ final class CloudApi implements WhatsappClient
                 }
             }
             $reason = $m['rejected_reason'] ?? 'NONE';
-
-            return new WhatsappTemplate((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $text, 'NONE' === $reason ? null : $reason, $buttons);
+            $byLanguage[$m['language']] ??= new WhatsappTemplate((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $text, 'NONE' === $reason ? null : $reason, $buttons);
         }
 
-        return null;
+        return $byLanguage;
     }
 
     public function submitTemplate(?string $id, string $template, string $language, string $text, array $examples, array $buttons, ?array $link = null): void

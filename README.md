@@ -270,6 +270,14 @@ version stands at Meta (approved, under review, refused, not submitted, old
 text at Meta), and a button that submits every missing language at once;
 the languages Meta already has are left alone.
 
+**Review the translations** (button on the list) shows, language by language,
+each French text beside its translation: the messages (text and buttons) and
+the short sentences sent to people (`Outgoing::SENTENCES`, kept whole by a
+test). It downloads as a CSV file with an empty "Correction" column, to send
+to a person who speaks the language. Corrections of the messages are entered
+in their language tab; those of the short sentences go into
+`translations/messages.<language>.yaml`.
+
 Until Meta has approved the version of a person's language (not submitted
 yet, under review, paused), their WhatsApp message goes **in English, or
 else in French** (Meta error 132001, 132015 or 132016: `TemplateNotInLanguage`),
@@ -810,7 +818,9 @@ the messages sent to people) is not translated.
   them in the page's language, with the dates and quarters written in it.
   Their French text is kept too (`Alert::getMessage()`, for logs and the
   alerts of before). The e-mail announcing a new Google Sheet goes out in
-  each admin's language.
+  each admin's language. The summaries of the quarter's automatic steps
+  (Quarters page) are kept the same way (`App\Planning\Cycle\Summary`) and
+  read in the page's language; the hourly task's log stays in French.
 - **Adding a language**: its code in `enabled_locales`
   (`config/packages/translation.yaml`), in `Languages::NAMES` and in
   `LanguageController`'s route, its address in each `#[Route]`, then its

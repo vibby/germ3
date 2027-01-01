@@ -75,8 +75,26 @@ final class FakeWhatsapp implements WhatsappClient
     /** Each language is a template of its own at Meta: nothing shared through $template. */
     public bool $byLanguage = false;
 
+    /** Number of calls that read templates at Meta. */
+    public int $reads = 0;
+
+    public function readTemplates(string $template): array
+    {
+        ++$this->reads;
+        $byLanguage = [];
+        foreach (['fr', 'en', 'de', 'es', 'pt_PT'] as $language) {
+            $found = $this->byLanguage ? ($this->templates[$language] ?? null) : ($this->templates[$language] ?? $this->template);
+            if (null !== $found) {
+                $byLanguage[$language] = $found;
+            }
+        }
+
+        return $byLanguage;
+    }
+
     public function readTemplate(string $template, string $language): ?WhatsappTemplate
     {
+        ++$this->reads;
         if ($this->byLanguage) {
             return $this->templates[$language] ?? null;
         }

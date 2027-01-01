@@ -34,7 +34,7 @@ final class AutoFill implements CycleStep
         return 'planning';
     }
 
-    public function run(QuarterPeriod $period): string
+    public function run(QuarterPeriod $period): Summary
     {
         $quarter = $this->generator->quarterOf($period)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
@@ -42,7 +42,7 @@ final class AutoFill implements CycleStep
         $this->synchronizer->pull($quarter);
 
         $today = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
-        $toWrite = $empty = $emptyAlert = [];
+        $toWrite = $emptyAlert = [];
         $names = [];
         foreach ($this->duties->inOrder() as $duty) {
             $names[$duty->getId()] = $duty->getLabel();
@@ -51,7 +51,6 @@ final class AutoFill implements CycleStep
             foreach ($byDuty as $dutyId => $people) {
                 foreach ($people as $person) {
                     if (null === $person) {
-                        $empty[] = sprintf('%s (%s)', Synchronizer::readableDate($date), mb_strtolower($names[$dutyId]));
                         $emptyAlert[] = \App\Planning\Alerts::trans('%date% (%duty%)', ['%date%' => \App\Planning\Alerts::day($date), '%duty%' => mb_strtolower($names[$dutyId])]);
                     } else {
                         $toWrite[$date][$dutyId][] = $person;
@@ -61,12 +60,12 @@ final class AutoFill implements CycleStep
         }
         $result = [] === $toWrite ? ['written' => 0, 'skipped' => 0] : $this->synchronizer->fill($quarter, $toWrite);
 
-        $summary = sprintf('%d place(s) remplie(s) %s.', $result['written'], $quarter->isLinked() ? 'dans le Google Sheet' : 'dans le planning');
+        $summary = (new Summary())->with($quarter->isLinked() ? '%count% place(s) filled in the Google Sheet.' : '%count% place(s) filled in the schedule.', ['%count%' => (string) $result['written']]);
         if ($result['skipped'] > 0) {
-            $summary .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $result['skipped']);
+            $summary = $summary->with('%count% left aside (cell filled in the meantime or not found).', ['%count%' => (string) $result['skipped']]);
         }
-        if ([] !== $empty) {
-            $summary .= sprintf(' %d place(s) sans personne disponible : %s.', \count($empty), implode(', ', $empty));
+        if ([] !== $emptyAlert) {
+            $summary = $summary->with('%count% place(s) with nobody available: %slots%.', ['%count%' => (string) \count($emptyAlert), '%slots%' => \App\Planning\Alerts::list($emptyAlert, ',')]);
             $this->alerts->add($quarter, 'Automatic filling: nobody is available for %slots%.', ['%slots%' => \App\Planning\Alerts::list($emptyAlert, ',')]);
             $this->em->flush();
         }

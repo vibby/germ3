@@ -49,23 +49,6 @@ final class Messenger
     ) {
     }
 
-    /**
-     * « 1 par WhatsApp, 2 par e-mail ».
-     *
-     * @param array<string, int> $byChannel
-     */
-    public static function split(array $byChannel): string
-    {
-        $parts = [];
-        foreach (\App\Entity\Person::CHANNELS as $channel => $label) {
-            if (($byChannel[$channel] ?? 0) > 0) {
-                $parts[] = sprintf('%d par %s', $byChannel[$channel], \App\Entity\Person::CHANNEL_EMAIL === $channel ? 'e-mail' : $label);
-            }
-        }
-
-        return implode(', ', $parts);
-    }
-
     public function whatsappIsReady(): bool
     {
         return $this->settings->isConfigured();

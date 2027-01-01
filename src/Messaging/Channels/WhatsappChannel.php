@@ -133,15 +133,18 @@ final class WhatsappChannel implements MessageChannel
     /**
      * In a word, where the version of the template's language stands at Meta, for the list of messages.
      *
+     * @param array<string, WhatsappTemplate>|false|null $versions every language at Meta, read once with versions()
+     *                                                        for several languages; false: unreadable; null: read now
+     *
      * @return array{tone: string, label: string, toSubmit: bool} toSubmit: Meta lacks this text and would take it now
      */
-    public function versionState(MessageTemplate $template, string $text): array
+    public function versionState(MessageTemplate $template, string $text, array|false|null $versions = null): array
     {
-        try {
-            $atMeta = null === $template->whatsappName ? null : $this->client->readTemplate($template->whatsappName, MessageLanguage::meta($template->language));
-        } catch (SendRefused) {
+        $versions ??= $this->versions($template);
+        if (false === $versions) {
             return ['tone' => 'error', 'label' => 'unreadable', 'toSubmit' => false];
         }
+        $atMeta = $versions[MessageLanguage::meta($template->language)] ?? null;
         if (null === $atMeta) {
             return ['tone' => 'neutral', 'label' => 'not submitted', 'toSubmit' => true];
         }
@@ -154,6 +157,23 @@ final class WhatsappChannel implements MessageChannel
             'label' => $atMeta->readableStatus(),
             'toSubmit' => 'REJECTED' === $atMeta->status,
         ];
+    }
+
+    /**
+     * Every language of the template at Meta, in one call; false if Meta cannot be read.
+     *
+     * @return array<string, WhatsappTemplate>|false
+     */
+    public function versions(MessageTemplate $template): array|false
+    {
+        if (null === $template->whatsappName) {
+            return [];
+        }
+        try {
+            return $this->client->readTemplates($template->whatsappName);
+        } catch (SendRefused) {
+            return false;
+        }
     }
 
     private static function isUpToDate(WhatsappTemplate $atMeta, MessageTemplate $template, string $text): bool

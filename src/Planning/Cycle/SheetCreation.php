@@ -34,24 +34,25 @@ final class SheetCreation implements CycleStep
         return 'sheet';
     }
 
-    public function run(QuarterPeriod $period): string
+    public function run(QuarterPeriod $period): Summary
     {
         if (null !== $existingOne = $this->generator->quarterOf($period)) {
-            return sprintf('le Google Sheet « %s » était déjà relié.', $existingOne->getLabel());
+            return (new Summary())->with('The Google Sheet “%quarter%” was already linked.', ['%quarter%' => $existingOne->getLabel()]);
         }
         $previous = $this->generator->quarterOf($period->previous());
         if (null !== $previous && $this->generator->nextPeriod($previous)?->code() === $period->code()) {
             $new = $this->generator->generate($previous);
-            $summary = sprintf('Google Sheet « %s » créé à partir de « %s ».', $new->getLabel(), $previous->getLabel());
+            $summary = (new Summary())->with('Google Sheet “%quarter%” created from “%previous%”.', ['%quarter%' => $new->getLabel(), '%previous%' => $previous->getLabel()]);
         } else {
             $new = $this->generator->generateBlank($period);
-            $summary = sprintf('Google Sheet vierge « %s » créé.', $new->getLabel());
+            $summary = (new Summary())->with('Blank Google Sheet “%quarter%” created.', ['%quarter%' => $new->getLabel()]);
         }
 
-        return $summary.$this->notify($new);
+        return $summary->with('%count% coordinator(s) told by e-mail.', ['%count%' => (string) $this->notify($new)]);
     }
 
-    private function notify(\App\Entity\Quarter $new): string
+    /** @return int number of admins told by e-mail */
+    private function notify(\App\Entity\Quarter $new): int
     {
         $key = 'germ created the Google Sheet “%quarter%”: put it in the right Drive folder and share it with the coordinators. %address%';
         $values = ['%quarter%' => $new->getLabel(), '%address%' => (string) $new->getUrl()];
@@ -83,6 +84,6 @@ final class SheetCreation implements CycleStep
             }
         }
 
-        return sprintf(' %d responsable(s) prévenu(s) par e-mail.', $notified);
+        return $notified;
     }
 }

@@ -1,0 +1,15 @@
+{# One table of the review page: rows of {part, fr, other, modified}. #}
+<div class="g-scroll">
+    <table class="g-table g-cards g-review">
+        <thead><tr><th scope="col">{{ 'Part'|trans }}</th><th scope="col" lang="fr">Français</th><th scope="col" lang="{{ language }}">{{ languages[language] }}</th></tr></thead>
+        <tbody>
+            {% for row in rows %}
+                <tr>
+                    <th scope="row">{{ row.part|trans }}</th>
+                    <td data-label="Français" lang="fr" class="g-review__text">{{ row.fr }}</td>
+                    <td data-label="{{ languages[language] }}" lang="{{ language }}" class="g-review__text">{{ row.other }}{% if row.modified %} <twig:Badge tone="accent">{{ 'changed'|trans }}</twig:Badge>{% endif %}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>

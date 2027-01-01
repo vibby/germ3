@@ -92,6 +92,12 @@ final class QuarterCycleTest extends KernelTestCase
         self::assertSame('germ: Der Dienstplan avril – juin 2027 ist erstellt', $email->getSubject());
         self::assertStringStartsWith('Hallo Ada,', (string) $email->getTextBody());
 
+        // On the Quarters page, the summary reads in the page's language.
+        static::getContainer()->get('translator')->setLocale('en');
+        $sheet = array_values(array_filter($this->cycle->schedule(new QuarterPeriod(2027, 2), self::day('2027-01-02')), fn (array $s) => 'sheet' === $s['code']))[0];
+        self::assertSame('Blank Google Sheet “Avril – juin 2027” created. 1 coordinator(s) told by e-mail.', $sheet['detail']);
+        static::getContainer()->get('translator')->setLocale('fr');
+
         // The next run does nothing again.
         self::assertSame(['done' => [], 'errors' => []], $this->cycle->skip(self::day('2027-01-02')));
         self::assertSame(1, $this->quarters());

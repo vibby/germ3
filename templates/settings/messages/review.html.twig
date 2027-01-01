@@ -1,0 +1,25 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Review of the translations'|trans }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader title="Review of the translations" intro="Each French text and its translation, side by side, for a person who speaks the language to check them. Download the file, send it, then copy the corrections of the messages into their language tab, and send the others to the developer for the translation files." :back="{text: 'Assistant messages', href: path('settings_messages')}" />
+    <nav class="g-views" aria-label="{{ 'Language to review'|trans }}" id="languages">
+        {% for code, name in languages %}
+            <a href="{{ path('settings_messages_review', {language: code}) }}" lang="{{ code }}"{% if code == language %} aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </nav>
+    <p><twig:Alps:Button variant="secondary" :href="path('settings_messages_review', {language: language, format: 'csv'})" download>{{ 'Download the file to review (CSV)'|trans }}</twig:Alps:Button></p>
+
+    {% for m in messages %}
+        <twig:Section :id="'review-' ~ m.code" :title="m.title" width="full">
+            {{ include('settings/messages/_review_table.html.twig', {rows: m.rows, language: language, languages: languages}) }}
+            <p><a href="{{ path('settings_message', {code: m.code, language: language}) }}">{{ 'Correct this text'|trans }}</a></p>
+        </twig:Section>
+    {% endfor %}
+    <twig:Section id="review-sentences" title="Short sentences sent to people" width="full" intro="Thanks, confirmations, e-mail subjects and links. They are in the translation files of the application.">
+        {{ include('settings/messages/_review_table.html.twig', {rows: sentences, language: language, languages: languages}) }}
+    </twig:Section>
+</div>
+{% endblock %}

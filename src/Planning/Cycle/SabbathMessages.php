@@ -53,7 +53,7 @@ final class SabbathMessages implements CycleStep
         return 'sabbats';
     }
 
-    public function run(QuarterPeriod $period): string
+    public function run(QuarterPeriod $period): Summary
     {
         $quarter = $this->generator->quarterOf($period)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
@@ -63,7 +63,7 @@ final class SabbathMessages implements CycleStep
         $unreachable = $unreachableAlert = $failures = [];
         foreach ($this->services($quarter) as $id => ['person' => $person, 'services' => $services]) {
             if (null !== $absence = $this->messenger->obstacle($person)) {
-                $unreachable[] = sprintf('%s (%s)', self::firstName($person), \App\Language\Translatable::french($absence));
+                $unreachable[] = self::firstName($person);
                 $unreachableAlert[] = \App\Planning\Alerts::trans('%name% (%reason%)', ['%name%' => self::firstName($person), '%reason%' => \App\Planning\Alerts::trans($absence)]);
                 continue;
             }
@@ -98,21 +98,19 @@ final class SabbathMessages implements CycleStep
             throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($failures)));
         }
 
-        $summary = 0 === $reached ? 'Personne n’a reçu ses services.' : sprintf('%d personne(s) ont reçu leurs services'.' : %s.', $reached, Messenger::split($byChannel));
+        $summary = 0 === $reached ? (new Summary())->with('Nobody received their services.') : (new Summary())->with('%count% person(s) received their services: %channels%.', ['%count%' => (string) $reached, '%channels%' => Summary::byChannel($byChannel)]);
         if ($already > 0) {
-            $summary .= sprintf(' %d déjà prévenue(s) avant.', $already);
+            $summary = $summary->with('%count% already told before.', ['%count%' => (string) $already]);
         }
-        $toNotify = $toNotifyAlert = [];
+        $toNotifyAlert = [];
         if ([] !== $unreachable) {
-            $toNotify[] = 'impossible à joindre : '.implode(', ', $unreachable);
             $toNotifyAlert[] = \App\Planning\Alerts::trans('cannot be reached: %names%', ['%names%' => \App\Planning\Alerts::list($unreachableAlert, ',')]);
         }
         if ([] !== $failures) {
-            $toNotify[] = 'envoi refusé : '.implode(', ', array_keys($failures));
             $toNotifyAlert[] = \App\Planning\Alerts::trans('sending refused: %names%', ['%names%' => implode(', ', array_keys($failures))]);
         }
-        if ([] !== $toNotify) {
-            $summary .= ' À prévenir autrement ('.implode(' ; ', $toNotify).').';
+        if ([] !== $toNotifyAlert) {
+            $summary = $summary->with('To be told another way (%people%).', ['%people%' => \App\Planning\Alerts::list($toNotifyAlert, ';')]);
             $this->alerts->add($quarter, 'Services of %quarter%: %people%. From their record, invite them to choose how to receive the messages.', ['%quarter%' => \App\Planning\Alerts::quarter($period), '%people%' => \App\Planning\Alerts::list($toNotifyAlert, ';')]);
             $this->em->flush();
         }

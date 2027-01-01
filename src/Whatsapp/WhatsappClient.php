@@ -45,6 +45,15 @@ interface WhatsappClient
     public function readTemplate(string $template, string $language): ?WhatsappTemplate;
 
     /**
+     * Every language of the template with this name at Meta, in one call.
+     *
+     * @return array<string, WhatsappTemplate> by Meta language code (fr, en, pt_PT…)
+     *
+     * @throws SendRefused
+     */
+    public function readTemplates(string $template): array;
+
+    /**
      * Creates the template (without an id) or replaces all its content, and submits it to Meta.
      *
      * @param list<string> $examples example values of {{1}}, {{2}}…

@@ -133,14 +133,75 @@ final class MessagesController extends AbstractController
         return $this->redirectToRoute('settings_message', ['code' => $code, ...self::query($language)]);
     }
 
+    /**
+     * The French text and its translation side by side, for a person who speaks the language: each
+     * message (text and buttons) and the short sentences sent to people. As a page or a CSV file.
+     */
+    #[Route(['fr' => '/parametres/relecture-des-messages', 'en' => '/en/settings/message-review', 'de' => '/de/einstellungen/nachrichten-pruefung', 'es' => '/es/ajustes/revision-de-mensajes', 'pt' => '/pt/definicoes/revisao-de-mensagens'], name: 'settings_messages_review', methods: ['GET'])]
+    public function review(Request $request, \Symfony\Contracts\Translation\TranslatorInterface $translator): Response
+    {
+        $language = (string) $request->query->get('language', 'en');
+        if ('fr' === $language || !\in_array($language, Templates::languages(), true)) {
+            $language = 'en';
+        }
+        $messages = [];
+        foreach (Templates::CODES as $code) {
+            $french = $this->template($code);
+            $other = $this->template($code, $language);
+            $rows = [['part' => 'Text', 'fr' => $this->templates->text($code), 'other' => $this->templates->text($code, $language), 'modified' => $this->templates->isModified($code, $language)]];
+            foreach ($french->buttons as $i => $button) {
+                $rows[] = ['part' => 'Button', 'fr' => $button, 'other' => $other->buttons[$i] ?? '', 'modified' => false];
+            }
+            if ($french->link) {
+                $rows[] = ['part' => 'Link button', 'fr' => $french->linkButton, 'other' => $other->linkButton, 'modified' => false];
+            }
+            $messages[] = ['title' => $french->title, 'code' => $code, 'rows' => $rows];
+        }
+        $sentences = array_map(static fn (string $key) => [
+            'part' => 'Sentence',
+            'fr' => $translator->trans($key, [], null, 'fr'),
+            'other' => $translator->trans($key, [], null, $language),
+            'modified' => false,
+        ], \App\Messaging\Outgoing::SENTENCES);
+
+        if ('csv' === $request->query->get('format')) {
+            $file = fopen('php://temp', 'r+');
+            $cell = static fn (string $text): string => $translator->trans($text);
+            fputcsv($file, [$cell('Message'), $cell('Part'), Languages::NAMES['fr'], Languages::NAMES[$language], $cell('Correction')], ',', '"', '');
+            foreach ($messages as $m) {
+                foreach ($m['rows'] as $row) {
+                    fputcsv($file, [$translator->trans($m['title']), $cell($row['part']), $row['fr'], $row['other'], ''], ',', '"', '');
+                }
+            }
+            foreach ($sentences as $row) {
+                fputcsv($file, [$cell('Short sentences sent to people'), $cell($row['part']), $row['fr'], $row['other'], ''], ',', '"', '');
+            }
+            rewind($file);
+
+            return new Response("\u{FEFF}".stream_get_contents($file), 200, [
+                'Content-Type' => 'text/csv; charset=utf-8',
+                'Content-Disposition' => sprintf('attachment; filename="germ-messages-%s.csv"', $language),
+            ]);
+        }
+
+        return $this->render('settings/messages/review.html.twig', [
+            'language' => $language,
+            'languages' => array_diff_key(Languages::NAMES, ['fr' => true]),
+            'messages' => $messages,
+            'sentences' => $sentences,
+        ]);
+    }
+
     /** Piece of the list loaded afterwards: where each language's version stands at Meta. */
     #[Route(['fr' => '/parametres/messages/{code}/langues', 'en' => '/en/settings/messages/{code}/languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen', 'es' => '/es/ajustes/mensajes/{code}/idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/idiomas'], name: 'settings_message_languages', methods: ['GET'])]
     public function languages(string $code): Response
     {
         $whatsapp = $this->whatsapp($this->template($code));
+        // Meta gives every language at once.
+        $atMeta = $whatsapp->versions($this->template($code));
         $versions = [];
         foreach (Templates::languages() as $language) {
-            $versions[$language] = ['name' => Languages::NAMES[$language], ...$whatsapp->versionState($this->template($code, $language), $this->templates->text($code, $language))];
+            $versions[$language] = ['name' => Languages::NAMES[$language], ...$whatsapp->versionState($this->template($code, $language), $this->templates->text($code, $language), $atMeta)];
         }
 
         return $this->render('settings/messages/_languages.html.twig', [
@@ -158,10 +219,11 @@ final class MessagesController extends AbstractController
         if (!$this->isCsrfTokenValid('message_'.$code, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
+        $atMeta = $whatsapp->versions($this->template($code));
         foreach (Templates::languages() as $language) {
             $template = $this->template($code, $language);
             $text = $this->templates->text($code, $language);
-            if (!$whatsapp->versionState($template, $text)['toSubmit']) {
+            if (!$whatsapp->versionState($template, $text, $atMeta)['toSubmit']) {
                 continue;
             }
             $name = ['%language%' => Languages::NAMES[$language]];

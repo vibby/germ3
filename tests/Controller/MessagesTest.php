@@ -58,8 +58,10 @@ final class MessagesTest extends WebTestCase
         $this->whatsapp->templates = ['fr' => new WhatsappTemplate('1', 'APPROVED', 'UTILITY', $french->default, null, $french->buttons)];
 
         $url = $this->client->request('GET', '/parametres/messages')->filter('.g-message[data-code="rappel"] [data-url]')->attr('data-url');
+        $this->whatsapp->reads = 0;
         $crawler = $this->client->request('GET', $url);
         self::assertResponseIsSuccessful();
+        self::assertSame(1, $this->whatsapp->reads, 'Meta gives the five languages in a single call.');
         self::assertSame(['Français · approuvé', 'English · pas encore soumis', 'Deutsch · pas encore soumis', 'Español · pas encore soumis', 'Português · pas encore soumis'],
             $crawler->filter('[data-language]')->each(fn ($n) => $n->text()));
 
@@ -74,6 +76,40 @@ final class MessagesTest extends WebTestCase
         $crawler = $this->client->request('GET', $url);
         self::assertSame('Deutsch · en cours de vérification', $crawler->filter('[data-language="de"]')->text());
         self::assertCount(0, $crawler->selectButton('Soumettre à Meta les langues manquantes'));
+    }
+
+    public function testTheTranslationsCanBeReviewedSideBySide(): void
+    {
+        $this->templates->save('rappel', 'Hallo {{1}}, kurze Erinnerung an den {{2}} für {{3}}. Danke!', 'de');
+
+        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        self::assertResponseIsSuccessful();
+        self::assertSame('Deutsch', $crawler->filter('#languages [aria-current="page"]')->text());
+        self::assertSame(['Texte', 'Bouton', 'Bouton'], $crawler->filter('[aria-labelledby="review-rappel"] tbody th')->each(fn ($n) => $n->text()));
+        self::assertStringContainsString('Hallo {{1}}, kurze Erinnerung', $crawler->filter('[aria-labelledby="review-rappel"] tbody td[lang="de"]')->first()->text());
+        self::assertSame('Ich bestätige', $crawler->filter('[aria-labelledby="review-rappel"] tbody td[lang="de"]')->eq(1)->text());
+        self::assertStringContainsString('Danke, es ist bestätigt!', $crawler->filter('[aria-labelledby="review-sentences"]')->text());
+
+        $this->client->request('GET', '/parametres/relecture-des-messages?language=de&format=csv');
+        self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=utf-8');
+        $rows = array_map(str_getcsv(...), array_filter(preg_split('/\R(?=(?:[^"]*"[^"]*")*[^"]*$)/', ltrim((string) $this->client->getResponse()->getContent(), "\u{FEFF}"))));
+        self::assertSame(['Message', 'Élément', 'Français', 'Deutsch', 'Correction'], $rows[0]);
+        self::assertSame(['Rappel avant un service', 'Bouton', 'Je confirme', 'Ich bestätige', ''], $rows[2]);
+        self::assertContains(['Phrases courtes envoyées aux personnes', 'Phrase', 'Merci, c’est confirmé !', 'Danke, es ist bestätigt!', ''], $rows);
+    }
+
+    /** Every sentence sent through Outgoing is on the review page. */
+    public function testTheReviewListsEverySentenceSentToPeople(): void
+    {
+        $found = [];
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(\dirname(__DIR__, 2).'/src')) as $file) {
+            if ($file->isFile() && str_ends_with($file->getFilename(), '.php')) {
+                preg_match_all('/(?:outgoing->to|\$say)\(\$[\w>()-]+, \'((?:[^\'\\\\]|\\\\.)*)\'/', (string) file_get_contents($file->getPathname()), $m);
+                array_push($found, ...$m[1]);
+            }
+        }
+        self::assertNotEmpty($found);
+        self::assertSame([], array_values(array_diff(array_unique($found), \App\Messaging\Outgoing::SENTENCES)));
     }
 
     public function testTheListShowsEachMessageAndItsChannels(): void

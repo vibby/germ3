@@ -197,7 +197,7 @@ final class ReplacementTest extends WebTestCase
     public function testQuarterServicesByEmail(): void
     {
         $this->byEmail('IRIS', 'iris@example.org');
-        $summary = static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1));
+        $summary = static::getContainer()->get(\App\Planning\Alerts::class)->summary(static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1)), 'fr');
         self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par e-mail.', $summary);
         self::assertStringStartsWith('/disponibilites/', $this->emailLink('iris@example.org', 'Mes disponibilités'));
 
@@ -209,7 +209,7 @@ final class ReplacementTest extends WebTestCase
 
     public function testQuarterServicesAndAllGood(): void
     {
-        $summary = static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1));
+        $summary = static::getContainer()->get(\App\Planning\Alerts::class)->summary(static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1)), 'fr');
 
         self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par WhatsApp.', $summary);
         self::assertSame([['+33639980001', \App\Planning\Cycle\SabbathMessages::TEMPLATE, 'fr', ['Iris', 'janvier – mars 2027', 'samedi 16 janv. (sonorisation)']]], $this->whatsapp->messages);

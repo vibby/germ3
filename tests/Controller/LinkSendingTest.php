@@ -68,9 +68,14 @@ final class LinkSendingTest extends WebTestCase
         return static::getContainer()->get(LinkSending::class);
     }
 
+    private function french(\App\Planning\Cycle\Summary $summary): string
+    {
+        return static::getContainer()->get(\App\Planning\Alerts::class)->summary($summary, 'fr');
+    }
+
     public function testEachVolunteerGetsTheirLink(): void
     {
-        $summary = $this->step()->run($this->period);
+        $summary = $this->french($this->step()->run($this->period));
 
         self::assertSame('1 lien(s) envoyé(s) : 1 par WhatsApp. À prévenir autrement (impossible à joindre : Karl (WhatsApp sans numéro) ; envoi refusé : Jules).', $summary);
         self::assertSame([['+33639980001', LinkSending::TEMPLATE, 'fr', ['Iris', 'janvier – mars 2027']]], $this->whatsapp->messages);
@@ -165,7 +170,7 @@ final class LinkSendingTest extends WebTestCase
     {
         $this->step()->run($this->period);
         $this->whatsapp->refused = null;
-        $summary = $this->step()->run($this->period);
+        $summary = $this->french($this->step()->run($this->period));
 
         self::assertStringStartsWith('1 lien(s) envoyé(s) : 1 par WhatsApp. 1 déjà envoyé(s) avant.', $summary);
         self::assertSame(['+33639980001', '+33639980002'], array_column($this->whatsapp->messages, 0), 'Jules, refusé la première fois, reçoit le sien.');

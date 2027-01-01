@@ -41,6 +41,12 @@ final class Alerts
         return $this->translator->trans($key, array_map(fn (mixed $v): string => $this->value($v, $language), $values), null, $language);
     }
 
+    /** A step's summary: its sentences, one after the other; null: the translator's language (the page's). */
+    public function summary(\App\Planning\Cycle\Summary $summary, ?string $language = null): string
+    {
+        return implode(' ', array_map(fn (array $s): string => $this->value($s, $language ?? $this->translator->getLocale()), $summary->sentences));
+    }
+
     /** "samedi 2 janv.", "Saturday, 2 Jan". */
     public static function day(string $date): array
     {
