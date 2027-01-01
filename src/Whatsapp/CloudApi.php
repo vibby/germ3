@@ -132,14 +132,16 @@ final class CloudApi implements WhatsappClient
 
     public function submitTemplate(?string $id, string $template, string $language, string $text, array $examples, array $buttons, ?array $link = null): void
     {
+        // The link first (button 0, the one sendTemplate completes), then the quick replies:
+        // Meta wants buttons grouped by type.
+        $allButtons = [
+            ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['text'], 'url' => $link['address'], 'example' => [$link['example']]]]),
+            ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $buttons),
+        ];
         $content = ['components' => [
             ['type' => 'BODY', 'text' => $text, 'example' => ['body_text' => [$examples]]],
-            // The link first (button 0, the one sendTemplate completes), then the quick replies:
-            // Meta wants buttons grouped by type.
-            ['type' => 'BUTTONS', 'buttons' => [
-                ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['text'], 'url' => $link['address'], 'example' => [$link['example']]]]),
-                ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $buttons),
-            ]],
+            // A message without any button (the thanks) has no BUTTONS component: Meta refuses an empty one.
+            ...([] === $allButtons ? [] : [['type' => 'BUTTONS', 'buttons' => $allButtons]]),
         ]];
         if (null === $id) {
             $content = ['name' => $template, 'language' => $language, 'category' => 'UTILITY'] + $content;

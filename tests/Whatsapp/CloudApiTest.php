@@ -138,6 +138,16 @@ final class CloudApiTest extends KernelTestCase
         self::assertSame(['components'], array_keys(json_decode($editing->getRequestOptions()['body'], true)));
     }
 
+    public function testAMessageWithoutButtonsHasNoButtonsComponent(): void
+    {
+        $this->settings->save('123456789', '', 'rappel_planning', '987654321');
+        $creation = new MockResponse('{"id":"4","status":"PENDING","category":"UTILITY"}');
+        (new CloudApi(new MockHttpClient($creation), $this->settings))->submitTemplate(null, 'merci_trimestre', 'fr', 'Merci {{1}} !', ['Zoé'], []);
+
+        self::assertSame([['type' => 'BODY', 'text' => 'Merci {{1}} !', 'example' => ['body_text' => [['Zoé']]]]],
+            json_decode($creation->getRequestOptions()['body'], true)['components']);
+    }
+
     public function testExplainsATemplateRefusal(): void
     {
         $this->expectExceptionMessage('Une seule modification par jour (code 100)');
