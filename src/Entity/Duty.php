@@ -38,7 +38,7 @@ class Duty
 
     /** Nombre de personnes attendues chaque samedi. */
     #[ORM\Column(name: 'places')]
-    private int $places;
+    private int $slots;
 
     /** Le département qui remplit ce poste ; null : seulement les super admins. */
     #[ORM\ManyToOne]
@@ -50,11 +50,11 @@ class Duty
     private int $rank;
 
     /** @param Role|string $role un nom crée un nouveau rôle */
-    public function __construct(\App\Entity\Event $evenement, string $cle, Role|string $role, string $libelleSheet, int $places = 1, int $ordre = 0)
+    public function __construct(\App\Entity\Event $event, string $key, Role|string $role, string $sheetLabel, int $slots = 1, int $order = 0)
     {
-        $this->event = $evenement;
-        $this->key = $cle;
-        $this->update(\is_string($role) ? new Role($role) : $role, $libelleSheet, $places, $ordre);
+        $this->event = $event;
+        $this->key = $key;
+        $this->update(\is_string($role) ? new Role($role) : $role, $sheetLabel, $slots, $order);
     }
 
     public function getRole(): Role
@@ -67,15 +67,15 @@ class Duty
         return $this->event;
     }
 
-    public function move(\App\Entity\Event $evenement): void
+    public function move(\App\Entity\Event $event): void
     {
-        $this->event = $evenement;
+        $this->event = $event;
     }
 
     /** La date du poste la semaine d'un samedi du Sheet (Y-m-d). */
-    public function dateForSaturday(string $samedi): string
+    public function dateForSaturday(string $saturday): string
     {
-        return $this->event->dateForSaturday($samedi);
+        return $this->event->dateForSaturday($saturday);
     }
 
     /** Le samedi de la colonne du Sheet pour une date du poste (Y-m-d). */
@@ -84,12 +84,12 @@ class Duty
         return $this->event->saturdayOf($date);
     }
 
-    public function update(Role $role, string $libelleSheet, int $places, int $ordre): void
+    public function update(Role $role, string $sheetLabel, int $slots, int $order): void
     {
         $this->role = $role;
-        $this->sheetLabel = $libelleSheet;
-        $this->places = $places;
-        $this->rank = $ordre;
+        $this->sheetLabel = $sheetLabel;
+        $this->slots = $slots;
+        $this->rank = $order;
     }
 
     public function getDepartment(): ?\App\Entity\Department
@@ -97,9 +97,9 @@ class Duty
         return $this->department;
     }
 
-    public function setDepartment(?\App\Entity\Department $departement): void
+    public function setDepartment(?\App\Entity\Department $department): void
     {
-        $this->department = $departement;
+        $this->department = $department;
     }
 
     public function getId(): ?int
@@ -124,7 +124,7 @@ class Duty
 
     public function getPlaces(): int
     {
-        return $this->places;
+        return $this->slots;
     }
 
     public function getRank(): int
@@ -133,15 +133,15 @@ class Duty
     }
 
     /** Deux postes de même ligne (du même événement) se partagent chaque case, dans leur ordre d'affichage. */
-    public function sharesItsRowWith(self $autre): bool
+    public function sharesItsRowWith(self $other): bool
     {
-        return $this->event->sameSectionAs($autre->event)
-            && Text::label($this->sheetLabel) === Text::label($autre->sheetLabel);
+        return $this->event->sameSectionAs($other->event)
+            && Text::label($this->sheetLabel) === Text::label($other->sheetLabel);
     }
 
     /** Reconnaît la ligne du Sheet à son libellé normalisé (Texte::libelle). */
-    public function matches(string $libelleNormalise): bool
+    public function matches(string $normalizedLabel): bool
     {
-        return Text::matches($this->sheetLabel, $libelleNormalise);
+        return Text::matches($this->sheetLabel, $normalizedLabel);
     }
 }

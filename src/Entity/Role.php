@@ -22,9 +22,9 @@ class Role
     #[ORM\Column(name: 'libelle', length: 100, unique: true)]
     private string $label;
 
-    public function __construct(string $libelle)
+    public function __construct(string $label)
     {
-        $this->label = $libelle;
+        $this->label = $label;
     }
 
     public function getId(): ?int
@@ -37,8 +37,8 @@ class Role
         return $this->label;
     }
 
-    public function rename(string $libelle): void
+    public function rename(string $label): void
     {
-        $this->label = $libelle;
+        $this->label = $label;
     }
 }

@@ -23,15 +23,15 @@ final class MapView
     }
 
     /**
-     * @param list<\App\Entity\Person> $personnes
+     * @param list<\App\Entity\Person> $people
      *
      * @return array{points: list<array<string, mixed>>, sans_position: list<\App\Entity\Person>, sans_adresse: int, eglise: ?array{adresse: string, lat: float, lon: float}, tuiles: string}
      */
-    public function of(array $personnes): array
+    public function of(array $people): array
     {
-        $points = $sansPosition = [];
-        $sansAdresse = 0;
-        foreach ($personnes as $p) {
+        $points = $withoutPosition = [];
+        $withoutAddress = 0;
+        foreach ($people as $p) {
             if ($p->hasCoordinates()) {
                 $points[] = [
                     'id' => $p->getId(),
@@ -43,20 +43,20 @@ final class MapView
                     'fiche' => $this->urls->generate('person_edit', ['id' => $p->getId()]),
                 ];
             } elseif (null !== $p->getAddress()) {
-                $sansPosition[] = $p;
+                $withoutPosition[] = $p;
             } else {
-                ++$sansAdresse;
+                ++$withoutAddress;
             }
         }
 
-        return ['points' => $points, 'sans_position' => $sansPosition, 'sans_adresse' => $sansAdresse, 'eglise' => $this->church->position(), 'tuiles' => self::TILES];
+        return ['points' => $points, 'sans_position' => $withoutPosition, 'sans_adresse' => $withoutAddress, 'eglise' => $this->church->position(), 'tuiles' => self::TILES];
     }
 
     /** Les tuiles d'OpenStreetMap, et rien d'autre. */
-    public static function escape(Response $reponse): Response
+    public static function escape(Response $response): Response
     {
-        $reponse->headers->set('Content-Security-Policy', "frame-ancestors 'none'; img-src 'self' data: ".self::TILES);
+        $response->headers->set('Content-Security-Policy', "frame-ancestors 'none'; img-src 'self' data: ".self::TILES);
 
-        return $reponse;
+        return $response;
     }
 }

@@ -44,96 +44,96 @@ final class Proposal
      *
      * @return array<string, array<int, int>> date => poste => nombre de places
      */
-    public function freeSlots(\App\Entity\Quarter $trimestre, \DateTimeImmutable $aujourdhui): array
+    public function freeSlots(\App\Entity\Quarter $quarter, \DateTimeImmutable $today): array
     {
-        $prises = [];
-        foreach ($this->assignments->findBy(['quarter' => $trimestre]) as $a) {
-            $cle = $a->getDate()->format('Y-m-d').'/'.$a->getDuty()->getId();
-            $prises[$cle] = ($prises[$cle] ?? 0) + 1;
+        $taken = [];
+        foreach ($this->assignments->findBy(['quarter' => $quarter]) as $a) {
+            $key = $a->getDate()->format('Y-m-d').'/'.$a->getDuty()->getId();
+            $taken[$key] = ($taken[$key] ?? 0) + 1;
         }
-        $libres = [];
-        foreach ($trimestre->getSaturdays() as $samedi) {
-            if (\in_array('retraite', $trimestre->getPrograms()[$samedi] ?? [], true)) {
+        $free = [];
+        foreach ($quarter->getSaturdays() as $saturday) {
+            if (\in_array('retraite', $quarter->getPrograms()[$saturday] ?? [], true)) {
                 continue;
             }
-            foreach ($this->duties->enOrdre() as $poste) {
-                $date = $poste->dateForSaturday($samedi);
-                if ($date < $aujourdhui->format('Y-m-d')) {
+            foreach ($this->duties->inOrder() as $duty) {
+                $date = $duty->dateForSaturday($saturday);
+                if ($date < $today->format('Y-m-d')) {
                     continue;
                 }
-                $reste = $poste->getPlaces() - ($prises[$date.'/'.$poste->getId()] ?? 0);
-                if ($reste > 0) {
-                    $libres[$date][$poste->getId()] = $reste;
+                $rest = $duty->getPlaces() - ($taken[$date.'/'.$duty->getId()] ?? 0);
+                if ($rest > 0) {
+                    $free[$date][$duty->getId()] = $rest;
                 }
             }
         }
-        ksort($libres);
+        ksort($free);
 
-        return $libres;
+        return $free;
     }
 
     /** @return array<string, array<int, list<?\App\Entity\Person>>> date => poste => une personne par place libre, null si personne ne convient */
-    public function propose(\App\Entity\Quarter $trimestre, \DateTimeImmutable $aujourdhui): array
+    public function propose(\App\Entity\Quarter $quarter, \DateTimeImmutable $today): array
     {
-        $libres = $this->freeSlots($trimestre, $aujourdhui);
-        if ([] === $libres) {
+        $free = $this->freeSlots($quarter, $today);
+        if ([] === $free) {
             return [];
         }
-        $personnes = $this->people->findBy([], ['name' => 'ASC']);
-        $postes = [];
-        foreach ($this->duties->enOrdre() as $poste) {
-            $postes[$poste->getId()] = $poste;
+        $people = $this->people->findBy([], ['name' => 'ASC']);
+        $duties = [];
+        foreach ($this->duties->inOrder() as $duty) {
+            $duties[$duty->getId()] = $duty;
         }
-        $debut = $trimestre->getSaturdays()[0];
-        $services = $this->services($trimestre, $debut);
-        $reponses = [];
-        foreach ($trimestre->getSaturdays() as $samedi) {
-            $periode = QuarterPeriod::containing($samedi);
-            $reponses[$periode->code()] ??= $this->availabilities->responsesFor($periode);
+        $start = $quarter->getSaturdays()[0];
+        $services = $this->services($quarter, $start);
+        $replies = [];
+        foreach ($quarter->getSaturdays() as $saturday) {
+            $period = QuarterPeriod::containing($saturday);
+            $replies[$period->code()] ??= $this->availabilities->responsesFor($period);
         }
 
-        $proposition = [];
-        foreach ($libres as $date => $parPoste) {
-            $places = [];
-            foreach ($parPoste as $idPoste => $nombre) {
-                array_push($places, ...array_fill(0, $nombre, $idPoste));
+        $proposal = [];
+        foreach ($free as $date => $byDuty) {
+            $slots = [];
+            foreach ($byDuty as $dutyId => $count) {
+                array_push($slots, ...array_fill(0, $count, $dutyId));
             }
-            $couts = [];
-            foreach ($places as $idPoste) {
+            $costs = [];
+            foreach ($slots as $dutyId) {
                 // Les disponibilités sont demandées par samedi : elles valent pour sa semaine.
-                $samedi = $postes[$idPoste]->saturdayOf($date);
-                $indisponibles = $reponses[QuarterPeriod::containing($samedi)->code()] ?? [];
-                $couts[] = array_map(function (\App\Entity\Person $p) use ($indisponibles, $date, $samedi, $postes, $idPoste, $debut, $services) {
-                    $reponse = $indisponibles[$p->getId()] ?? null;
-                    if (false === $reponse?->isAvailable($samedi)) {
+                $saturday = $duties[$dutyId]->saturdayOf($date);
+                $unavailable = $replies[QuarterPeriod::containing($saturday)->code()] ?? [];
+                $costs[] = array_map(function (\App\Entity\Person $p) use ($unavailable, $date, $saturday, $duties, $dutyId, $start, $services) {
+                    $response = $unavailable[$p->getId()] ?? null;
+                    if (false === $response?->isAvailable($saturday)) {
                         return null;
                     }
-                    $cout = $this->cost($p, $postes[$idPoste], $date, $debut, $services[$p->getId()] ?? []);
+                    $cost = $this->cost($p, $duties[$dutyId], $date, $start, $services[$p->getId()] ?? []);
 
-                    return null === $cout ? null : $cout + ($reponse?->isUncertain($samedi) ? self::UNCERTAIN : 0);
-                }, $personnes);
+                    return null === $cost ? null : $cost + ($response?->isUncertain($saturday) ? self::UNCERTAIN : 0);
+                }, $people);
             }
-            foreach (Allocation::cheapest($couts) as $i => $colonne) {
-                $personne = null === $colonne ? null : $personnes[$colonne];
-                $proposition[$date][$places[$i]][] = $personne;
-                if (null !== $personne) {
-                    $services[$personne->getId()][] = [$date, $places[$i]];
+            foreach (Allocation::cheapest($costs) as $i => $column) {
+                $person = null === $column ? null : $people[$column];
+                $proposal[$date][$slots[$i]][] = $person;
+                if (null !== $person) {
+                    $services[$person->getId()][] = [$date, $slots[$i]];
                 }
             }
         }
 
-        return $proposition;
+        return $proposal;
     }
 
     /** @return array<int, list<array{string, int}>> personne => [date, poste] de ses services */
-    private function services(\App\Entity\Quarter $trimestre, string $debut): array
+    private function services(\App\Entity\Quarter $quarter, string $start): array
     {
-        $depuis = (new \DateTimeImmutable($debut))->modify(sprintf('-%d days', self::DAYS_BEFORE))->format('Y-m-d');
+        $since = (new \DateTimeImmutable($start))->modify(sprintf('-%d days', self::DAYS_BEFORE))->format('Y-m-d');
         $services = [];
         /** @var Assignment $a */
         foreach ($this->assignments->findAll() as $a) {
             $date = $a->getDate()->format('Y-m-d');
-            if (null !== $a->getPerson() && ($a->getQuarter() === $trimestre || ($date >= $depuis && $date < $debut))) {
+            if (null !== $a->getPerson() && ($a->getQuarter() === $quarter || ($date >= $since && $date < $start))) {
                 $services[$a->getPerson()->getId()][] = [$date, $a->getDuty()->getId()];
             }
         }
@@ -142,30 +142,30 @@ final class Proposal
     }
 
     /** @param list<array{string, int}> $services */
-    private function cost(\App\Entity\Person $personne, \App\Entity\Duty $poste, string $date, string $debut, array $services): ?float
+    private function cost(\App\Entity\Person $person, \App\Entity\Duty $duty, string $date, string $start, array $services): ?float
     {
-        if (!$personne->canHold($poste)) {
+        if (!$person->canHold($duty)) {
             return null;
         }
-        $cout = 0.0;
-        $jour = new \DateTimeImmutable($date);
-        foreach ($services as [$autre, $idPoste]) {
-            $ecart = $jour->diff(new \DateTimeImmutable($autre))->days;
-            if (0 === $ecart) {
+        $cost = 0.0;
+        $day = new \DateTimeImmutable($date);
+        foreach ($services as [$other, $dutyId]) {
+            $gap = $day->diff(new \DateTimeImmutable($other))->days;
+            if (0 === $gap) {
                 return null;
             }
-            foreach (self::TOO_CLOSE as $jours => $penalite) {
-                if ($ecart <= $jours) {
-                    $cout += $penalite;
+            foreach (self::TOO_CLOSE as $days => $penalty) {
+                if ($gap <= $days) {
+                    $cost += $penalty;
                     break;
                 }
             }
-            $cout += $autre < $debut ? self::PER_SERVICE_BEFORE : self::PER_SERVICE;
-            if ($idPoste === $poste->getId()) {
-                $cout += self::PER_SERVICE_SAME_ROLE;
+            $cost += $other < $start ? self::PER_SERVICE_BEFORE : self::PER_SERVICE;
+            if ($dutyId === $duty->getId()) {
+                $cost += self::PER_SERVICE_SAME_ROLE;
             }
         }
 
-        return $cout;
+        return $cost;
     }
 }

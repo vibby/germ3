@@ -51,20 +51,20 @@ class ApiToken
     #[ORM\Column(name: 'ecriture', options: ['default' => false])]
     private bool $canWrite = false;
 
-    public function __construct(\App\Entity\Person $personne, string $nom, string $jeton, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe, bool $ecriture = false)
+    public function __construct(\App\Entity\Person $person, string $name, string $token, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt, bool $writable = false)
     {
-        $this->canWrite = $ecriture;
-        $this->person = $personne;
-        $this->name = $nom;
-        $this->fingerprint = self::fingerprint($jeton);
-        $this->ending = substr($jeton, -4);
-        $this->createdAt = $creeLe;
-        $this->expiresAt = $expireLe;
+        $this->canWrite = $writable;
+        $this->person = $person;
+        $this->name = $name;
+        $this->fingerprint = self::fingerprint($token);
+        $this->ending = substr($token, -4);
+        $this->createdAt = $createdAt;
+        $this->expiresAt = $expiresAt;
     }
 
-    public static function fingerprint(string $jeton): string
+    public static function fingerprint(string $token): string
     {
-        return hash('sha256', $jeton);
+        return hash('sha256', $token);
     }
 
     public function getId(): ?int
@@ -107,13 +107,13 @@ class ApiToken
         return $this->canWrite;
     }
 
-    public function isValid(\DateTimeImmutable $maintenant): bool
+    public function isValid(\DateTimeImmutable $now): bool
     {
-        return $maintenant < $this->expiresAt;
+        return $now < $this->expiresAt;
     }
 
-    public function use(\DateTimeImmutable $maintenant): void
+    public function use(\DateTimeImmutable $now): void
     {
-        $this->usedAt = $maintenant;
+        $this->usedAt = $now;
     }
 }

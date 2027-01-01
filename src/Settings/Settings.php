@@ -20,46 +20,46 @@ final class Settings
     ) {
     }
 
-    public function read(string $nom): ?string
+    public function read(string $name): ?string
     {
-        $valeur = $this->em->find(\App\Entity\Setting::class, $nom)?->getValue();
-        if (null === $valeur || !str_starts_with($valeur, self::ENCRYPTED_PREFIX)) {
-            return $valeur;
+        $value = $this->em->find(\App\Entity\Setting::class, $name)?->getValue();
+        if (null === $value || !str_starts_with($value, self::ENCRYPTED_PREFIX)) {
+            return $value;
         }
 
-        $brut = base64_decode(substr($valeur, \strlen(self::ENCRYPTED_PREFIX)), true);
-        if (false === $brut || \strlen($brut) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
+        $raw = base64_decode(substr($value, \strlen(self::ENCRYPTED_PREFIX)), true);
+        if (false === $raw || \strlen($raw) <= SODIUM_CRYPTO_SECRETBOX_NONCEBYTES) {
             return null;
         }
-        $clair = sodium_crypto_secretbox_open(
-            substr($brut, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
-            substr($brut, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
+        $plain = sodium_crypto_secretbox_open(
+            substr($raw, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
+            substr($raw, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES),
             $this->key(),
         );
 
         // Illisible si APP_SECRET a changé : il faudra ressaisir la valeur.
-        return false === $clair ? null : $clair;
+        return false === $plain ? null : $plain;
     }
 
-    public function write(string $nom, string $valeur, bool $secret = false): void
+    public function write(string $name, string $value, bool $secret = false): void
     {
         if ($secret) {
             $nonce = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-            $valeur = self::ENCRYPTED_PREFIX.base64_encode($nonce.sodium_crypto_secretbox($valeur, $nonce, $this->key()));
+            $value = self::ENCRYPTED_PREFIX.base64_encode($nonce.sodium_crypto_secretbox($value, $nonce, $this->key()));
         }
-        $reglage = $this->em->find(\App\Entity\Setting::class, $nom);
-        if (null === $reglage) {
-            $this->em->persist(new \App\Entity\Setting($nom, $valeur));
+        $setting = $this->em->find(\App\Entity\Setting::class, $name);
+        if (null === $setting) {
+            $this->em->persist(new \App\Entity\Setting($name, $value));
         } else {
-            $reglage->change($valeur);
+            $setting->change($value);
         }
         $this->em->flush();
     }
 
     /** La valeur telle qu'elle est stockée en base. */
-    public function raw(string $nom): ?string
+    public function raw(string $name): ?string
     {
-        return $this->em->find(\App\Entity\Setting::class, $nom)?->getValue();
+        return $this->em->find(\App\Entity\Setting::class, $name)?->getValue();
     }
 
     private function key(): string

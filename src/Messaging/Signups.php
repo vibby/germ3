@@ -44,24 +44,24 @@ final class Signups
      *
      * @throws SendRefused
      */
-    public function invite(\App\Entity\Person $personne, string $invitePar): void
+    public function invite(\App\Entity\Person $person, string $invitedBy): void
     {
-        if (null === $personne->getEmail()) {
+        if (null === $person->getEmail()) {
             throw new SendRefused('First enter their e-mail address.');
         }
-        $jeton = $personne->inviteToChoose($this->clock->now());
+        $token = $person->inviteToChoose($this->clock->now());
         $this->em->flush();
         $variables = [
-            'prenom' => $personne->getFirstName(),
-            'invite_par' => $invitePar,
-            'lien' => $this->urls->generate('signup', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+            'prenom' => $person->getFirstName(),
+            'invite_par' => $invitedBy,
+            'lien' => $this->urls->generate('signup', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
             'canaux' => array_values($this->channels()),
-            'langue' => InLanguage::of($personne),
+            'langue' => InLanguage::of($person),
         ];
         try {
             // Dans la langue de la personne, pas dans celle du responsable qui l'invite.
             $this->mailer->send($this->inLanguage->run($variables['langue'], fn () => (new Email())
-                ->to($personne->getEmail())
+                ->to($person->getEmail())
                 ->subject($this->translator->trans('Schedule: how do you want to receive your messages?'))
                 ->text($this->twig->render('signup/email.txt.twig', $variables))
                 ->html($this->twig->render('signup/email.html.twig', $variables))));
@@ -70,17 +70,17 @@ final class Signups
         }
     }
 
-    public function find(string $jeton): ?\App\Entity\Person
+    public function find(string $token): ?\App\Entity\Person
     {
-        $personne = '' === $jeton ? null : $this->people->findOneBy(['signupToken' => hash('sha256', $jeton)]);
+        $person = '' === $token ? null : $this->people->findOneBy(['signupToken' => hash('sha256', $token)]);
 
-        return null !== $personne && $personne->signupValid($this->clock->now()) ? $personne : null;
+        return null !== $person && $person->signupValid($this->clock->now()) ? $person : null;
     }
 
     /** @return array<string, string> les canaux que germ peut utiliser aujourd'hui */
     public function channels(): array
     {
-        return array_filter(\App\Entity\Person::CHANNELS, fn (string $canal) => match ($canal) {
+        return array_filter(\App\Entity\Person::CHANNELS, fn (string $channel) => match ($channel) {
             \App\Entity\Person::CHANNEL_WHATSAPP => $this->whatsapp->isConfigured(),
             \App\Entity\Person::CHANNEL_TELEGRAM => $this->telegram->isConfigured(),
             default => true,

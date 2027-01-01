@@ -19,7 +19,7 @@ final class GoogleController extends AbstractController
     /** Pages où revenir après la connexion. */
     private const RETURN_ROUTES = ['quarters', 'settings'];
 
-    public function __construct(private readonly GoogleAuthorization $autorisation)
+    public function __construct(private readonly GoogleAuthorization $authorization)
     {
     }
 
@@ -29,17 +29,17 @@ final class GoogleController extends AbstractController
         if (!$this->isCsrfTokenValid('google', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        if (!$this->autorisation->isConfigured()) {
+        if (!$this->authorization->isConfigured()) {
             $this->addFlash('error', 'First fill in the Google application credentials.');
 
             return $this->redirectToRoute('settings');
         }
-        $etat = bin2hex(random_bytes(16));
-        $request->getSession()->set('google_etat', $etat);
-        $retour = (string) $request->request->get('retour');
-        $request->getSession()->set('google_retour_vers', \in_array($retour, self::RETURN_ROUTES, true) ? $retour : 'quarters');
+        $state = bin2hex(random_bytes(16));
+        $request->getSession()->set('google_etat', $state);
+        $back = (string) $request->request->get('retour');
+        $request->getSession()->set('google_retour_vers', \in_array($back, self::RETURN_ROUTES, true) ? $back : 'quarters');
 
-        return $this->redirect($this->autorisation->consentUrl($this->callbackUrl(), $etat));
+        return $this->redirect($this->authorization->consentUrl($this->callbackUrl(), $state));
     }
 
     #[Route(['fr' => '/google/identifiants', 'en' => '/en/google/credentials', 'de' => '/de/google/zugangsdaten', 'es' => '/es/google/credenciales', 'pt' => '/pt/google/credenciais'], name: 'google_credentials', methods: ['POST'])]
@@ -55,15 +55,15 @@ final class GoogleController extends AbstractController
 
             return $this->redirectToRoute('settings');
         }
-        if ('' === $secret && !$this->autorisation->hasSecret()) {
+        if ('' === $secret && !$this->authorization->hasSecret()) {
             $this->addFlash('error', 'Enter the client secret.');
 
             return $this->redirectToRoute('settings');
         }
-        $avait = $this->autorisation->isConnected();
-        $this->autorisation->changeCredentials($clientId, $secret);
-        $this->autorisation->saveApiKey((string) $request->request->get('cle_api'));
-        $this->addFlash('success', $avait && !$this->autorisation->isConnected()
+        $had = $this->authorization->isConnected();
+        $this->authorization->changeCredentials($clientId, $secret);
+        $this->authorization->saveApiKey((string) $request->request->get('cle_api'));
+        $this->addFlash('success', $had && !$this->authorization->isConnected()
             ? 'Google credentials saved. The client ID has changed: reconnect the Google account.'
             : 'Google credentials saved.');
 
@@ -73,55 +73,55 @@ final class GoogleController extends AbstractController
     #[Route('/google/retour', name: 'google_callback', methods: ['GET'])]
     public function callback(Request $request): Response
     {
-        $etat = $request->getSession()->remove('google_etat');
-        $vers = $request->getSession()->remove('google_retour_vers');
-        $vers = \in_array($vers, self::RETURN_ROUTES, true) ? $vers : 'quarters';
-        if (!$etat || !hash_equals($etat, (string) $request->query->get('state'))) {
+        $state = $request->getSession()->remove('google_etat');
+        $to = $request->getSession()->remove('google_retour_vers');
+        $to = \in_array($to, self::RETURN_ROUTES, true) ? $to : 'quarters';
+        if (!$state || !hash_equals($state, (string) $request->query->get('state'))) {
             $this->addFlash('error', 'The connection to Google did not succeed. Start again.');
 
-            return $this->redirectToRoute($vers);
+            return $this->redirectToRoute($to);
         }
         if ($request->query->has('error')) {
             $this->addFlash('error', t('Google refused the authorisation: %erreur%', ['%erreur%' => (string) $request->query->get('error')]));
 
-            return $this->redirectToRoute($vers);
+            return $this->redirectToRoute($to);
         }
 
         try {
-            $this->autorisation->saveCode((string) $request->query->get('code'), $this->callbackUrl());
+            $this->authorization->saveCode((string) $request->query->get('code'), $this->callbackUrl());
             $this->addFlash('success', 'The Google account is connected.');
         } catch (\Throwable $e) {
             $this->addFlash('error', t('Google refused the code exchange: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
-        return $this->redirectToRoute($vers);
+        return $this->redirectToRoute($to);
     }
 
     /** Ce dont le sélecteur Google a besoin dans le navigateur. */
     #[Route(['fr' => '/google/selecteur', 'en' => '/en/google/picker', 'de' => '/de/google/auswahl', 'es' => '/es/google/selector', 'pt' => '/pt/google/seletor'], name: 'google_picker', methods: ['GET'])]
-    public function picker(TranslatorInterface $traducteur): JsonResponse
+    public function picker(TranslatorInterface $translator): JsonResponse
     {
-        if (!$this->autorisation->pickerReady()) {
-            return $this->noCache(new JsonResponse(['erreur' => $traducteur->trans('Connect the Google account and fill in the API key in the settings.')], 409));
+        if (!$this->authorization->pickerReady()) {
+            return $this->noCache(new JsonResponse(['erreur' => $translator->trans('Connect the Google account and fill in the API key in the settings.')], 409));
         }
         try {
-            $jeton = $this->autorisation->accessToken();
+            $token = $this->authorization->accessToken();
         } catch (\Throwable $e) {
-            return $this->noCache(new JsonResponse(['erreur' => $traducteur->trans('Google refused the token: %erreur%', ['%erreur%' => Translatable::of($e)->trans($traducteur)])], 502));
+            return $this->noCache(new JsonResponse(['erreur' => $translator->trans('Google refused the token: %erreur%', ['%erreur%' => Translatable::of($e)->trans($translator)])], 502));
         }
 
         return $this->noCache(new JsonResponse([
-            'jeton' => $jeton,
-            'cle' => $this->autorisation->apiKey(),
-            'projet' => $this->autorisation->projectNumber(),
+            'jeton' => $token,
+            'cle' => $this->authorization->apiKey(),
+            'projet' => $this->authorization->projectNumber(),
         ]));
     }
 
-    private function noCache(JsonResponse $reponse): JsonResponse
+    private function noCache(JsonResponse $response): JsonResponse
     {
-        $reponse->headers->set('Cache-Control', 'no-store');
+        $response->headers->set('Cache-Control', 'no-store');
 
-        return $reponse;
+        return $response;
     }
 
     private function callbackUrl(): string

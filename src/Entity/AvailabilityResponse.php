@@ -44,10 +44,10 @@ class AvailabilityResponse
     #[ORM\Column(name: 'repondu_le')]
     private \DateTimeImmutable $answeredAt;
 
-    public function __construct(\App\Entity\Person $personne, string $periode)
+    public function __construct(\App\Entity\Person $person, string $period)
     {
-        $this->person = $personne;
-        $this->period = $periode;
+        $this->person = $person;
+        $this->period = $period;
         $this->answeredAt = new \DateTimeImmutable();
     }
 
@@ -74,42 +74,42 @@ class AvailabilityResponse
     }
 
     /**
-     * @param list<string> $indisponible
-     * @param list<string> $incertain
+     * @param list<string> $unavailableOne
+     * @param list<string> $uncertain
      */
-    public function answer(array $indisponible, \DateTimeImmutable $le, array $incertain = []): void
+    public function answer(array $unavailableOne, \DateTimeImmutable $the, array $uncertain = []): void
     {
-        $this->unavailable = self::sort($indisponible);
-        $this->uncertain = self::sort(array_diff($incertain, $this->unavailable));
-        $this->answeredAt = $le;
+        $this->unavailable = self::sort($unavailableOne);
+        $this->uncertain = self::sort(array_diff($uncertain, $this->unavailable));
+        $this->answeredAt = $the;
     }
 
     /** @return self::AVAILABLE|self::UNAVAILABLE|self::UNCERTAIN */
-    public function state(string $samedi): string
+    public function state(string $saturday): string
     {
         return match (true) {
-            \in_array($samedi, $this->unavailable, true) => self::UNAVAILABLE,
-            \in_array($samedi, $this->getUncertain(), true) => self::UNCERTAIN,
+            \in_array($saturday, $this->unavailable, true) => self::UNAVAILABLE,
+            \in_array($saturday, $this->getUncertain(), true) => self::UNCERTAIN,
             default => self::AVAILABLE,
         };
     }
 
-    public function isUncertain(string $samedi): bool
+    public function isUncertain(string $saturday): bool
     {
-        return self::UNCERTAIN === $this->state($samedi);
+        return self::UNCERTAIN === $this->state($saturday);
     }
 
     /**
-     * @param array<string> $samedis
+     * @param array<string> $saturdays
      *
      * @return list<string>
      */
-    private static function sort(array $samedis): array
+    private static function sort(array $saturdays): array
     {
-        $samedis = array_values(array_unique($samedis));
-        sort($samedis);
+        $saturdays = array_values(array_unique($saturdays));
+        sort($saturdays);
 
-        return $samedis;
+        return $saturdays;
     }
 
     public function getAnsweredAt(): \DateTimeImmutable
@@ -118,8 +118,8 @@ class AvailabilityResponse
     }
 
     /** Faux seulement pour « pas disponible » : « je ne sais pas encore » reste possible. */
-    public function isAvailable(string $samedi): bool
+    public function isAvailable(string $saturday): bool
     {
-        return !\in_array($samedi, $this->unavailable, true);
+        return !\in_array($saturday, $this->unavailable, true);
     }
 }

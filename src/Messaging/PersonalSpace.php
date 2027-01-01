@@ -44,34 +44,34 @@ final class PersonalSpace
      *
      * @return array{texte: string, liens: list<array{texte: string, adresse: string}>}|null
      */
-    public function response(\App\Entity\Person $personne): ?array
+    public function response(\App\Entity\Person $person): ?array
     {
-        if (null === $personne->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$personne->getId())->consume()->isAccepted()) {
+        if (null === $person->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$person->getId())->consume()->isAccepted()) {
             return null;
         }
-        return ['texte' => $this->templates->text('reponse_libre'), 'liens' => $this->links->create($personne)];
+        return ['texte' => $this->templates->text('reponse_libre'), 'liens' => $this->links->create($person)];
     }
 
     /** Pour WhatsApp, où les liens sont dans le texte. */
-    public static function asText(array $reponse): string
+    public static function asText(array $response): string
     {
-        $lignes = [$reponse['texte'], ''];
-        foreach ($reponse['liens'] as $lien) {
-            $lignes[] = $lien['texte'].' : '.$lien['adresse'];
+        $rows = [$response['texte'], ''];
+        foreach ($response['liens'] as $link) {
+            $rows[] = $link['texte'].' : '.$link['adresse'];
         }
 
-        return implode("\n", $lignes);
+        return implode("\n", $rows);
     }
 
-    public function find(string $jeton): ?\App\Entity\PersonalLink
+    public function find(string $token): ?\App\Entity\PersonalLink
     {
-        $lien = '' === $jeton ? null : $this->em->getRepository(\App\Entity\PersonalLink::class)->findOneBy(['fingerprint' => hash('sha256', $jeton)]);
+        $link = '' === $token ? null : $this->em->getRepository(\App\Entity\PersonalLink::class)->findOneBy(['fingerprint' => hash('sha256', $token)]);
 
-        return null !== $lien && $lien->isValid($this->clock->now()) ? $lien : null;
+        return null !== $link && $link->isValid($this->clock->now()) ? $link : null;
     }
 
     /** @return list<\App\Entity\Assignment> à partir d'aujourd'hui, dans l'ordre */
-    public function upcomingServices(\App\Entity\Person $personne): array
+    public function upcomingServices(\App\Entity\Person $person): array
     {
         return $this->em->createQueryBuilder()
             ->select('a', 'p')
@@ -79,7 +79,7 @@ final class PersonalSpace
             ->join('a.duty', 'p')
             ->where('a.person = :personne')
             ->andWhere('a.date >= :aujourdhui')
-            ->setParameter('personne', $personne)
+            ->setParameter('personne', $person)
             ->setParameter('aujourdhui', $this->today(), Types::DATE_IMMUTABLE)
             ->orderBy('a.date', 'ASC')
             ->addOrderBy('a.position', 'ASC')
@@ -87,18 +87,18 @@ final class PersonalSpace
     }
 
     /** @return string ce qui est montré à la personne */
-    public function declareUnavailable(\App\Entity\Person $personne, \App\Entity\Assignment $place): string
+    public function declareUnavailable(\App\Entity\Person $person, \App\Entity\Assignment $slot): string
     {
-        if ($place->getPerson() !== $personne || $place->getDate() < $this->today()) {
+        if ($slot->getPerson() !== $person || $slot->getDate() < $this->today()) {
             return 'Ce service n’est plus le tien.';
         }
-        if (Status::Refused === $place->getStatus()) {
+        if (Status::Refused === $slot->getStatus()) {
             return 'C’était déjà noté.';
         }
-        $recu = \App\Entity\ReceivedMessage::buttonReply(self::CHANNEL_PAGE, $personne, sprintf('Indisponible pour %s', mb_strtolower($place->getDuty()->getLabel())), $this->clock->now());
-        $recu->understand(Status::Refused, $place->getDate());
-        $this->em->persist($recu);
-        $this->replies->apply([$place], Status::Refused);
+        $received = \App\Entity\ReceivedMessage::buttonReply(self::CHANNEL_PAGE, $person, sprintf('Indisponible pour %s', mb_strtolower($slot->getDuty()->getLabel())), $this->clock->now());
+        $received->understand(Status::Refused, $slot->getDate());
+        $this->em->persist($received);
+        $this->replies->apply([$slot], Status::Refused);
         $this->em->flush();
 
         return 'C’est noté : ta place est libérée, et ton responsable est prévenu. Merci d’avoir prévenu.';

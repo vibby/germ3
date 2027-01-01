@@ -54,8 +54,8 @@ final class TexteTest extends TestCase
         foreach (['Baptême', 'SAINTE CÈNE', 'Explorateurs', 'Aînés', 'Semaine', 'de prière J.A.', "DE L'UNION", 'à', '? GYD ?', '(Plessé)', '15H', 'Réunion : salle 2'] as $note) {
             self::assertTrue(Text::looksLikeNote($note), $note);
         }
-        foreach (['Iris', 'Pascal P.', 'Pascal A', 'Léa D.', 'Jean-Marc', 'Noah (Plessé)'] as $nom) {
-            self::assertFalse(Text::looksLikeNote($nom), $nom);
+        foreach (['Iris', 'Pascal P.', 'Pascal A', 'Léa D.', 'Jean-Marc', 'Noah (Plessé)'] as $name) {
+            self::assertFalse(Text::looksLikeNote($name), $name);
         }
     }
 

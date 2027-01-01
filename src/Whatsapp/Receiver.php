@@ -42,35 +42,35 @@ final class Receiver
     /** @param array<mixed> $notification */
     public function record(array $notification): void
     {
-        foreach (self::listReply($notification, 'entry') as $entree) {
-            foreach (self::listReply($entree, 'changes') as $changement) {
-                $valeur = $changement['value'] ?? null;
-                if ('messages' !== ($changement['field'] ?? null) || !\is_array($valeur)) {
+        foreach (self::listReply($notification, 'entry') as $entry) {
+            foreach (self::listReply($entry, 'changes') as $change) {
+                $value = $change['value'] ?? null;
+                if ('messages' !== ($change['field'] ?? null) || !\is_array($value)) {
                     continue;
                 }
-                foreach (self::listReply($valeur, 'messages') as $message) {
+                foreach (self::listReply($value, 'messages') as $message) {
                     $id = self::textOrNull($message['id'] ?? null);
                     if (null === $id || null !== $this->received->findOneBy(['externalId' => $id])) {
                         continue;
                     }
-                    $recu = $this->message($id, $message, self::listReply($valeur, 'contacts'));
-                    $this->em->persist($recu);
+                    $received = $this->message($id, $message, self::listReply($value, 'contacts'));
+                    $this->em->persist($received);
                     // Un par un : le suivant peut être un doublon ou une autre réponse.
                     $this->em->flush();
                     if (null !== $this->quotedRequest) {
                         try {
-                            $this->replacements->answer($recu, $this->quotedRequest);
+                            $this->replacements->answer($received, $this->quotedRequest);
                         } catch (\Throwable $e) {
                             $this->logger->warning('Réponse à une demande de remplacement non traitée : {erreur}', ['erreur' => $e->getMessage()]);
                         }
                     }
                     // Une réaction (emoji posé sur un message) n'appelle pas de réponse.
                     if ('reaction' !== ($message['type'] ?? null) && null === $this->quotedRequest) {
-                        $this->sendLinks($recu);
+                        $this->sendLinks($received);
                     }
                 }
-                foreach (self::listReply($valeur, 'statuses') as $statut) {
-                    $this->track($statut);
+                foreach (self::listReply($value, 'statuses') as $status) {
+                    $this->track($status);
                 }
             }
         }
@@ -83,40 +83,40 @@ final class Receiver
      */
     private function message(string $id, array $message, array $contacts): \App\Entity\ReceivedMessage
     {
-        $brut = $message['from'] ?? null;
-        $numero = \is_string($brut) && preg_match('/^\d{5,15}$/', $brut) ? '+'.$brut : null;
-        $expediteur = self::textOrNull($message['from_user_id'] ?? null);
-        $nom = '';
+        $raw = $message['from'] ?? null;
+        $number = \is_string($raw) && preg_match('/^\d{5,15}$/', $raw) ? '+'.$raw : null;
+        $sender = self::textOrNull($message['from_user_id'] ?? null);
+        $name = '';
         foreach ($contacts as $contact) {
-            $memeNumero = null !== $numero && ($contact['wa_id'] ?? null) === $brut;
-            if ($memeNumero || (null !== $expediteur && ($contact['user_id'] ?? null) === $expediteur)) {
-                $nom = self::textOrNull($contact['profile']['name'] ?? null) ?? self::textOrNull($contact['profile']['username'] ?? null) ?? '';
+            $sameNumber = null !== $number && ($contact['wa_id'] ?? null) === $raw;
+            if ($sameNumber || (null !== $sender && ($contact['user_id'] ?? null) === $sender)) {
+                $name = self::textOrNull($contact['profile']['name'] ?? null) ?? self::textOrNull($contact['profile']['username'] ?? null) ?? '';
                 break;
             }
         }
-        $secondes = $message['timestamp'] ?? null;
-        $date = (new \DateTimeImmutable())->setTimestamp(is_numeric($secondes) ? (int) $secondes : time());
+        $seconds = $message['timestamp'] ?? null;
+        $date = (new \DateTimeImmutable())->setTimestamp(is_numeric($seconds) ? (int) $seconds : time());
 
         // Le rappel cité dit qui répond, même si un numéro est partagé ou absent.
-        $cite = self::textOrNull($message['context']['id'] ?? null);
-        $rappel = null === $cite ? null : $this->sent->findOneBy(['externalId' => $cite]);
-        $personne = $rappel?->getPerson() ?? $this->person($numero, $expediteur);
+        $quoted = self::textOrNull($message['context']['id'] ?? null);
+        $reminder = null === $quoted ? null : $this->sent->findOneBy(['externalId' => $quoted]);
+        $person = $reminder?->getPerson() ?? $this->person($number, $sender);
         // Réponse au message des services du trimestre : « Tout est bon » confirme ses places.
-        $services = \App\Entity\SentMessage::SUBJECT_SERVICES === $rappel?->getSubject() ? $rappel : null;
+        $services = \App\Entity\SentMessage::SUBJECT_SERVICES === $reminder?->getSubject() ? $reminder : null;
         // Réponse à un message qui n'est pas un rappel (lien des disponibilités) : rien à confirmer.
-        if (null !== $rappel?->getSubject()) {
-            $rappel = $cite = null;
+        if (null !== $reminder?->getSubject()) {
+            $reminder = $quoted = null;
         }
 
-        $recu = new \App\Entity\ReceivedMessage($id, $personne, $numero, $expediteur, $nom, self::content($message), $date);
-        $this->quotedRequest = null !== $rappel?->getRequest() ? $rappel : null;
+        $received = new \App\Entity\ReceivedMessage($id, $person, $number, $sender, $name, self::content($message), $date);
+        $this->quotedRequest = null !== $reminder?->getRequest() ? $reminder : null;
         if (null !== $services) {
-            $this->replies->allGood($recu, $services);
+            $this->replies->allGood($received, $services);
         } elseif (null === $this->quotedRequest) {
-            $this->replies->handle($recu, null !== $cite, $rappel);
+            $this->replies->handle($received, null !== $quoted, $reminder);
         }
 
-        return $recu;
+        return $received;
     }
 
     /**
@@ -124,17 +124,17 @@ final class Receiver
      * bot ne sait pas répondre, il envoie le message générique avec les liens
      * vers les réglages et les prochains services.
      */
-    private function sendLinks(\App\Entity\ReceivedMessage $recu): void
+    private function sendLinks(\App\Entity\ReceivedMessage $received): void
     {
-        $personne = $recu->getPerson();
-        if (null === $personne || null === $recu->getPhone() || null !== $recu->getReply() || Replies::isShortReply($recu->getText())) {
+        $person = $received->getPerson();
+        if (null === $person || null === $received->getPhone() || null !== $received->getReply() || Replies::isShortReply($received->getText())) {
             return;
         }
         try {
-            $reponse = $this->personalSpace->response($personne);
-            if (null !== $reponse) {
+            $response = $this->personalSpace->response($person);
+            if (null !== $response) {
                 // Réponse dans les 24 heures qui suivent son message : un texte libre est permis.
-                $this->client->sendText($recu->getPhone(), PersonalSpace::asText($reponse));
+                $this->client->sendText($received->getPhone(), PersonalSpace::asText($response));
             }
         } catch (\Throwable $e) {
             $this->logger->warning('Liens personnels non envoyés par WhatsApp : {erreur}', ['erreur' => $e->getMessage()]);
@@ -142,18 +142,18 @@ final class Receiver
     }
 
     /** Par son numéro ou, s'il manque, d'après ses messages précédents. */
-    private function person(?string $numero, ?string $expediteur): ?\App\Entity\Person
+    private function person(?string $number, ?string $sender): ?\App\Entity\Person
     {
-        $personne = null === $numero ? null : $this->people->findOneBy(['phone' => $numero]);
-        if (null === $personne && null === $numero && null !== $expediteur) {
-            foreach ($this->received->findBy(['sender' => $expediteur], ['id' => 'DESC']) as $precedent) {
-                if (null !== $precedent->getPerson()) {
-                    return $precedent->getPerson();
+        $person = null === $number ? null : $this->people->findOneBy(['phone' => $number]);
+        if (null === $person && null === $number && null !== $sender) {
+            foreach ($this->received->findBy(['sender' => $sender], ['id' => 'DESC']) as $previous) {
+                if (null !== $previous->getPerson()) {
+                    return $previous->getPerson();
                 }
             }
         }
 
-        return $personne;
+        return $person;
     }
 
     /** @param array<mixed> $message */
@@ -161,33 +161,33 @@ final class Receiver
     {
         $type = \is_string($message['type'] ?? null) ? $message['type'] : '';
         $detail = \is_array($message[$type] ?? null) ? $message[$type] : [];
-        $texte = match ($type) {
+        $text = match ($type) {
             'text' => $detail['body'] ?? null,
             'button' => $detail['text'] ?? null,
             'interactive' => $detail['button_reply']['title'] ?? $detail['list_reply']['title'] ?? null,
             'reaction' => $detail['emoji'] ?? null,
             default => $detail['caption'] ?? null,
         };
-        $texte = \is_string($texte) ? $texte : '';
-        if (\in_array($type, ['text', 'button', 'interactive'], true) && '' !== $texte) {
-            return $texte;
+        $text = \is_string($text) ? $text : '';
+        if (\in_array($type, ['text', 'button', 'interactive'], true) && '' !== $text) {
+            return $text;
         }
 
-        return trim(sprintf('[%s] %s', self::NO_TEXT[$type] ?? 'message non lisible ici', $texte));
+        return trim(sprintf('[%s] %s', self::NO_TEXT[$type] ?? 'message non lisible ici', $text));
     }
 
-    /** @param array<mixed> $statut */
-    private function track(array $statut): void
+    /** @param array<mixed> $status */
+    private function track(array $status): void
     {
-        $id = self::textOrNull($statut['id'] ?? null);
-        $envoye = null === $id ? null : $this->sent->findOneBy(['externalId' => $id]);
-        if (null === $envoye || !\is_string($statut['status'] ?? null)) {
+        $id = self::textOrNull($status['id'] ?? null);
+        $sent = null === $id ? null : $this->sent->findOneBy(['externalId' => $id]);
+        if (null === $sent || !\is_string($status['status'] ?? null)) {
             return;
         }
-        $erreur = self::listReply($statut, 'errors')[0] ?? [];
-        $detail = $erreur['error_data']['details'] ?? $erreur['title'] ?? null;
-        $code = $erreur['code'] ?? null;
-        $envoye->track($statut['status'], sprintf(
+        $error = self::listReply($status, 'errors')[0] ?? [];
+        $detail = $error['error_data']['details'] ?? $error['title'] ?? null;
+        $code = $error['code'] ?? null;
+        $sent->track($status['status'], sprintf(
             'Non remis : %s (code %s).',
             \is_string($detail) ? rtrim($detail, '.') : 'raison inconnue',
             \is_scalar($code) ? $code : '?',
@@ -195,17 +195,17 @@ final class Receiver
     }
 
     /**
-     * @param array<mixed> $donnees
+     * @param array<mixed> $data
      *
      * @return list<array<mixed>>
      */
-    private static function listReply(array $donnees, string $cle): array
+    private static function listReply(array $data, string $key): array
     {
-        return \is_array($donnees[$cle] ?? null) ? array_values(array_filter($donnees[$cle], 'is_array')) : [];
+        return \is_array($data[$key] ?? null) ? array_values(array_filter($data[$key], 'is_array')) : [];
     }
 
-    private static function textOrNull(mixed $valeur): ?string
+    private static function textOrNull(mixed $value): ?string
     {
-        return \is_string($valeur) && '' !== $valeur ? mb_substr($valeur, 0, 255) : null;
+        return \is_string($value) && '' !== $value ? mb_substr($value, 0, 255) : null;
     }
 }

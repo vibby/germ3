@@ -57,32 +57,32 @@ final class Replies
     /**
      * À appeler avant d'enregistrer le message.
      *
-     * @param bool             $cite   le message répond à un message précis
-     * @param ?\App\Entity\SentMessage $rappel ce message, si c'est un de nos rappels
+     * @param bool             $quoted   le message répond à un message précis
+     * @param ?\App\Entity\SentMessage $reminder ce message, si c'est un de nos rappels
      */
-    public function handle(\App\Entity\ReceivedMessage $message, bool $cite, ?\App\Entity\SentMessage $rappel): void
+    public function handle(\App\Entity\ReceivedMessage $message, bool $quoted, ?\App\Entity\SentMessage $reminder): void
     {
-        $reponse = self::understand($message->getText());
-        $personne = $message->getPerson();
-        if (null === $reponse || null === $personne || ($cite && null === $rappel)) {
+        $response = self::understand($message->getText());
+        $person = $message->getPerson();
+        if (null === $response || null === $person || ($quoted && null === $reminder)) {
             return;
         }
-        $aujourdhui = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
-        $jour = $rappel?->getDate() ?? $this->onlyRemindedDay($message, $aujourdhui);
-        if (null === $jour || $jour < $aujourdhui) {
+        $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
+        $day = $reminder?->getDate() ?? $this->onlyRemindedDay($message, $today);
+        if (null === $day || $day < $today) {
             return;
         }
-        $places = $this->assignments->findBy(['person' => $personne, 'date' => $jour]);
-        $precedente = $this->received->derniereReponse($personne, $jour);
+        $slots = $this->assignments->findBy(['person' => $person, 'date' => $day]);
+        $prior = $this->received->lastReply($person, $day);
         // Un « ok » isolé après une première réponse peut parler d'autre chose.
-        if ([] === $places || (null !== $precedente && !$cite && Status::Confirmed === $reponse)) {
+        if ([] === $slots || (null !== $prior && !$quoted && Status::Confirmed === $response)) {
             return;
         }
 
-        $message->understand($reponse, $jour);
+        $message->understand($response, $day);
         // Meta peut livrer dans le désordre : la réponse écrite en dernier l'emporte.
-        if (null === $precedente || $precedente->getSentAt() <= $message->getSentAt()) {
-            $this->apply($places, $reponse);
+        if (null === $prior || $prior->getSentAt() <= $message->getSentAt()) {
+            $this->apply($slots, $response);
         }
     }
 
@@ -91,15 +91,15 @@ final class Replies
      * les places à venir de la personne, ce trimestre, sont confirmées. Un autre
      * texte reste à lire par le responsable.
      */
-    public function allGood(\App\Entity\ReceivedMessage $message, \App\Entity\SentMessage $envoi): void
+    public function allGood(\App\Entity\ReceivedMessage $message, \App\Entity\SentMessage $sending): void
     {
-        $texte = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($message->getText())));
-        if (!\in_array($texte, self::ALL_GOOD, true)) {
+        $text = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($message->getText())));
+        if (!\in_array($text, self::ALL_GOOD, true)) {
             return;
         }
-        $places = $this->confirmQuarter($envoi);
-        if ([] !== $places) {
-            $message->understand(Status::Confirmed, $places[0]->getDate());
+        $slots = $this->confirmQuarter($sending);
+        if ([] !== $slots) {
+            $message->understand(Status::Confirmed, $slots[0]->getDate());
         }
     }
 
@@ -108,23 +108,23 @@ final class Replies
      *
      * @return list<\App\Entity\Assignment> les places confirmées, par date
      */
-    public function confirmQuarter(\App\Entity\SentMessage $envoi): array
+    public function confirmQuarter(\App\Entity\SentMessage $sending): array
     {
-        $aujourdhui = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
-        $periode = QuarterPeriod::containing($envoi->getDate()->format('Y-m-d'));
-        $places = $this->assignments->createQueryBuilder('a')
+        $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
+        $period = QuarterPeriod::containing($sending->getDate()->format('Y-m-d'));
+        $slots = $this->assignments->createQueryBuilder('a')
             ->where('a.person = :personne AND a.date >= :debut AND a.date < :fin AND a.status = :planifie')
-            ->setParameter('personne', $envoi->getPerson())
-            ->setParameter('debut', max($aujourdhui, $periode->start()), Types::DATE_IMMUTABLE)
-            ->setParameter('fin', $periode->next()->start(), Types::DATE_IMMUTABLE)
+            ->setParameter('personne', $sending->getPerson())
+            ->setParameter('debut', max($today, $period->start()), Types::DATE_IMMUTABLE)
+            ->setParameter('fin', $period->next()->start(), Types::DATE_IMMUTABLE)
             ->setParameter('planifie', Status::Planned)
             ->orderBy('a.date')
             ->getQuery()->getResult();
-        foreach ($places as $place) {
-            $place->setStatus(Status::Confirmed);
+        foreach ($slots as $slot) {
+            $slot->setStatus(Status::Confirmed);
         }
 
-        return $places;
+        return $slots;
     }
 
     /**
@@ -133,100 +133,100 @@ final class Replies
      *
      * @return int nombre de jours libérés
      */
-    public function withdrawUnavailable(\App\Entity\Person $personne, QuarterPeriod $periode): int
+    public function withdrawUnavailable(\App\Entity\Person $person, QuarterPeriod $period): int
     {
-        $aujourdhui = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
-        $parJour = [];
-        foreach ($this->assignments->findBy(['person' => $personne]) as $place) {
-            $date = $place->getDate()->format('Y-m-d');
-            if ($place->getDate() >= $aujourdhui && Status::Refused !== $place->getStatus()
-                && QuarterPeriod::containing($place->getDuty()->saturdayOf($date))->code() === $periode->code()
-                && !$this->availabilities->isAvailable($personne, $place->getDuty()->saturdayOf($date))) {
-                $parJour[$date][] = $place;
+        $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
+        $byDay = [];
+        foreach ($this->assignments->findBy(['person' => $person]) as $slot) {
+            $date = $slot->getDate()->format('Y-m-d');
+            if ($slot->getDate() >= $today && Status::Refused !== $slot->getStatus()
+                && QuarterPeriod::containing($slot->getDuty()->saturdayOf($date))->code() === $period->code()
+                && !$this->availabilities->isAvailable($person, $slot->getDuty()->saturdayOf($date))) {
+                $byDay[$date][] = $slot;
             }
         }
-        ksort($parJour);
-        foreach ($parJour as $places) {
-            $this->apply($places, Status::Refused);
+        ksort($byDay);
+        foreach ($byDay as $slots) {
+            $this->apply($slots, Status::Refused);
         }
         $this->em->flush();
 
-        return \count($parJour);
+        return \count($byDay);
     }
 
     /** Une réponse courte (oui, non, tout est bon…), même si elle n'a rien changé : ce n'est pas un message à qui répondre. */
-    public static function isShortReply(string $texte): bool
+    public static function isShortReply(string $text): bool
     {
-        $cle = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($texte)));
+        $key = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($text)));
 
-        return null !== self::understand($texte) || \in_array($cle, self::ALL_GOOD, true);
+        return null !== self::understand($text) || \in_array($key, self::ALL_GOOD, true);
     }
 
-    private static function understand(string $texte): ?Status
+    private static function understand(string $text): ?Status
     {
-        $texte = trim((string) preg_replace('/[^\p{L}\p{N}\[\]]+/u', ' ', Text::key($texte)));
+        $text = trim((string) preg_replace('/[^\p{L}\p{N}\[\]]+/u', ' ', Text::key($text)));
 
         return match (true) {
-            \in_array($texte, self::YES, true) => Status::Confirmed,
-            \in_array($texte, self::NO, true) => Status::Refused,
+            \in_array($text, self::YES, true) => Status::Confirmed,
+            \in_array($text, self::NO, true) => Status::Refused,
             default => null,
         };
     }
 
     /** Sans rappel cité, il faut un seul samedi possible et un numéro qui n'est pas partagé. */
-    private function onlyRemindedDay(\App\Entity\ReceivedMessage $message, \DateTimeImmutable $aujourdhui): ?\DateTimeImmutable
+    private function onlyRemindedDay(\App\Entity\ReceivedMessage $message, \DateTimeImmutable $today): ?\DateTimeImmutable
     {
-        $numero = $message->getPhone() ?? $message->getPerson()->getPhone();
-        if (null !== $numero && $this->people->count(['phone' => $numero]) > 1) {
+        $number = $message->getPhone() ?? $message->getPerson()->getPhone();
+        if (null !== $number && $this->people->count(['phone' => $number]) > 1) {
             return null;
         }
-        $jours = $this->sent->joursRappeles($message->getPerson(), $aujourdhui);
+        $days = $this->sent->remindedDays($message->getPerson(), $today);
 
-        return 1 === \count($jours) ? $jours[0] : null;
+        return 1 === \count($days) ? $days[0] : null;
     }
 
     /**
      * Confirmation ou désistement. Un désistement libère la place, prévient le
      * responsable et demande un remplaçant. Le flush est à faire par l'appelant.
      *
-     * @param non-empty-list<\App\Entity\Assignment> $places de la même personne, le même jour
+     * @param non-empty-list<\App\Entity\Assignment> $slots de la même personne, le même jour
      */
-    public function apply(array $places, Status $reponse): void
+    public function apply(array $slots, Status $response): void
     {
-        $postes = $changees = [];
-        $etaitDesistee = false;
-        foreach ($places as $place) {
-            if ($reponse === $place->getStatus()) {
+        $duties = $changed = [];
+        $wasWithdrawn = false;
+        foreach ($slots as $slot) {
+            if ($response === $slot->getStatus()) {
                 continue;
             }
-            $etaitDesistee = $etaitDesistee || Status::Refused === $place->getStatus();
-            $place->setStatus($reponse);
-            $postes[] = mb_strtolower($place->getDuty()->getLabel());
-            $changees[] = $place;
+            $wasWithdrawn = $wasWithdrawn || Status::Refused === $slot->getStatus();
+            $slot->setStatus($response);
+            $duties[] = mb_strtolower($slot->getDuty()->getLabel());
+            $changed[] = $slot;
         }
-        if ([] === $postes || (Status::Confirmed === $reponse && !$etaitDesistee)) {
+        if ([] === $duties || (Status::Confirmed === $response && !$wasWithdrawn)) {
             return;
         }
-        $joints = 0;
-        if (Status::Refused === $reponse) {
-            foreach ($changees as $place) {
+        $reached = 0;
+        if (Status::Refused === $response) {
+            foreach ($changed as $slot) {
                 try {
-                    $joints += $this->replacements->request($place);
+                    $reached += $this->replacements->request($slot);
                 } catch (\Throwable $e) {
                     // La réception du message ne doit pas échouer.
                     $this->logger->warning('Demande de remplacement non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
                 }
             }
         }
-        $this->em->persist(new \App\Entity\Alert($places[0]->getQuarter(), sprintf(
+        $this->em->persist(new \App\Entity\Alert($slots[0]->getQuarter(), sprintf(
             match (true) {
-                Status::Refused !== $reponse => 'Le %s, %s : %s est finalement disponible.',
-                $joints > 0 => 'Le %s, %s : %s ne peut pas venir. La place est proposée par WhatsApp à '.$joints.' personne(s) disponible(s).',
+                Status::Refused !== $response => 'Le %s, %s : %s est finalement disponible.',
+                $reached > 0 => 'Le %s, %s : %s ne peut pas venir. La place est proposée par WhatsApp à '.$reached.' personne(s) disponible(s).',
                 default => 'Le %s, %s : %s ne peut pas venir, et personne de disponible n’a pu être prévenu. Trouvez un remplaçant et corrigez le Google Sheet.',
             },
-            Synchronizer::readableDate($places[0]->getDate()->format('Y-m-d')),
-            implode(' et ', array_unique($postes)),
-            $places[0]->getPerson()->getFirstName(),
-        ), $places[0]->getDuty()));
+            Synchronizer::readableDate($slots[0]->getDate()->format('Y-m-d')),
+            implode(' et ', array_unique($duties)),
+            $slots[0]->getPerson()->getFirstName(),
+        ), $slots[0]->getDuty()));
     }
 }

@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class PrivacyController extends AbstractController
 {
-    public function __construct(private readonly ContactDetails $coordonnees)
+    public function __construct(private readonly ContactDetails $coordinates)
     {
     }
 
@@ -18,22 +18,22 @@ final class PrivacyController extends AbstractController
     #[Route(['fr' => '/confidentialite', 'en' => '/en/privacy', 'de' => '/de/datenschutz', 'es' => '/es/privacidad', 'pt' => '/pt/privacidade'], name: 'privacy', methods: ['GET'])]
     public function page(): Response
     {
-        if (!$this->coordonnees->isComplete()) {
+        if (!$this->coordinates->isComplete()) {
             throw $this->createNotFoundException();
         }
 
-        return $this->render('privacy/page.html.twig', ['coordonnees' => $this->coordonnees]);
+        return $this->render('privacy/page.html.twig', ['coordonnees' => $this->coordinates]);
     }
 
     /** Mentions légales (éditeur, directeur de la publication, hébergeur). Absentes tant qu'elles ne sont pas toutes saisies. */
     #[Route(['fr' => '/mentions-legales', 'en' => '/en/legal-notice', 'de' => '/de/impressum', 'es' => '/es/aviso-legal', 'pt' => '/pt/aviso-legal'], name: 'legal_notice', methods: ['GET'])]
     public function legalNotice(): Response
     {
-        if (!$this->coordonnees->legalNoticeComplete()) {
+        if (!$this->coordinates->legalNoticeComplete()) {
             throw $this->createNotFoundException();
         }
 
-        return $this->render('privacy/legal_notice.html.twig', ['coordonnees' => $this->coordonnees]);
+        return $this->render('privacy/legal_notice.html.twig', ['coordonnees' => $this->coordinates]);
     }
 
     #[Route(['fr' => '/parametres/mentions-legales', 'en' => '/en/settings/legal-notice', 'de' => '/de/einstellungen/impressum', 'es' => '/es/ajustes/aviso-legal', 'pt' => '/pt/definicoes/aviso-legal'], name: 'settings_legal_notice', methods: ['POST'])]
@@ -42,14 +42,14 @@ final class PrivacyController extends AbstractController
         if (!$this->isCsrfTokenValid('mentions_legales', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $erreur = $this->coordonnees->saveLegalNotice(...array_map(
-            static fn (string $champ) => trim((string) $request->request->get($champ)),
+        $error = $this->coordinates->saveLegalNotice(...array_map(
+            static fn (string $field) => trim((string) $request->request->get($field)),
             ['directeur', 'hebergeur', 'hebergeur_adresse', 'hebergeur_telephone'],
         ));
-        $succes = $this->coordonnees->legalNoticeComplete()
+        $success = $this->coordinates->legalNoticeComplete()
             ? 'Legal notice saved. The page is online.'
             : 'Legal notice saved. The page will go online once the responsible organisation\'s details are entered.';
-        $this->addFlash(null === $erreur ? 'success' : 'error', $erreur ?? $succes);
+        $this->addFlash(null === $error ? 'success' : 'error', $error ?? $success);
 
         return $this->redirectToRoute('settings', ['_fragment' => 'confidentialite']);
     }
@@ -60,11 +60,11 @@ final class PrivacyController extends AbstractController
         if (!$this->isCsrfTokenValid('confidentialite', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $erreur = $this->coordonnees->save(...array_map(
-            static fn (string $champ) => trim((string) $request->request->get($champ)),
+        $error = $this->coordinates->save(...array_map(
+            static fn (string $field) => trim((string) $request->request->get($field)),
             ['responsable', 'email', 'adresse'],
         ));
-        $this->addFlash(null === $erreur ? 'success' : 'error', $erreur ?? 'Contact details saved. The privacy policy is online.');
+        $this->addFlash(null === $error ? 'success' : 'error', $error ?? 'Contact details saved. The privacy policy is online.');
 
         return $this->redirectToRoute('settings');
     }

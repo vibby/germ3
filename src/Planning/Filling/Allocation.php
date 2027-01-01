@@ -10,42 +10,42 @@ final class Allocation
     private const FORBIDDEN = 1e9;
 
     /**
-     * @param list<list<?float>> $couts ligne => colonne => coût ; null : interdit
+     * @param list<list<?float>> $costs ligne => colonne => coût ; null : interdit
      *
      * @return list<?int> ligne => colonne choisie, ou null
      */
-    public static function cheapest(array $couts): array
+    public static function cheapest(array $costs): array
     {
-        $n = \count($couts);
+        $n = \count($costs);
         if (0 === $n) {
             return [];
         }
-        $reelles = \count($couts[0]);
+        $real = \count($costs[0]);
         // Une colonne « vide » par ligne : il y a toujours une solution.
-        $m = $reelles + $n;
-        $cout = fn (int $i, int $j): float => $j > $reelles ? self::EMPTY : ($couts[$i - 1][$j - 1] ?? self::FORBIDDEN);
+        $m = $real + $n;
+        $cost = fn (int $i, int $j): float => $j > $real ? self::EMPTY : ($costs[$i - 1][$j - 1] ?? self::FORBIDDEN);
 
         $u = array_fill(0, $n + 1, 0.0);
         $v = array_fill(0, $m + 1, 0.0);
-        $ligneDe = $chemin = array_fill(0, $m + 1, 0);
+        $rowOf = $path = array_fill(0, $m + 1, 0);
         for ($i = 1; $i <= $n; ++$i) {
-            $ligneDe[0] = $i;
+            $rowOf[0] = $i;
             $j0 = 0;
             $min = array_fill(0, $m + 1, \INF);
-            $vu = array_fill(0, $m + 1, false);
+            $seen = array_fill(0, $m + 1, false);
             do {
-                $vu[$j0] = true;
-                $i0 = $ligneDe[$j0];
+                $seen[$j0] = true;
+                $i0 = $rowOf[$j0];
                 $delta = \INF;
                 $j1 = 0;
                 for ($j = 1; $j <= $m; ++$j) {
-                    if ($vu[$j]) {
+                    if ($seen[$j]) {
                         continue;
                     }
-                    $reduit = $cout($i0, $j) - $u[$i0] - $v[$j];
-                    if ($reduit < $min[$j]) {
-                        $min[$j] = $reduit;
-                        $chemin[$j] = $j0;
+                    $reduced = $cost($i0, $j) - $u[$i0] - $v[$j];
+                    if ($reduced < $min[$j]) {
+                        $min[$j] = $reduced;
+                        $path[$j] = $j0;
                     }
                     if ($min[$j] < $delta) {
                         $delta = $min[$j];
@@ -53,29 +53,29 @@ final class Allocation
                     }
                 }
                 for ($j = 0; $j <= $m; ++$j) {
-                    if ($vu[$j]) {
-                        $u[$ligneDe[$j]] += $delta;
+                    if ($seen[$j]) {
+                        $u[$rowOf[$j]] += $delta;
                         $v[$j] -= $delta;
                     } else {
                         $min[$j] -= $delta;
                     }
                 }
                 $j0 = $j1;
-            } while (0 !== $ligneDe[$j0]);
+            } while (0 !== $rowOf[$j0]);
             do {
-                $j1 = $chemin[$j0];
-                $ligneDe[$j0] = $ligneDe[$j1];
+                $j1 = $path[$j0];
+                $rowOf[$j0] = $rowOf[$j1];
                 $j0 = $j1;
             } while (0 !== $j0);
         }
 
-        $choix = array_fill(0, $n, null);
-        for ($j = 1; $j <= $reelles; ++$j) {
-            if ($ligneDe[$j] > 0) {
-                $choix[$ligneDe[$j] - 1] = $j - 1;
+        $choices = array_fill(0, $n, null);
+        for ($j = 1; $j <= $real; ++$j) {
+            if ($rowOf[$j] > 0) {
+                $choices[$rowOf[$j] - 1] = $j - 1;
             }
         }
 
-        return $choix;
+        return $choices;
     }
 }

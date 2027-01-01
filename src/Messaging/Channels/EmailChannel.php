@@ -25,22 +25,22 @@ final class EmailChannel implements MessageChannel
         return true;
     }
 
-    public function textError(MessageTemplate $modele, string $texte): string|TranslatableInterface|null
+    public function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
     {
         return null;
     }
 
-    public function publish(MessageTemplate $modele, string $texte): string|TranslatableInterface
+    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface
     {
         return 'E-mail: used from now on.';
     }
 
-    public function statusIsSlow(MessageTemplate $modele): bool
+    public function statusIsSlow(MessageTemplate $template): bool
     {
         return false;
     }
 
-    public function status(MessageTemplate $modele, string $texte): ChannelStatus
+    public function status(MessageTemplate $template, string $text): ChannelStatus
     {
         return new ChannelStatus('ok', 'Used from now on. Each button becomes a link to a confirmation page.');
     }

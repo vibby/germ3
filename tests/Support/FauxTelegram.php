@@ -12,35 +12,35 @@ final class FauxTelegram implements TelegramClient
     public array $messages = [];
 
     /** @var list<array{string, string}> */
-    public array $clics = [];
+    public array $clicks = [];
 
     /** @var list<array{string, string}> adresse, secret */
     public array $webhooks = [];
 
-    public function botName(string $jeton): string
+    public function botName(string $token): string
     {
-        return 'mauvais' === $jeton ? throw new SendRefused('Telegram refuse ce jeton : recopiez celui donné par @BotFather.') : 'germ_essai_bot';
+        return 'mauvais' === $token ? throw new SendRefused('Telegram refuse ce jeton : recopiez celui donné par @BotFather.') : 'germ_essai_bot';
     }
 
-    public function enableReception(string $jeton, string $adresse, string $secret): void
+    public function enableReception(string $token, string $address, string $secret): void
     {
-        $this->webhooks[] = [$adresse, $secret];
+        $this->webhooks[] = [$address, $secret];
     }
 
-    public function send(string $chat, string $texte, array $boutons = []): string
+    public function send(string $chat, string $text, array $buttons = []): string
     {
-        $this->messages[] = [$chat, $texte, $boutons];
+        $this->messages[] = [$chat, $text, $buttons];
 
         return (string) \count($this->messages);
     }
 
-    public function acknowledgeClick(string $idClic, string $texte): void
+    public function acknowledgeClick(string $clickId, string $text): void
     {
-        $this->clics[] = [$idClic, $texte];
+        $this->clicks[] = [$clickId, $text];
     }
 
-    public function vider(): void
+    public function clearAll(): void
     {
-        $this->messages = $this->clics = $this->webhooks = [];
+        $this->messages = $this->clicks = $this->webhooks = [];
     }
 }

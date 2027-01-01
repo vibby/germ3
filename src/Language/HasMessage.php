@@ -8,21 +8,21 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 /**
  * Une erreur à montrer dont le texte a des valeurs : le texte français, avec ses %nom%, sert de clé de traduction.
  * getMessage() gives the filled-in French text, pour les journaux et les tests.
- *   throw Refus::translatable('Cette adresse est déjà celle de %nom%.', ['%nom%' => $nom]);
+ *   throw Refus::translatable('Cette adresse est déjà celle de %nom%.', ['%nom%' => $name]);
  * Une erreur au texte fixe n'en a pas besoin : son texte est sa clé (voir Traduisible::de).
  */
 trait HasMessage
 {
     private ?TranslatableMessage $text = null;
 
-    /** @param array<string, mixed> $valeurs des textes, des nombres ou des TranslatableInterface */
-    public static function translatable(string $texte, array $valeurs = [], ?\Throwable $precedente = null): static
+    /** @param array<string, mixed> $values des textes, des nombres ou des TranslatableInterface */
+    public static function translatable(string $text, array $values = [], ?\Throwable $prior = null): static
     {
-        $francais = array_map(static fn ($v): string => $v instanceof TranslatableInterface ? Translatable::inFrench($v) : (string) $v, $valeurs);
-        $erreur = new static(strtr(Translatable::french($texte), $francais), 0, $precedente);
-        $erreur->text = new TranslatableMessage($texte, $valeurs);
+        $french = array_map(static fn ($v): string => $v instanceof TranslatableInterface ? Translatable::inFrench($v) : (string) $v, $values);
+        $error = new static(strtr(Translatable::french($text), $french), 0, $prior);
+        $error->text = new TranslatableMessage($text, $values);
 
-        return $erreur;
+        return $error;
     }
 
     public function text(): TranslatableMessage

@@ -48,9 +48,9 @@ final class QuarterCycle
         return '1' === $this->settings->read(self::SETTING_ACTIVE);
     }
 
-    public function activate(bool $actif): void
+    public function activate(bool $active): void
     {
-        $this->settings->write(self::SETTING_ACTIVE, $actif ? '1' : '0');
+        $this->settings->write(self::SETTING_ACTIVE, $active ? '1' : '0');
     }
 
     public function today(): \DateTimeImmutable
@@ -64,33 +64,33 @@ final class QuarterCycle
      *
      * @return list<array{code: string, libelle: string, date: \DateTimeImmutable, etat: string, le: ?\DateTimeImmutable, detail: ?string}>
      */
-    public function schedule(QuarterPeriod $periode, ?\DateTimeImmutable $aujourdhui = null): array
+    public function schedule(QuarterPeriod $period, ?\DateTimeImmutable $today = null): array
     {
-        $aujourdhui ??= $this->today();
-        $memoire = $this->state()[$periode->code()] ?? [];
-        $etapes = [];
-        foreach (self::STEPS as $code => [$jours, $libelle]) {
-            $date = $periode->start()->modify(sprintf('-%d days', $jours));
-            $note = $memoire[$code] ?? null;
-            $etat = match (true) {
+        $today ??= $this->today();
+        $memory = $this->state()[$period->code()] ?? [];
+        $steps = [];
+        foreach (self::STEPS as $code => [$days, $label]) {
+            $date = $period->start()->modify(sprintf('-%d days', $days));
+            $note = $memory[$code] ?? null;
+            $state = match (true) {
                 isset($note['faite']) => 'faite',
                 !isset($this->actions[$code]) => 'bientot',
-                $date > $aujourdhui => 'a_venir',
-                $date < $aujourdhui->modify(sprintf('-%d days', self::CATCH_UP_DAYS)) => isset($note['erreur']) ? 'erreur' : 'manquee',
+                $date > $today => 'a_venir',
+                $date < $today->modify(sprintf('-%d days', self::CATCH_UP_DAYS)) => isset($note['erreur']) ? 'erreur' : 'manquee',
                 isset($note['erreur']) => 'erreur',
                 default => 'due',
             };
-            $etapes[] = [
+            $steps[] = [
                 'code' => $code,
-                'libelle' => $libelle,
+                'libelle' => $label,
                 'date' => $date,
-                'etat' => $etat,
+                'etat' => $state,
                 'le' => isset($note['le']) ? new \DateTimeImmutable($note['le']) : null,
                 'detail' => $note['faite'] ?? $note['erreur'] ?? null,
             ];
         }
 
-        return $etapes;
+        return $steps;
     }
 
     /**
@@ -100,63 +100,63 @@ final class QuarterCycle
      *
      * @return array{faites: list<string>, erreurs: list<string>}
      */
-    public function skip(?\DateTimeImmutable $aujourdhui = null): array
+    public function skip(?\DateTimeImmutable $today = null): array
     {
-        $resultat = ['faites' => [], 'erreurs' => []];
+        $result = ['faites' => [], 'erreurs' => []];
         if (!$this->isActive()) {
-            return $resultat;
+            return $result;
         }
-        $aujourdhui ??= $this->today();
-        $periode = QuarterPeriod::nextAfter($aujourdhui);
-        foreach ($this->schedule($periode, $aujourdhui) as $etape) {
-            if ('a_venir' === $etape['etat']) {
+        $today ??= $this->today();
+        $period = QuarterPeriod::nextAfter($today);
+        foreach ($this->schedule($period, $today) as $step) {
+            if ('a_venir' === $step['etat']) {
                 break;
             }
-            if (!\in_array($etape['etat'], ['due', 'erreur'], true) || $etape['date'] < $aujourdhui->modify(sprintf('-%d days', self::CATCH_UP_DAYS))) {
+            if (!\in_array($step['etat'], ['due', 'erreur'], true) || $step['date'] < $today->modify(sprintf('-%d days', self::CATCH_UP_DAYS))) {
                 continue;
             }
             try {
-                $resultat['faites'][] = $periode->label().' : '.$this->launch($etape['code'], $periode);
+                $result['faites'][] = $period->label().' : '.$this->launch($step['code'], $period);
             } catch (\Throwable $e) {
-                $resultat['erreurs'][] = $periode->label().', '.mb_strtolower(\App\Language\Translatable::french($etape['libelle'])).' : '.$e->getMessage();
+                $result['erreurs'][] = $period->label().', '.mb_strtolower(\App\Language\Translatable::french($step['libelle'])).' : '.$e->getMessage();
                 break;
             }
         }
 
-        return $resultat;
+        return $result;
     }
 
     /** Lance une étape, à la main ou par la tâche horaire, et note le résultat. */
-    public function launch(string $code, QuarterPeriod $periode): string
+    public function launch(string $code, QuarterPeriod $period): string
     {
         $action = $this->actions[$code] ?? throw new \InvalidArgumentException('Cette étape n’est pas encore programmée dans germ.');
         try {
-            $resume = $action->run($periode);
+            $summary = $action->run($period);
         } catch (\Throwable $e) {
-            $this->record($periode, $code, ['erreur' => $e->getMessage()]);
+            $this->record($period, $code, ['erreur' => $e->getMessage()]);
             throw $e;
         }
-        $this->record($periode, $code, ['faite' => $resume]);
+        $this->record($period, $code, ['faite' => $summary]);
 
-        return $resume;
+        return $summary;
     }
 
     /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string}>> */
     private function state(): array
     {
-        $etat = json_decode((string) $this->settings->read(self::SETTING_STATE), true);
+        $state = json_decode((string) $this->settings->read(self::SETTING_STATE), true);
 
-        return \is_array($etat) ? $etat : [];
+        return \is_array($state) ? $state : [];
     }
 
     /** @param array{faite?: string, erreur?: string} $note */
-    private function record(QuarterPeriod $periode, string $code, array $note): void
+    private function record(QuarterPeriod $period, string $code, array $note): void
     {
-        $etat = $this->state();
-        $etat[$periode->code()][$code] = ['le' => $this->clock->now()->format(\DATE_ATOM)] + $note;
+        $state = $this->state();
+        $state[$period->code()][$code] = ['le' => $this->clock->now()->format(\DATE_ATOM)] + $note;
         // On ne garde que les trimestres récents.
-        ksort($etat);
-        $etat = \array_slice($etat, -4, null, true);
-        $this->settings->write(self::SETTING_STATE, json_encode($etat, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
+        ksort($state);
+        $state = \array_slice($state, -4, null, true);
+        $this->settings->write(self::SETTING_STATE, json_encode($state, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
     }
 }

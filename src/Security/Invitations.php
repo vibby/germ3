@@ -48,18 +48,18 @@ final class Invitations
     }
 
     /** Pourquoi on ne peut pas inviter cette adresse, ou null. */
-    public function refusal(string $email, ?\App\Entity\Person $personne): string|TranslatableMessage|null
+    public function refusal(string $email, ?\App\Entity\Person $person): string|TranslatableMessage|null
     {
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'This e-mail address is not valid.';
         }
-        $titulaire = $this->people->findOneBy(['email' => $email]);
-        if (null !== $titulaire && null !== $personne && $titulaire !== $personne) {
-            return t('This e-mail address already belongs to %nom%.', ['%nom%' => $titulaire->getFullName()]);
+        $holder = $this->people->findOneBy(['email' => $email]);
+        if (null !== $holder && null !== $person && $holder !== $person) {
+            return t('This e-mail address already belongs to %nom%.', ['%nom%' => $holder->getFullName()]);
         }
-        $fiche = $personne ?? $titulaire;
-        if (null !== $fiche && $fiche->canLogIn()) {
-            return t('%nom% already has an account. If forgotten: “Forgot your password?” on the login page.', ['%nom%' => $fiche->getFullName()]);
+        $record = $person ?? $holder;
+        if (null !== $record && $record->canLogIn()) {
+            return t('%nom% already has an account. If forgotten: “Forgot your password?” on the login page.', ['%nom%' => $record->getFullName()]);
         }
 
         return null;
@@ -71,34 +71,34 @@ final class Invitations
      * @throws \InvalidArgumentException                                          adresse refusée
      * @throws \Symfony\Component\Mailer\Exception\TransportExceptionInterface
      */
-    public function invite(string $email, ?\App\Entity\Person $personne, string $invitePar, ?\App\Entity\Department $departement = null): Invitation
+    public function invite(string $email, ?\App\Entity\Person $person, string $invitedBy, ?\App\Entity\Department $department = null): Invitation
     {
         $email = mb_strtolower(trim($email));
-        $personne ??= $this->people->findOneBy(['email' => $email]);
-        if (null !== $refus = $this->refusal($email, $personne)) {
-            throw $refus instanceof TranslatableMessage ? Refusal::translatable($refus->getMessage(), $refus->getParameters()) : new Refusal($refus);
+        $person ??= $this->people->findOneBy(['email' => $email]);
+        if (null !== $refusal = $this->refusal($email, $person)) {
+            throw $refusal instanceof TranslatableMessage ? Refusal::translatable($refusal->getMessage(), $refusal->getParameters()) : new Refusal($refusal);
         }
-        $maintenant = $this->clock->now();
-        foreach ($this->pending() as $ancienne) {
-            if ($ancienne->getEmail() === $email) {
-                $ancienne->use($maintenant);
+        $now = $this->clock->now();
+        foreach ($this->pending() as $former) {
+            if ($former->getEmail() === $email) {
+                $former->use($now);
             }
         }
-        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $invitation = new Invitation($email, $personne, $invitePar, self::fingerprint($jeton), $maintenant, $maintenant->modify(self::LIFETIME));
-        $invitation->setDepartment($departement);
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $invitation = new Invitation($email, $person, $invitedBy, self::fingerprint($token), $now, $now->modify(self::LIFETIME));
+        $invitation->setDepartment($department);
         $this->em->persist($invitation);
         $this->em->flush();
 
         // Dans la langue de la personne invitée, pas dans celle du responsable.
-        $langue = InLanguage::of($personne);
+        $language = InLanguage::of($person);
         $variables = [
-            'prenom' => null === $personne ? null : $personne->getFirstName(),
-            'invite_par' => $invitePar,
-            'lien' => $this->urls->generate('invitation', ['_locale' => $langue, 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
-            'langue' => $langue,
+            'prenom' => null === $person ? null : $person->getFirstName(),
+            'invite_par' => $invitedBy,
+            'lien' => $this->urls->generate('invitation', ['_locale' => $language, 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
+            'langue' => $language,
         ];
-        $this->mailer->send($this->inLanguage->run($langue, fn () => (new Email())
+        $this->mailer->send($this->inLanguage->run($language, fn () => (new Email())
             ->to($email)
             ->subject($this->translator->trans('germ: create your account'))
             ->text($this->twig->render('invitation/email.txt.twig', $variables))
@@ -110,18 +110,18 @@ final class Invitations
     /** @return list<Invitation> invitations encore valables, les plus récentes d'abord */
     public function pending(): array
     {
-        $maintenant = $this->clock->now();
+        $now = $this->clock->now();
 
         return array_values(array_filter(
             $this->invitations->findBy(['usedAt' => null], ['createdAt' => 'DESC']),
-            fn (Invitation $i) => $i->isValid($maintenant),
+            fn (Invitation $i) => $i->isValid($now),
         ));
     }
 
     /** Les invitations encore valables d'une personne. @return list<Invitation> */
-    public function pendingFor(\App\Entity\Person $personne): array
+    public function pendingFor(\App\Entity\Person $person): array
     {
-        return array_values(array_filter($this->pending(), fn (Invitation $i) => $i->getPerson()?->getId() === $personne->getId()));
+        return array_values(array_filter($this->pending(), fn (Invitation $i) => $i->getPerson()?->getId() === $person->getId()));
     }
 
     public function cancel(Invitation $invitation): void
@@ -130,54 +130,54 @@ final class Invitations
         $this->em->flush();
     }
 
-    public function find(string $jeton): ?Invitation
+    public function find(string $token): ?Invitation
     {
-        $trouvee = $this->invitations->findOneBy(['fingerprint' => self::fingerprint($jeton)]);
+        $match = $this->invitations->findOneBy(['fingerprint' => self::fingerprint($token)]);
 
-        return null !== $trouvee && $trouvee->isValid($this->clock->now()) ? $trouvee : null;
+        return null !== $match && $match->isValid($this->clock->now()) ? $match : null;
     }
 
     /** Pourquoi on ne peut pas créer le compte avec ce nom, ou null. */
-    public function nameRefusal(Invitation $invitation, string $prenom, string $nomDeFamille): string|TranslatableMessage|null
+    public function nameRefusal(Invitation $invitation, string $firstName, string $lastName): string|TranslatableMessage|null
     {
         if (true === $invitation->getPerson()?->isIdentified()) {
             return null;
         }
 
         return match (true) {
-            '' === trim($prenom) => 'Enter your first name. (formal)',
-            '' === trim($nomDeFamille) => 'Enter your last name. (formal)',
-            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'First name and last name are at most 100 characters each.',
+            '' === trim($firstName) => 'Enter your first name. (formal)',
+            '' === trim($lastName) => 'Enter your last name. (formal)',
+            mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100 => 'First name and last name are at most 100 characters each.',
             null !== $invitation->getPerson() => null,
-            default => $this->people->refusDuNom($this->scheduleName->for($prenom, $nomDeFamille)),
+            default => $this->people->nameRefusalFor($this->scheduleName->for($firstName, $lastName)),
         };
     }
 
     /** Crée le compte (ou complète la fiche prévue) ; le lien ne sert plus. */
-    public function accept(Invitation $invitation, string $prenom, string $nomDeFamille, string $motDePasse, ?string $langue = null): \App\Entity\Person
+    public function accept(Invitation $invitation, string $firstName, string $lastName, string $password, ?string $language = null): \App\Entity\Person
     {
-        $personne = $invitation->getPerson() ?? $this->people->findOneBy(['email' => $invitation->getEmail()]);
-        if (null === $personne) {
-            $personne = new \App\Entity\Person($this->scheduleName->for($prenom, $nomDeFamille));
-            $this->em->persist($personne);
-            foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $affectation) {
-                if ($personne->answersTo($affectation->getNameInSheet())) {
-                    $affectation->recognize($personne);
+        $person = $invitation->getPerson() ?? $this->people->findOneBy(['email' => $invitation->getEmail()]);
+        if (null === $person) {
+            $person = new \App\Entity\Person($this->scheduleName->for($firstName, $lastName));
+            $this->em->persist($person);
+            foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $assignment) {
+                if ($person->answersTo($assignment->getNameInSheet())) {
+                    $assignment->recognize($person);
                 }
             }
         }
-        if (!$personne->isIdentified() && '' !== trim($prenom) && '' !== trim($nomDeFamille)) {
-            $personne->identify($prenom, $nomDeFamille);
+        if (!$person->isIdentified() && '' !== trim($firstName) && '' !== trim($lastName)) {
+            $person->identify($firstName, $lastName);
         }
-        $personne->setEmail($invitation->getEmail());
-        $personne->setAdmin(true);
-        $personne->setLanguage($langue ?? $personne->getLanguage());
-        $personne->setDepartment($invitation->getDepartment());
-        $personne->setPassword($this->hasher->getPasswordHasher(AdminUser::class)->hash($motDePasse));
+        $person->setEmail($invitation->getEmail());
+        $person->setAdmin(true);
+        $person->setLanguage($language ?? $person->getLanguage());
+        $person->setDepartment($invitation->getDepartment());
+        $person->setPassword($this->hasher->getPasswordHasher(AdminUser::class)->hash($password));
         $invitation->use($this->clock->now());
         $this->em->flush();
 
-        return $personne;
+        return $person;
     }
 
     /** Invitations expirées depuis plus d'un jour. @return int lignes effacées */
@@ -190,8 +190,8 @@ final class Invitations
             ->getQuery()->execute();
     }
 
-    private static function fingerprint(string $jeton): string
+    private static function fingerprint(string $token): string
     {
-        return hash('sha256', $jeton);
+        return hash('sha256', $token);
     }
 }

@@ -27,86 +27,86 @@ final class WhatsappController extends AbstractController
 {
     private const MAX_MESSAGES = 100;
 
-    public function __construct(private readonly WhatsappSettings $reglages)
+    public function __construct(private readonly WhatsappSettings $settings)
     {
     }
 
     /** Aperçu des rappels d'un samedi, puis envoi à ceux qu'on a cochés. */
     #[Route(['fr' => '/rappels/{id}/{date}', 'en' => '/en/reminders/{id}/{date}', 'de' => '/de/erinnerungen/{id}/{date}', 'es' => '/es/recordatorios/{id}/{date}', 'pt' => '/pt/lembretes/{id}/{date}'], name: 'reminders', requirements: ['id' => '\d+', 'date' => '\d{4}-\d{2}-\d{2}'], methods: ['GET', 'POST'])]
-    public function reminders(\App\Entity\Quarter $trimestre, string $date, Request $request, Reminders $rappels, ClockInterface $horloge): Response
+    public function reminders(\App\Entity\Quarter $quarter, string $date, Request $request, Reminders $reminders, ClockInterface $clock): Response
     {
-        if (!\in_array($date, $trimestre->getSaturdays(), true)) {
+        if (!\in_array($date, $quarter->getSaturdays(), true)) {
             throw $this->createNotFoundException();
         }
-        $passe = $date < $horloge->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
+        $past = $date < $clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('rappels', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            if ($passe) {
+            if ($past) {
                 $this->addFlash('error', 'This Saturday is over.');
 
-                return $this->redirectToRoute('reminders', ['id' => $trimestre->getId(), 'date' => $date]);
+                return $this->redirectToRoute('reminders', ['id' => $quarter->getId(), 'date' => $date]);
             }
-            $derniers = $request->request->all('derniers');
-            $choisis = [];
+            $latest = $request->request->all('derniers');
+            $chosen = [];
             foreach ($request->request->all('personnes') as $id) {
-                $choisis[(int) $id] = (int) ($derniers[$id] ?? 0);
+                $chosen[(int) $id] = (int) ($latest[$id] ?? 0);
             }
-            $resultat = $rappels->send($trimestre, $date, $choisis);
-            foreach ($resultat['erreurs'] as $erreur) {
-                $this->addFlash('error', $erreur);
+            $result = $reminders->send($quarter, $date, $chosen);
+            foreach ($result['erreurs'] as $error) {
+                $this->addFlash('error', $error);
             }
-            if ($resultat['envoyes'] > 0) {
-                $this->addFlash('success', t('%n% reminder(s) sent.', ['%n%' => $resultat['envoyes']]));
-            } elseif ([] === $resultat['erreurs']) {
+            if ($result['envoyes'] > 0) {
+                $this->addFlash('success', t('%n% reminder(s) sent.', ['%n%' => $result['envoyes']]));
+            } elseif ([] === $result['erreurs']) {
                 $this->addFlash('error', 'No reminder sent: nobody is ticked, or these reminders have just gone out.');
             }
 
-            return $this->redirectToRoute('reminders', ['id' => $trimestre->getId(), 'date' => $date]);
+            return $this->redirectToRoute('reminders', ['id' => $quarter->getId(), 'date' => $date]);
         }
 
         return $this->render('reminders/preview.html.twig', [
-            'trimestre' => $trimestre,
+            'trimestre' => $quarter,
             'date' => Synchronizer::readableDate($date, $request->getLocale()),
-            'rappels' => $rappels->prepare($trimestre, $date),
-            'configure' => $this->reglages->isConfigured(),
-            'passe' => $passe,
+            'rappels' => $reminders->preparedOne($quarter, $date),
+            'configure' => $this->settings->isConfigured(),
+            'passe' => $past,
         ]);
     }
 
     /** Les derniers messages reçus. */
     #[Route(['fr' => '/messages', 'en' => '/en/messages', 'de' => '/de/nachrichten', 'es' => '/es/mensajes', 'pt' => '/pt/mensagens'], name: 'messages', methods: ['GET'])]
-    public function messages(\App\Repository\ReceivedMessageRepository $recus, UnknownSenders $inconnus, \App\Repository\PersonRepository $personnes): Response
+    public function messages(\App\Repository\ReceivedMessageRepository $receivedOnes, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
     {
-        $messages = $recus->findBy([], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX_MESSAGES);
+        $messages = $receivedOnes->findBy([], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX_MESSAGES);
 
         return $this->render('messages/list.html.twig', [
             'messages' => $messages,
-            'inconnus' => $inconnus->among($messages),
-            'personnes' => $personnes->findBy([], ['name' => 'ASC']),
+            'inconnus' => $unknown->among($messages),
+            'personnes' => $people->findBy([], ['name' => 'ASC']),
             'max' => self::MAX_MESSAGES,
-            'whatsapp' => $this->reglages,
+            'whatsapp' => $this->settings,
         ]);
     }
 
     /** Qui a écrit ce message ? Une nouvelle personne, ou quelqu'un de déjà connu. */
     #[Route(['fr' => '/messages/{id}/identifier', 'en' => '/en/messages/{id}/identify', 'de' => '/de/nachrichten/{id}/zuordnen', 'es' => '/es/mensajes/{id}/identificar', 'pt' => '/pt/mensagens/{id}/identificar'], name: 'message_identify', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function identify(\App\Entity\ReceivedMessage $message, Request $request, UnknownSenders $inconnus, \App\Repository\PersonRepository $personnes): Response
+    public function identify(\App\Entity\ReceivedMessage $message, Request $request, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
     {
         if (!$this->isCsrfTokenValid('message_identifier', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         try {
             if ('creer' === $request->request->get('action')) {
-                $personne = $inconnus->create($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
-                $this->addFlash('success', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $personne->getName()]));
+                $person = $unknown->create($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
+                $this->addFlash('success', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $person->getName()]));
             } else {
-                $personne = $personnes->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
-                $ancien = $inconnus->associate($message, $personne);
+                $person = $people->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
+                $old = $unknown->associate($message, $person);
                 $this->addFlash('success', new Phrases(
-                    t('This sender is now recognised as %nom%.', ['%nom%' => $personne->getName()]),
-                    null === $ancien ? null : t('Their number replaces %numero% in their record.', ['%numero%' => $ancien]),
+                    t('This sender is now recognised as %nom%.', ['%nom%' => $person->getName()]),
+                    null === $old ? null : t('Their number replaces %numero% in their record.', ['%numero%' => $old]),
                 ));
             }
         } catch (\DomainException $e) {
@@ -117,16 +117,16 @@ final class WhatsappController extends AbstractController
     }
 
     #[Route(['fr' => '/parametres/whatsapp/reception', 'en' => '/en/settings/whatsapp/reception', 'de' => '/de/einstellungen/whatsapp/empfang', 'es' => '/es/ajustes/whatsapp/recepcion', 'pt' => '/pt/definicoes/whatsapp/rececao'], name: 'settings_whatsapp_reception', methods: ['POST'])]
-    public function reception(Request $request): Response
+    public function receiving(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('whatsapp_reception', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $secret = trim((string) $request->request->get('secret'));
-        if ('' === $secret ? '' === $this->reglages->appSecret() : !preg_match('/^[0-9a-f]{32}$/i', $secret)) {
+        if ('' === $secret ? '' === $this->settings->appSecret() : !preg_match('/^[0-9a-f]{32}$/i', $secret)) {
             $this->addFlash('error', 'The Meta app secret has 32 characters: digits and letters a to f.');
         } else {
-            $this->reglages->saveReception($secret);
+            $this->settings->saveReception($secret);
             $this->addFlash('success', 'Receiving saved. Copy the address and the verification token into Meta.');
         }
 
@@ -140,18 +140,18 @@ final class WhatsappController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $id = trim((string) $request->request->get('id_numero'));
-        $jeton = trim((string) $request->request->get('jeton'));
-        $compte = trim((string) $request->request->get('id_compte'));
-        $erreur = match (true) {
+        $token = trim((string) $request->request->get('jeton'));
+        $tally = trim((string) $request->request->get('id_compte'));
+        $error = match (true) {
             !preg_match('/^\d{5,30}$/', $id) => 'The phone number ID contains only digits. It is not the phone number.',
-            !preg_match('/^(\d{5,30})?$/', $compte) => 'The WhatsApp account ID contains only digits.',
-            '' === $jeton && '' === $this->reglages->token() => 'Enter the access token.',
+            !preg_match('/^(\d{5,30})?$/', $tally) => 'The WhatsApp account ID contains only digits.',
+            '' === $token && '' === $this->settings->token() => 'Enter the access token.',
             default => null,
         };
-        if (null === $erreur) {
-            $this->reglages->save($id, $jeton, $this->reglages->template(), $compte);
+        if (null === $error) {
+            $this->settings->save($id, $token, $this->settings->template(), $tally);
         }
-        $this->addFlash(null === $erreur ? 'success' : 'error', $erreur ?? 'WhatsApp settings saved. Send yourself a test message.');
+        $this->addFlash(null === $error ? 'success' : 'error', $error ?? 'WhatsApp settings saved. Send yourself a test message.');
 
         return $this->redirectToRoute('settings');
     }
@@ -163,12 +163,12 @@ final class WhatsappController extends AbstractController
         if (!$this->isCsrfTokenValid('whatsapp_numero', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        if (!$this->reglages->isConfigured()) {
+        if (!$this->settings->isConfigured()) {
             $this->addFlash('error', 'First fill in the access to the WhatsApp API.');
         } else {
             try {
-                $numero = $client->readNumber();
-                $this->addFlash($numero->canSend() ? 'success' : ($numero->approvedNamePending() ? 'warning' : 'error'), $numero->summary());
+                $number = $client->readNumber();
+                $this->addFlash($number->canSend() ? 'success' : ($number->approvedNamePending() ? 'warning' : 'error'), $number->summary());
             } catch (SendRefused $e) {
                 $this->addFlash('error', Translatable::of($e));
             }
@@ -183,9 +183,9 @@ final class WhatsappController extends AbstractController
         if (!$this->isCsrfTokenValid('whatsapp_nom', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $modele = trim((string) $request->request->get('modele'));
-        if (preg_match('/^[a-z0-9_]{1,512}$/', $modele)) {
-            $this->reglages->save($this->reglages->numberId(), '', $modele, $this->reglages->accountId());
+        $template = trim((string) $request->request->get('modele'));
+        if (preg_match('/^[a-z0-9_]{1,512}$/', $template)) {
+            $this->settings->save($this->settings->numberId(), '', $template, $this->settings->accountId());
             $this->addFlash('success', 'Reminder template saved.');
         } else {
             $this->addFlash('error', 'The template name is written in lower-case letters, digits and underscores.');
@@ -200,15 +200,15 @@ final class WhatsappController extends AbstractController
         if (!$this->isCsrfTokenValid('whatsapp_essai', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $numero = Phone::normalize((string) $request->request->get('numero'));
+        $number = Phone::normalize((string) $request->request->get('numero'));
         try {
-            if (null === $numero) {
+            if (null === $number) {
                 throw new SendRefused('This phone number is not valid.');
             }
-            if (WhatsappSettings::META_TEMPLATE === $this->reglages->template()) {
-                $client->sendTemplate($numero, WhatsappSettings::META_TEMPLATE, 'en_US', []);
+            if (WhatsappSettings::META_TEMPLATE === $this->settings->template()) {
+                $client->sendTemplate($number, WhatsappSettings::META_TEMPLATE, 'en_US', []);
             } else {
-                $client->sendTemplate($numero, $this->reglages->template(), WhatsappSettings::LANGUAGE, ['Camille', 'samedi 1 janv.', 'sonorisation (essai)']);
+                $client->sendTemplate($number, $this->settings->template(), WhatsappSettings::LANGUAGE, ['Camille', 'samedi 1 janv.', 'sonorisation (essai)']);
             }
             $this->addFlash('success', 'Test message accepted by WhatsApp. It should arrive within a few seconds.');
         } catch (SendRefused $e) {

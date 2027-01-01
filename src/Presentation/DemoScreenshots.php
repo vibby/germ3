@@ -18,8 +18,8 @@ final class DemoScreenshots
     ];
 
     /** @return array<string, array{hauteur: int, touches: list<array{int, int}>}> */
-    public static function for(string $langue): array
+    public static function for(string $language): array
     {
-        return self::BY_LANGUAGE[$langue] ?? self::BY_LANGUAGE['fr'];
+        return self::BY_LANGUAGE[$language] ?? self::BY_LANGUAGE['fr'];
     }
 }

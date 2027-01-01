@@ -29,28 +29,28 @@ final class ReadGrid
         return array_keys($this->columns);
     }
 
-    public function text(\App\Entity\Duty $poste, string $date): string
+    public function text(\App\Entity\Duty $duty, string $date): string
     {
-        return $this->cells[$poste->getKey()][$date] ?? '';
+        return $this->cells[$duty->getKey()][$date] ?? '';
     }
 
     /** Adresse A1 de la cellule d'un poste pour un samedi. */
-    public function a1(\App\Entity\Duty $poste, string $date): ?string
+    public function a1(\App\Entity\Duty $duty, string $date): ?string
     {
-        if (!isset($this->rows[$poste->getKey()], $this->columns[$date])) {
+        if (!isset($this->rows[$duty->getKey()], $this->columns[$date])) {
             return null;
         }
 
-        return self::letters($this->columns[$date]).($this->rows[$poste->getKey()] + 1);
+        return self::letters($this->columns[$date]).($this->rows[$duty->getKey()] + 1);
     }
 
-    public static function letters(int $colonne): string
+    public static function letters(int $column): string
     {
-        $lettres = '';
-        for ($n = $colonne + 1; $n > 0; $n = intdiv($n - 1, 26)) {
-            $lettres = \chr(65 + ($n - 1) % 26).$lettres;
+        $letters = '';
+        for ($n = $column + 1; $n > 0; $n = intdiv($n - 1, 26)) {
+            $letters = \chr(65 + ($n - 1) % 26).$letters;
         }
 
-        return $lettres;
+        return $letters;
     }
 }

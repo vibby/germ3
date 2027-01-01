@@ -54,7 +54,7 @@
 
         {% if compte %}{{ include('calendar/_subscription.html.twig') }}{% endif %}
 
-        {% if compte %}<p><a id="vers-services" href="{{ path('my_services', {jeton: jeton}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
+        {% if compte %}<p><a id="vers-services" href="{{ path('my_services', {token: jeton}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
         {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
         <p class="g-help">{{ 'This link is personal: do not share it. This information is used only to send you the schedule messages (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
     </div>

@@ -57,9 +57,9 @@ final class GoogleAuthorization
         return $this->settings->read(self::SETTING_API_KEY) ?? '';
     }
 
-    public function saveApiKey(string $cle): void
+    public function saveApiKey(string $key): void
     {
-        $this->settings->write(self::SETTING_API_KEY, trim($cle));
+        $this->settings->write(self::SETTING_API_KEY, trim($key));
     }
 
     /** Numéro du projet Google Cloud : le début de l'ID client, demandé par le sélecteur. */
@@ -104,8 +104,8 @@ final class GoogleAuthorization
 
     public function disconnect(): void
     {
-        foreach ($this->accounts->findAll() as $compte) {
-            $this->em->remove($compte);
+        foreach ($this->accounts->findAll() as $tally) {
+            $this->em->remove($tally);
         }
         $this->em->flush();
         $this->cache->delete('google_jeton_acces');
@@ -116,7 +116,7 @@ final class GoogleAuthorization
         return null !== $this->account();
     }
 
-    public function consentUrl(string $redirectUri, string $etat): string
+    public function consentUrl(string $redirectUri, string $state): string
     {
         return 'https://accounts.google.com/o/oauth2/v2/auth?'.http_build_query([
             'client_id' => $this->clientId(),
@@ -127,24 +127,24 @@ final class GoogleAuthorization
             // select_account : Google demande quel compte utiliser, pour pouvoir en changer.
             'access_type' => 'offline',
             'prompt' => 'select_account consent',
-            'state' => $etat,
+            'state' => $state,
         ]);
     }
 
     /** Échange le code reçu au retour de Google et garde le jeton de renouvellement. */
     public function saveCode(string $code, string $redirectUri): void
     {
-        $reponse = $this->token([
+        $response = $this->token([
             'grant_type' => 'authorization_code',
             'code' => $code,
             'redirect_uri' => $redirectUri,
         ]);
-        if (empty($reponse['refresh_token'])) {
+        if (empty($response['refresh_token'])) {
             throw new \RuntimeException('Google did not return a refresh token.');
         }
 
         $this->disconnect();
-        $this->em->persist(new \App\Entity\GoogleAccount($reponse['refresh_token']));
+        $this->em->persist(new \App\Entity\GoogleAccount($response['refresh_token']));
         $this->em->flush();
         $this->cache->delete('google_jeton_acces');
     }
@@ -153,14 +153,14 @@ final class GoogleAuthorization
     public function accessToken(): string
     {
         return $this->cache->get('google_jeton_acces', function (ItemInterface $item): string {
-            $compte = $this->account() ?? throw new \RuntimeException('The Google account is not connected.');
-            $reponse = $this->token([
+            $tally = $this->account() ?? throw new \RuntimeException('The Google account is not connected.');
+            $response = $this->token([
                 'grant_type' => 'refresh_token',
-                'refresh_token' => $compte->getRefreshToken(),
+                'refresh_token' => $tally->getRefreshToken(),
             ]);
-            $item->expiresAfter(min(3000, (int) ($reponse['expires_in'] ?? 3600) - 300));
+            $item->expiresAfter(min(3000, (int) ($response['expires_in'] ?? 3600) - 300));
 
-            return $reponse['access_token'];
+            return $response['access_token'];
         });
     }
 
@@ -170,12 +170,12 @@ final class GoogleAuthorization
     }
 
     /** @return array<string, mixed> */
-    private function token(array $parametres): array
+    private function token(array $parameters): array
     {
-        $reponse = $this->httpClient->request('POST', 'https://oauth2.googleapis.com/token', [
-            'body' => $parametres + ['client_id' => $this->clientId(), 'client_secret' => $this->clientSecret()],
+        $response = $this->httpClient->request('POST', 'https://oauth2.googleapis.com/token', [
+            'body' => $parameters + ['client_id' => $this->clientId(), 'client_secret' => $this->clientSecret()],
         ]);
 
-        return $reponse->toArray();
+        return $response->toArray();
     }
 }

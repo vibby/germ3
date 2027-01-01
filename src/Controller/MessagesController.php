@@ -24,8 +24,8 @@ use function Symfony\Component\Translation\t;
 final class MessagesController extends AbstractController
 {
     public function __construct(
-        private readonly Templates $modeles,
-        private readonly Channels $canaux,
+        private readonly Templates $templates,
+        private readonly Channels $channels,
     ) {
     }
 
@@ -33,8 +33,8 @@ final class MessagesController extends AbstractController
     public function list(): Response
     {
         $messages = [];
-        foreach ($this->modeles->all() as $code => $modele) {
-            $messages[] = ['modele' => $modele, 'texte' => $this->modeles->text($code), 'modifie' => $this->modeles->isModified($code), 'canaux' => $this->channelsOf($modele)];
+        foreach ($this->templates->all() as $code => $template) {
+            $messages[] = ['modele' => $template, 'texte' => $this->templates->text($code), 'modifie' => $this->templates->isModified($code), 'canaux' => $this->channelsOf($template)];
         }
 
         return $this->render('settings/messages/list.html.twig', ['messages' => $messages]);
@@ -43,30 +43,30 @@ final class MessagesController extends AbstractController
     #[Route(['fr' => '/parametres/messages/{code}', 'en' => '/en/settings/messages/{code}', 'de' => '/de/einstellungen/nachrichten/{code}', 'es' => '/es/ajustes/mensajes/{code}', 'pt' => '/pt/definicoes/mensagens/{code}'], name: 'settings_message', methods: ['GET', 'POST'])]
     public function edit(string $code, Request $request): Response
     {
-        $modele = $this->template($code);
-        $texte = $this->modeles->text($code);
-        $erreur = null;
+        $template = $this->template($code);
+        $text = $this->templates->text($code);
+        $error = null;
 
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('message_'.$code, (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $texte = $request->request->has('retablir') ? $modele->default : str_replace("\r\n", "\n", (string) $request->request->get('texte'));
-            $erreur = $this->textError($modele, $texte);
-            if (null === $erreur) {
-                $this->modeles->save($code, $texte);
-                $echecs = [];
-                $faits = [];
-                foreach ($this->channelsOf($modele) as $canal) {
+            $text = $request->request->has('retablir') ? $template->default : str_replace("\r\n", "\n", (string) $request->request->get('texte'));
+            $error = $this->textError($template, $text);
+            if (null === $error) {
+                $this->templates->save($code, $text);
+                $failures = [];
+                $done = [];
+                foreach ($this->channelsOf($template) as $channel) {
                     try {
-                        $faits[] = $canal->publish($modele, $texte);
+                        $done[] = $channel->publish($template, $text);
                     } catch (SendRefused $e) {
-                        $echecs[] = t('%canal%: %erreur%', ['%canal%' => $canal->label(), '%erreur%' => Translatable::of($e)]);
+                        $failures[] = t('%canal%: %erreur%', ['%canal%' => $channel->label(), '%erreur%' => Translatable::of($e)]);
                     }
                 }
-                $this->addFlash('success', new Phrases($request->request->has('retablir') ? 'Original text restored.' : 'Text saved.', ...$faits));
-                foreach ($echecs as $echec) {
-                    $this->addFlash('error', $echec);
+                $this->addFlash('success', new Phrases($request->request->has('retablir') ? 'Original text restored.' : 'Text saved.', ...$done));
+                foreach ($failures as $failure) {
+                    $this->addFlash('error', $failure);
                 }
 
                 return $this->redirectToRoute('settings_message', ['code' => $code]);
@@ -74,45 +74,45 @@ final class MessagesController extends AbstractController
         }
 
         return $this->render('settings/messages/edit.html.twig', [
-            'modele' => $modele,
-            'texte' => $texte,
-            'modifie' => $texte !== $modele->default,
-            'canaux' => $this->channelsOf($modele),
-            'erreur' => $erreur,
-        ], new Response(status: null === $erreur ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+            'modele' => $template,
+            'texte' => $text,
+            'modifie' => $text !== $template->default,
+            'canaux' => $this->channelsOf($template),
+            'erreur' => $error,
+        ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /** Morceau de page chargé après coup : Meta peut être lent à répondre. */
-    #[Route(['fr' => '/parametres/messages/{code}/etat/{canal}', 'en' => '/en/settings/messages/{code}/status/{canal}', 'de' => '/de/einstellungen/nachrichten/{code}/status/{canal}', 'es' => '/es/ajustes/mensajes/{code}/estado/{canal}', 'pt' => '/pt/definicoes/mensagens/{code}/estado/{canal}'], name: 'settings_message_status', methods: ['GET'])]
-    public function status(string $code, string $canal): Response
+    #[Route(['fr' => '/parametres/messages/{code}/etat/{channel}', 'en' => '/en/settings/messages/{code}/status/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/status/{channel}', 'es' => '/es/ajustes/mensajes/{code}/estado/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/estado/{channel}'], name: 'settings_message_status', methods: ['GET'])]
+    public function status(string $code, string $channel): Response
     {
-        $modele = $this->template($code);
+        $template = $this->template($code);
 
         return $this->render('settings/messages/_status.html.twig', [
-            'modele' => $modele,
-            'canal' => $this->channelOf($modele, $canal),
-            'etat' => $this->channelOf($modele, $canal)->status($modele, $this->modeles->text($code)),
+            'modele' => $template,
+            'canal' => $this->channelOf($template, $channel),
+            'etat' => $this->channelOf($template, $channel)->status($template, $this->templates->text($code)),
         ]);
     }
 
     /** Publie de nouveau le texte enregistré sur un canal (une soumission à Meta refusée ou remise à plus tard). */
-    #[Route(['fr' => '/parametres/messages/{code}/publier/{canal}', 'en' => '/en/settings/messages/{code}/publish/{canal}', 'de' => '/de/einstellungen/nachrichten/{code}/veroeffentlichen/{canal}', 'es' => '/es/ajustes/mensajes/{code}/publicar/{canal}', 'pt' => '/pt/definicoes/mensagens/{code}/publicar/{canal}'], name: 'settings_message_publish', methods: ['POST'])]
-    public function publish(string $code, string $canal, Request $request): Response
+    #[Route(['fr' => '/parametres/messages/{code}/publier/{channel}', 'en' => '/en/settings/messages/{code}/publish/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/veroeffentlichen/{channel}', 'es' => '/es/ajustes/mensajes/{code}/publicar/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/publicar/{channel}'], name: 'settings_message_publish', methods: ['POST'])]
+    public function publish(string $code, string $channel, Request $request): Response
     {
-        $modele = $this->template($code);
-        $leCanal = $this->channelOf($modele, $canal);
+        $template = $this->template($code);
+        $theChannel = $this->channelOf($template, $channel);
         if (!$this->isCsrfTokenValid('message_'.$code, (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $texte = $this->modeles->text($code);
-        $erreur = Templates::textError($modele, $texte) ?? $leCanal->textError($modele, $texte);
+        $text = $this->templates->text($code);
+        $error = Templates::textError($template, $text) ?? $theChannel->textError($template, $text);
         try {
-            if (null !== $erreur) {
-                throw SendRefused::translatable('%erreur%', ['%erreur%' => \is_string($erreur) ? t($erreur) : $erreur]);
+            if (null !== $error) {
+                throw SendRefused::translatable('%erreur%', ['%erreur%' => \is_string($error) ? t($error) : $error]);
             }
-            $this->addFlash('success', $leCanal->publish($modele, $texte));
+            $this->addFlash('success', $theChannel->publish($template, $text));
         } catch (SendRefused $e) {
-            $this->addFlash('error', t('%canal%: %erreur%', ['%canal%' => $leCanal->label(), '%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('%canal%: %erreur%', ['%canal%' => $theChannel->label(), '%erreur%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('settings_message', ['code' => $code]);
@@ -128,31 +128,31 @@ final class MessagesController extends AbstractController
 
     private function template(string $code): MessageTemplate
     {
-        if (!$this->modeles->exists($code)) {
+        if (!$this->templates->exists($code)) {
             throw $this->createNotFoundException();
         }
 
-        return $this->modeles->template($code);
+        return $this->templates->template($code);
     }
 
     /** @return array<string, MessageChannel> */
-    private function channelsOf(MessageTemplate $modele): array
+    private function channelsOf(MessageTemplate $template): array
     {
-        return array_filter($this->canaux->all(), static fn (MessageChannel $c) => $modele->isSentBy($c->code()));
+        return array_filter($this->channels->all(), static fn (MessageChannel $c) => $template->isSentBy($c->code()));
     }
 
-    private function channelOf(MessageTemplate $modele, string $code): MessageChannel
+    private function channelOf(MessageTemplate $template, string $code): MessageChannel
     {
-        return $this->channelsOf($modele)[$code] ?? throw $this->createNotFoundException();
+        return $this->channelsOf($template)[$code] ?? throw $this->createNotFoundException();
     }
 
-    private function textError(MessageTemplate $modele, string $texte): string|TranslatableInterface|null
+    private function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
     {
-        $erreur = Templates::textError($modele, $texte);
-        foreach ($this->channelsOf($modele) as $canal) {
-            $erreur ??= $canal->textError($modele, $texte);
+        $error = Templates::textError($template, $text);
+        foreach ($this->channelsOf($template) as $channel) {
+            $error ??= $channel->textError($template, $text);
         }
 
-        return $erreur;
+        return $error;
     }
 }

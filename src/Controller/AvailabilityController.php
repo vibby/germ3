@@ -24,73 +24,73 @@ final class AvailabilityController extends AbstractController
     private const ATTEMPTS = 30;
 
     public function __construct(
-        private readonly Availabilities $disponibilites,
-        private readonly ContactDetails $coordonnees,
-        private readonly \App\Whatsapp\Replies $reponses,
+        private readonly Availabilities $availabilities,
+        private readonly ContactDetails $coordinates,
+        private readonly \App\Whatsapp\Replies $replies,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        private readonly \App\Language\PersonLanguage $langue,
+        private readonly \App\Language\PersonLanguage $language,
     ) {
     }
 
-    #[Route(['fr' => '/disponibilites/{jeton}', 'en' => '/en/availability/{jeton}', 'de' => '/de/verfuegbarkeit/{jeton}', 'es' => '/es/disponibilidad/{jeton}', 'pt' => '/pt/disponibilidade/{jeton}'], name: 'availability', methods: ['GET', 'POST'], requirements: ['jeton' => '[^/]+'])]
-    public function page(string $jeton, Request $request): Response
+    #[Route(['fr' => '/disponibilites/{token}', 'en' => '/en/availability/{token}', 'de' => '/de/verfuegbarkeit/{token}', 'es' => '/es/disponibilidad/{token}', 'pt' => '/pt/disponibilidade/{token}'], name: 'availability', methods: ['GET', 'POST'], requirements: ['token' => '[^/]+'])]
+    public function page(string $token, Request $request): Response
     {
-        $essais = $this->cache->getItem('dispo_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
+        $attempts = $this->cache->getItem('dispo_essais_'.hash('sha256', (string) $request->getClientIp()));
+        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
             return $this->protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
-        $lien = $this->disponibilites->find($jeton);
-        if (null === $lien) {
-            $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
+        $link = $this->availabilities->find($token);
+        if (null === $link) {
+            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
 
-            return $this->protect($this->render('availability/not_found.html.twig', ['coordonnees' => $this->coordonnees], new Response('', 404)));
+            return $this->protect($this->render('availability/not_found.html.twig', ['coordonnees' => $this->coordinates], new Response('', 404)));
         }
 
-        [$annee, $numero] = explode('-T', $lien->getPeriod());
-        $periode = new QuarterPeriod((int) $annee, (int) $numero);
-        $personne = $lien->getPerson();
-        $this->langue->follow($request, $personne);
+        [$year, $number] = explode('-T', $link->getPeriod());
+        $period = new QuarterPeriod((int) $year, (int) $number);
+        $person = $link->getPerson();
+        $this->language->follow($request, $person);
 
         if ($request->isMethod('POST')) {
             // Un samedi sans choix reste disponible.
-            $choix = $request->request->all('reponse');
-            $etat = fn (string $samedi) => \is_string($choix[$samedi] ?? null) ? $choix[$samedi] : \App\Entity\AvailabilityResponse::AVAILABLE;
-            $this->disponibilites->answer(
-                $personne,
-                $periode,
-                array_values(array_filter($periode->saturdays(), fn ($s) => !\in_array($etat($s), [\App\Entity\AvailabilityResponse::UNAVAILABLE, \App\Entity\AvailabilityResponse::UNCERTAIN], true))),
-                array_values(array_filter($periode->saturdays(), fn ($s) => \App\Entity\AvailabilityResponse::UNCERTAIN === $etat($s))),
+            $choices = $request->request->all('reponse');
+            $state = fn (string $saturday) => \is_string($choices[$saturday] ?? null) ? $choices[$saturday] : \App\Entity\AvailabilityResponse::AVAILABLE;
+            $this->availabilities->answer(
+                $person,
+                $period,
+                array_values(array_filter($period->saturdays(), fn ($s) => !\in_array($state($s), [\App\Entity\AvailabilityResponse::UNAVAILABLE, \App\Entity\AvailabilityResponse::UNCERTAIN], true))),
+                array_values(array_filter($period->saturdays(), fn ($s) => \App\Entity\AvailabilityResponse::UNCERTAIN === $state($s))),
             );
             // Déjà placée un samedi devenu indisponible : la place est proposée à d'autres.
-            $this->reponses->withdrawUnavailable($personne, $periode);
+            $this->replies->withdrawUnavailable($person, $period);
 
-            return $this->protect($this->redirectToRoute('availability', ['jeton' => $jeton, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
+            return $this->protect($this->redirectToRoute('availability', ['token' => $token, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
         }
 
-        $reponse = $this->disponibilites->response($personne, $periode);
+        $response = $this->availabilities->response($person, $period);
 
         return $this->protect($this->render('availability/page.html.twig', [
-            'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getFirstName(),
-            'periode' => $periode,
-            'reponse' => $reponse,
+            'coordonnees' => $this->coordinates,
+            'prenom' => $person->getFirstName(),
+            'periode' => $period,
+            'reponse' => $response,
             'enregistre' => $request->query->has('enregistre'),
-            'expire_le' => $lien->getExpiresAt()->modify('-1 day'),
-            'samedis' => array_map(fn (string $samedi) => [
-                'date' => $samedi,
-                'libelle' => ucfirst(Synchronizer::readableDate($samedi, $request->getLocale())),
-                'etat' => $reponse?->state($samedi) ?? \App\Entity\AvailabilityResponse::AVAILABLE,
-            ], $periode->saturdays()),
+            'expire_le' => $link->getExpiresAt()->modify('-1 day'),
+            'samedis' => array_map(fn (string $saturday) => [
+                'date' => $saturday,
+                'libelle' => ucfirst(Synchronizer::readableDate($saturday, $request->getLocale())),
+                'etat' => $response?->state($saturday) ?? \App\Entity\AvailabilityResponse::AVAILABLE,
+            ], $period->saturdays()),
         ]));
     }
 
     /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
-    private function protect(Response $reponse): Response
+    private function protect(Response $response): Response
     {
-        $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $reponse->headers->set('Cache-Control', 'no-store, private');
-        $reponse->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
 
-        return $reponse;
+        return $response;
     }
 }

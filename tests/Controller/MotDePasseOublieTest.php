@@ -26,7 +26,7 @@ final class MotDePasseOublieTest extends WebTestCase
         $this->client->disableReboot();
         self::mockTime('2027-01-10 12:00');
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
 
         $iris = new \App\Entity\Person('IRIS');
@@ -40,7 +40,7 @@ final class MotDePasseOublieTest extends WebTestCase
         $this->em->flush();
     }
 
-    private function demander(string $email): void
+    private function ask(string $email): void
     {
         $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
         $this->client->submit($crawler->selectButton('Recevoir le lien')->form(['email' => $email]));
@@ -48,7 +48,7 @@ final class MotDePasseOublieTest extends WebTestCase
         self::assertSelectorTextContains('[role=status]', 'Si cette adresse est celle d’un responsable');
     }
 
-    private function lienRecu(): string
+    private function receivedLink(): string
     {
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);
@@ -57,10 +57,10 @@ final class MotDePasseOublieTest extends WebTestCase
         return $m[1];
     }
 
-    private function seConnecter(string $motDePasse): void
+    private function logIn(string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
-        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => 'iris@example.org', 'mot_de_passe' => $motDePasse]));
+        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => 'iris@example.org', 'mot_de_passe' => $password]));
     }
 
     public function testChoisirUnNouveauMotDePasse(): void
@@ -70,14 +70,14 @@ final class MotDePasseOublieTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow');
 
-        $this->demander(' Iris@Example.org ');
+        $this->ask(' Iris@Example.org ');
         self::assertEmailCount(1);
         $email = self::getMailerMessage();
         self::assertEmailAddressContains($email, 'To', 'iris@example.org');
         self::assertEmailTextBodyContains($email, 'Bonjour Iris');
-        $lien = $this->lienRecu();
+        $link = $this->receivedLink();
 
-        $crawler = $this->client->request('GET', $lien);
+        $crawler = $this->client->request('GET', $link);
         self::assertSelectorTextContains('main', 'Bonjour Iris');
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['mot_de_passe' => self::NOUVEAU, 'confirmation' => 'autre chose']));
         self::assertResponseStatusCodeSame(422);
@@ -92,50 +92,50 @@ final class MotDePasseOublieTest extends WebTestCase
         self::assertInputValueSame('identifiant', 'iris@example.org');
 
         // Le lien ne sert qu'une fois.
-        $this->client->request('GET', $lien);
+        $this->client->request('GET', $link);
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextContains('h1', 'Ce lien ne marche plus');
 
-        $this->seConnecter('ancien mot de passe');
+        $this->logIn('ancien mot de passe');
         self::assertResponseRedirects('/connexion');
-        $this->seConnecter(self::NOUVEAU);
+        $this->logIn(self::NOUVEAU);
         self::assertResponseRedirects('/planning');
     }
 
     public function testLeLienExpireAuBoutDUneHeure(): void
     {
-        $this->demander('iris@example.org');
-        $lien = $this->lienRecu();
+        $this->ask('iris@example.org');
+        $link = $this->receivedLink();
         self::mockTime('2027-01-10 13:01');
-        $this->client->request('GET', $lien);
+        $this->client->request('GET', $link);
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testRienPourUneAdresseInconnueOuHorsDuGroupe(): void
     {
-        $this->demander('personne@example.org');
-        $this->demander('marc@example.org');
+        $this->ask('personne@example.org');
+        $this->ask('marc@example.org');
         self::assertEmailCount(0);
     }
 
     public function testTroisEmailsParHeureAuPlus(): void
     {
-        $envoyes = 0;
+        $sentOnes = 0;
         for ($i = 0; $i < 5; ++$i) {
-            $this->demander('iris@example.org');
-            $envoyes += \count(self::getMailerMessages());
+            $this->ask('iris@example.org');
+            $sentOnes += \count(self::getMailerMessages());
         }
-        self::assertSame(3, $envoyes);
+        self::assertSame(3, $sentOnes);
     }
 
     public function testQuitterLeGroupeAnnuleLeLien(): void
     {
-        $this->demander('iris@example.org');
-        $lien = $this->lienRecu();
+        $this->ask('iris@example.org');
+        $link = $this->receivedLink();
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(false);
         $this->em->flush();
-        $this->client->request('GET', $lien);
+        $this->client->request('GET', $link);
         self::assertResponseStatusCodeSame(404);
     }
 }

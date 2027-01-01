@@ -20,7 +20,7 @@ final class AutoFill implements CycleStep
 {
     public function __construct(
         private readonly QuarterGenerator $generator,
-        private readonly Proposal $proposition,
+        private readonly Proposal $proposal,
         private readonly Synchronizer $synchronizer,
         private readonly \App\Repository\DutyRepository $duties,
         private readonly EntityManagerInterface $em,
@@ -33,42 +33,42 @@ final class AutoFill implements CycleStep
         return 'planning';
     }
 
-    public function run(QuarterPeriod $periode): string
+    public function run(QuarterPeriod $period): string
     {
-        $trimestre = $this->generator->quarterOf($periode)
+        $quarter = $this->generator->quarterOf($period)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
         // Les dernières saisies à la main dans le Sheet comptent.
-        $this->synchronizer->pull($trimestre);
+        $this->synchronizer->pull($quarter);
 
-        $aujourdhui = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
-        $aEcrire = $vides = [];
-        $noms = [];
-        foreach ($this->duties->enOrdre() as $poste) {
-            $noms[$poste->getId()] = $poste->getLabel();
+        $today = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
+        $toWrite = $empty = [];
+        $names = [];
+        foreach ($this->duties->inOrder() as $duty) {
+            $names[$duty->getId()] = $duty->getLabel();
         }
-        foreach ($this->proposition->propose($trimestre, $aujourdhui) as $date => $parPoste) {
-            foreach ($parPoste as $idPoste => $personnes) {
-                foreach ($personnes as $personne) {
-                    if (null === $personne) {
-                        $vides[] = sprintf('%s (%s)', Synchronizer::readableDate($date), mb_strtolower($noms[$idPoste]));
+        foreach ($this->proposal->propose($quarter, $today) as $date => $byDuty) {
+            foreach ($byDuty as $dutyId => $people) {
+                foreach ($people as $person) {
+                    if (null === $person) {
+                        $empty[] = sprintf('%s (%s)', Synchronizer::readableDate($date), mb_strtolower($names[$dutyId]));
                     } else {
-                        $aEcrire[$date][$idPoste][] = $personne;
+                        $toWrite[$date][$dutyId][] = $person;
                     }
                 }
             }
         }
-        $resultat = [] === $aEcrire ? ['ecrites' => 0, 'ignorees' => 0] : $this->synchronizer->fill($trimestre, $aEcrire);
+        $result = [] === $toWrite ? ['ecrites' => 0, 'ignorees' => 0] : $this->synchronizer->fill($quarter, $toWrite);
 
-        $resume = sprintf('%d place(s) remplie(s) %s.', $resultat['ecrites'], $trimestre->isLinked() ? 'dans le Google Sheet' : 'dans le planning');
-        if ($resultat['ignorees'] > 0) {
-            $resume .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $resultat['ignorees']);
+        $summary = sprintf('%d place(s) remplie(s) %s.', $result['ecrites'], $quarter->isLinked() ? 'dans le Google Sheet' : 'dans le planning');
+        if ($result['ignorees'] > 0) {
+            $summary .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $result['ignorees']);
         }
-        if ([] !== $vides) {
-            $resume .= sprintf(' %d place(s) sans personne disponible : %s.', \count($vides), implode(', ', $vides));
-            $this->em->persist(new \App\Entity\Alert($trimestre, 'Remplissage automatique : personne n’est disponible pour '.implode(', ', $vides).'.'));
+        if ([] !== $empty) {
+            $summary .= sprintf(' %d place(s) sans personne disponible : %s.', \count($empty), implode(', ', $empty));
+            $this->em->persist(new \App\Entity\Alert($quarter, 'Remplissage automatique : personne n’est disponible pour '.implode(', ', $empty).'.'));
             $this->em->flush();
         }
 
-        return $resume;
+        return $summary;
     }
 }

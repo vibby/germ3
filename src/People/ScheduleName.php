@@ -20,24 +20,24 @@ final class ScheduleName
     }
 
     /** @return string le nom à donner ; s'il est refusé, PersonRepository::refusDuNom dira pourquoi */
-    public function for(string $prenom, string $nomDeFamille, ?\App\Entity\Person $personne = null): string
+    public function for(string $firstName, string $lastName, ?\App\Entity\Person $person = null): string
     {
-        $prenom = Text::name($prenom);
-        $famille = Text::name($nomDeFamille);
-        $candidats = array_values(array_unique(array_filter([
-            $prenom,
-            '' === $famille ? '' : $prenom.' '.mb_substr($famille, 0, 1).'.',
-            trim($prenom.' '.$famille),
+        $firstName = Text::name($firstName);
+        $family = Text::name($lastName);
+        $candidates = array_values(array_unique(array_filter([
+            $firstName,
+            '' === $family ? '' : $firstName.' '.mb_substr($family, 0, 1).'.',
+            trim($firstName.' '.$family),
         ])));
-        if (null !== $personne && \in_array($personne->getName(), $candidats, true) && null === $this->people->refusDuNom($personne->getName(), $personne)) {
-            return $personne->getName();
+        if (null !== $person && \in_array($person->getName(), $candidates, true) && null === $this->people->nameRefusalFor($person->getName(), $person)) {
+            return $person->getName();
         }
-        foreach ($candidats as $candidat) {
-            if (null === $this->people->refusDuNom($candidat, $personne)) {
-                return $candidat;
+        foreach ($candidates as $candidate) {
+            if (null === $this->people->nameRefusalFor($candidate, $person)) {
+                return $candidate;
             }
         }
 
-        return end($candidats) ?: $prenom;
+        return end($candidates) ?: $firstName;
     }
 }

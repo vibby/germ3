@@ -48,20 +48,20 @@ final class PasswordReset
     public function request(string $email): void
     {
         $email = mb_strtolower(trim($email));
-        $personne = '' === $email ? null : $this->people->findOneBy(['email' => $email]);
-        if (null === $personne || !$personne->isAdmin()
+        $person = '' === $email ? null : $this->people->findOneBy(['email' => $email]);
+        if (null === $person || !$person->isAdmin()
             || !$this->motDePasseOublieLimiter->create($email)->consume()->isAccepted()) {
             return;
         }
 
-        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $maintenant = $this->clock->now();
-        $this->em->persist(new \App\Entity\PasswordResetToken($personne, self::fingerprint($jeton), $maintenant, $maintenant->modify(self::LIFETIME)));
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $now = $this->clock->now();
+        $this->em->persist(new \App\Entity\PasswordResetToken($person, self::fingerprint($token), $now, $now->modify(self::LIFETIME)));
         $this->em->flush();
 
-        $lien = $this->urls->generate('new_password', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL);
+        $link = $this->urls->generate('new_password', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
         // Dans la langue de la page où la personne l'a demandé.
-        $variables = ['prenom' => $personne->getFirstName(), 'lien' => $lien, 'langue' => $this->translator->getLocale()];
+        $variables = ['prenom' => $person->getFirstName(), 'lien' => $link, 'langue' => $this->translator->getLocale()];
         $this->mailer->send((new Email())
             ->to($email)
             ->subject($this->translator->trans('germ: choose a new password'))
@@ -70,25 +70,25 @@ final class PasswordReset
     }
 
     /** La personne du lien, s'il est encore valable. */
-    public function find(string $jeton): ?\App\Entity\PasswordResetToken
+    public function find(string $token): ?\App\Entity\PasswordResetToken
     {
-        $trouve = $this->tokens->findOneBy(['fingerprint' => self::fingerprint($jeton)]);
+        $found = $this->tokens->findOneBy(['fingerprint' => self::fingerprint($token)]);
 
-        return null !== $trouve && $trouve->isValid($this->clock->now()) && $trouve->getPerson()->isAdmin() ? $trouve : null;
+        return null !== $found && $found->isValid($this->clock->now()) && $found->getPerson()->isAdmin() ? $found : null;
     }
 
     /** Enregistre le nouveau mot de passe ; ce lien et les autres liens de la personne ne servent plus. */
-    public function change(\App\Entity\PasswordResetToken $jeton, string $motDePasse): \App\Entity\Person
+    public function change(\App\Entity\PasswordResetToken $token, string $password): \App\Entity\Person
     {
-        $personne = $jeton->getPerson();
-        $personne->setPassword($this->hasher->getPasswordHasher(AdminUser::class)->hash($motDePasse));
-        $maintenant = $this->clock->now();
-        foreach ($this->tokens->findBy(['person' => $personne]) as $autre) {
-            $autre->use($maintenant);
+        $person = $token->getPerson();
+        $person->setPassword($this->hasher->getPasswordHasher(AdminUser::class)->hash($password));
+        $now = $this->clock->now();
+        foreach ($this->tokens->findBy(['person' => $person]) as $other) {
+            $other->use($now);
         }
         $this->em->flush();
 
-        return $personne;
+        return $person;
     }
 
     /** Liens expirés depuis plus d'un jour. @return int lignes effacées */
@@ -101,8 +101,8 @@ final class PasswordReset
             ->getQuery()->execute();
     }
 
-    private static function fingerprint(string $jeton): string
+    private static function fingerprint(string $token): string
     {
-        return hash('sha256', $jeton);
+        return hash('sha256', $token);
     }
 }

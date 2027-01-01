@@ -13,5 +13,5 @@ interface CycleStep
     public function code(): string;
 
     /** @return string résumé de ce qui a été fait */
-    public function run(QuarterPeriod $periode): string;
+    public function run(QuarterPeriod $period): string;
 }

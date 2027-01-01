@@ -20,74 +20,74 @@ use function Symfony\Component\Translation\t;
 /** Pour les responsables : qui a donné ses disponibilités, et combien de personnes sont libres chaque samedi. */
 final class AvailabilityTrackingController extends AbstractController
 {
-    public function __construct(private readonly Availabilities $disponibilites)
+    public function __construct(private readonly Availabilities $availabilities)
     {
     }
 
-    #[Route(['fr' => '/trimestres/{periode}/disponibilites', 'en' => '/en/quarters/{periode}/availability', 'de' => '/de/quartale/{periode}/verfuegbarkeit', 'es' => '/es/trimestres/{periode}/disponibilidad', 'pt' => '/pt/trimestres/{periode}/disponibilidade'], name: 'availability_tracking', requirements: ['periode' => '\d{4}-T[1-4]'], methods: ['GET'])]
-    public function tracking(string $periode, \App\Repository\PersonRepository $personnes, \App\Repository\SentMessageRepository $messages, Request $request): Response
+    #[Route(['fr' => '/trimestres/{period}/disponibilites', 'en' => '/en/quarters/{period}/availability', 'de' => '/de/quartale/{period}/verfuegbarkeit', 'es' => '/es/trimestres/{period}/disponibilidad', 'pt' => '/pt/trimestres/{period}/disponibilidade'], name: 'availability_tracking', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['GET'])]
+    public function tracking(string $period, \App\Repository\PersonRepository $people, \App\Repository\SentMessageRepository $messages, Request $request): Response
     {
-        $periode = self::period($periode);
-        $reponses = $this->disponibilites->responsesFor($periode);
-        $liste = $personnes->findBy([], ['name' => 'ASC']);
+        $period = self::period($period);
+        $replies = $this->availabilities->responsesFor($period);
+        $list = $people->findBy([], ['name' => 'ASC']);
         // Le dernier envoi WhatsApp du lien, par personne.
-        $envois = [];
-        foreach ($messages->findBy(['subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $periode->start()], ['id' => 'ASC']) as $message) {
-            $envois[$message->getPerson()->getId()] = $message;
+        $sendings = [];
+        foreach ($messages->findBy(['subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $period->start()], ['id' => 'ASC']) as $message) {
+            $sendings[$message->getPerson()->getId()] = $message;
         }
-        $samedis = [];
-        foreach ($periode->saturdays() as $samedi) {
-            $libres = array_filter($liste, fn (\App\Entity\Person $p) => ($reponses[$p->getId()] ?? null)?->isAvailable($samedi) ?? true);
-            $incertains = array_filter($libres, fn (\App\Entity\Person $p) => ($reponses[$p->getId()] ?? null)?->isUncertain($samedi) ?? false);
-            $samedis[] = ['libelle' => Synchronizer::readableDate($samedi, $request->getLocale()), 'libres' => \count($libres) - \count($incertains), 'incertains' => \count($incertains)];
+        $saturdays = [];
+        foreach ($period->saturdays() as $saturday) {
+            $free = array_filter($list, fn (\App\Entity\Person $p) => ($replies[$p->getId()] ?? null)?->isAvailable($saturday) ?? true);
+            $uncertainOnes = array_filter($free, fn (\App\Entity\Person $p) => ($replies[$p->getId()] ?? null)?->isUncertain($saturday) ?? false);
+            $saturdays[] = ['libelle' => Synchronizer::readableDate($saturday, $request->getLocale()), 'libres' => \count($free) - \count($uncertainOnes), 'incertains' => \count($uncertainOnes)];
         }
 
         return $this->render('availability/tracking.html.twig', [
-            'periode' => $periode,
+            'periode' => $period,
             'personnes' => array_map(fn (\App\Entity\Person $p) => [
                 'personne' => $p,
-                'reponse' => $reponses[$p->getId()] ?? null,
-                'envoi' => $envois[$p->getId()] ?? null,
-                'indisponible' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getUnavailable() ?? []),
-                'incertain' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($reponses[$p->getId()] ?? null)?->getUncertain() ?? []),
-            ], $liste),
-            'samedis' => $samedis,
-            'total' => \count($liste),
-            'repondu' => \count($reponses),
+                'reponse' => $replies[$p->getId()] ?? null,
+                'envoi' => $sendings[$p->getId()] ?? null,
+                'indisponible' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($replies[$p->getId()] ?? null)?->getUnavailable() ?? []),
+                'incertain' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($replies[$p->getId()] ?? null)?->getUncertain() ?? []),
+            ], $list),
+            'samedis' => $saturdays,
+            'total' => \count($list),
+            'repondu' => \count($replies),
         ]);
     }
 
-    #[Route(['fr' => '/trimestres/{periode}/disponibilites/{id}/lien', 'en' => '/en/quarters/{periode}/availability/{id}/link', 'de' => '/de/quartale/{periode}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{periode}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{periode}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['periode' => '\d{4}-T[1-4]'], methods: ['POST'])]
-    public function createLink(string $periode, \App\Entity\Person $personne, Request $request): Response
+    #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/lien', 'en' => '/en/quarters/{period}/availability/{id}/link', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
+    public function createLink(string $period, \App\Entity\Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $jeton = $this->disponibilites->createLink($personne, self::period($periode));
+        $token = $this->availabilities->createLink($person, self::period($period));
         $this->addFlash('success', t('Personal link for %nom%, to send them (it won’t be shown again): %lien%', [
-            '%nom%' => $personne->getFullName(),
-            '%lien%' => $this->generateUrl('availability', ['jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL),
+            '%nom%' => $person->getFullName(),
+            '%lien%' => $this->generateUrl('availability', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
         ]));
 
-        return $this->redirectToRoute('availability_tracking', ['periode' => $periode]);
+        return $this->redirectToRoute('availability_tracking', ['period' => $period]);
     }
 
-    #[Route(['fr' => '/trimestres/{periode}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{periode}/availability/{id}/revoke', 'de' => '/de/quartale/{periode}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{periode}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{periode}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['periode' => '\d{4}-T[1-4]'], methods: ['POST'])]
-    public function revoke(string $periode, \App\Entity\Person $personne, Request $request): Response
+    #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{period}/availability/{id}/revoke', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
+    public function revoke(string $period, \App\Entity\Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $n = $this->disponibilites->revoke($personne, self::period($periode));
-        $this->addFlash('success', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $personne->getFullName()]));
+        $n = $this->availabilities->revoke($person, self::period($period));
+        $this->addFlash('success', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $person->getFullName()]));
 
-        return $this->redirectToRoute('availability_tracking', ['periode' => $periode]);
+        return $this->redirectToRoute('availability_tracking', ['period' => $period]);
     }
 
     private static function period(string $code): QuarterPeriod
     {
-        [$annee, $numero] = explode('-T', $code);
+        [$year, $number] = explode('-T', $code);
 
-        return new QuarterPeriod((int) $annee, (int) $numero);
+        return new QuarterPeriod((int) $year, (int) $number);
     }
 }

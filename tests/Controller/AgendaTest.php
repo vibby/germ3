@@ -31,7 +31,7 @@ final class AgendaTest extends WebTestCase
         $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.app')->clear();
         static::getContainer()->get('cache.rate_limiter')->clear();
         self::mockTime('2027-01-10 12:00');
@@ -39,35 +39,35 @@ final class AgendaTest extends WebTestCase
         $this->iris = new \App\Entity\Person('IRIS');
         $this->iris->setPhone('+33639980001');
         $this->em->persist($this->iris);
-        $postes = $this->em->getRepository(\App\Entity\Duty::class)->findBy([], ['id' => 'ASC']);
-        $avecHeure = $postes[0];
-        $evenement = $avecHeure->getEvent();
-        $evenement->update('Culte du samedi matin', $evenement->getVenue(), 0, '10:30', $evenement->getRank());
-        $programme = new \App\Entity\Event('Programme, sans heure', $evenement->getVenue(), 0, null, 99);
+        $duties = $this->em->getRepository(\App\Entity\Duty::class)->findBy([], ['id' => 'ASC']);
+        $withTime = $duties[0];
+        $event = $withTime->getEvent();
+        $event->update('Culte du samedi matin', $event->getVenue(), 0, '10:30', $event->getRank());
+        $programme = new \App\Entity\Event('Programme, sans heure', $event->getVenue(), 0, null, 99);
         $this->em->persist($programme);
-        $sansHeure = new \App\Entity\Duty($programme, 'programme-test', $avecHeure->getRole(), 'Programme test');
-        $this->em->persist($sansHeure);
-        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
-        $trimestre->setSaturdays(['2026-10-03', '2027-01-16', '2027-01-23', '2027-07-03']);
-        $this->em->persist($trimestre);
-        foreach ([['2026-10-03', $avecHeure, Status::Confirmed], ['2027-01-16', $avecHeure, Status::Confirmed], ['2027-01-23', $sansHeure, Status::Planned], ['2027-07-03', $avecHeure, Status::Refused]] as [$jour, $poste, $statut]) {
-            $place = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($jour), $poste, 0);
-            $place->assign($this->iris, 'IRIS', \App\Entity\Assignment::BY_SHEET, $statut);
-            $this->em->persist($place);
+        $withoutTime = new \App\Entity\Duty($programme, 'programme-test', $withTime->getRole(), 'Programme test');
+        $this->em->persist($withoutTime);
+        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $quarter->setSaturdays(['2026-10-03', '2027-01-16', '2027-01-23', '2027-07-03']);
+        $this->em->persist($quarter);
+        foreach ([['2026-10-03', $withTime, Status::Confirmed], ['2027-01-16', $withTime, Status::Confirmed], ['2027-01-23', $withoutTime, Status::Planned], ['2027-07-03', $withTime, Status::Refused]] as [$day, $duty, $status]) {
+            $slot = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($day), $duty, 0);
+            $slot->assign($this->iris, 'IRIS', \App\Entity\Assignment::BY_SHEET, $status);
+            $this->em->persist($slot);
         }
         $this->em->flush();
     }
 
-    private function agenda(): Calendar
+    private function calendar(): Calendar
     {
         return static::getContainer()->get(Calendar::class);
     }
 
     public function testLeFluxContientSesServicesAVenir(): void
     {
-        $adresse = $this->agenda()->url($this->iris);
-        self::assertMatchesRegularExpression('#^http://localhost/agenda/\d+/[A-Za-z0-9_-]{43}\.ics$#', $adresse);
-        $this->client->request('GET', $adresse);
+        $address = $this->calendar()->url($this->iris);
+        self::assertMatchesRegularExpression('#^http://localhost/agenda/\d+/[A-Za-z0-9_-]{43}\.ics$#', $address);
+        $this->client->request('GET', $address);
         self::assertResponseIsSuccessful();
         self::assertSame('text/calendar; charset=utf-8', $this->client->getResponse()->headers->get('Content-Type'));
         $ics = (string) $this->client->getResponse()->getContent();
@@ -85,21 +85,21 @@ final class AgendaTest extends WebTestCase
         self::assertStringContainsString('Programme\, sans heure', $ics, 'Virgule échappée.');
         self::assertStringNotContainsString('20261003', $ics);
         self::assertStringNotContainsString('20270703', $ics);
-        foreach (explode("\r\n", $ics) as $ligne) {
-            self::assertLessThanOrEqual(75, \strlen($ligne), $ligne);
+        foreach (explode("\r\n", $ics) as $row) {
+            self::assertLessThanOrEqual(75, \strlen($row), $row);
         }
     }
 
     public function testUnLienFauxOuRenouveleNeMarchePas(): void
     {
-        $adresse = $this->agenda()->url($this->iris);
-        $this->client->request('GET', preg_replace('#/[A-Za-z0-9_-]{43}\.ics$#', '/'.str_repeat('a', 43).'.ics', $adresse));
+        $address = $this->calendar()->url($this->iris);
+        $this->client->request('GET', preg_replace('#/[A-Za-z0-9_-]{43}\.ics$#', '/'.str_repeat('a', 43).'.ics', $address));
         self::assertResponseStatusCodeSame(404);
         // Le jeton d'une personne ne vaut pas pour une autre.
-        $autre = new \App\Entity\Person('JULES');
-        $this->em->persist($autre);
+        $other = new \App\Entity\Person('JULES');
+        $this->em->persist($other);
         $this->em->flush();
-        $this->client->request('GET', str_replace('/agenda/'.$this->iris->getId().'/', '/agenda/'.$autre->getId().'/', $adresse));
+        $this->client->request('GET', str_replace('/agenda/'.$this->iris->getId().'/', '/agenda/'.$other->getId().'/', $address));
         self::assertResponseStatusCodeSame(404);
 
         // Après une requête, Doctrine repart d'un gestionnaire neuf : on relit la personne.
@@ -107,9 +107,9 @@ final class AgendaTest extends WebTestCase
         $iris = $em->find(\App\Entity\Person::class, $this->iris->getId());
         $iris->renewCalendar();
         $em->flush();
-        $this->client->request('GET', $adresse);
+        $this->client->request('GET', $address);
         self::assertResponseStatusCodeSame(404);
-        $this->client->request('GET', $this->agenda()->url($iris));
+        $this->client->request('GET', $this->calendar()->url($iris));
         self::assertResponseIsSuccessful();
     }
 
@@ -118,7 +118,7 @@ final class AgendaTest extends WebTestCase
         $page = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['liens'][0]['adresse'];
         $crawler = $this->client->request('GET', $page);
         $https = $crawler->filter('#agenda input[readonly]')->attr('value');
-        self::assertSame($this->agenda()->url($this->iris), $https);
+        self::assertSame($this->calendar()->url($this->iris), $https);
         self::assertSame(str_replace('http://', 'webcal://', $https), $crawler->selectLink('iPhone, Mac ou Outlook')->attr('href'));
         self::assertSame('https://calendar.google.com/calendar/render?cid='.rawurlencode(str_replace('http://', 'webcal://', $https)), $crawler->selectLink('Ajouter à Google Agenda')->attr('href'));
 
@@ -132,11 +132,11 @@ final class AgendaTest extends WebTestCase
 
     public function testLaPageDeReglagesDonneAussiLeLien(): void
     {
-        $compte = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['liens'][1]['adresse'];
-        self::assertStringContainsString('/mon-compte/', $compte);
-        $crawler = $this->client->request('GET', $compte);
+        $tally = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['liens'][1]['adresse'];
+        self::assertStringContainsString('/mon-compte/', $tally);
+        $crawler = $this->client->request('GET', $tally);
         self::assertResponseIsSuccessful();
-        self::assertSame($this->agenda()->url($this->iris), $crawler->filter('#agenda input[readonly]')->attr('value'));
+        self::assertSame($this->calendar()->url($this->iris), $crawler->filter('#agenda input[readonly]')->attr('value'));
 
         // Le nouveau lien se crée aussi depuis cette page.
         $this->client->submit($crawler->selectButton('crée un nouveau lien')->form());
@@ -148,9 +148,9 @@ final class AgendaTest extends WebTestCase
 
     public function testLaFicheDonneLeLienAuResponsable(): void
     {
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/personnes/'.$this->iris->getId());
         self::assertSelectorTextContains('#agenda', 'Agenda');
-        self::assertSame($this->agenda()->url($this->iris), $this->client->getCrawler()->filter('section[aria-labelledby="agenda"] input')->attr('value'));
+        self::assertSame($this->calendar()->url($this->iris), $this->client->getCrawler()->filter('section[aria-labelledby="agenda"] input')->attr('value'));
     }
 }

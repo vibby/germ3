@@ -15,14 +15,14 @@ class ApiTokenRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\ApiToken::class);
     }
 
-    public function parJeton(string $jeton): ?\App\Entity\ApiToken
+    public function byToken(string $token): ?\App\Entity\ApiToken
     {
-        return $this->findOneBy(['fingerprint' => \App\Entity\ApiToken::fingerprint($jeton)]);
+        return $this->findOneBy(['fingerprint' => \App\Entity\ApiToken::fingerprint($token)]);
     }
 
     /** @return list<\App\Entity\ApiToken> les plus récents d'abord */
-    public function de(\App\Entity\Person $personne): array
+    public function de(\App\Entity\Person $person): array
     {
-        return $this->findBy(['person' => $personne], ['createdAt' => 'DESC', 'id' => 'DESC']);
+        return $this->findBy(['person' => $person], ['createdAt' => 'DESC', 'id' => 'DESC']);
     }
 }

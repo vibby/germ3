@@ -29,7 +29,7 @@ final class ConfidentialiteTest extends WebTestCase
     {
         $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
     }
 
     public function testPagePubliqueUneFoisLesCoordonneesSaisies(): void
@@ -39,7 +39,7 @@ final class ConfidentialiteTest extends WebTestCase
         $this->client->request('GET', '/');
         self::assertSelectorNotExists('footer a[href="/confidentialite"]');
 
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
         self::assertResponseRedirects('/parametres');
@@ -53,8 +53,8 @@ final class ConfidentialiteTest extends WebTestCase
         self::assertSelectorTextContains('footer .g-org', 'Association Exemple');
         $this->client->request('GET', '/confidentialite');
         self::assertResponseIsSuccessful();
-        foreach (self::SAISIE as $valeur) {
-            self::assertSelectorTextContains('article', $valeur);
+        foreach (self::SAISIE as $value) {
+            self::assertSelectorTextContains('article', $value);
         }
         self::assertSelectorNotExists('.c-primary-nav');
         self::assertSelectorTextContains('#google', 'Les données Google');
@@ -62,21 +62,21 @@ final class ConfidentialiteTest extends WebTestCase
         self::assertSelectorTextContains('article', 'including the Limited Use requirements');
         // Le reste demande toujours le mot de passe.
         $this->client->getCookieJar()->clear();
-        foreach (['/planning', '/parametres', '/personnes'] as $adresse) {
-            $this->client->request('GET', $adresse);
+        foreach (['/planning', '/parametres', '/personnes'] as $address) {
+            $this->client->request('GET', $address);
             self::assertResponseRedirects('/connexion');
         }
     }
 
     public function testMentionsLegalesUneFoisToutSaisi(): void
     {
-        $mentions = ['directeur' => 'Dominique Exemple', 'hebergeur' => 'Hébergeur Exemple', 'hebergeur_adresse' => '2 rue de l’Hébergeur, 75000 Paris', 'hebergeur_telephone' => '01 00 00 00 00'];
-        self::connecter($this->client);
+        $notices = ['directeur' => 'Dominique Exemple', 'hebergeur' => 'Hébergeur Exemple', 'hebergeur_adresse' => '2 rue de l’Hébergeur, 75000 Paris', 'hebergeur_telephone' => '01 00 00 00 00'];
+        self::connect($this->client);
         $this->client->request('GET', '/parametres');
         self::assertSelectorTextContains('#confidentialite', 'Informations légales');
 
         // Les mentions seules ne suffisent pas : l'éditeur, c'est le responsable.
-        $this->client->submitForm('Enregistrer les mentions légales', $mentions);
+        $this->client->submitForm('Enregistrer les mentions légales', $notices);
         self::assertResponseRedirects('/parametres#confidentialite');
         $this->client->request('GET', '/mentions-legales');
         self::assertResponseStatusCodeSame(404);
@@ -88,15 +88,15 @@ final class ConfidentialiteTest extends WebTestCase
         self::assertSelectorTextContains('footer a[href="/mentions-legales"]', 'Mentions légales');
         $this->client->request('GET', '/mentions-legales');
         self::assertResponseIsSuccessful();
-        foreach ([...array_values($mentions), ...array_values(self::SAISIE)] as $valeur) {
-            self::assertSelectorTextContains('article', $valeur);
+        foreach ([...array_values($notices), ...array_values(self::SAISIE)] as $value) {
+            self::assertSelectorTextContains('article', $value);
         }
         self::assertSelectorExists('article a[href="/confidentialite"]');
     }
 
     public function testRefuseDesMentionsIncompletes(): void
     {
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
         $this->client->request('GET', '/parametres');
@@ -109,7 +109,7 @@ final class ConfidentialiteTest extends WebTestCase
 
     public function testRefuseUnEmailInvalide(): void
     {
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', ['email' => 'pas-un-email'] + self::SAISIE);
         $this->client->request('GET', '/confidentialite');
@@ -118,27 +118,27 @@ final class ConfidentialiteTest extends WebTestCase
 
     public function testLaTacheHoraireEffaceLesMessagesDePlusDUnAn(): void
     {
-        $personne = new \App\Entity\Person('Iris');
-        $this->em->persist($personne);
-        $this->em->persist(new \App\Entity\SentMessage($personne, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
+        $person = new \App\Entity\Person('Iris');
+        $this->em->persist($person);
+        $this->em->persist(new \App\Entity\SentMessage($person, new \DateTimeImmutable('2027-01-16'), 'Rappel'));
         $this->em->persist(new \App\Entity\ReceivedMessage('ancien', null, null, null, '', 'vieux', new \DateTimeImmutable('-13 months')));
-        $this->em->persist(new \App\Entity\ReceivedMessage('recent', $personne, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
+        $this->em->persist(new \App\Entity\ReceivedMessage('recent', $person, null, null, '', 'récent', new \DateTimeImmutable('-11 months')));
         $this->em->flush();
 
-        $this->lancer();
+        $this->launch();
         self::assertSame(['recent'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getExternalId(), $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findAll()));
         self::assertSame(1, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
 
         self::mockTime('+13 months');
-        $this->lancer();
+        $this->launch();
         self::assertSame(0, $this->em->getRepository(\App\Entity\ReceivedMessage::class)->count([]));
         self::assertSame(0, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
         self::assertSame(1, $this->em->getRepository(\App\Entity\Person::class)->count([]));
     }
 
-    private function lancer(): void
+    private function launch(): void
     {
-        $commande = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
-        self::assertSame(0, $commande->execute([]));
+        $command = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
+        self::assertSame(0, $command->execute([]));
     }
 }

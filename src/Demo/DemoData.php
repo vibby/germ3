@@ -64,116 +64,116 @@ final class DemoData
     }
 
     /** @return array{personnes: int, services: int} */
-    public function load(bool $avecComptes): array
+    public function load(bool $withAccounts): array
     {
         $roles = [];
         foreach ($this->em->getRepository(Role::class)->findAll() as $role) {
             $roles[$role->getLabel()] = $role;
         }
-        $postes = [];
-        foreach ($this->em->getRepository(\App\Entity\Duty::class)->findAll() as $poste) {
-            $postes[$poste->getKey()] = $poste;
+        $duties = [];
+        foreach ($this->em->getRepository(\App\Entity\Duty::class)->findAll() as $duty) {
+            $duties[$duty->getKey()] = $duty;
         }
 
-        $son = new \App\Entity\Department('Son et vidéo');
-        $musique = new \App\Entity\Department('Musique');
-        $this->em->persist($son);
-        $this->em->persist($musique);
-        foreach (['sonorisation', 'diaporama', 'video'] as $cle) {
-            ($postes[$cle] ?? null)?->setDepartment($son);
+        $sound = new \App\Entity\Department('Son et vidéo');
+        $music = new \App\Entity\Department('Musique');
+        $this->em->persist($sound);
+        $this->em->persist($music);
+        foreach (['sonorisation', 'diaporama', 'video'] as $key) {
+            ($duties[$key] ?? null)?->setDepartment($sound);
         }
-        ($postes['musique_brouzils'] ?? null)?->setDepartment($musique);
+        ($duties['musique_brouzils'] ?? null)?->setDepartment($music);
 
-        $empreinte = $avecComptes ? $this->hasher->getPasswordHasher(AdminUser::class)->hash(self::PASSWORD) : null;
+        $fingerprint = $withAccounts ? $this->hasher->getPasswordHasher(AdminUser::class)->hash(self::PASSWORD) : null;
         $admin = new \App\Entity\Person('ALEX');
         $admin->identify('Alex', 'Bertin');
         $admin->setEmail(self::SUPER_ADMIN);
         $admin->setAdmin(true);
-        $admin->setPassword($empreinte);
+        $admin->setPassword($fingerprint);
         $admin->chooseChannel(\App\Entity\Person::CHANNEL_EMAIL);
         $this->em->persist($admin);
 
-        $parNom = [];
-        foreach (self::PEOPLE as $i => [$nom, $sesRoles, $rue, $codePostal, $commune, $latitude, $longitude, $canal]) {
-            $personne = new \App\Entity\Person($nom);
-            $personne->identify(mb_convert_case($nom, \MB_CASE_TITLE), self::FAMILIES[$i]);
-            $personne->setRoles(array_values(array_filter(array_map(fn ($r) => $roles[$r] ?? null, $sesRoles))));
-            $personne->setAddress($rue, $codePostal, $commune);
-            $personne->locate($latitude, $longitude);
-            $courriel = mb_strtolower(strtr($nom, ['É' => 'E', 'È' => 'E'])).'@example.org';
-            if ('whatsapp' === $canal) {
+        $byName = [];
+        foreach (self::PEOPLE as $i => [$name, $theirRoles, $street, $postcode, $town, $latitude, $longitude, $channel]) {
+            $person = new \App\Entity\Person($name);
+            $person->identify(mb_convert_case($name, \MB_CASE_TITLE), self::FAMILIES[$i]);
+            $person->setRoles(array_values(array_filter(array_map(fn ($r) => $roles[$r] ?? null, $theirRoles))));
+            $person->setAddress($street, $postcode, $town);
+            $person->locate($latitude, $longitude);
+            $mail = mb_strtolower(strtr($name, ['É' => 'E', 'È' => 'E'])).'@example.org';
+            if ('whatsapp' === $channel) {
                 // Numéros fictifs (plage réservée à la fiction, 06 39 98 00 00 à 06 39 98 00 99).
-                $personne->setPhone(sprintf('+3363998%04d', $i));
-                $personne->giveWhatsappConsent(true);
+                $person->setPhone(sprintf('+3363998%04d', $i));
+                $person->giveWhatsappConsent(true);
             } else {
-                $personne->setEmail($courriel);
+                $person->setEmail($mail);
             }
-            $personne->chooseChannel($canal);
-            if ('CLAIRE' === $nom) {
+            $person->chooseChannel($channel);
+            if ('CLAIRE' === $name) {
                 // Responsable du département Son et vidéo.
-                $personne->setAdmin(true);
-                $personne->setDepartment($son);
-                $personne->setPassword($empreinte);
+                $person->setAdmin(true);
+                $person->setDepartment($sound);
+                $person->setPassword($fingerprint);
             }
-            $this->em->persist($personne);
-            $parNom[$nom] = $personne;
+            $this->em->persist($person);
+            $byName[$name] = $person;
         }
 
-        $nombre = $this->quarter($postes, $parNom);
+        $count = $this->quarter($duties, $byName);
         $this->em->flush();
 
 
-        return ['personnes' => \count($parNom) + 1, 'services' => $nombre];
+        return ['personnes' => \count($byName) + 1, 'services' => $count];
     }
 
     /**
      * Le trimestre d'ici un mois, sans Google Sheet relié, rempli à tour de rôle.
      *
-     * @param array<string, \App\Entity\Duty>    $postes
-     * @param array<string, \App\Entity\Person> $personnes
+     * @param array<string, \App\Entity\Duty>    $duties
+     * @param array<string, \App\Entity\Person> $people
      */
-    private function quarter(array $postes, array $personnes): int
+    private function quarter(array $duties, array $people): int
     {
-        $aujourdhui = new \DateTimeImmutable('today');
+        $today = new \DateTimeImmutable('today');
         // Le trimestre d'ici un mois : en fin de trimestre, le suivant, qui a encore tous ses samedis à venir.
-        $repere = $aujourdhui->modify('+1 month');
-        $debut = $repere->setDate((int) $repere->format('Y'), intdiv((int) $repere->format('n') - 1, 3) * 3 + 1, 1);
-        $fin = $debut->modify('+3 months');
-        $mois = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-        $libelle = sprintf('%s – %s %s', ucfirst($mois[(int) $debut->format('n') - 1]), $mois[(int) $debut->format('n') + 1], $debut->format('Y'));
-        $samedis = [];
-        for ($jour = $debut->modify('saturday this week'); $jour < $fin; $jour = $jour->modify('+7 days')) {
-            if ($jour >= $debut) {
-                $samedis[] = $jour;
+        $marker = $today->modify('+1 month');
+        $start = $marker->setDate((int) $marker->format('Y'), intdiv((int) $marker->format('n') - 1, 3) * 3 + 1, 1);
+        $end = $start->modify('+3 months');
+        $month = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        $label = sprintf('%s – %s %s', ucfirst($month[(int) $start->format('n') - 1]), $month[(int) $start->format('n') + 1], $start->format('Y'));
+        $saturdays = [];
+        for ($day = $start->modify('saturday this week'); $day < $end; $day = $day->modify('+7 days')) {
+            if ($day >= $start) {
+                $saturdays[] = $day;
             }
         }
-        $trimestre = new \App\Entity\Quarter($libelle, 'demo');
-        $trimestre->unlink();
-        $trimestre->setSaturdays(array_map(fn ($s) => $s->format('Y-m-d'), $samedis));
-        $this->em->persist($trimestre);
+        $quarter = new \App\Entity\Quarter($label, 'demo');
+        $quarter->unlink();
+        $quarter->setSaturdays(array_map(fn ($s) => $s->format('Y-m-d'), $saturdays));
+        $this->em->persist($quarter);
 
-        $nombre = 0;
-        foreach ($postes as $poste) {
-            $candidats = array_values(array_filter($personnes, fn (\App\Entity\Person $p) => \in_array($poste->getRole(), $p->getRoles(), true)));
-            if ([] === $candidats) {
+        $count = 0;
+        foreach ($duties as $duty) {
+            $candidates = array_values(array_filter($people, fn (\App\Entity\Person $p) => \in_array($duty->getRole(), $p->getRoles(), true)));
+            if ([] === $candidates) {
                 continue;
             }
-            foreach ($samedis as $s => $samedi) {
-                for ($position = 0; $position < min($poste->getPlaces(), \count($candidats)); ++$position) {
+            foreach ($saturdays as $s => $saturday) {
+                for ($position = 0; $position < min($duty->getPlaces(), \count($candidates)); ++$position) {
                     // Les dernières places du trimestre restent libres, pour voir ce qu'il reste à pourvoir.
-                    if ($s >= \count($samedis) - 2 && $position > 0) {
+                    if ($s >= \count($saturdays) - 2 && $position > 0) {
                         continue;
                     }
-                    $personne = $candidats[($s * $poste->getPlaces() + $position) % \count($candidats)];
-                    $affectation = new \App\Entity\Assignment($trimestre, \DateTimeImmutable::createFromFormat('Y-m-d', $poste->dateForSaturday($samedi->format('Y-m-d')))->setTime(0, 0), $poste, $position);
-                    $statut = $samedi < $aujourdhui ? Status::Confirmed : [Status::Planned, Status::Confirmed, Status::Planned, Status::Refused][($s + $position) % 4];
-                    $affectation->assign($personne, $personne->getName(), 'démo', $statut);
-                    $this->em->persist($affectation);
-                    ++$nombre;
+                    $person = $candidates[($s * $duty->getPlaces() + $position) % \count($candidates)];
+                    $assignment = new \App\Entity\Assignment($quarter, \DateTimeImmutable::createFromFormat('Y-m-d', $duty->dateForSaturday($saturday->format('Y-m-d')))->setTime(0, 0), $duty, $position);
+                    $status = $saturday < $today ? Status::Confirmed : [Status::Planned, Status::Confirmed, Status::Planned, Status::Refused][($s + $position) % 4];
+                    $assignment->assign($person, $person->getName(), 'démo', $status);
+                    $this->em->persist($assignment);
+                    ++$count;
                 }
             }
         }
 
-        return $nombre;
+        return $count;
     }
 }

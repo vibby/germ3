@@ -15,8 +15,8 @@ class ReceivedMessageRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\ReceivedMessage::class);
     }
 
-    public function derniereReponse(\App\Entity\Person $personne, \DateTimeImmutable $jour): ?\App\Entity\ReceivedMessage
+    public function lastReply(\App\Entity\Person $person, \DateTimeImmutable $day): ?\App\Entity\ReceivedMessage
     {
-        return $this->findOneBy(['person' => $personne, 'day' => $jour], ['sentAt' => 'DESC', 'id' => 'DESC']);
+        return $this->findOneBy(['person' => $person, 'day' => $day], ['sentAt' => 'DESC', 'id' => 'DESC']);
     }
 }

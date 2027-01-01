@@ -9,7 +9,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class GeocodeurIgnTest extends TestCase
 {
-    private static function reponse(float $score): MockResponse
+    private static function response(float $score): MockResponse
     {
         return new MockResponse(json_encode(['type' => 'FeatureCollection', 'features' => [[
             'type' => 'Feature',
@@ -20,23 +20,23 @@ final class GeocodeurIgnTest extends TestCase
 
     public function testTrouveLesCoordonnees(): void
     {
-        $demande = null;
-        $http = new MockHttpClient(function (string $methode, string $url) use (&$demande) {
-            $demande = $url;
+        $request = null;
+        $http = new MockHttpClient(function (string $method, string $url) use (&$request) {
+            $request = $url;
 
-            return self::reponse(0.93);
+            return self::response(0.93);
         });
-        $trouve = (new IgnGeocoder($http))->find("2 place Royale\n44000   Nantes");
+        $found = (new IgnGeocoder($http))->find("2 place Royale\n44000   Nantes");
 
-        self::assertSame(['latitude' => 47.214, 'longitude' => -1.559, 'libelle' => '2 Place Royale 44000 Nantes'], $trouve);
-        self::assertStringStartsWith('https://data.geopf.fr/geocodage/search?', $demande);
-        parse_str((string) parse_url($demande, \PHP_URL_QUERY), $requete);
-        self::assertSame(['q' => '2 place Royale 44000 Nantes', 'limit' => '1', 'index' => 'address'], $requete);
+        self::assertSame(['latitude' => 47.214, 'longitude' => -1.559, 'libelle' => '2 Place Royale 44000 Nantes'], $found);
+        self::assertStringStartsWith('https://data.geopf.fr/geocodage/search?', $request);
+        parse_str((string) parse_url($request, \PHP_URL_QUERY), $query);
+        self::assertSame(['q' => '2 place Royale 44000 Nantes', 'limit' => '1', 'index' => 'address'], $query);
     }
 
     public function testUneReponseTropIncertaineNeComptePas(): void
     {
-        self::assertNull((new IgnGeocoder(new MockHttpClient(self::reponse(0.3))))->find('quelque part'));
+        self::assertNull((new IgnGeocoder(new MockHttpClient(self::response(0.3))))->find('quelque part'));
         self::assertNull((new IgnGeocoder(new MockHttpClient(new MockResponse('{"features":[]}'))))->find('nulle part'));
         self::assertNull((new IgnGeocoder(new MockHttpClient([])))->find('   '));
     }

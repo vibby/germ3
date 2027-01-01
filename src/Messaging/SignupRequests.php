@@ -33,26 +33,26 @@ final class SignupRequests
     }
 
     /** Pourquoi la saisie n'est pas acceptable, ou null. Ne dit jamais si l'adresse est connue. */
-    public function refusal(string $prenom, string $nomDeFamille, string $email): ?string
+    public function refusal(string $firstName, string $lastName, string $email): ?string
     {
         return match (true) {
-            '' === Text::name($prenom) => 'Enter your first name.',
-            '' === Text::name($nomDeFamille) => 'Enter your last name.',
-            mb_strlen($prenom) > 100 || mb_strlen($nomDeFamille) > 100 => 'Your first name and last name cannot exceed 100 characters each.',
+            '' === Text::name($firstName) => 'Enter your first name.',
+            '' === Text::name($lastName) => 'Enter your last name.',
+            mb_strlen($firstName) > 100 || mb_strlen($lastName) > 100 => 'Your first name and last name cannot exceed 100 characters each.',
             mb_strlen($email) > 180 || false === filter_var($email, \FILTER_VALIDATE_EMAIL) => 'This e-mail address is not valid.',
             default => null,
         };
     }
 
     /** Enregistre la demande ; une adresse déjà connue, ou déjà en attente, n'en crée pas une deuxième. */
-    public function request(string $prenom, string $nomDeFamille, string $email, ?string $langue = null): void
+    public function request(string $firstName, string $lastName, string $email, ?string $language = null): void
     {
         $email = mb_strtolower(trim($email));
         if (null !== $this->people->findOneBy(['email' => $email]) || null !== $this->repository()->findOneBy(['email' => $email])) {
             return;
         }
-        $propre = static fn (string $t) => trim((string) preg_replace('/\s+/u', ' ', $t));
-        $this->em->persist(new \App\Entity\SignupRequest($propre($prenom), $propre($nomDeFamille), $email, $this->clock->now(), $langue));
+        $own = static fn (string $t) => trim((string) preg_replace('/\s+/u', ' ', $t));
+        $this->em->persist(new \App\Entity\SignupRequest($own($firstName), $own($lastName), $email, $this->clock->now(), $language));
         $this->em->flush();
     }
 
@@ -63,21 +63,21 @@ final class SignupRequests
     }
 
     /** La fiche qui a sans doute ce nom, pour la proposer à l'admin. */
-    public function likelyPerson(\App\Entity\SignupRequest $demande): ?\App\Entity\Person
+    public function likelyPerson(\App\Entity\SignupRequest $request): ?\App\Entity\Person
     {
-        $prenom = $demande->getFirstName();
-        $famille = (string) $demande->getLastName();
+        $firstName = $request->getFirstName();
+        $family = (string) $request->getLastName();
         // Le nom du planning est souvent le prénom, ou le prénom et l'initiale.
-        $noms = null === $prenom ? [$demande->getName()] : [$demande->getName(), $prenom.' '.mb_substr($famille, 0, 1).'.', $prenom];
-        foreach ($noms as $nom) {
-            foreach ($this->people->findAll() as $personne) {
-                if ($personne->answersTo($nom)) {
-                    return $personne;
+        $names = null === $firstName ? [$request->getName()] : [$request->getName(), $firstName.' '.mb_substr($family, 0, 1).'.', $firstName];
+        foreach ($names as $name) {
+            foreach ($this->people->findAll() as $person) {
+                if ($person->answersTo($name)) {
+                    return $person;
                 }
             }
         }
 
-        return $this->people->laPlusProche($prenom ?? $demande->getName());
+        return $this->people->nearest($firstName ?? $request->getName());
     }
 
     /**
@@ -89,40 +89,40 @@ final class SignupRequests
      * @throws \InvalidArgumentException nom ou adresse refusés ; rien n'est changé
      * @throws SendRefused                l'e-mail n'est pas parti ; la fiche est enregistrée
      */
-    public function approve(\App\Entity\SignupRequest $demande, ?\App\Entity\Person $fiche, string $invitePar): \App\Entity\Person
+    public function approve(\App\Entity\SignupRequest $request, ?\App\Entity\Person $record, string $invitedBy): \App\Entity\Person
     {
-        $titulaire = $this->people->findOneBy(['email' => $demande->getEmail()]);
-        if (null !== $titulaire && $titulaire !== $fiche) {
-            throw Refusal::translatable('The address %email% already belongs to %nom%.', ['%email%' => $demande->getEmail(), '%nom%' => $titulaire->getFullName()]);
+        $holder = $this->people->findOneBy(['email' => $request->getEmail()]);
+        if (null !== $holder && $holder !== $record) {
+            throw Refusal::translatable('The address %email% already belongs to %nom%.', ['%email%' => $request->getEmail(), '%nom%' => $holder->getFullName()]);
         }
-        if (null === $fiche) {
-            $nom = null === $demande->getFirstName() ? $demande->getName() : $this->scheduleName->for($demande->getFirstName(), (string) $demande->getLastName());
-            if (null !== $refus = $this->people->refusDuNom($nom)) {
-                throw Refusal::translatable('%refus% Choose the existing record, or create the person by hand.', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
+        if (null === $record) {
+            $name = null === $request->getFirstName() ? $request->getName() : $this->scheduleName->for($request->getFirstName(), (string) $request->getLastName());
+            if (null !== $refusal = $this->people->nameRefusalFor($name)) {
+                throw Refusal::translatable('%refus% Choose the existing record, or create the person by hand.', ['%refus%' => \is_string($refusal) ? t($refusal) : $refusal]);
             }
-            $fiche = new \App\Entity\Person($nom);
-            $this->em->persist($fiche);
-        } elseif (null !== $fiche->getEmail() && $fiche->getEmail() !== $demande->getEmail()) {
-            throw Refusal::translatable('%nom% already has another e-mail address (%email%): change it in their record if it is really them.', ['%nom%' => $fiche->getFullName(), '%email%' => $fiche->getEmail()]);
+            $record = new \App\Entity\Person($name);
+            $this->em->persist($record);
+        } elseif (null !== $record->getEmail() && $record->getEmail() !== $request->getEmail()) {
+            throw Refusal::translatable('%nom% already has another e-mail address (%email%): change it in their record if it is really them.', ['%nom%' => $record->getFullName(), '%email%' => $record->getEmail()]);
         }
-        $fiche->setEmail($demande->getEmail());
-        if (null === $fiche->getLanguage()) {
-            $fiche->setLanguage($demande->getLanguage());
+        $record->setEmail($request->getEmail());
+        if (null === $record->getLanguage()) {
+            $record->setLanguage($request->getLanguage());
         }
         // Une fiche déjà complétée garde le prénom et le nom choisis par les responsables.
-        if (null !== $demande->getFirstName() && !$fiche->isIdentified()) {
-            $fiche->identify($demande->getFirstName(), (string) $demande->getLastName());
+        if (null !== $request->getFirstName() && !$record->isIdentified()) {
+            $record->identify($request->getFirstName(), (string) $request->getLastName());
         }
-        $this->em->remove($demande);
+        $this->em->remove($request);
         $this->em->flush();
-        $this->signups->invite($fiche, $invitePar);
+        $this->signups->invite($record, $invitedBy);
 
-        return $fiche;
+        return $record;
     }
 
-    public function reject(\App\Entity\SignupRequest $demande): void
+    public function reject(\App\Entity\SignupRequest $request): void
     {
-        $this->em->remove($demande);
+        $this->em->remove($request);
         $this->em->flush();
     }
 

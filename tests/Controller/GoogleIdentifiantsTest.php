@@ -22,12 +22,12 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $this->client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
-        $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+        $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
     }
 
-    private function enregistrer(string $id, string $secret): void
+    private function save(string $id, string $secret): void
     {
         $crawler = $this->client->request('GET', '/parametres');
         $this->client->submit($crawler->selectButton('Enregistrer les identifiants')->form([
@@ -53,7 +53,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
         self::assertSelectorNotExists('input[name="client_id"]');
         self::assertSelectorNotExists('button:contains("Connecter le compte Google")');
 
-        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
+        $this->save(self::ID, 'GOCSPX-secret-de-test');
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorNotExists('main a[href="/parametres"]');
         self::assertSelectorExists('button:contains("Connecter le compte Google")');
@@ -92,34 +92,34 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     public function testEnregistrerLesIdentifiantsChiffreLeSecret(): void
     {
-        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
+        $this->save(self::ID, 'GOCSPX-secret-de-test');
 
         self::assertSelectorTextContains('.g-flash', 'Identifiants Google enregistrés.');
         self::assertSelectorExists('main a[href="/trimestres"]');
-        $reglages = static::getContainer()->get(Settings::class);
-        self::assertSame(self::ID, $reglages->read(GoogleAuthorization::SETTING_ID));
-        self::assertSame('GOCSPX-secret-de-test', $reglages->read(GoogleAuthorization::SETTING_SECRET));
-        self::assertStringNotContainsString('GOCSPX', $reglages->raw(GoogleAuthorization::SETTING_SECRET));
+        $settings = static::getContainer()->get(Settings::class);
+        self::assertSame(self::ID, $settings->read(GoogleAuthorization::SETTING_ID));
+        self::assertSame('GOCSPX-secret-de-test', $settings->read(GoogleAuthorization::SETTING_SECRET));
+        self::assertStringNotContainsString('GOCSPX', $settings->raw(GoogleAuthorization::SETTING_SECRET));
         // Le secret n'est jamais réaffiché.
         self::assertStringNotContainsString('GOCSPX', $this->client->getResponse()->getContent());
     }
 
     public function testSecretVideGardeLAncien(): void
     {
-        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
-        $this->enregistrer(self::ID, '');
+        $this->save(self::ID, 'GOCSPX-secret-de-test');
+        $this->save(self::ID, '');
 
         self::assertSame('GOCSPX-secret-de-test', static::getContainer()->get(Settings::class)->read(GoogleAuthorization::SETTING_SECRET));
     }
 
     public function testChangerDIdClientDeconnecteLeCompte(): void
     {
-        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
+        $this->save(self::ID, 'GOCSPX-secret-de-test');
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new \App\Entity\GoogleAccount('jeton-de-renouvellement'));
         $em->flush();
 
-        $this->enregistrer('autre-client.apps.googleusercontent.com', '');
+        $this->save('autre-client.apps.googleusercontent.com', '');
 
         self::assertSelectorTextContains('.g-flash', 'reconnectez le compte Google');
         self::assertSame(0, $em->getRepository(\App\Entity\GoogleAccount::class)->count([]));
@@ -127,25 +127,25 @@ final class GoogleIdentifiantsTest extends WebTestCase
 
     public function testLaConnexionLaisseChoisirLeCompte(): void
     {
-        $this->enregistrer(self::ID, 'GOCSPX-secret-de-test');
+        $this->save(self::ID, 'GOCSPX-secret-de-test');
         $crawler = $this->client->request('GET', '/trimestres');
         $this->client->submit($crawler->selectButton('Connecter le compte Google')->form());
 
-        $adresse = $this->client->getResponse()->headers->get('Location');
-        self::assertStringStartsWith('https://accounts.google.com/', $adresse);
-        parse_str((string) parse_url($adresse, \PHP_URL_QUERY), $parametres);
-        self::assertSame('select_account consent', $parametres['prompt']);
-        self::assertSame('offline', $parametres['access_type']);
-        self::assertSame('https://www.googleapis.com/auth/drive.file', $parametres['scope']);
+        $address = $this->client->getResponse()->headers->get('Location');
+        self::assertStringStartsWith('https://accounts.google.com/', $address);
+        parse_str((string) parse_url($address, \PHP_URL_QUERY), $parameters);
+        self::assertSame('select_account consent', $parameters['prompt']);
+        self::assertSame('offline', $parameters['access_type']);
+        self::assertSame('https://www.googleapis.com/auth/drive.file', $parameters['scope']);
 
         // Au retour, même refusé, on revient sur la page Trimestres.
-        $this->client->request('GET', '/google/retour?state='.$parametres['state'].'&error=access_denied');
+        $this->client->request('GET', '/google/retour?state='.$parameters['state'].'&error=access_denied');
         self::assertResponseRedirects('/trimestres');
     }
 
     public function testIdClientInvalideRefuse(): void
     {
-        $this->enregistrer('pas-un-id', 'secret');
+        $this->save('pas-un-id', 'secret');
 
         self::assertSelectorTextContains('.g-flash', '.apps.googleusercontent.com');
         self::assertNull(static::getContainer()->get(Settings::class)->read(GoogleAuthorization::SETTING_ID));

@@ -24,9 +24,9 @@ class Department
     #[ORM\Column(name: 'nom', length: 60, unique: true)]
     private string $name;
 
-    public function __construct(string $nom)
+    public function __construct(string $name)
     {
-        $this->rename($nom);
+        $this->rename($name);
     }
 
     public function getId(): ?int
@@ -39,8 +39,8 @@ class Department
         return $this->name;
     }
 
-    public function rename(string $nom): void
+    public function rename(string $name): void
     {
-        $this->name = mb_substr(trim($nom), 0, self::MAX_LENGTH);
+        $this->name = mb_substr(trim($name), 0, self::MAX_LENGTH);
     }
 }

@@ -50,67 +50,67 @@ final class SabbathMessages implements CycleStep
         return 'sabbats';
     }
 
-    public function run(QuarterPeriod $periode): string
+    public function run(QuarterPeriod $period): string
     {
-        $trimestre = $this->generator->quarterOf($periode)
+        $quarter = $this->generator->quarterOf($period)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
-        $debut = $periode->start();
-        $deja = 0;
-        $parCanal = [];
-        $injoignables = $echecs = [];
-        foreach ($this->services($trimestre) as $id => ['personne' => $personne, 'services' => $services]) {
-            if (null !== $empechement = $this->messenger->obstacle($personne)) {
-                $injoignables[] = sprintf('%s (%s)', self::firstName($personne), $empechement);
+        $start = $period->start();
+        $already = 0;
+        $byChannel = [];
+        $unreachable = $failures = [];
+        foreach ($this->services($quarter) as $id => ['personne' => $person, 'services' => $services]) {
+            if (null !== $absence = $this->messenger->obstacle($person)) {
+                $unreachable[] = sprintf('%s (%s)', self::firstName($person), $absence);
                 continue;
             }
-            if ($this->alreadySent($personne, $debut)) {
-                ++$deja;
+            if ($this->alreadySent($person, $start)) {
+                ++$already;
                 continue;
             }
-            $parametres = [self::firstName($personne), mb_strtolower($periode->label()), implode(', ', $services)];
-            $message = (new \App\Entity\SentMessage($personne, $debut, $this->templates->fill('services', $parametres), $this->clock->now()))
+            $parameters = [self::firstName($person), mb_strtolower($period->label()), implode(', ', $services)];
+            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('services', $parameters), $this->clock->now()))
                 ->forSubject(\App\Entity\SentMessage::SUBJECT_SERVICES);
-            $jeton = $this->availabilities->createLink($personne, $periode);
+            $token = $this->availabilities->createLink($person, $period);
             try {
-                $this->messenger->send($message, self::TEMPLATE, $parametres, $jeton, [Reply::ALL_GOOD]);
-                $parCanal[$personne->getChannel()] = ($parCanal[$personne->getChannel()] ?? 0) + 1;
+                $this->messenger->send($message, self::TEMPLATE, $parameters, $token, [Reply::ALL_GOOD]);
+                $byChannel[$person->getChannel()] = ($byChannel[$person->getChannel()] ?? 0) + 1;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
-                $this->availabilities->revoke($personne, $periode);
-                $echecs[self::firstName($personne)] = $e->getMessage();
+                $this->availabilities->revoke($person, $period);
+                $failures[self::firstName($person)] = $e->getMessage();
             }
             $this->em->persist($message);
             $this->em->flush();
         }
 
         // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
-        $joints = array_sum($parCanal);
-        if (0 === $joints + $deja && [] !== $injoignables && !$this->messenger->whatsappIsReady()) {
+        $reached = array_sum($byChannel);
+        if (0 === $reached + $already && [] !== $unreachable && !$this->messenger->whatsappIsReady()) {
             throw new \RuntimeException('WhatsApp is not configured.');
         }
         // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
-        if (0 === $joints && [] !== $echecs) {
-            throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($echecs)));
+        if (0 === $reached && [] !== $failures) {
+            throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($failures)));
         }
 
-        $resume = 0 === $joints ? 'Personne n’a reçu ses services.' : sprintf('%d personne(s) ont reçu leurs services'.' : %s.', $joints, Messenger::split($parCanal));
-        if ($deja > 0) {
-            $resume .= sprintf(' %d déjà prévenue(s) avant.', $deja);
+        $summary = 0 === $reached ? 'Personne n’a reçu ses services.' : sprintf('%d personne(s) ont reçu leurs services'.' : %s.', $reached, Messenger::split($byChannel));
+        if ($already > 0) {
+            $summary .= sprintf(' %d déjà prévenue(s) avant.', $already);
         }
-        $aPrevenir = [];
-        if ([] !== $injoignables) {
-            $aPrevenir[] = 'impossible à joindre : '.implode(', ', $injoignables);
+        $toNotify = [];
+        if ([] !== $unreachable) {
+            $toNotify[] = 'impossible à joindre : '.implode(', ', $unreachable);
         }
-        if ([] !== $echecs) {
-            $aPrevenir[] = 'envoi refusé : '.implode(', ', array_keys($echecs));
+        if ([] !== $failures) {
+            $toNotify[] = 'envoi refusé : '.implode(', ', array_keys($failures));
         }
-        if ([] !== $aPrevenir) {
-            $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
-            $this->em->persist(new \App\Entity\Alert($trimestre, sprintf('Services de %s : %s. Depuis leur fiche, invitez-les à choisir comment recevoir les messages.', mb_strtolower($periode->label()), implode(' ; ', $aPrevenir))));
+        if ([] !== $toNotify) {
+            $summary .= ' À prévenir autrement ('.implode(' ; ', $toNotify).').';
+            $this->em->persist(new \App\Entity\Alert($quarter, sprintf('Services de %s : %s. Depuis leur fiche, invitez-les à choisir comment recevoir les messages.', mb_strtolower($period->label()), implode(' ; ', $toNotify))));
             $this->em->flush();
         }
 
-        return $resume;
+        return $summary;
     }
 
     /**
@@ -118,38 +118,38 @@ final class SabbathMessages implements CycleStep
      *
      * @return array<int, array{personne: \App\Entity\Person, services: list<string>}>
      */
-    private function services(\App\Entity\Quarter $trimestre): array
+    private function services(\App\Entity\Quarter $quarter): array
     {
-        $aujourdhui = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
-        $parPersonne = $postes = [];
-        foreach ($this->assignments->findBy(['quarter' => $trimestre], ['date' => 'ASC']) as $place) {
-            $personne = $place->getPerson();
-            $date = $place->getDate()->format('Y-m-d');
-            if (null === $personne || $date < $aujourdhui || Status::Refused === $place->getStatus()) {
+        $today = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
+        $byPerson = $duties = [];
+        foreach ($this->assignments->findBy(['quarter' => $quarter], ['date' => 'ASC']) as $slot) {
+            $person = $slot->getPerson();
+            $date = $slot->getDate()->format('Y-m-d');
+            if (null === $person || $date < $today || Status::Refused === $slot->getStatus()) {
                 continue;
             }
-            $parPersonne[$personne->getId()] = $personne;
-            $postes[$personne->getId()][$date][$place->getDuty()->getRank().'-'.$place->getDuty()->getId()] = mb_strtolower($place->getDuty()->getLabel());
+            $byPerson[$person->getId()] = $person;
+            $duties[$person->getId()][$date][$slot->getDuty()->getRank().'-'.$slot->getDuty()->getId()] = mb_strtolower($slot->getDuty()->getLabel());
         }
-        uasort($parPersonne, fn (\App\Entity\Person $a, \App\Entity\Person $b) => $a->getName() <=> $b->getName());
+        uasort($byPerson, fn (\App\Entity\Person $a, \App\Entity\Person $b) => $a->getName() <=> $b->getName());
 
         $services = [];
-        foreach ($parPersonne as $id => $personne) {
-            $lignes = [];
-            ksort($postes[$id]);
-            foreach ($postes[$id] as $date => $libelles) {
-                ksort($libelles, \SORT_NATURAL);
-                $lignes[] = sprintf('%s (%s)', Synchronizer::readableDate($date), implode(' et ', array_unique($libelles)));
+        foreach ($byPerson as $id => $person) {
+            $rows = [];
+            ksort($duties[$id]);
+            foreach ($duties[$id] as $date => $labels) {
+                ksort($labels, \SORT_NATURAL);
+                $rows[] = sprintf('%s (%s)', Synchronizer::readableDate($date), implode(' et ', array_unique($labels)));
             }
-            $services[$id] = ['personne' => $personne, 'services' => $lignes];
+            $services[$id] = ['personne' => $person, 'services' => $rows];
         }
 
         return $services;
     }
 
-    private function alreadySent(\App\Entity\Person $personne, \DateTimeImmutable $debut): bool
+    private function alreadySent(\App\Entity\Person $person, \DateTimeImmutable $start): bool
     {
-        foreach ($this->sent->findBy(['person' => $personne, 'subject' => \App\Entity\SentMessage::SUBJECT_SERVICES, 'date' => $debut]) as $message) {
+        foreach ($this->sent->findBy(['person' => $person, 'subject' => \App\Entity\SentMessage::SUBJECT_SERVICES, 'date' => $start]) as $message) {
             if (null !== $message->getExternalId()) {
                 return true;
             }
@@ -158,8 +158,8 @@ final class SabbathMessages implements CycleStep
         return false;
     }
 
-    private static function firstName(\App\Entity\Person $personne): string
+    private static function firstName(\App\Entity\Person $person): string
     {
-        return $personne->getFirstName();
+        return $person->getFirstName();
     }
 }

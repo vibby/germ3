@@ -23,56 +23,56 @@ final class UnknownNames
     }
 
     /** @return list<array{nom: string, places: list<string>, postes: list<string>, proche: ?\App\Entity\Person}> */
-    public function of(\App\Entity\Quarter $trimestre): array
+    public function of(\App\Entity\Quarter $quarter): array
     {
-        $inconnus = [];
-        foreach ($this->assignments->findBy(['quarter' => $trimestre, 'person' => null, 'note' => false], ['date' => 'ASC']) as $a) {
-            $cle = Text::key($a->getNameInSheet());
-            $inconnus[$cle] ??= ['nom' => $a->getNameInSheet(), 'places' => [], 'postes' => [], 'proche' => $this->people->laPlusProche($cle)];
-            if (!\in_array($a->getDuty()->getLabel(), $inconnus[$cle]['postes'], true)) {
-                $inconnus[$cle]['postes'][] = $a->getDuty()->getLabel();
+        $unknown = [];
+        foreach ($this->assignments->findBy(['quarter' => $quarter, 'person' => null, 'note' => false], ['date' => 'ASC']) as $a) {
+            $key = Text::key($a->getNameInSheet());
+            $unknown[$key] ??= ['nom' => $a->getNameInSheet(), 'places' => [], 'postes' => [], 'proche' => $this->people->nearest($key)];
+            if (!\in_array($a->getDuty()->getLabel(), $unknown[$key]['postes'], true)) {
+                $unknown[$key]['postes'][] = $a->getDuty()->getLabel();
             }
-            $inconnus[$cle]['places'][] = sprintf('%s, %s', Synchronizer::readableDate($a->getDate()->format('Y-m-d')), mb_strtolower($a->getDuty()->getLabel()));
+            $unknown[$key]['places'][] = sprintf('%s, %s', Synchronizer::readableDate($a->getDate()->format('Y-m-d')), mb_strtolower($a->getDuty()->getLabel()));
         }
 
-        return array_values($inconnus);
+        return array_values($unknown);
     }
 
     /**
      * Crée la personne. Elle reçoit les postes qu'elle tient déjà dans le
      * planning, ou garde ces places sans les postes.
      */
-    public function create(string $nom, bool $avecPostes = true): \App\Entity\Person
+    public function create(string $name, bool $withDuties = true): \App\Entity\Person
     {
-        $places = $this->slots($nom);
-        foreach ($this->people->findAll() as $personne) {
-            if ($personne->answersTo($nom)) {
-                throw Impossible::translatable('“%nom%” already means %autre%.', ['%nom%' => $nom, '%autre%' => $personne->getName()]);
+        $slots = $this->slots($name);
+        foreach ($this->people->findAll() as $person) {
+            if ($person->answersTo($name)) {
+                throw Impossible::translatable('“%nom%” already means %autre%.', ['%nom%' => $name, '%autre%' => $person->getName()]);
             }
         }
-        $personne = new \App\Entity\Person($nom);
-        $this->em->persist($personne);
-        $this->assign($personne, $places, $avecPostes);
+        $person = new \App\Entity\Person($name);
+        $this->em->persist($person);
+        $this->assign($person, $slots, $withDuties);
 
-        return $personne;
+        return $person;
     }
 
     /**
      * Le nom devient une autre orthographe de la personne. Elle reçoit les postes
      * tenus sous ce nom, ou garde ces places sans les postes.
      */
-    public function associate(string $nom, \App\Entity\Person $personne, bool $avecPostes): void
+    public function associate(string $name, \App\Entity\Person $person, bool $withDuties): void
     {
-        $places = $this->slots($nom);
-        foreach ($this->people->findAll() as $autre) {
-            if ($autre !== $personne && $autre->answersTo($nom)) {
-                throw Impossible::translatable('“%nom%” already means %autre%.', ['%nom%' => $nom, '%autre%' => $autre->getName()]);
+        $slots = $this->slots($name);
+        foreach ($this->people->findAll() as $other) {
+            if ($other !== $person && $other->answersTo($name)) {
+                throw Impossible::translatable('“%nom%” already means %autre%.', ['%nom%' => $name, '%autre%' => $other->getName()]);
             }
         }
-        if (!$personne->answersTo($nom)) {
-            $personne->addAlias($nom);
+        if (!$person->answersTo($name)) {
+            $person->addAlias($name);
         }
-        $this->assign($personne, $places, $avecPostes);
+        $this->assign($person, $slots, $withDuties);
     }
 
     /**
@@ -81,39 +81,39 @@ final class UnknownNames
      *
      * @return int le nombre de places concernées
      */
-    public function keepAsText(string $nom): int
+    public function keepAsText(string $name): int
     {
-        $places = $this->slots($nom);
-        foreach ($places as $affectation) {
-            $affectation->setNote($affectation->getNameInSheet(), $affectation->getModifiedBy());
+        $slots = $this->slots($name);
+        foreach ($slots as $assignment) {
+            $assignment->setNote($assignment->getNameInSheet(), $assignment->getModifiedBy());
         }
-        $this->notes->add($nom);
+        $this->notes->add($name);
         $this->em->flush();
 
-        return \count($places);
+        return \count($slots);
     }
 
     /** @return non-empty-list<\App\Entity\Assignment> dans tous les trimestres */
-    private function slots(string $nom): array
+    private function slots(string $name): array
     {
-        $cle = Text::key($nom);
-        $places = array_values(array_filter(
+        $key = Text::key($name);
+        $slots = array_values(array_filter(
             $this->assignments->findBy(['person' => null, 'note' => false]),
-            fn (\App\Entity\Assignment $a) => Text::key($a->getNameInSheet()) === $cle,
+            fn (\App\Entity\Assignment $a) => Text::key($a->getNameInSheet()) === $key,
         ));
 
-        return $places ?: throw Impossible::translatable('“%nom%” is no longer an unknown name in the schedule.', ['%nom%' => $nom]);
+        return $slots ?: throw Impossible::translatable('“%nom%” is no longer an unknown name in the schedule.', ['%nom%' => $name]);
     }
 
-    /** @param list<\App\Entity\Assignment> $places */
-    private function assign(\App\Entity\Person $personne, array $places, bool $avecPostes = true): void
+    /** @param list<\App\Entity\Assignment> $slots */
+    private function assign(\App\Entity\Person $person, array $slots, bool $withDuties = true): void
     {
-        foreach ($places as $affectation) {
-            $affectation->recognize($personne);
-            if ($avecPostes) {
-                $personne->addDuty($affectation->getDuty());
-            } elseif (!$personne->canTakeDuty($affectation->getDuty())) {
-                $affectation->acceptWithoutDuty();
+        foreach ($slots as $assignment) {
+            $assignment->recognize($person);
+            if ($withDuties) {
+                $person->addDuty($assignment->getDuty());
+            } elseif (!$person->canTakeDuty($assignment->getDuty())) {
+                $assignment->acceptWithoutDuty();
             }
         }
         $this->em->flush();

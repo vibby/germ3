@@ -34,21 +34,21 @@ class Quarter
     #[ORM\Column(name: 'derniere_synchro', nullable: true)]
     private ?\DateTimeImmutable $lastSync = null;
 
-    public function __construct(string $libelle, string $spreadsheetId)
+    public function __construct(string $label, string $spreadsheetId)
     {
-        $this->label = $libelle;
+        $this->label = $label;
         $this->spreadsheetId = $spreadsheetId;
     }
 
     /** Accepte l'adresse complète du Sheet ou son seul identifiant. */
-    public static function idFromUrl(string $adresse): ?string
+    public static function idFromUrl(string $address): ?string
     {
-        $adresse = trim($adresse);
-        if (preg_match('#/spreadsheets/d/([A-Za-z0-9_-]{20,})#', $adresse, $m)) {
+        $address = trim($address);
+        if (preg_match('#/spreadsheets/d/([A-Za-z0-9_-]{20,})#', $address, $m)) {
             return $m[1];
         }
 
-        return preg_match('/^[A-Za-z0-9_-]{20,}$/', $adresse) ? $adresse : null;
+        return preg_match('/^[A-Za-z0-9_-]{20,}$/', $address) ? $address : null;
     }
 
     public function getId(): ?int
@@ -106,9 +106,9 @@ class Quarter
         return $this->saturdays;
     }
 
-    public function setSaturdays(array $samedis): void
+    public function setSaturdays(array $saturdays): void
     {
-        $this->saturdays = array_values($samedis);
+        $this->saturdays = array_values($saturdays);
     }
 
     public function getLastSync(): ?\DateTimeImmutable

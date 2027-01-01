@@ -31,12 +31,12 @@ class PasswordResetToken
     #[ORM\Column(name: 'utilise_le', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
-    public function __construct(\App\Entity\Person $personne, string $empreinte, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe)
+    public function __construct(\App\Entity\Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
-        $this->person = $personne;
-        $this->fingerprint = $empreinte;
-        $this->createdAt = $creeLe;
-        $this->expiresAt = $expireLe;
+        $this->person = $person;
+        $this->fingerprint = $fingerprint;
+        $this->createdAt = $createdAt;
+        $this->expiresAt = $expiresAt;
     }
 
     public function getPerson(): \App\Entity\Person
@@ -44,13 +44,13 @@ class PasswordResetToken
         return $this->person;
     }
 
-    public function isValid(\DateTimeImmutable $maintenant): bool
+    public function isValid(\DateTimeImmutable $now): bool
     {
-        return null === $this->usedAt && $maintenant < $this->expiresAt;
+        return null === $this->usedAt && $now < $this->expiresAt;
     }
 
-    public function use(\DateTimeImmutable $le): void
+    public function use(\DateTimeImmutable $the): void
     {
-        $this->usedAt ??= $le;
+        $this->usedAt ??= $the;
     }
 }

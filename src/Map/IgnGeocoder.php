@@ -20,26 +20,26 @@ final class IgnGeocoder implements Geocoder
     {
     }
 
-    public function find(string $adresse): ?array
+    public function find(string $address): ?array
     {
-        $adresse = trim((string) preg_replace('/\s+/u', ' ', $adresse));
-        if ('' === $adresse) {
+        $address = trim((string) preg_replace('/\s+/u', ' ', $address));
+        if ('' === $address) {
             return null;
         }
         try {
-            $reponse = $this->http->request('GET', self::URL, [
-                'query' => ['q' => mb_substr($adresse, 0, 200), 'limit' => 1, 'index' => 'address'],
+            $response = $this->http->request('GET', self::URL, [
+                'query' => ['q' => mb_substr($address, 0, 200), 'limit' => 1, 'index' => 'address'],
                 'timeout' => 8,
             ])->toArray();
         } catch (\Throwable $e) {
             throw Failure::translatable('The geocoding service does not respond: %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }
-        $lieu = $reponse['features'][0] ?? null;
-        [$longitude, $latitude] = $lieu['geometry']['coordinates'] ?? [null, null];
-        if (!is_numeric($latitude) || !is_numeric($longitude) || (float) ($lieu['properties']['score'] ?? 0) < self::MIN_SCORE) {
+        $venue = $response['features'][0] ?? null;
+        [$longitude, $latitude] = $venue['geometry']['coordinates'] ?? [null, null];
+        if (!is_numeric($latitude) || !is_numeric($longitude) || (float) ($venue['properties']['score'] ?? 0) < self::MIN_SCORE) {
             return null;
         }
 
-        return ['latitude' => (float) $latitude, 'longitude' => (float) $longitude, 'libelle' => (string) ($lieu['properties']['label'] ?? $adresse)];
+        return ['latitude' => (float) $latitude, 'longitude' => (float) $longitude, 'libelle' => (string) ($venue['properties']['label'] ?? $address)];
     }
 }

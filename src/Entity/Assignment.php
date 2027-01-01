@@ -65,30 +65,30 @@ class Assignment
     #[ORM\Column(name: 'modifiee_le')]
     private \DateTimeImmutable $modifiedAt;
 
-    public function __construct(\App\Entity\Quarter $trimestre, \DateTimeImmutable $date, \App\Entity\Duty $poste, int $position)
+    public function __construct(\App\Entity\Quarter $quarter, \DateTimeImmutable $date, \App\Entity\Duty $duty, int $position)
     {
-        $this->quarter = $trimestre;
+        $this->quarter = $quarter;
         $this->date = $date;
-        $this->duty = $poste;
+        $this->duty = $duty;
         $this->position = $position;
         $this->modifiedAt = new \DateTimeImmutable();
     }
 
-    public function assign(?\App\Entity\Person $personne, string $nomDansLeSheet, string $par, Status $statut = Status::Planned): void
+    public function assign(?\App\Entity\Person $person, string $nameInSheet, string $by, Status $status = Status::Planned): void
     {
-        $this->person = $personne;
-        $this->nameInSheet = $nomDansLeSheet;
-        $this->modifiedBy = $par;
-        $this->status = $statut;
+        $this->person = $person;
+        $this->nameInSheet = $nameInSheet;
+        $this->modifiedBy = $by;
+        $this->status = $status;
         $this->acceptedWithoutDuty = false;
         $this->note = false;
         $this->modifiedAt = new \DateTimeImmutable();
     }
 
     /** La place garde ce texte tel quel, sans personne. */
-    public function setNote(string $texte, string $par = self::BY_SHEET): void
+    public function setNote(string $text, string $by = self::BY_SHEET): void
     {
-        $this->assign(null, $texte, $par);
+        $this->assign(null, $text, $by);
         $this->note = true;
     }
 
@@ -103,9 +103,9 @@ class Assignment
     }
 
     /** Un nom resté inconnu correspond finalement à cette personne. */
-    public function recognize(\App\Entity\Person $personne): void
+    public function recognize(\App\Entity\Person $person): void
     {
-        $this->person = $personne;
+        $this->person = $person;
     }
 
     public function getId(): ?int
@@ -148,9 +148,9 @@ class Assignment
         return $this->status;
     }
 
-    public function setStatus(Status $statut): void
+    public function setStatus(Status $status): void
     {
-        $this->status = $statut;
+        $this->status = $status;
         $this->modifiedAt = new \DateTimeImmutable();
     }
 

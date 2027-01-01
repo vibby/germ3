@@ -25,16 +25,16 @@ final class TacheHoraireTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $this->client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
     }
 
-    private function lancer(): void
+    private function launch(): void
     {
-        $commande = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
-        self::assertSame(0, $commande->execute([]));
+        $command = new CommandTester((new Application(static::$kernel))->find('germ:synchroniser'));
+        self::assertSame(0, $command->execute([]));
     }
 
     public function testLeScriptDeLaTacheSortSansErreur(): void
@@ -56,7 +56,7 @@ final class TacheHoraireTest extends WebTestCase
 
     public function testPassageSansErreur(): void
     {
-        $this->lancer();
+        $this->launch();
         $this->client->request('GET', '/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="tache"]', 'sans erreur');
@@ -68,7 +68,7 @@ final class TacheHoraireTest extends WebTestCase
         $this->em->persist(new \App\Entity\Quarter('Janvier – mars 2027', 'sheet-introuvable'));
         $this->em->flush();
 
-        $this->lancer();
+        $this->launch();
         $this->client->request('GET', '/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="tache"] ul', 'Janvier – mars 2027 :');
@@ -79,7 +79,7 @@ final class TacheHoraireTest extends WebTestCase
         $this->em->persist(new \App\Entity\Quarter('Janvier – mars 2027', 'sheet'));
         $this->em->flush();
 
-        $this->lancer();
+        $this->launch();
         $this->client->request('GET', '/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="tache"] ul', 'compte Google n’est pas connecté');
@@ -88,7 +88,7 @@ final class TacheHoraireTest extends WebTestCase
     public function testTacheArreteeDepuisTroisHeures(): void
     {
         self::mockTime('2027-01-02 10:00');
-        $this->lancer();
+        $this->launch();
         self::mockTime('2027-01-02 14:00');
         $this->client->request('GET', '/parametres');
 

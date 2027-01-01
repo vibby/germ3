@@ -65,22 +65,22 @@ final class Replacements
      *
      * @return list<\App\Entity\Person>
      */
-    public function candidates(\App\Entity\Assignment $place): array
+    public function candidates(\App\Entity\Assignment $slot): array
     {
-        $date = $place->getDate()->format('Y-m-d');
-        $occupes = [];
-        foreach ($this->assignments->findBy(['date' => $place->getDate()]) as $autre) {
-            if (null !== $autre->getPerson()) {
-                $occupes[$autre->getPerson()->getId()] = true;
+        $date = $slot->getDate()->format('Y-m-d');
+        $busy = [];
+        foreach ($this->assignments->findBy(['date' => $slot->getDate()]) as $other) {
+            if (null !== $other->getPerson()) {
+                $busy[$other->getPerson()->getId()] = true;
             }
         }
 
         return array_values(array_filter(
             $this->people->findBy([], ['name' => 'ASC']),
-            fn (\App\Entity\Person $p) => $p->canHold($place->getDuty())
-                && !isset($occupes[$p->getId()])
+            fn (\App\Entity\Person $p) => $p->canHold($slot->getDuty())
+                && !isset($busy[$p->getId()])
                 && null === $this->messenger->obstacle($p)
-                && $this->availabilities->isAvailable($p, $place->getDuty()->saturdayOf($date)),
+                && $this->availabilities->isAvailable($p, $slot->getDuty()->saturdayOf($date)),
         ));
     }
 
@@ -89,118 +89,118 @@ final class Replacements
      *
      * @return int nombre de personnes jointes ; 0 : pas de demande (pas de candidat, samedi passé)
      */
-    public function request(\App\Entity\Assignment $place): int
+    public function request(\App\Entity\Assignment $slot): int
     {
-        $maintenant = $this->clock->now();
-        if ($place->getDate()->format('Y-m-d') < $maintenant->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')
-            || null !== $this->requests->enCoursPour($place)) {
+        $now = $this->clock->now();
+        if ($slot->getDate()->format('Y-m-d') < $now->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')
+            || null !== $this->requests->pendingFor($slot)) {
             return 0;
         }
-        $candidats = $this->candidates($place);
-        if ([] === $candidats) {
+        $candidates = $this->candidates($slot);
+        if ([] === $candidates) {
             return 0;
         }
 
-        $demande = new \App\Entity\ReplacementRequest($place, $place->getPerson(), $maintenant, $this->deadline($place, $maintenant));
-        $this->em->persist($demande);
+        $request = new \App\Entity\ReplacementRequest($slot, $slot->getPerson(), $now, $this->deadline($slot, $now));
+        $this->em->persist($request);
         $this->em->flush();
 
-        $joints = 0;
-        foreach ($candidats as $candidat) {
-            $parametres = [
-                self::firstName($candidat),
-                null === $place->getPerson() ? $place->getNameInSheet() : self::firstName($place->getPerson()),
-                self::duty($place),
+        $reached = 0;
+        foreach ($candidates as $candidate) {
+            $parameters = [
+                self::firstName($candidate),
+                null === $slot->getPerson() ? $slot->getNameInSheet() : self::firstName($slot->getPerson()),
+                self::duty($slot),
                 // Le modèle met un point après la date : « janv. » le donne déjà.
-                rtrim(Synchronizer::readableDate($place->getDate()->format('Y-m-d')), '.'),
+                rtrim(Synchronizer::readableDate($slot->getDate()->format('Y-m-d')), '.'),
             ];
-            $message = (new \App\Entity\SentMessage($candidat, $place->getDate(), $this->templates->fill('remplacement', $parametres)))
-                ->forRequest($demande);
+            $message = (new \App\Entity\SentMessage($candidate, $slot->getDate(), $this->templates->fill('remplacement', $parameters)))
+                ->forRequest($request);
             try {
-                $this->messenger->send($message, self::TEMPLATE, $parametres, null, [Reply::REPLACES]);
-                ++$joints;
+                $this->messenger->send($message, self::TEMPLATE, $parameters, null, [Reply::REPLACES]);
+                ++$reached;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
             }
             $this->em->persist($message);
             $this->em->flush();
         }
-        if (0 === $joints) {
-            $demande->end(\App\Entity\ReplacementRequest::CANCELLED, $maintenant);
+        if (0 === $reached) {
+            $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
         }
 
-        return $joints;
+        return $reached;
     }
 
     /** Réponse à une demande : bouton « Je le remplace » ou « Pas cette fois ». */
-    public function answer(\App\Entity\ReceivedMessage $recu, \App\Entity\SentMessage $envoye): void
+    public function answer(\App\Entity\ReceivedMessage $received, \App\Entity\SentMessage $sent): void
     {
-        if ($this->accepted($recu->getText())) {
-            $this->accept($envoye, 'réponse WhatsApp', true);
+        if ($this->accepted($received->getText())) {
+            $this->accept($sent, 'réponse WhatsApp', true);
         }
     }
 
     /**
      * La personne qui a reçu cette demande prend la place, si elle est encore libre.
      *
-     * @param string $par               « réponse par e-mail »… pour l'alerte
-     * @param bool   $ecrireLaReponse   envoyer aussi la réponse par message ; sinon, l'appelant l'affiche
+     * @param string $by               « réponse par e-mail »… pour l'alerte
+     * @param bool   $writeReply   envoyer aussi la réponse par message ; sinon, l'appelant l'affiche
      *
      * @return string ce qui lui est répondu
      */
-    public function accept(\App\Entity\SentMessage $envoye, string $par, bool $ecrireLaReponse = false): string
+    public function accept(\App\Entity\SentMessage $sent, string $by, bool $writeReply = false): string
     {
-        $repondre = fn (string $texte): string => $ecrireLaReponse ? $this->write($envoye->getPerson(), $texte) : $texte;
-        $demande = $envoye->getRequest();
-        $personne = $envoye->getPerson();
-        if (null === $demande) {
+        $reply = fn (string $text): string => $writeReply ? $this->write($sent->getPerson(), $text) : $text;
+        $request = $sent->getRequest();
+        $person = $sent->getPerson();
+        if (null === $request) {
             return '';
         }
-        $place = $demande->getAssignment();
-        $date = Synchronizer::readableDate($place->getDate()->format('Y-m-d'));
-        $maintenant = $this->clock->now();
+        $slot = $request->getAssignment();
+        $date = Synchronizer::readableDate($slot->getDate()->format('Y-m-d'));
+        $now = $this->clock->now();
 
-        if (!$demande->isOpen()) {
-            return $repondre(sprintf('Merci %s ! La place du %s est déjà prise.', self::firstName($personne), $date));
+        if (!$request->isOpen()) {
+            return $reply(sprintf('Merci %s ! La place du %s est déjà prise.', self::firstName($person), $date));
         }
         // Le responsable a pu corriger le Sheet entre-temps.
-        if ($place->getPerson() !== $demande->getAbsentee()) {
-            $demande->end(\App\Entity\ReplacementRequest::CANCELLED, $maintenant);
+        if ($slot->getPerson() !== $request->getAbsentee()) {
+            $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
-            return $repondre(sprintf('Merci %s ! Un responsable a déjà trouvé quelqu’un pour le %s.', self::firstName($personne), $date));
+            return $reply(sprintf('Merci %s ! Un responsable a déjà trouvé quelqu’un pour le %s.', self::firstName($person), $date));
         }
-        if ([] !== $this->assignments->findBy(['date' => $place->getDate(), 'person' => $personne])) {
-            return $repondre(sprintf('Merci %s ! Tu es déjà au planning le %s, un responsable va voir.', self::firstName($personne), $date));
+        if ([] !== $this->assignments->findBy(['date' => $slot->getDate(), 'person' => $person])) {
+            return $reply(sprintf('Merci %s ! Tu es déjà au planning le %s, un responsable va voir.', self::firstName($person), $date));
         }
 
         try {
-            $ecrit = $this->synchronizer->replace($place, $personne, Status::Confirmed);
+            $written = $this->synchronizer->replace($slot, $person, Status::Confirmed);
         } catch (\Throwable $e) {
             $this->logger->warning('Remplacement non écrit : {erreur}', ['erreur' => $e->getMessage()]);
-            $ecrit = false;
-            $this->em->persist(new \App\Entity\Alert($place->getQuarter(), sprintf('Le %s, %s : %s veut remplacer %s, mais le Google Sheet n’a pas pu être modifié (%s). Faites-le à la main.',
-                $date, mb_strtolower($place->getDuty()->getLabel()), self::firstName($personne), $this->absenteeName($demande), $e->getMessage()), $place->getDuty()));
+            $written = false;
+            $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : %s veut remplacer %s, mais le Google Sheet n’a pas pu être modifié (%s). Faites-le à la main.',
+                $date, mb_strtolower($slot->getDuty()->getLabel()), self::firstName($person), $this->absenteeName($request), $e->getMessage()), $slot->getDuty()));
         }
-        if (!$ecrit) {
-            $demande->end(\App\Entity\ReplacementRequest::CANCELLED, $maintenant);
+        if (!$written) {
+            $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
-            return $repondre(sprintf('Merci %s ! Un responsable va revenir vers toi pour le %s.', self::firstName($personne), $date));
+            return $reply(sprintf('Merci %s ! Un responsable va revenir vers toi pour le %s.', self::firstName($person), $date));
         }
 
-        $demande->fill($personne, $maintenant);
-        $this->em->persist(new \App\Entity\Alert($place->getQuarter(), sprintf('Le %s, %s : %s remplace %s (%s).',
-            $date, mb_strtolower($place->getDuty()->getLabel()), self::firstName($personne), $this->absenteeName($demande), $par), $place->getDuty()));
+        $request->fill($person, $now);
+        $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : %s remplace %s (%s).',
+            $date, mb_strtolower($slot->getDuty()->getLabel()), self::firstName($person), $this->absenteeName($request), $by), $slot->getDuty()));
         $this->em->flush();
 
-        $merci = $repondre(sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::firstName($personne), $date, self::duty($place)));
-        foreach ($this->sent->findBy(['request' => $demande]) as $autre) {
-            if ($autre->getPerson() !== $personne && null !== $autre->getExternalId()) {
-                $this->write($autre->getPerson(), sprintf('C’est réglé pour le %s, quelqu’un a pris la place. Merci %s !', $date, self::firstName($autre->getPerson())));
+        $thanks = $reply(sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::firstName($person), $date, self::duty($slot)));
+        foreach ($this->sent->findBy(['request' => $request]) as $other) {
+            if ($other->getPerson() !== $person && null !== $other->getExternalId()) {
+                $this->write($other->getPerson(), sprintf('C’est réglé pour le %s, quelqu’un a pris la place. Merci %s !', $date, self::firstName($other->getPerson())));
             }
         }
 
-        return $merci;
+        return $thanks;
     }
 
     /**
@@ -210,13 +210,13 @@ final class Replacements
      */
     public function closeExpired(): int
     {
-        $maintenant = $this->clock->now();
+        $now = $this->clock->now();
         $closes = 0;
-        foreach ($this->requests->echues($maintenant) as $demande) {
-            $place = $demande->getAssignment();
-            $demande->end(\App\Entity\ReplacementRequest::UNANSWERED, $maintenant);
-            $this->em->persist(new \App\Entity\Alert($place->getQuarter(), sprintf('Le %s, %s : personne n’a accepté de remplacer %s. Trouvez un remplaçant et corrigez le Google Sheet.',
-                Synchronizer::readableDate($place->getDate()->format('Y-m-d')), mb_strtolower($place->getDuty()->getLabel()), $this->absenteeName($demande)), $place->getDuty()));
+        foreach ($this->requests->overdue($now) as $request) {
+            $slot = $request->getAssignment();
+            $request->end(\App\Entity\ReplacementRequest::UNANSWERED, $now);
+            $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : personne n’a accepté de remplacer %s. Trouvez un remplaçant et corrigez le Google Sheet.',
+                Synchronizer::readableDate($slot->getDate()->format('Y-m-d')), mb_strtolower($slot->getDuty()->getLabel()), $this->absenteeName($request)), $slot->getDuty()));
             ++$closes;
         }
         $this->em->flush();
@@ -225,44 +225,44 @@ final class Replacements
     }
 
     /** La réponse accepte-t-elle ? « Pas cette fois » ou un autre texte : non. */
-    private function accepted(string $texte): bool
+    private function accepted(string $text): bool
     {
-        $texte = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($texte)));
+        $text = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($text)));
 
-        return \in_array($texte, self::YES, true) && !\in_array($texte, self::NO, true);
+        return \in_array($text, self::YES, true) && !\in_array($text, self::NO, true);
     }
 
     /** 48 heures au plus, et au plus tard la veille du samedi à 20 h. */
-    private function deadline(\App\Entity\Assignment $place, \DateTimeImmutable $maintenant): \DateTimeImmutable
+    private function deadline(\App\Entity\Assignment $slot, \DateTimeImmutable $now): \DateTimeImmutable
     {
-        $veille = new \DateTimeImmutable($place->getDate()->format('Y-m-d').' 20:00', new \DateTimeZone('Europe/Paris'));
-        $echeance = min($maintenant->modify(self::DELAY), $veille->modify('-1 day'));
+        $eve = new \DateTimeImmutable($slot->getDate()->format('Y-m-d').' 20:00', new \DateTimeZone('Europe/Paris'));
+        $dueDate = min($now->modify(self::DELAY), $eve->modify('-1 day'));
 
         // Désistement de dernière minute : quelques heures quand même.
-        return $echeance > $maintenant ? $echeance : $maintenant->modify('+3 hours');
+        return $dueDate > $now ? $dueDate : $now->modify('+3 hours');
     }
 
     /** Par WhatsApp, possible seulement dans les 24 h qui suivent un message de la personne. Un refus est ignoré. */
-    private function write(\App\Entity\Person $personne, string $texte): string
+    private function write(\App\Entity\Person $person, string $text): string
     {
-        $this->messenger->write($personne, $texte);
+        $this->messenger->write($person, $text);
 
-        return $texte;
+        return $text;
     }
 
-    private function absenteeName(\App\Entity\ReplacementRequest $demande): string
+    private function absenteeName(\App\Entity\ReplacementRequest $request): string
     {
-        return null === $demande->getAbsentee() ? $demande->getAssignment()->getNameInSheet() : self::firstName($demande->getAbsentee());
+        return null === $request->getAbsentee() ? $request->getAssignment()->getNameInSheet() : self::firstName($request->getAbsentee());
     }
 
-    private static function firstName(\App\Entity\Person $personne): string
+    private static function firstName(\App\Entity\Person $person): string
     {
-        return $personne->getFirstName();
+        return $person->getFirstName();
     }
 
     /** « sonorisation » : les postes sont libres, on évite l'article. */
-    private static function duty(\App\Entity\Assignment $place): string
+    private static function duty(\App\Entity\Assignment $slot): string
     {
-        return mb_strtolower($place->getDuty()->getLabel());
+        return mb_strtolower($slot->getDuty()->getLabel());
     }
 }

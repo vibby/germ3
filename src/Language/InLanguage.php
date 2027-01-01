@@ -15,20 +15,20 @@ final class InLanguage
     {
     }
 
-    public static function of(?\App\Entity\Person $personne): string
+    public static function of(?\App\Entity\Person $person): string
     {
-        return $personne?->getLanguage() ?? Languages::DEFAULT;
+        return $person?->getLanguage() ?? Languages::DEFAULT;
     }
 
     /**
      * @template T
      *
-     * @param callable(): T $faire
+     * @param callable(): T $todo
      *
      * @return T
      */
-    public function run(string $langue, callable $faire): mixed
+    public function run(string $language, callable $todo): mixed
     {
-        return $this->locales->runWithLocale(Languages::isOffered($langue) ? $langue : Languages::DEFAULT, $faire);
+        return $this->locales->runWithLocale(Languages::isOffered($language) ? $language : Languages::DEFAULT, $todo);
     }
 }

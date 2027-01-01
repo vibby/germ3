@@ -19,44 +19,44 @@ use Symfony\Component\Routing\RouterInterface;
 final class LanguageController extends AbstractController
 {
     #[Route(['fr' => '/langue/{code}', 'en' => '/en/language/{code}', 'de' => '/de/sprache/{code}', 'es' => '/es/idioma/{code}', 'pt' => '/pt/idioma/{code}'], name: 'language', requirements: ['code' => 'fr|en|de|es|pt'], methods: ['GET'])]
-    public function choose(string $code, Request $request, RouterInterface $routeur): RedirectResponse
+    public function choose(string $code, Request $request, RouterInterface $router): RedirectResponse
     {
-        $retour = $this->generateUrl('home', ['_locale' => $code]);
-        $origine = $request->headers->get('referer');
-        if (\is_string($origine)) {
-            $morceaux = parse_url($origine);
-            if (\is_array($morceaux) && ($morceaux['host'] ?? null) === $request->getHost() && str_starts_with($morceaux['path'] ?? '', '/') && !str_starts_with($morceaux['path'] ?? '', '//')) {
-                $retour = self::inLanguage($routeur, $morceaux['path'], $code).(isset($morceaux['query']) ? '?'.$morceaux['query'] : '');
+        $back = $this->generateUrl('home', ['_locale' => $code]);
+        $origin = $request->headers->get('referer');
+        if (\is_string($origin)) {
+            $parts = parse_url($origin);
+            if (\is_array($parts) && ($parts['host'] ?? null) === $request->getHost() && str_starts_with($parts['path'] ?? '', '/') && !str_starts_with($parts['path'] ?? '', '//')) {
+                $back = self::inLanguage($router, $parts['path'], $code).(isset($parts['query']) ? '?'.$parts['query'] : '');
             }
         }
 
-        $reponse = new RedirectResponse($retour);
-        $reponse->headers->setCookie(Cookie::create(Languages::COOKIE, Languages::isOffered($code) ? $code : Languages::DEFAULT)
+        $response = new RedirectResponse($back);
+        $response->headers->setCookie(Cookie::create(Languages::COOKIE, Languages::isOffered($code) ? $code : Languages::DEFAULT)
             ->withExpires(new \DateTimeImmutable('+1 year'))
             ->withSecure($request->isSecure())
             ->withHttpOnly(true)
             ->withSameSite(Cookie::SAMESITE_LAX));
 
-        return $reponse;
+        return $response;
     }
 
     /** Le même chemin dans une autre langue, si c'est une page qui en a une par langue. */
-    private static function inLanguage(RouterInterface $routeur, string $chemin, string $langue): string
+    private static function inLanguage(RouterInterface $router, string $path, string $language): string
     {
         try {
-            $trouve = $routeur->match($chemin);
+            $found = $router->match($path);
         } catch (ExceptionInterface) {
-            return $chemin;
+            return $path;
         }
-        if (!isset($trouve['_locale'], $trouve['_route'])) {
-            return $chemin;
+        if (!isset($found['_locale'], $found['_route'])) {
+            return $path;
         }
-        $parametres = array_filter($trouve, fn ($valeur, $nom) => !str_starts_with((string) $nom, '_'), \ARRAY_FILTER_USE_BOTH);
+        $parameters = array_filter($found, fn ($value, $name) => !str_starts_with((string) $name, '_'), \ARRAY_FILTER_USE_BOTH);
 
         try {
-            return $routeur->generate($trouve['_route'], ['_locale' => $langue] + $parametres);
+            return $router->generate($found['_route'], ['_locale' => $language] + $parameters);
         } catch (ExceptionInterface) {
-            return $chemin;
+            return $path;
         }
     }
 }

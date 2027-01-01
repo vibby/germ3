@@ -25,52 +25,52 @@ class PersonRepository extends ServiceEntityRepository
      *
      * @return array{personnes: list<\App\Entity\Person>, total: int}
      */
-    public function rechercher(string $nom, ?int $idRole, int $page, int $parPage): array
+    public function search(string $name, ?int $roleId, int $page, int $perPage): array
     {
-        $requete = $this->filtre($nom, $idRole);
-        $requete->setFirstResult(($page - 1) * $parPage)->setMaxResults($parPage);
-        $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($requete, fetchJoinCollection: false);
+        $query = $this->filtered($name, $roleId);
+        $query->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage);
+        $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($query, fetchJoinCollection: false);
 
         return ['personnes' => iterator_to_array($pages, false), 'total' => \count($pages)];
     }
 
     /** Toutes les personnes de ce filtre, sans pages (pour la carte). @return list<Person> */
-    public function filtrer(string $nom, ?int $idRole): array
+    public function filter(string $name, ?int $roleId): array
     {
-        return $this->filtre($nom, $idRole)->getQuery()->getResult();
+        return $this->filtered($name, $roleId)->getQuery()->getResult();
     }
 
-    private function filtre(string $nom, ?int $idRole): \Doctrine\ORM\QueryBuilder
+    private function filtered(string $name, ?int $roleId): \Doctrine\ORM\QueryBuilder
     {
-        $requete = $this->createQueryBuilder('p')->orderBy('p.name', 'ASC');
-        $nom = trim($nom);
-        if ('' !== $nom) {
-            $motif = '%'.addcslashes($nom, '%_\\').'%';
+        $query = $this->createQueryBuilder('p')->orderBy('p.name', 'ASC');
+        $name = trim($name);
+        if ('' !== $name) {
+            $reason = '%'.addcslashes($name, '%_\\').'%';
             // Les autres orthographes sont du JSON, comparé tel quel : en majuscules, comme le Sheet.
-            $requete->andWhere("p.name LIKE :nom OR p.alias LIKE :alias OR p.firstName LIKE :nom OR p.lastName LIKE :nom OR CONCAT(p.firstName, ' ', p.lastName) LIKE :nom")->setParameter('nom', $motif)->setParameter('alias', mb_strtoupper($motif));
+            $query->andWhere("p.name LIKE :nom OR p.alias LIKE :alias OR p.firstName LIKE :nom OR p.lastName LIKE :nom OR CONCAT(p.firstName, ' ', p.lastName) LIKE :nom")->setParameter('nom', $reason)->setParameter('alias', mb_strtoupper($reason));
         }
-        if (null !== $idRole) {
-            $requete->andWhere(':role MEMBER OF p.roles')->setParameter('role', $idRole);
+        if (null !== $roleId) {
+            $query->andWhere(':role MEMBER OF p.roles')->setParameter('role', $roleId);
         }
 
-        return $requete;
+        return $query;
     }
 
     /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */
-    public function refusDuNom(string $nom, ?\App\Entity\Person $personne = null): string|TranslatableMessage|null
+    public function nameRefusalFor(string $name, ?\App\Entity\Person $person = null): string|TranslatableMessage|null
     {
-        if ('' === Text::name($nom)) {
+        if ('' === Text::name($name)) {
             return 'Enter a name.';
         }
-        if (mb_strlen($nom) > 100) {
+        if (mb_strlen($name) > 100) {
             return 'A name cannot exceed 100 characters.';
         }
-        if (!Text::isPerson($nom)) {
-            return t('“%nom%” is not a person’s name in the schedule.', ['%nom%' => $nom]);
+        if (!Text::isPerson($name)) {
+            return t('“%nom%” is not a person’s name in the schedule.', ['%nom%' => $name]);
         }
-        foreach ($this->findAll() as $autre) {
-            if ($autre !== $personne && $autre->answersTo($nom)) {
-                return t('“%nom%” already means %autre%. Two people cannot have the same name: add an initial.', ['%nom%' => $nom, '%autre%' => $autre->getName()]);
+        foreach ($this->findAll() as $other) {
+            if ($other !== $person && $other->answersTo($name)) {
+                return t('“%nom%” already means %autre%. Two people cannot have the same name: add an initial.', ['%nom%' => $name, '%autre%' => $other->getName()]);
             }
         }
 
@@ -81,25 +81,25 @@ class PersonRepository extends ServiceEntityRepository
      * Une personne au nom presque identique : sans doute une faute de frappe.
      * Compte aussi les personnes créées mais pas encore enregistrées.
      */
-    public function laPlusProche(string $nom): ?\App\Entity\Person
+    public function nearest(string $name): ?\App\Entity\Person
     {
-        $nouvelles = array_filter(
+        $newOnes = array_filter(
             $this->getEntityManager()->getUnitOfWork()->getScheduledEntityInsertions(),
-            static fn (object $entite) => $entite instanceof \App\Entity\Person,
+            static fn (object $entity) => $entity instanceof \App\Entity\Person,
         );
-        $cle = Text::key($nom);
-        $meilleure = null;
-        $ecartMax = max(1, intdiv(\strlen($cle), 4));
-        foreach ([...$this->findAll(), ...array_values($nouvelles)] as $personne) {
-            foreach ([$personne->getName(), ...$personne->getAlias()] as $connu) {
-                $ecart = levenshtein($cle, Text::key($connu));
-                if ($ecart <= $ecartMax && !Text::differentInitials($cle, $connu)) {
-                    $meilleure = $personne;
-                    $ecartMax = $ecart - 1;
+        $key = Text::key($name);
+        $bestOne = null;
+        $maxGap = max(1, intdiv(\strlen($key), 4));
+        foreach ([...$this->findAll(), ...array_values($newOnes)] as $person) {
+            foreach ([$person->getName(), ...$person->getAlias()] as $knownOne) {
+                $gap = levenshtein($key, Text::key($knownOne));
+                if ($gap <= $maxGap && !Text::differentInitials($key, $knownOne)) {
+                    $bestOne = $person;
+                    $maxGap = $gap - 1;
                 }
             }
         }
 
-        return $meilleure;
+        return $bestOne;
     }
 }

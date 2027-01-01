@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 final class SettingsController extends AbstractController
 {
     #[Route(['fr' => '/parametres', 'en' => '/en/settings', 'de' => '/de/einstellungen', 'es' => '/es/ajustes', 'pt' => '/pt/definicoes'], name: 'settings', methods: ['GET'])]
-    public function index(\App\Repository\DepartmentRepository $listeDepartements, GoogleAuthorization $google, Departments $departements, WhatsappSettings $whatsapp, ContactDetails $coordonnees, HourlyTask $tache, KnownNotes $notes, \App\Telegram\TelegramSettings $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $outilsDev): Response
+    public function index(\App\Repository\DepartmentRepository $departmentList, GoogleAuthorization $google, Departments $departments, WhatsappSettings $whatsapp, ContactDetails $coordinates, HourlyTask $task, KnownNotes $notes, \App\Telegram\TelegramSettings $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $devTools): Response
     {
         return $this->render('settings/index.html.twig', [
             'google_client_id' => $google->clientId(),
@@ -28,30 +28,30 @@ final class SettingsController extends AbstractController
             'google_retour' => $this->generateUrl('google_callback', [], UrlGeneratorInterface::ABSOLUTE_URL),
             'google_configure' => $google->isConfigured(),
             'google_connecte' => $google->isConnected(),
-            'outils_dev' => $outilsDev,
-            'tache' => $tache->lastRun(),
+            'outils_dev' => $devTools,
+            'tache' => $task->lastRun(),
             'whatsapp' => $whatsapp,
             'whatsapp_a_un_jeton' => '' !== $whatsapp->token(),
             'whatsapp_a_un_secret' => '' !== $whatsapp->appSecret(),
             'whatsapp_webhook' => $this->generateUrl('webhook_whatsapp', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'coordonnees' => $coordonnees,
+            'coordonnees' => $coordinates,
             'coordonnees_max' => ContactDetails::MAX_LENGTH,
             'lignes' => BlankTemplate::rows(),
-            'departements' => $departements->byRow(),
+            'departements' => $departments->byRow(),
             'departement_max' => Departments::MAX_LENGTH,
-            'noms_departements' => array_map(static fn ($d) => mb_strtoupper($d->getName()), $listeDepartements->enOrdre()),
+            'noms_departements' => array_map(static fn ($d) => mb_strtoupper($d->getName()), $departmentList->inOrder()),
             'notes' => $notes->all(),
             'telegram' => $telegram,
         ]);
     }
 
     #[Route(['fr' => '/parametres/departements', 'en' => '/en/settings/departments', 'de' => '/de/einstellungen/abteilungen', 'es' => '/es/ajustes/departamentos', 'pt' => '/pt/definicoes/departamentos'], name: 'settings_departments', methods: ['POST'])]
-    public function departments(Request $request, Departments $departements): Response
+    public function departments(Request $request, Departments $departments): Response
     {
         if (!$this->isCsrfTokenValid('departements', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $departements->save($request->request->all('departements'));
+        $departments->save($request->request->all('departements'));
         $this->addFlash('success', 'Departments saved. They will be written into the next blank Google Sheets.');
 
         return $this->redirectToRoute('settings');

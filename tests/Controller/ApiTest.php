@@ -24,40 +24,40 @@ final class ApiTest extends WebTestCase
         $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
         static::getContainer()->get(DemoData::class)->load(false);
         // Les deux responsables de la démo, avec un mot de passe (sans quoi ils ne sont plus responsables).
         foreach ([DemoData::SUPER_ADMIN, DemoData::DEPARTMENT_ADMIN] as $email) {
-            $this->personne($email)->setPassword('empreinte-de-test');
+            $this->person($email)->setPassword('empreinte-de-test');
         }
         $this->em->flush();
     }
 
-    private function personne(string $email): \App\Entity\Person
+    private function person(string $email): \App\Entity\Person
     {
         return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => $email]);
     }
 
     /** Crée un jeton depuis la page des jetons, connecté comme cette personne, et le rend. */
-    private function jeton(string $email, string $nom = 'Script de test'): string
+    private function token(string $email, string $name = 'Script de test'): string
     {
-        $this->client->loginUser(AdminUser::of($this->personne($email)), 'main');
+        $this->client->loginUser(AdminUser::of($this->person($email)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         self::assertResponseIsSuccessful();
-        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => $nom, 'duree' => '30']));
+        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => $name, 'duree' => '30']));
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-        $jeton = $crawler->filter('#nouveau-jeton code')->text();
-        self::assertStringStartsWith('germ_', $jeton);
+        $token = $crawler->filter('#nouveau-jeton code')->text();
+        self::assertStringStartsWith('germ_', $token);
         $this->client->getCookieJar()->clear();
 
-        return $jeton;
+        return $token;
     }
 
-    private function lire(string $adresse, ?string $jeton): array
+    private function read(string $address, ?string $token): array
     {
-        $this->client->request('GET', '/api/v1'.$adresse, server: null === $jeton ? [] : ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
+        $this->client->request('GET', '/api/v1'.$address, server: null === $token ? [] : ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertSame('application/json', $this->client->getResponse()->headers->get('Content-Type'));
 
         return json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
@@ -65,57 +65,57 @@ final class ApiTest extends WebTestCase
 
     public function testUnSuperAdminLitTout(): void
     {
-        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
+        $token = $this->token(DemoData::SUPER_ADMIN);
         // Seule l'empreinte est gardée.
-        self::assertNull($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy(['fingerprint' => $jeton]));
-        self::assertSame(substr($jeton, -4), $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->getEnding());
+        self::assertNull($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy(['fingerprint' => $token]));
+        self::assertSame(substr($token, -4), $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->getEnding());
 
-        self::assertSame(['id' => $this->personne(DemoData::SUPER_ADMIN)->getId(), 'full_name' => 'Alex Bertin', 'super_admin' => true, 'department' => null], $this->lire('/me', $jeton)['data']);
+        self::assertSame(['id' => $this->person(DemoData::SUPER_ADMIN)->getId(), 'full_name' => 'Alex Bertin', 'super_admin' => true, 'department' => null], $this->read('/me', $token)['data']);
 
-        $trimestres = $this->lire('/quarters', $jeton)['data'];
-        self::assertCount(1, $trimestres);
-        self::assertFalse($trimestres[0]['linked_to_google_sheet']);
-        $planning = $this->lire('/schedule', $jeton)['data'];
-        self::assertSame($trimestres[0]['id'], $planning['quarter']['id']);
-        self::assertGreaterThan(20, \count($planning['assignments']));
-        $premiere = $planning['assignments'][0];
-        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $premiere['date']);
-        self::assertContains($premiere['status'], ['planned', 'confirmed', 'refused']);
-        self::assertArrayNotHasKey('telephone', $premiere['person'] ?? []);
+        $quarters = $this->read('/quarters', $token)['data'];
+        self::assertCount(1, $quarters);
+        self::assertFalse($quarters[0]['linked_to_google_sheet']);
+        $schedule = $this->read('/schedule', $token)['data'];
+        self::assertSame($quarters[0]['id'], $schedule['quarter']['id']);
+        self::assertGreaterThan(20, \count($schedule['assignments']));
+        $firstOne = $schedule['assignments'][0];
+        self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $firstOne['date']);
+        self::assertContains($firstOne['status'], ['planned', 'confirmed', 'refused']);
+        self::assertArrayNotHasKey('telephone', $firstOne['person'] ?? []);
         // Filtres du planning.
-        $jour = $premiere['date'];
-        foreach ($this->lire('/schedule?from='.$jour.'&to='.$jour, $jeton)['data']['assignments'] as $a) {
-            self::assertSame($jour, $a['date']);
+        $day = $firstOne['date'];
+        foreach ($this->read('/schedule?from='.$day.'&to='.$day, $token)['data']['assignments'] as $a) {
+            self::assertSame($day, $a['date']);
         }
-        self::assertSame(400, $this->lire('/schedule?from=demain', $jeton)['error']['code']);
+        self::assertSame(400, $this->read('/schedule?from=demain', $token)['error']['code']);
 
-        self::assertCount($this->em->getRepository(\App\Entity\Duty::class)->count([]), $this->lire('/duties', $jeton)['data']);
-        self::assertNotEmpty($this->lire('/roles', $jeton)['data']);
-        self::assertNotEmpty($this->lire('/events', $jeton)['data']);
-        self::assertCount(3, $this->lire('/venues', $jeton)['data']);
-        self::assertSame(['Musique', 'Son et vidéo'], array_column($this->lire('/departments', $jeton)['data'], 'name'));
+        self::assertCount($this->em->getRepository(\App\Entity\Duty::class)->count([]), $this->read('/duties', $token)['data']);
+        self::assertNotEmpty($this->read('/roles', $token)['data']);
+        self::assertNotEmpty($this->read('/events', $token)['data']);
+        self::assertCount(3, $this->read('/venues', $token)['data']);
+        self::assertSame(['Musique', 'Son et vidéo'], array_column($this->read('/departments', $token)['data'], 'name'));
 
         // Les personnes : sans coordonnées, sauf demandées.
-        $reponse = $this->lire('/people', $jeton);
-        self::assertSame(['page' => 1, 'per_page' => 50, 'total' => 15, 'pages' => 1], $reponse['pagination']);
-        self::assertArrayNotHasKey('contact', $reponse['data'][0]);
-        self::assertArrayNotHasKey('adresse', $reponse['data'][0]);
-        $claire = $this->lire('/people?name=morel&fields=contact,address', $jeton)['data'];
+        $response = $this->read('/people', $token);
+        self::assertSame(['page' => 1, 'per_page' => 50, 'total' => 15, 'pages' => 1], $response['pagination']);
+        self::assertArrayNotHasKey('contact', $response['data'][0]);
+        self::assertArrayNotHasKey('adresse', $response['data'][0]);
+        $claire = $this->read('/people?name=morel&fields=contact,address', $token)['data'];
         self::assertCount(1, $claire);
         self::assertSame(['Claire', 'Morel', 'claire@example.org', 'Nantes'], [$claire[0]['first_name'], $claire[0]['last_name'], $claire[0]['contact']['email'], $claire[0]['address']['town']]);
         self::assertSame('Son et vidéo', $claire[0]['department']['name']);
-        self::assertSame($claire[0]['id'], $this->lire('/people/'.$claire[0]['id'], $jeton)['data']['id']);
-        self::assertSame(400, $this->lire('/people?fields=religion', $jeton)['error']['code']);
-        self::assertSame(404, $this->lire('/people/999999', $jeton)['error']['code']);
-        self::assertSame(404, $this->lire('/inconnu', $jeton)['error']['code']);
+        self::assertSame($claire[0]['id'], $this->read('/people/'.$claire[0]['id'], $token)['data']['id']);
+        self::assertSame(400, $this->read('/people?fields=religion', $token)['error']['code']);
+        self::assertSame(404, $this->read('/people/999999', $token)['error']['code']);
+        self::assertSame(404, $this->read('/inconnu', $token)['error']['code']);
         // The former French addresses answer 410 and name the English one.
-        $ancienne = $this->lire('/personnes/12?champs=contact', $jeton)['error'];
-        self::assertSame(410, $ancienne['code']);
-        self::assertStringContainsString('/api/v1/people/12', $ancienne['message']);
-        self::assertStringContainsString('/api/v1/schedule/assignments/3/status', $this->lire('/planning/affectations/3/statut', $jeton)['error']['message']);
+        $former = $this->read('/personnes/12?champs=contact', $token)['error'];
+        self::assertSame(410, $former['code']);
+        self::assertStringContainsString('/api/v1/people/12', $former['message']);
+        self::assertStringContainsString('/api/v1/schedule/assignments/3/status', $this->read('/planning/affectations/3/statut', $token)['error']['message']);
 
         // L'usage est noté sur la page des jetons.
-        $this->client->loginUser(AdminUser::of($this->personne(DemoData::SUPER_ADMIN)), 'main');
+        $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
         $this->client->request('GET', '/jetons-api');
         self::assertSelectorTextContains('[data-jeton]', 'utilisé le');
     }
@@ -123,100 +123,100 @@ final class ApiTest extends WebTestCase
     public function testUnResponsableDeDepartementNeLitQueSesPostes(): void
     {
         // Un poste hors de son département.
-        $evenement = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
-        $this->em->persist(new \App\Entity\Duty($evenement, 'accueil', 'Accueil', 'ACCUEIL'));
+        $event = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
+        $this->em->persist(new \App\Entity\Duty($event, 'accueil', 'Accueil', 'ACCUEIL'));
         $this->em->flush();
-        $jeton = $this->jeton(DemoData::DEPARTMENT_ADMIN);
-        $moi = $this->lire('/me', $jeton)['data'];
-        self::assertFalse($moi['super_admin']);
-        self::assertSame('Son et vidéo', $moi['department']['name']);
+        $token = $this->token(DemoData::DEPARTMENT_ADMIN);
+        $me = $this->read('/me', $token)['data'];
+        self::assertFalse($me['super_admin']);
+        self::assertSame('Son et vidéo', $me['department']['name']);
 
-        $postes = $this->lire('/duties', $jeton)['data'];
-        $cles = array_column($postes, 'key');
-        sort($cles);
-        self::assertSame(['diaporama', 'sonorisation', 'video'], $cles);
-        $sesPostes = array_column($postes, 'id');
-        foreach ($this->lire('/schedule', $jeton)['data']['assignments'] as $a) {
-            self::assertContains($a['duty_id'], $sesPostes);
+        $duties = $this->read('/duties', $token)['data'];
+        $keys = array_column($duties, 'key');
+        sort($keys);
+        self::assertSame(['diaporama', 'sonorisation', 'video'], $keys);
+        $theirDuties = array_column($duties, 'id');
+        foreach ($this->read('/schedule', $token)['data']['assignments'] as $a) {
+            self::assertContains($a['duty_id'], $theirDuties);
         }
-        $musique = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'accueil']);
-        self::assertSame(403, $this->lire('/duties/'.$musique->getId(), $jeton)['error']['code']);
-        self::assertSame([], $this->lire('/schedule?duty='.$musique->getId(), $jeton)['data']['assignments']);
-        self::assertSame(403, $this->lire('/people', $jeton)['error']['code']);
+        $music = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy(['key' => 'accueil']);
+        self::assertSame(403, $this->read('/duties/'.$music->getId(), $token)['error']['code']);
+        self::assertSame([], $this->read('/schedule?duty='.$music->getId(), $token)['data']['assignments']);
+        self::assertSame(403, $this->read('/people', $token)['error']['code']);
         // Ses services à elle.
-        foreach ($this->lire('/me/services', $jeton)['data'] as $service) {
-            self::assertSame($moi['id'], $service['person']['id']);
+        foreach ($this->read('/me/services', $token)['data'] as $service) {
+            self::assertSame($me['id'], $service['person']['id']);
             self::assertNotSame('refused', $service['status']);
         }
     }
 
     public function testSansJetonValableRienNeSort(): void
     {
-        self::assertSame(401, $this->lire('/schedule', null)['error']['code']);
+        self::assertSame(401, $this->read('/schedule', null)['error']['code']);
         self::assertResponseStatusCodeSame(401);
         self::assertSame('Bearer', $this->client->getResponse()->headers->get('WWW-Authenticate'));
-        self::assertSame(401, $this->lire('/schedule', 'germ_inventé')['error']['code']);
+        self::assertSame(401, $this->read('/schedule', 'germ_inventé')['error']['code']);
         $this->client->request('GET', '/api/v1/me', server: ['HTTP_AUTHORIZATION' => 'Basic YWRtaW46Z2VybQ==']);
         self::assertResponseStatusCodeSame(401);
 
-        $jeton = $this->jeton(DemoData::SUPER_ADMIN);
+        $token = $this->token(DemoData::SUPER_ADMIN);
         // Pas d'écriture sur une adresse de lecture.
-        $this->client->request('POST', '/api/v1/people', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$jeton]);
+        $this->client->request('POST', '/api/v1/people', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertResponseStatusCodeSame(405);
         // Pas de cookie de session.
         self::assertSame([], $this->client->getResponse()->headers->getCookies());
 
         // Déclassé, son jeton ne sert plus.
-        $alex = $this->personne(DemoData::SUPER_ADMIN);
+        $alex = $this->person(DemoData::SUPER_ADMIN);
         $alex->setPassword(null);
         $this->em->flush();
-        self::assertStringContainsString('no longer a coordinator', $this->lire('/me', $jeton)['error']['message']);
-        $alex = $this->personne(DemoData::SUPER_ADMIN);
+        self::assertStringContainsString('no longer a coordinator', $this->read('/me', $token)['error']['message']);
+        $alex = $this->person(DemoData::SUPER_ADMIN);
         $alex->setPassword('empreinte-de-test');
         $this->em->flush();
-        $reponse = $this->lire('/me', $jeton);
-        self::assertResponseIsSuccessful(json_encode($reponse));
+        $response = $this->read('/me', $token);
+        self::assertResponseIsSuccessful(json_encode($response));
 
         // Expiré.
         $this->em->clear();
-        $enBase = $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([]);
-        (new \ReflectionProperty(\App\Entity\ApiToken::class, 'expiresAt'))->setValue($enBase, new \DateTimeImmutable('-1 minute'));
+        $inDatabase = $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([]);
+        (new \ReflectionProperty(\App\Entity\ApiToken::class, 'expiresAt'))->setValue($inDatabase, new \DateTimeImmutable('-1 minute'));
         $this->em->flush();
-        self::assertStringContainsString('expired', $this->lire('/me', $jeton)['error']['message']);
+        self::assertStringContainsString('expired', $this->read('/me', $token)['error']['message']);
 
         // Révoqué.
-        $nouveau = $this->jeton(DemoData::SUPER_ADMIN, 'Deuxième');
+        $new = $this->token(DemoData::SUPER_ADMIN, 'Deuxième');
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
-        $this->lire('/me', $nouveau);
+        $this->read('/me', $new);
         self::assertResponseIsSuccessful();
-        $this->client->loginUser(AdminUser::of($this->personne(DemoData::SUPER_ADMIN)), 'main');
+        $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         $this->client->submit($crawler->filter('[data-jeton]')->eq(0)->selectButton('Révoquer')->form());
         self::assertResponseRedirects('/jetons-api');
         $this->client->getCookieJar()->clear();
-        self::assertSame(401, $this->lire('/me', $nouveau)['error']['code']);
+        self::assertSame(401, $this->read('/me', $new)['error']['code']);
     }
 
     public function testLaDocumentationEstPublique(): void
     {
-        $doc = $this->lire('/doc', null);
+        $doc = $this->read('/doc', null);
         self::assertResponseIsSuccessful();
         self::assertSame('3.1.0', $doc['openapi']);
         self::assertSame('http://localhost/api/v1', $doc['servers'][0]['url']);
         // Chaque route de l'API est documentée.
         $routes = array_filter(iterator_to_array(static::getContainer()->get('router')->getRouteCollection()), fn ($r) => str_starts_with($r->getPath(), '/api/v1'));
         foreach ($routes as $route) {
-            $chemin = substr($route->getPath(), \strlen('/api/v1'));
-            self::assertArrayHasKey($chemin, $doc['paths'], $route->getPath());
-            foreach ($route->getMethods() as $methode) {
-                self::assertArrayHasKey(strtolower($methode), $doc['paths'][$chemin], $methode.' '.$route->getPath());
+            $path = substr($route->getPath(), \strlen('/api/v1'));
+            self::assertArrayHasKey($path, $doc['paths'], $route->getPath());
+            foreach ($route->getMethods() as $method) {
+                self::assertArrayHasKey(strtolower($method), $doc['paths'][$path], $method.' '.$route->getPath());
             }
         }
     }
 
     public function testUnJetonSansNomEstRefuse(): void
     {
-        $this->client->loginUser(AdminUser::of($this->personne(DemoData::DEPARTMENT_ADMIN)), 'main');
+        $this->client->loginUser(AdminUser::of($this->person(DemoData::DEPARTMENT_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => ' ']));
         self::assertResponseStatusCodeSame(422);

@@ -22,19 +22,19 @@ final class OutilsDevControllerTest extends WebTestCase
 
     public function testReinitialiserRemplaceParLesDonneesDeTest(): void
     {
-        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $client->disableReboot();
         $c = static::getContainer();
         $em = $c->get(EntityManagerInterface::class);
-        $this->viderLaBase($em);
+        $this->emptyDatabase($em);
         $sheets = $c->get(FauxSheets::class);
-        $sheets->fichiers['sheet-de-test-0000000000'] = FauxSheets::planning();
-        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
-        $em->persist($trimestre);
+        $sheets->files['sheet-de-test-0000000000'] = FauxSheets::schedule();
+        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $em->persist($quarter);
         $em->persist(new \App\Entity\GoogleAccount('jeton'));
         $em->persist(new \App\Entity\Person('QUENTIN'));
         $em->flush();
-        $c->get(Synchronizer::class)->pull($trimestre);
+        $c->get(Synchronizer::class)->pull($quarter);
         self::assertGreaterThan(0, $em->getRepository(\App\Entity\Assignment::class)->count([]));
 
         $crawler = $client->request('GET', '/parametres');
@@ -56,7 +56,7 @@ final class OutilsDevControllerTest extends WebTestCase
         self::assertTrue($admin->isAdmin());
         self::assertNull($admin->getPassword());
         self::assertSame(1, $em->getRepository(\App\Entity\GoogleAccount::class)->count([]));
-        self::assertSame([], $sheets->ecritures);
+        self::assertSame([], $sheets->writes);
         // Relancée, elle repart des mêmes données.
         $client->submit($client->request('GET', '/parametres')->selectButton('Réinitialiser les données de test')->form());
         $em->clear();

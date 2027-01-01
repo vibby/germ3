@@ -31,42 +31,42 @@ final class Scope
         if ($this->isSuperAdmin()) {
             return null;
         }
-        $utilisateur = $this->security->getUser();
-        $id = $utilisateur instanceof AdminUser ? $utilisateur->getDepartment() : null;
-        $departement = null === $id ? null : $this->em->find(\App\Entity\Department::class, $id);
-        if (null === $departement) {
+        $user = $this->security->getUser();
+        $id = $user instanceof AdminUser ? $user->getDepartment() : null;
+        $department = null === $id ? null : $this->em->find(\App\Entity\Department::class, $id);
+        if (null === $department) {
             // Ni super admin, ni département connu : rien.
             throw new \LogicException('Responsable sans périmètre.');
         }
 
-        return $departement;
+        return $department;
     }
 
-    public function covers(\App\Entity\Duty $poste): bool
+    public function covers(\App\Entity\Duty $duty): bool
     {
-        return $this->isSuperAdmin() || (null !== $poste->getDepartment() && $poste->getDepartment()->getId() === $this->department()->getId());
+        return $this->isSuperAdmin() || (null !== $duty->getDepartment() && $duty->getDepartment()->getId() === $this->department()->getId());
     }
 
     /**
-     * @param list<\App\Entity\Duty> $postes
+     * @param list<\App\Entity\Duty> $duties
      *
      * @return list<\App\Entity\Duty> ceux que le responsable remplit, dans le même ordre
      */
-    public function duties(array $postes): array
+    public function duties(array $duties): array
     {
-        return $this->isSuperAdmin() ? $postes : array_values(array_filter($postes, $this->covers(...)));
+        return $this->isSuperAdmin() ? $duties : array_values(array_filter($duties, $this->covers(...)));
     }
 
     /**
      * Un super admin voit toutes les alertes ; un responsable de département,
      * celles des postes de son département.
      *
-     * @param list<\App\Entity\Alert> $alertes
+     * @param list<\App\Entity\Alert> $alerts
      *
      * @return list<\App\Entity\Alert>
      */
-    public function alerts(array $alertes): array
+    public function alerts(array $alerts): array
     {
-        return $this->isSuperAdmin() ? $alertes : array_values(array_filter($alertes, fn (\App\Entity\Alert $a) => null !== $a->getDuty() && $this->covers($a->getDuty())));
+        return $this->isSuperAdmin() ? $alerts : array_values(array_filter($alerts, fn (\App\Entity\Alert $a) => null !== $a->getDuty() && $this->covers($a->getDuty())));
     }
 }

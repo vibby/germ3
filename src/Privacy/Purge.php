@@ -29,16 +29,16 @@ final class Purge
     /** @return int nombre de messages, liens et réponses de disponibilités effacés */
     public function delete(): int
     {
-        $limite = $this->clock->now()->modify(self::RETENTION);
-        $effaces = 0;
-        foreach ([\App\Entity\ReceivedMessage::class => 'sentAt', \App\Entity\SentMessage::class => 'createdAt'] as $classe => $date) {
-            $effaces += $this->em->createQueryBuilder()
-                ->delete($classe, 'm')
+        $limit = $this->clock->now()->modify(self::RETENTION);
+        $deleted = 0;
+        foreach ([\App\Entity\ReceivedMessage::class => 'sentAt', \App\Entity\SentMessage::class => 'createdAt'] as $className => $date) {
+            $deleted += $this->em->createQueryBuilder()
+                ->delete($className, 'm')
                 ->where('m.'.$date.' < :limite')
-                ->setParameter('limite', $limite, Types::DATETIME_IMMUTABLE)
+                ->setParameter('limite', $limit, Types::DATETIME_IMMUTABLE)
                 ->getQuery()->execute();
         }
 
-        return $effaces + $this->availabilities->deleteOld() + $this->passwordResets->deleteOld() + $this->invitations->deleteOld() + $this->requests->deleteOld() + $this->personalSpace->deleteOld();
+        return $deleted + $this->availabilities->deleteOld() + $this->passwordResets->deleteOld() + $this->invitations->deleteOld() + $this->requests->deleteOld() + $this->personalSpace->deleteOld();
     }
 }

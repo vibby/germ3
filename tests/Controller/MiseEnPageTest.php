@@ -14,7 +14,7 @@ final class MiseEnPageTest extends WebTestCase
 
     public function testLesPagesDesResponsablesSuiventLaGrilleAlps(): void
     {
-        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $crawler = $client->request('GET', '/personnes/nouvelle');
         self::assertResponseIsSuccessful();
 

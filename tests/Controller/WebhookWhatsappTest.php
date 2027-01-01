@@ -37,45 +37,45 @@ final class WebhookWhatsappTest extends WebTestCase
         $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
         $iris = new \App\Entity\Person('IRIS');
         $iris->setPhone('+33639980001');
         $this->em->persist($iris);
         $this->em->flush();
         static::getContainer()->get('cache.rate_limiter')->clear();
         static::getContainer()->get('cache.app')->clear();
-        static::getContainer()->get(FauxWhatsapp::class)->textes = [];
+        static::getContainer()->get(FauxWhatsapp::class)->texts = [];
     }
 
-    private function configurer(): string
+    private function configure(): string
     {
-        $reglages = static::getContainer()->get(WhatsappSettings::class);
-        $reglages->saveReception(self::SECRET);
+        $settings = static::getContainer()->get(WhatsappSettings::class);
+        $settings->saveReception(self::SECRET);
 
-        return $reglages->verifyToken();
+        return $settings->verifyToken();
     }
 
-    /** @param array<mixed> $valeur */
-    private function notifier(array $valeur, ?string $secret = self::SECRET): int
+    /** @param array<mixed> $value */
+    private function notifier(array $value, ?string $secret = self::SECRET): int
     {
-        $corps = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => 'messages', 'value' => $valeur]]]]]);
-        $entetes = null === $secret ? [] : ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $corps, $secret)];
-        $this->client->request('POST', '/webhook/whatsapp', server: ['CONTENT_TYPE' => 'application/json'] + $entetes, content: $corps);
+        $body = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => 'messages', 'value' => $value]]]]]);
+        $headers = null === $secret ? [] : ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, $secret)];
+        $this->client->request('POST', '/webhook/whatsapp', server: ['CONTENT_TYPE' => 'application/json'] + $headers, content: $body);
 
         return $this->client->getResponse()->getStatusCode();
     }
 
     /** @return array<mixed> */
-    private static function texte(string $id, string $texte, ?string $numero = '33639980001'): array
+    private static function translatableText(string $id, string $text, ?string $number = '33639980001'): array
     {
         return [
-            'contacts' => [['profile' => ['name' => 'Iris W'], 'user_id' => 'FR.1'] + (null === $numero ? [] : ['wa_id' => $numero])],
-            'messages' => [['id' => $id, 'from_user_id' => 'FR.1', 'timestamp' => '1798131600', 'type' => 'text', 'text' => ['body' => $texte]] + (null === $numero ? [] : ['from' => $numero])],
+            'contacts' => [['profile' => ['name' => 'Iris W'], 'user_id' => 'FR.1'] + (null === $number ? [] : ['wa_id' => $number])],
+            'messages' => [['id' => $id, 'from_user_id' => 'FR.1', 'timestamp' => '1798131600', 'type' => 'text', 'text' => ['body' => $text]] + (null === $number ? [] : ['from' => $number])],
         ];
     }
 
     /** @return list<\App\Entity\ReceivedMessage> */
-    private function recus(): array
+    private function receivedOnes(): array
     {
         $this->em->clear();
 
@@ -84,16 +84,16 @@ final class WebhookWhatsappTest extends WebTestCase
 
     public function testVerificationDeLAdresse(): void
     {
-        $adresse = '/webhook/whatsapp?hub.mode=subscribe&hub.challenge=1158201444&hub.verify_token=';
-        $this->client->request('GET', $adresse);
+        $address = '/webhook/whatsapp?hub.mode=subscribe&hub.challenge=1158201444&hub.verify_token=';
+        $this->client->request('GET', $address);
         self::assertResponseStatusCodeSame(403, 'Rien n’est configuré : un jeton vide ne passe pas.');
 
-        $jeton = $this->configurer();
-        $this->client->request('GET', $adresse.'faux');
+        $token = $this->configure();
+        $this->client->request('GET', $address.'faux');
         self::assertResponseStatusCodeSame(403);
         self::assertSame('', $this->client->getResponse()->getContent());
 
-        $this->client->request('GET', $adresse.$jeton);
+        $this->client->request('GET', $address.$token);
         self::assertResponseIsSuccessful();
         self::assertSame('1158201444', $this->client->getResponse()->getContent());
         self::assertResponseHeaderSame('Content-Type', 'text/plain; charset=utf-8');
@@ -101,28 +101,28 @@ final class WebhookWhatsappTest extends WebTestCase
 
     public function testRefuseCeQuiNEstPasSigneParMeta(): void
     {
-        self::assertSame(403, $this->notifier(self::texte('a', 'x'), ''), 'Aucun secret configuré.');
-        $this->configurer();
-        self::assertSame(403, $this->notifier(self::texte('a', 'x'), null));
-        self::assertSame(403, $this->notifier(self::texte('a', 'x'), 'autre'));
-        self::assertSame([], $this->recus());
+        self::assertSame(403, $this->notifier(self::translatableText('a', 'x'), ''), 'Aucun secret configuré.');
+        $this->configure();
+        self::assertSame(403, $this->notifier(self::translatableText('a', 'x'), null));
+        self::assertSame(403, $this->notifier(self::translatableText('a', 'x'), 'autre'));
+        self::assertSame([], $this->receivedOnes());
     }
 
     public function testEnregistreUnMessageUneSeuleFois(): void
     {
-        $this->configurer();
-        self::assertSame(200, $this->notifier(self::texte('wamid.1', 'Je ne peux pas samedi 😕')));
-        self::assertSame(200, $this->notifier(self::texte('wamid.1', 'Je ne peux pas samedi 😕')));
+        $this->configure();
+        self::assertSame(200, $this->notifier(self::translatableText('wamid.1', 'Je ne peux pas samedi 😕')));
+        self::assertSame(200, $this->notifier(self::translatableText('wamid.1', 'Je ne peux pas samedi 😕')));
 
-        $recus = $this->recus();
-        self::assertCount(1, $recus);
-        self::assertSame('IRIS', $recus[0]->getPerson()->getName());
-        self::assertSame('Je ne peux pas samedi 😕', $recus[0]->getText());
-        self::assertSame(1798131600, $recus[0]->getSentAt()->getTimestamp());
+        $receivedOnes = $this->receivedOnes();
+        self::assertCount(1, $receivedOnes);
+        self::assertSame('IRIS', $receivedOnes[0]->getPerson()->getName());
+        self::assertSame('Je ne peux pas samedi 😕', $receivedOnes[0]->getText());
+        self::assertSame(1798131600, $receivedOnes[0]->getSentAt()->getTimestamp());
 
         $this->client->request('GET', '/messages');
         self::assertResponseRedirects('/connexion');
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('article', 'Je ne peux pas samedi');
         self::assertSelectorTextContains('article', 'Iris');
@@ -130,17 +130,17 @@ final class WebhookWhatsappTest extends WebTestCase
 
     public function testUnMessageNonComprisRecoitLeMessageGenerique(): void
     {
-        $this->configurer();
+        $this->configure();
         $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
-        $this->notifier(self::texte('wamid.1', 'Bonjour'));
-        $this->notifier(self::texte('wamid.1', 'Bonjour'));
-        self::assertCount(1, $whatsapp->textes, 'Une seule fois, même si Meta renvoie la notification.');
-        self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $whatsapp->textes[0][1]);
-        self::assertStringNotContainsString('Oui', $whatsapp->textes[0][1]);
-        self::assertStringContainsString('Tes prochains services : ', $whatsapp->textes[0][1]);
+        $this->notifier(self::translatableText('wamid.1', 'Bonjour'));
+        $this->notifier(self::translatableText('wamid.1', 'Bonjour'));
+        self::assertCount(1, $whatsapp->texts, 'Une seule fois, même si Meta renvoie la notification.');
+        self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $whatsapp->texts[0][1]);
+        self::assertStringNotContainsString('Oui', $whatsapp->texts[0][1]);
+        self::assertStringContainsString('Tes prochains services : ', $whatsapp->texts[0][1]);
 
         // Plus de réponse « Oui » d'essai dans les paramètres.
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/parametres');
         self::assertSelectorNotExists('form[action$="reponse-automatique"]');
         $this->client->request('POST', '/parametres/whatsapp/reponse-automatique');
@@ -149,18 +149,18 @@ final class WebhookWhatsappTest extends WebTestCase
 
     public function testExpediteurInconnuOuSansNumero(): void
     {
-        $this->configurer();
-        $this->notifier(self::texte('wamid.1', '<b>Bonjour</b>', '33639980009'));
-        $this->notifier(self::texte('wamid.2', 'Oui'));
+        $this->configure();
+        $this->notifier(self::translatableText('wamid.1', '<b>Bonjour</b>', '33639980009'));
+        $this->notifier(self::translatableText('wamid.2', 'Oui'));
         // Le numéro n'est plus transmis : reconnue grâce au message précédent.
-        $this->notifier(self::texte('wamid.3', 'Encore moi', null));
+        $this->notifier(self::translatableText('wamid.3', 'Encore moi', null));
 
-        [$inconnu, , $sansNumero] = $this->recus();
-        self::assertNull($inconnu->getPerson());
-        self::assertNull($sansNumero->getPhone());
-        self::assertSame('IRIS', $sansNumero->getPerson()->getName());
+        [$unknownOne, , $withoutNumber] = $this->receivedOnes();
+        self::assertNull($unknownOne->getPerson());
+        self::assertNull($withoutNumber->getPhone());
+        self::assertSame('IRIS', $withoutNumber->getPerson()->getName());
 
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/messages');
         self::assertStringContainsString('&lt;b&gt;Bonjour', $this->client->getResponse()->getContent());
         self::assertSelectorTextContains('main', 'pas dans Personnes');
@@ -168,7 +168,7 @@ final class WebhookWhatsappTest extends WebTestCase
 
     public function testAutresTypesEtNotificationsInattendues(): void
     {
-        $this->configurer();
+        $this->configure();
         $this->notifier(['messages' => [
             ['id' => '1', 'type' => 'button', 'button' => ['text' => 'Je confirme', 'payload' => 'oui']],
             ['id' => '2', 'type' => 'interactive', 'interactive' => ['type' => 'button_reply', 'button_reply' => ['id' => 'x', 'title' => 'Non']]],
@@ -177,14 +177,14 @@ final class WebhookWhatsappTest extends WebTestCase
             ['type' => 'text'],
             'n’importe quoi',
         ]]);
-        self::assertSame(['Je confirme', 'Non', '[image] Regarde', '[message non lisible ici]'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getText(), $this->recus()));
+        self::assertSame(['Je confirme', 'Non', '[image] Regarde', '[message non lisible ici]'], array_map(fn (\App\Entity\ReceivedMessage $m) => $m->getText(), $this->receivedOnes()));
 
         self::assertSame(200, $this->notifier(['messages' => 'non', 'statuses' => [['id' => ['a'], 'status' => 3]]]));
     }
 
     public function testSuitLaRemiseDesRappels(): void
     {
-        $this->configurer();
+        $this->configure();
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         foreach (['wamid.A', 'wamid.B'] as $id) {
             $message = new \App\Entity\SentMessage($iris, new \DateTimeImmutable('2027-01-16'), 'Bonjour');
@@ -192,158 +192,158 @@ final class WebhookWhatsappTest extends WebTestCase
             $this->em->persist($message);
         }
         $this->em->flush();
-        $statut = fn (string $id, string $etat, array $plus = []) => $this->notifier(['statuses' => [['id' => $id, 'status' => $etat, 'timestamp' => '1798131600'] + $plus]]);
+        $status = fn (string $id, string $state, array $more = []) => $this->notifier(['statuses' => [['id' => $id, 'status' => $state, 'timestamp' => '1798131600'] + $more]]);
 
         // Dans le désordre : « remis » arrive après « lu ».
-        $statut('wamid.A', 'read');
-        $statut('wamid.A', 'delivered');
-        $statut('wamid.B', 'failed', ['errors' => [['code' => 131026, 'title' => 'Message undeliverable']]]);
-        $statut('wamid.B', 'sent');
-        self::assertSame(200, $statut('wamid.inconnu', 'sent'));
+        $status('wamid.A', 'read');
+        $status('wamid.A', 'delivered');
+        $status('wamid.B', 'failed', ['errors' => [['code' => 131026, 'title' => 'Message undeliverable']]]);
+        $status('wamid.B', 'sent');
+        self::assertSame(200, $status('wamid.inconnu', 'sent'));
 
         $this->em->clear();
-        $depot = $this->em->getRepository(\App\Entity\SentMessage::class);
-        self::assertSame('lu', $depot->findOneBy(['externalId' => 'wamid.A'])->getReadableState());
-        self::assertSame('Non remis : Message undeliverable (code 131026).', $depot->findOneBy(['externalId' => 'wamid.B'])->getError());
+        $repository = $this->em->getRepository(\App\Entity\SentMessage::class);
+        self::assertSame('lu', $repository->findOneBy(['externalId' => 'wamid.A'])->getReadableState());
+        self::assertSame('Non remis : Message undeliverable (code 131026).', $repository->findOneBy(['externalId' => 'wamid.B'])->getError());
     }
 
     /** Iris est à la première place du premier poste, et a reçu un rappel, chacun de ces samedis. */
-    private function rappeler(string ...$jours): void
+    private function remind(string ...$days): void
     {
-        $this->configurer();
+        $this->configure();
         self::mockTime('2027-01-10 12:00');
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
-        $poste = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy([], ['id' => 'ASC']);
-        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
-        $trimestre->setSaturdays($jours);
-        $this->em->persist($trimestre);
-        foreach ($jours as $jour) {
-            $place = new \App\Entity\Assignment($trimestre, new \DateTimeImmutable($jour), $poste, 0);
-            $place->assign($iris, 'IRIS', \App\Entity\Assignment::BY_SHEET);
-            $this->em->persist($place);
-            $rappel = new \App\Entity\SentMessage($iris, new \DateTimeImmutable($jour), 'Bonjour');
-            $rappel->sent('rappel-'.$jour);
-            $this->em->persist($rappel);
+        $duty = $this->em->getRepository(\App\Entity\Duty::class)->findOneBy([], ['id' => 'ASC']);
+        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $quarter->setSaturdays($days);
+        $this->em->persist($quarter);
+        foreach ($days as $day) {
+            $slot = new \App\Entity\Assignment($quarter, new \DateTimeImmutable($day), $duty, 0);
+            $slot->assign($iris, 'IRIS', \App\Entity\Assignment::BY_SHEET);
+            $this->em->persist($slot);
+            $reminder = new \App\Entity\SentMessage($iris, new \DateTimeImmutable($day), 'Bonjour');
+            $reminder->sent('rappel-'.$day);
+            $this->em->persist($reminder);
         }
         $this->em->flush();
     }
 
-    private function repondre(string $id, string $texte, ?string $cite = null, int $heure = 1799600000, ?string $numero = '33639980001'): void
+    private function reply(string $id, string $text, ?string $quoted = null, int $time = 1799600000, ?string $number = '33639980001'): void
     {
-        $valeur = self::texte($id, $texte, $numero);
-        $valeur['messages'][0]['timestamp'] = (string) $heure;
-        if (null !== $cite) {
-            $valeur['messages'][0] = ['type' => 'button', 'button' => ['text' => $texte, 'payload' => $texte], 'context' => ['id' => $cite]] + $valeur['messages'][0];
+        $value = self::translatableText($id, $text, $number);
+        $value['messages'][0]['timestamp'] = (string) $time;
+        if (null !== $quoted) {
+            $value['messages'][0] = ['type' => 'button', 'button' => ['text' => $text, 'payload' => $text], 'context' => ['id' => $quoted]] + $value['messages'][0];
         }
-        self::assertSame(200, $this->notifier($valeur));
+        self::assertSame(200, $this->notifier($value));
     }
 
-    private function statut(string $jour): Status
+    private function statusOn(string $day): Status
     {
         $this->em->clear();
 
-        return $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($jour)])->getStatus();
+        return $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable($day)])->getStatus();
     }
 
     /** @return list<string> */
-    private function alertes(): array
+    private function alerts(): array
     {
         return array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $this->em->getRepository(\App\Entity\Alert::class)->findBy([], ['id' => 'ASC']));
     }
 
     public function testLesBoutonsChangentLeStatutDuBonSamedi(): void
     {
-        $this->rappeler('2027-01-16', '2027-01-23');
+        $this->remind('2027-01-16', '2027-01-23');
         // Même sans numéro, le rappel cité dit qui répond.
-        $this->repondre('1', 'Je confirme', 'rappel-2027-01-16', numero: null);
-        self::assertSame(Status::Confirmed, $this->statut('2027-01-16'));
-        self::assertSame(Status::Planned, $this->statut('2027-01-23'));
-        self::assertSame([], $this->alertes());
+        $this->reply('1', 'Je confirme', 'rappel-2027-01-16', number: null);
+        self::assertSame(Status::Confirmed, $this->statusOn('2027-01-16'));
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-23'));
+        self::assertSame([], $this->alerts());
 
-        $this->repondre('2', 'Je ne peux pas', 'rappel-2027-01-23');
-        $this->repondre('2', 'Je ne peux pas', 'rappel-2027-01-23');
-        $this->repondre('3', 'Je ne peux pas', 'rappel-2027-01-23');
-        self::assertSame(Status::Refused, $this->statut('2027-01-23'));
-        self::assertCount(1, $this->alertes());
-        self::assertStringContainsString('Iris ne peut pas venir', $this->alertes()[0]);
+        $this->reply('2', 'Je ne peux pas', 'rappel-2027-01-23');
+        $this->reply('2', 'Je ne peux pas', 'rappel-2027-01-23');
+        $this->reply('3', 'Je ne peux pas', 'rappel-2027-01-23');
+        self::assertSame(Status::Refused, $this->statusOn('2027-01-23'));
+        self::assertCount(1, $this->alerts());
+        self::assertStringContainsString('Iris ne peut pas venir', $this->alerts()[0]);
 
-        self::connecter($this->client);
+        self::connect($this->client);
         $this->client->request('GET', '/planning');
         self::assertSelectorTextContains('.g-weeks', 'Iris (désisté)');
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
         $this->client->request('GET', '/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
-        $trimestre = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
-        $this->client->request('GET', '/rappels/'.$trimestre->getId().'/2027-01-23');
+        $quarter = $this->em->getRepository(\App\Entity\Quarter::class)->findOneBy([]);
+        $this->client->request('GET', '/rappels/'.$quarter->getId().'/2027-01-23');
         self::assertSelectorTextContains('form', 'Désisté');
     }
 
     public function testLaReponseEcriteEnDernierLEmporte(): void
     {
-        $this->rappeler('2027-01-16');
-        $this->repondre('1', 'Je ne peux pas', 'rappel-2027-01-16', 1799600100);
-        $this->repondre('2', 'Je confirme', 'rappel-2027-01-16', 1799600000);
-        self::assertSame(Status::Refused, $this->statut('2027-01-16'), 'Livrée en retard.');
+        $this->remind('2027-01-16');
+        $this->reply('1', 'Je ne peux pas', 'rappel-2027-01-16', 1799600100);
+        $this->reply('2', 'Je confirme', 'rappel-2027-01-16', 1799600000);
+        self::assertSame(Status::Refused, $this->statusOn('2027-01-16'), 'Livrée en retard.');
 
-        $this->repondre('3', 'ok', heure: 1799600200);
-        self::assertSame(Status::Refused, $this->statut('2027-01-16'), 'Un « ok » isolé n’annule pas un désistement.');
+        $this->reply('3', 'ok', time: 1799600200);
+        self::assertSame(Status::Refused, $this->statusOn('2027-01-16'), 'Un « ok » isolé n’annule pas un désistement.');
 
-        $this->repondre('4', 'Je confirme', 'rappel-2027-01-16', 1799600300);
-        self::assertSame(Status::Confirmed, $this->statut('2027-01-16'));
-        self::assertStringContainsString('finalement disponible', $this->alertes()[1]);
+        $this->reply('4', 'Je confirme', 'rappel-2027-01-16', 1799600300);
+        self::assertSame(Status::Confirmed, $this->statusOn('2027-01-16'));
+        self::assertStringContainsString('finalement disponible', $this->alerts()[1]);
     }
 
     public function testReponseEcriteAuClavier(): void
     {
-        $this->rappeler('2027-01-16');
-        $this->repondre('1', 'Oui mais pas avant 10 h');
-        self::assertSame(Status::Planned, $this->statut('2027-01-16'));
-        $this->repondre('2', 'Oui !');
-        self::assertSame(Status::Confirmed, $this->statut('2027-01-16'));
-        $this->repondre('3', 'je ne peux pas.');
-        self::assertSame(Status::Refused, $this->statut('2027-01-16'));
+        $this->remind('2027-01-16');
+        $this->reply('1', 'Oui mais pas avant 10 h');
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-16'));
+        $this->reply('2', 'Oui !');
+        self::assertSame(Status::Confirmed, $this->statusOn('2027-01-16'));
+        $this->reply('3', 'je ne peux pas.');
+        self::assertSame(Status::Refused, $this->statusOn('2027-01-16'));
     }
 
     public function testDansLeDouteLeStatutNeChangePas(): void
     {
-        $this->rappeler('2027-01-16', '2027-01-23');
-        $this->repondre('1', 'Oui');
-        self::assertSame(Status::Planned, $this->statut('2027-01-16'), 'Deux samedis possibles.');
-        $this->repondre('2', 'Je confirme', 'message-inconnu');
-        self::assertSame(Status::Planned, $this->statut('2027-01-16'));
+        $this->remind('2027-01-16', '2027-01-23');
+        $this->reply('1', 'Oui');
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-16'), 'Deux samedis possibles.');
+        $this->reply('2', 'Je confirme', 'message-inconnu');
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-16'));
 
         self::mockTime('2027-01-17 12:00');
-        $this->repondre('3', 'Je confirme', 'rappel-2027-01-16');
-        self::assertSame(Status::Planned, $this->statut('2027-01-16'), 'Samedi passé.');
+        $this->reply('3', 'Je confirme', 'rappel-2027-01-16');
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-16'), 'Samedi passé.');
 
         $hugo = new \App\Entity\Person('HUGO');
         $hugo->setPhone('+33639980001');
         $this->em->persist($hugo);
         $this->em->flush();
-        $this->repondre('4', 'Oui');
-        self::assertSame(Status::Planned, $this->statut('2027-01-23'), 'Numéro partagé.');
-        self::assertSame([], $this->alertes());
+        $this->reply('4', 'Oui');
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-23'), 'Numéro partagé.');
+        self::assertSame([], $this->alerts());
     }
 
     public function testUnMessageEcritRecoitLesLiensPersonnels(): void
     {
-        $this->rappeler('2027-01-16', '2027-01-23');
+        $this->remind('2027-01-16', '2027-01-23');
         static::getContainer()->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
         $whatsapp = static::getContainer()->get(FauxWhatsapp::class);
         // Une réponse courte n'appelle pas les liens, même si elle ne change rien.
-        $this->repondre('wamid.court', 'Tout est bon');
-        self::assertSame([], $whatsapp->textes);
+        $this->reply('wamid.court', 'Tout est bon');
+        self::assertSame([], $whatsapp->texts);
 
-        $this->repondre('wamid.libre', 'Je serai en retard samedi');
-        self::assertCount(1, $whatsapp->textes);
-        [$numero, $texte] = $whatsapp->textes[0];
-        self::assertSame('+33639980001', $numero);
-        self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $texte);
-        self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $texte, $services));
-        self::assertSame(1, preg_match('#Modifier tes paramètres : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $texte, $compte));
+        $this->reply('wamid.libre', 'Je serai en retard samedi');
+        self::assertCount(1, $whatsapp->texts);
+        [$number, $text] = $whatsapp->texts[0];
+        self::assertSame('+33639980001', $number);
+        self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $text);
+        self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $text, $services));
+        self::assertSame(1, preg_match('#Modifier tes paramètres : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $text, $tally));
         // Un deuxième message dans l'heure : pas de deuxième réponse.
-        $this->repondre('wamid.libre2', 'Et je ramène le câble');
-        self::assertCount(1, $whatsapp->textes);
+        $this->reply('wamid.libre2', 'Et je ramène le câble');
+        self::assertCount(1, $whatsapp->texts);
 
         $crawler = $this->client->request('GET', $services[1]);
         self::assertResponseIsSuccessful();
@@ -354,26 +354,26 @@ final class WebhookWhatsappTest extends WebTestCase
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'ta place est libérée');
         self::assertSelectorTextContains('[data-service]', 'Tu t’es dit indisponible');
-        self::assertSame(Status::Refused, $this->statut('2027-01-16'));
-        self::assertSame(Status::Planned, $this->statut('2027-01-23'));
-        self::assertNotEmpty($this->alertes());
-        $reponse = array_values(array_filter($this->recus(), fn (\App\Entity\ReceivedMessage $m) => 'web' === $m->getChannel()));
-        self::assertCount(1, $reponse);
-        self::assertSame(Status::Refused, $reponse[0]->getReply());
+        self::assertSame(Status::Refused, $this->statusOn('2027-01-16'));
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-23'));
+        self::assertNotEmpty($this->alerts());
+        $response = array_values(array_filter($this->receivedOnes(), fn (\App\Entity\ReceivedMessage $m) => 'web' === $m->getChannel()));
+        self::assertCount(1, $response);
+        self::assertSame(Status::Refused, $response[0]->getReply());
 
         // Un service d'une autre personne ne peut pas être libéré par ce lien.
-        $autre = new \App\Entity\Person('JULES');
-        $this->em->persist($autre);
-        $place = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
-        $place->assign($autre, 'JULES', \App\Entity\Assignment::BY_SHEET);
+        $other = new \App\Entity\Person('JULES');
+        $this->em->persist($other);
+        $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['date' => new \DateTimeImmutable('2027-01-23')]);
+        $slot->assign($other, 'JULES', \App\Entity\Assignment::BY_SHEET);
         $this->em->flush();
-        $this->client->request('POST', $services[1], ['service' => $place->getId()]);
+        $this->client->request('POST', $services[1], ['service' => $slot->getId()]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'n’est plus le tien');
-        self::assertSame(Status::Planned, $this->statut('2027-01-23'));
+        self::assertSame(Status::Planned, $this->statusOn('2027-01-23'));
 
         // Les réglages, par le second lien.
-        $crawler = $this->client->request('GET', $compte[1]);
+        $crawler = $this->client->request('GET', $tally[1]);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#vers-services');
         $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'whatsapp', 'telephone' => '06 39 98 00 05', 'accord_whatsapp' => true]));
@@ -388,32 +388,32 @@ final class WebhookWhatsappTest extends WebTestCase
         self::mockTime('2027-02-20 12:00');
         $this->client->request('GET', $services[1]);
         self::assertResponseStatusCodeSame(404);
-        $this->client->request('GET', $compte[1]);
+        $this->client->request('GET', $tally[1]);
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextContains('h1', 'Ce lien ne fonctionne plus');
     }
 
     public function testReglagesDeReception(): void
     {
-        self::connecter($this->client);
+        self::connect($this->client);
         $crawler = $this->client->request('GET', '/parametres');
-        $formulaire = $crawler->selectButton('Enregistrer la réception')->form();
-        $this->client->submit($formulaire, ['secret' => 'trop court']);
+        $form = $crawler->selectButton('Enregistrer la réception')->form();
+        $this->client->submit($form, ['secret' => 'trop court']);
         $this->client->request('GET', '/parametres');
         self::assertSelectorTextContains('.is-error', 'clé secrète');
 
-        $this->client->submit($formulaire, ['secret' => self::SECRET]);
+        $this->client->submit($form, ['secret' => self::SECRET]);
         $this->client->request('GET', '/parametres');
         $page = $this->client->getResponse()->getContent();
-        $jeton = static::getContainer()->get(WhatsappSettings::class)->verifyToken();
-        self::assertSame(40, \strlen($jeton));
-        self::assertStringContainsString($jeton, $page);
+        $token = static::getContainer()->get(WhatsappSettings::class)->verifyToken();
+        self::assertSame(40, \strlen($token));
+        self::assertStringContainsString($token, $page);
         self::assertStringContainsString('http://localhost/webhook/whatsapp', $page);
         self::assertStringNotContainsString(self::SECRET, $page);
         self::assertStringNotContainsString(self::SECRET, static::getContainer()->get(Settings::class)->raw('whatsapp_secret_application'));
 
         // Réenregistrer garde le jeton déjà donné à Meta.
-        $this->client->submit($formulaire, ['secret' => '']);
-        self::assertSame($jeton, static::getContainer()->get(WhatsappSettings::class)->verifyToken());
+        $this->client->submit($form, ['secret' => '']);
+        self::assertSame($token, static::getContainer()->get(WhatsappSettings::class)->verifyToken());
     }
 }

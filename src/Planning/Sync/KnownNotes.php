@@ -27,34 +27,34 @@ final class KnownNotes
         return array_values($this->byKey());
     }
 
-    public function contains(string $texte): bool
+    public function contains(string $text): bool
     {
-        return isset($this->byKey()[Text::key($texte)]);
+        return isset($this->byKey()[Text::key($text)]);
     }
 
     /** Une case qui ressemble à une note, ou qu'un responsable a déjà gardée comme texte. */
-    public function isNote(string $texte): bool
+    public function isNote(string $text): bool
     {
-        return Text::looksLikeNote($texte) || $this->contains($texte);
+        return Text::looksLikeNote($text) || $this->contains($text);
     }
 
-    public function add(string $texte): void
+    public function add(string $text): void
     {
-        $liste = $this->byKey();
-        $liste[Text::key($texte)] = Text::note($texte);
-        $this->save($liste);
+        $list = $this->byKey();
+        $list[Text::key($text)] = Text::note($text);
+        $this->save($list);
     }
 
-    /** @param list<string> $textes */
-    public function replace(array $textes): void
+    /** @param list<string> $texts */
+    public function replace(array $texts): void
     {
-        $liste = [];
-        foreach ($textes as $texte) {
-            if ('' !== Text::note($texte)) {
-                $liste[Text::key($texte)] = Text::note($texte);
+        $list = [];
+        foreach ($texts as $text) {
+            if ('' !== Text::note($text)) {
+                $list[Text::key($text)] = Text::note($text);
             }
         }
-        $this->save($liste);
+        $this->save($list);
     }
 
     /** @return array<string, string> */
@@ -62,9 +62,9 @@ final class KnownNotes
     {
         if (null === $this->cache) {
             $this->cache = [];
-            foreach (explode("\n", (string) $this->settings->read(self::SETTING)) as $ligne) {
-                if ('' !== Text::note($ligne)) {
-                    $this->cache[Text::key($ligne)] = Text::note($ligne);
+            foreach (explode("\n", (string) $this->settings->read(self::SETTING)) as $row) {
+                if ('' !== Text::note($row)) {
+                    $this->cache[Text::key($row)] = Text::note($row);
                 }
             }
         }
@@ -72,11 +72,11 @@ final class KnownNotes
         return $this->cache;
     }
 
-    /** @param array<string, string> $liste */
-    private function save(array $liste): void
+    /** @param array<string, string> $list */
+    private function save(array $list): void
     {
-        natcasesort($liste);
-        $this->settings->write(self::SETTING, implode("\n", $liste));
-        $this->cache = $liste;
+        natcasesort($list);
+        $this->settings->write(self::SETTING, implode("\n", $list));
+        $this->cache = $list;
     }
 }

@@ -22,7 +22,7 @@ use function Symfony\Component\Translation\t;
 final class DepartmentController extends AbstractController
 {
     public function __construct(
-        private readonly \App\Repository\DepartmentRepository $departements,
+        private readonly \App\Repository\DepartmentRepository $departments,
         private readonly EntityManagerInterface $em,
     ) {
     }
@@ -31,45 +31,45 @@ final class DepartmentController extends AbstractController
     public function add(Request $request): Response
     {
         $this->check($request);
-        $nom = self::name($request);
-        if (null !== ($erreur = $this->error($nom, null))) {
-            return $this->back('error', $erreur);
+        $name = self::name($request);
+        if (null !== ($error = $this->error($name, null))) {
+            return $this->back('error', $error);
         }
-        $this->em->persist(new \App\Entity\Department($nom));
+        $this->em->persist(new \App\Entity\Department($name));
         $this->em->flush();
 
-        return $this->back('success', t('The department “%nom%” is created. Attach positions to it, then coordinators from their record.', ['%nom%' => $nom]));
+        return $this->back('success', t('The department “%nom%” is created. Attach positions to it, then coordinators from their record.', ['%nom%' => $name]));
     }
 
     #[Route(['fr' => '/postes/departements/{id}', 'en' => '/en/positions/departments/{id}', 'de' => '/de/aufgaben/abteilungen/{id}', 'es' => '/es/puestos/departamentos/{id}', 'pt' => '/pt/funcoes/departamentos/{id}'], name: 'department_rename', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function rename(\App\Entity\Department $departement, Request $request): Response
+    public function rename(\App\Entity\Department $department, Request $request): Response
     {
         $this->check($request);
-        $nom = self::name($request);
-        if (null !== ($erreur = $this->error($nom, $departement))) {
-            return $this->back('error', $erreur);
+        $name = self::name($request);
+        if (null !== ($error = $this->error($name, $department))) {
+            return $this->back('error', $error);
         }
-        $departement->rename($nom);
+        $department->rename($name);
         $this->em->flush();
 
-        return $this->back('success', t('The department is now called “%nom%”.', ['%nom%' => $nom]));
+        return $this->back('success', t('The department is now called “%nom%”.', ['%nom%' => $name]));
     }
 
     #[Route(['fr' => '/postes/departements/{id}/supprimer', 'en' => '/en/positions/departments/{id}/delete', 'de' => '/de/aufgaben/abteilungen/{id}/loeschen', 'es' => '/es/puestos/departamentos/{id}/eliminar', 'pt' => '/pt/funcoes/departamentos/{id}/excluir'], name: 'department_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function delete(\App\Entity\Department $departement, Request $request): Response
+    public function delete(\App\Entity\Department $department, Request $request): Response
     {
         $this->check($request);
         // Sans département, un responsable deviendrait super admin : on ne le fait pas en silence.
-        $responsables = $this->em->getRepository(\App\Entity\Person::class)->count(['department' => $departement]);
-        if ($responsables > 0) {
-            return $this->back('error', t('The department “%nom%” still has %n% coordinator(s). First change their department, or remove them from the admin group, from their record.', ['%nom%' => $departement->getName(), '%n%' => $responsables]));
+        $coordinators = $this->em->getRepository(\App\Entity\Person::class)->count(['department' => $department]);
+        if ($coordinators > 0) {
+            return $this->back('error', t('The department “%nom%” still has %n% coordinator(s). First change their department, or remove them from the admin group, from their record.', ['%nom%' => $department->getName(), '%n%' => $coordinators]));
         }
-        $nom = $departement->getName();
-        $this->em->createQuery('UPDATE '.\App\Entity\Duty::class.' p SET p.department = NULL WHERE p.department = :d')->execute(['d' => $departement]);
-        $this->em->remove($departement);
+        $name = $department->getName();
+        $this->em->createQuery('UPDATE '.\App\Entity\Duty::class.' p SET p.department = NULL WHERE p.department = :d')->execute(['d' => $department]);
+        $this->em->remove($department);
         $this->em->flush();
 
-        return $this->back('success', t('The department “%nom%” is deleted. Its positions no longer have a department: only super admins fill them.', ['%nom%' => $nom]));
+        return $this->back('success', t('The department “%nom%” is deleted. Its positions no longer have a department: only super admins fill them.', ['%nom%' => $name]));
     }
 
     private function check(Request $request): void
@@ -84,12 +84,12 @@ final class DepartmentController extends AbstractController
         return trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom')));
     }
 
-    private function error(string $nom, ?\App\Entity\Department $departement): string|TranslatableInterface|null
+    private function error(string $name, ?\App\Entity\Department $department): string|TranslatableInterface|null
     {
         return match (true) {
-            '' === $nom => 'Enter the department name.',
-            mb_strlen($nom) > \App\Entity\Department::MAX_LENGTH => t('A department name is at most %n% characters.', ['%n%' => \App\Entity\Department::MAX_LENGTH]),
-            null !== $this->departements->nomme($nom, $departement) => t('The department “%nom%” already exists.', ['%nom%' => $nom]),
+            '' === $name => 'Enter the department name.',
+            mb_strlen($name) > \App\Entity\Department::MAX_LENGTH => t('A department name is at most %n% characters.', ['%n%' => \App\Entity\Department::MAX_LENGTH]),
+            null !== $this->departments->named($name, $department) => t('The department “%nom%” already exists.', ['%nom%' => $name]),
             default => null,
         };
     }

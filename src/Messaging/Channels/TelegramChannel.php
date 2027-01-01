@@ -33,22 +33,22 @@ final class TelegramChannel implements MessageChannel
         return $this->settings->isConfigured();
     }
 
-    public function textError(MessageTemplate $modele, string $texte): string|TranslatableInterface|null
+    public function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
     {
-        return mb_strlen($texte) > self::MAX_TEXT ? t('The text exceeds %n% characters.', ['%n%' => self::MAX_TEXT]) : null;
+        return mb_strlen($text) > self::MAX_TEXT ? t('The text exceeds %n% characters.', ['%n%' => self::MAX_TEXT]) : null;
     }
 
-    public function publish(MessageTemplate $modele, string $texte): string|TranslatableInterface
+    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface
     {
         return $this->isConfigured() ? 'Telegram: used from now on.' : 'Telegram: will be used once the bot is linked.';
     }
 
-    public function statusIsSlow(MessageTemplate $modele): bool
+    public function statusIsSlow(MessageTemplate $template): bool
     {
         return false;
     }
 
-    public function status(MessageTemplate $modele, string $texte): ChannelStatus
+    public function status(MessageTemplate $template, string $text): ChannelStatus
     {
         return $this->isConfigured()
             ? new ChannelStatus('ok', 'Used from now on, with the same buttons.')

@@ -77,13 +77,13 @@ final class WhatsappSettings
     }
 
     /** Un jeton vide garde l'ancien. */
-    public function save(string $idNumero, string $jeton, string $modele, string $idCompte = ''): void
+    public function save(string $numberId, string $token, string $template, string $accountId = ''): void
     {
-        $this->settings->write('whatsapp_id_compte', $idCompte);
-        $this->settings->write('whatsapp_id_numero', $idNumero);
-        $this->settings->write('whatsapp_modele', $modele);
-        if ('' !== $jeton) {
-            $this->settings->write('whatsapp_jeton', $jeton, secret: true);
+        $this->settings->write('whatsapp_id_compte', $accountId);
+        $this->settings->write('whatsapp_id_numero', $numberId);
+        $this->settings->write('whatsapp_modele', $template);
+        if ('' !== $token) {
+            $this->settings->write('whatsapp_jeton', $token, secret: true);
         }
     }
 }

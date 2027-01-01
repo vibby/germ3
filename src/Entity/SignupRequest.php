@@ -38,14 +38,14 @@ class SignupRequest
     #[ORM\Column(name: 'langue', length: 5, nullable: true)]
     private ?string $language = null;
 
-    public function __construct(string $prenom, string $nomDeFamille, string $email, \DateTimeImmutable $creeLe, ?string $langue = null)
+    public function __construct(string $firstName, string $lastName, string $email, \DateTimeImmutable $createdAt, ?string $language = null)
     {
-        $this->language = $langue;
-        $this->firstName = $prenom;
-        $this->lastName = $nomDeFamille;
-        $this->name = trim($prenom.' '.$nomDeFamille);
+        $this->language = $language;
+        $this->firstName = $firstName;
+        $this->lastName = $lastName;
+        $this->name = trim($firstName.' '.$lastName);
         $this->email = $email;
-        $this->createdAt = $creeLe;
+        $this->createdAt = $createdAt;
     }
 
     public function getId(): ?int

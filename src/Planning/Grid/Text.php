@@ -26,56 +26,56 @@ final class Text
     /** Petits mots qui ne sont pas dans un nom tel qu'on l'écrit au planning. */
     private const LINK_WORDS = ['À', 'AU', 'AUX', 'AVEC', 'CHEZ', 'DE', 'DES', 'DU', 'EN', 'ET', 'LA', 'LE', 'LES', 'PAR', 'POUR', 'SUR'];
 
-    public static function withoutAccents(string $texte): string
+    public static function withoutAccents(string $text): string
     {
         $translit = \Transliterator::create('NFD; [:Nonspacing Mark:] Remove; NFC');
 
-        return $translit ? $translit->transliterate($texte) : $texte;
+        return $translit ? $translit->transliterate($text) : $text;
     }
 
     /** Libellé de ligne : majuscules sans accents, points et espaces réduits. */
-    public static function label(string $texte): string
+    public static function label(string $text): string
     {
-        $texte = mb_strtoupper(self::withoutAccents($texte));
-        $texte = str_replace('.', ' ', $texte);
+        $text = mb_strtoupper(self::withoutAccents($text));
+        $text = str_replace('.', ' ', $text);
 
-        return trim((string) preg_replace('/\s+/u', ' ', $texte));
+        return trim((string) preg_replace('/\s+/u', ' ', $text));
     }
 
     /**
      * Un libellé de ligne déjà normalisé correspond-il au motif écrit par un
      * responsable ? « * » à la fin du motif accepte n'importe quelle suite.
      */
-    public static function matches(string $motif, string $libelleNormalise): bool
+    public static function matches(string $reason, string $normalizedLabel): bool
     {
-        $attendu = self::label(rtrim($motif, '* '));
+        $expected = self::label(rtrim($reason, '* '));
 
-        return str_ends_with(trim($motif), '*')
-            ? str_starts_with($libelleNormalise, $attendu)
-            : $libelleNormalise === $attendu;
+        return str_ends_with(trim($reason), '*')
+            ? str_starts_with($normalizedLabel, $expected)
+            : $normalizedLabel === $expected;
     }
 
     /** Nom de personne : majuscules, espaces réduits ; les accents sont gardés. */
-    public static function name(string $texte): string
+    public static function name(string $text): string
     {
-        return mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $texte)));
+        return mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $text)));
     }
 
     /**
      * Clé de comparaison des noms : sans accents ni casse. Un complément entre
      * parenthèses ne compte pas : « Noah (Plessé) » est Noah.
      */
-    public static function key(string $nom): string
+    public static function key(string $name): string
     {
-        $sans = trim((string) preg_replace('/\([^)]*\)/u', ' ', $nom));
+        $without = trim((string) preg_replace('/\([^)]*\)/u', ' ', $name));
 
-        return mb_strtoupper(self::withoutAccents(self::name('' === $sans ? $nom : $sans)));
+        return mb_strtoupper(self::withoutAccents(self::name('' === $without ? $name : $without)));
     }
 
     /** Texte d'une note sur une seule ligne, comme il s'affiche au planning. */
-    public static function note(string $texte): string
+    public static function note(string $text): string
     {
-        return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $texte)), 0, 255);
+        return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, 255);
     }
 
     /**
@@ -83,42 +83,42 @@ final class Text
      * erreur, un horaire, une question, un mot de programme (« Baptême »,
      * « Explorateurs »…) ou un petit mot de liaison (« Semaine de prière ») ?
      */
-    public static function looksLikeNote(string $texte): bool
+    public static function looksLikeNote(string $text): bool
     {
-        if (!self::isPerson($texte) || preg_match('/[?!:;«»"]|^\(/u', trim($texte))) {
+        if (!self::isPerson($text) || preg_match('/[?!:;«»"]|^\(/u', trim($text))) {
             return true;
         }
         // « À » garde son accent : un « A » seul est l'initiale d'un nom (« Pascal A »).
-        $texte = mb_strtoupper((string) preg_replace('/\([^)]*\)/u', ' ', $texte));
-        if (preg_match("/(^|\s)[DL]['’]/u", $texte)) {
+        $text = mb_strtoupper((string) preg_replace('/\([^)]*\)/u', ' ', $text));
+        if (preg_match("/(^|\s)[DL]['’]/u", $text)) {
             return true;
         }
-        $mots = preg_split('/[\s.-]+/u', $texte, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
-        $sansAccents = array_map([self::class, 'withoutAccents'], $mots);
+        $words = preg_split('/[\s.-]+/u', $text, -1, \PREG_SPLIT_NO_EMPTY) ?: [];
+        $withoutAccents = array_map([self::class, 'withoutAccents'], $words);
 
-        return [] !== array_intersect($mots, self::LINK_WORDS)
-            || [] !== array_intersect($sansAccents, self::PROGRAM_WORDS);
+        return [] !== array_intersect($words, self::LINK_WORDS)
+            || [] !== array_intersect($withoutAccents, self::PROGRAM_WORDS);
     }
 
     /** « Pascal P. » et « Pascal G. » : l'initiale est là pour distinguer deux personnes. */
     public static function differentInitials(string $a, string $b): bool
     {
-        $initiale = static fn (string $nom) => preg_match('/ (\p{L})\.?$/u', self::key($nom), $m) ? $m[1] : null;
+        $initial = static fn (string $name) => preg_match('/ (\p{L})\.?$/u', self::key($name), $m) ? $m[1] : null;
 
-        return null !== $initiale($a) && null !== $initiale($b) && $initiale($a) !== $initiale($b);
+        return null !== $initial($a) && null !== $initial($b) && $initial($a) !== $initial($b);
     }
 
     /**
      * Ni « Pasteur », ni une erreur de formule du Sheet (« #VALUE! », « #REF! »…),
      * ni un horaire ou une date (« 15H », « MARDI 2/03 ») : un nom n'a pas de chiffre.
      */
-    public static function isPerson(string $nom): bool
+    public static function isPerson(string $name): bool
     {
-        $nom = trim($nom);
+        $name = trim($name);
 
-        return !str_starts_with($nom, '#')
-            && !preg_match('/\d/u', $nom)
-            && !\in_array(self::label($nom), self::NOT_PEOPLE, true);
+        return !str_starts_with($name, '#')
+            && !preg_match('/\d/u', $name)
+            && !\in_array(self::label($name), self::NOT_PEOPLE, true);
     }
 
     /**
@@ -131,35 +131,35 @@ final class Text
      *
      * @return list<string>
      */
-    public static function split(string $cellule, int $places): array
+    public static function split(string $cell, int $slots): array
     {
-        $morceaux = array_values(array_filter(
-            self::lines($cellule),
+        $parts = array_values(array_filter(
+            self::lines($cell),
             static fn (string $m) => '' !== $m,
         ));
-        if (\count($morceaux) >= $places) {
-            return $morceaux;
+        if (\count($parts) >= $slots) {
+            return $parts;
         }
 
-        $resultat = [];
-        foreach ($morceaux as $morceau) {
-            $mots = preg_split('/\s+/u', $morceau) ?: [];
-            if (\count($mots) <= 1) {
-                $resultat[] = $morceau;
+        $result = [];
+        foreach ($parts as $part) {
+            $words = preg_split('/\s+/u', $part) ?: [];
+            if (\count($words) <= 1) {
+                $result[] = $part;
                 continue;
             }
-            $noms = [];
-            foreach ($mots as $mot) {
-                if ([] !== $noms && preg_match('/^\p{Lu}\.?$/u', $mot)) {
-                    $noms[\count($noms) - 1] .= ' '.$mot;
+            $names = [];
+            foreach ($words as $word) {
+                if ([] !== $names && preg_match('/^\p{Lu}\.?$/u', $word)) {
+                    $names[\count($names) - 1] .= ' '.$word;
                 } else {
-                    $noms[] = $mot;
+                    $names[] = $word;
                 }
             }
-            array_push($resultat, ...$noms);
+            array_push($result, ...$names);
         }
 
-        return $resultat;
+        return $result;
     }
 
     /**
@@ -169,14 +169,14 @@ final class Text
      *
      * @return list<?string>
      */
-    public static function bySlot(string $cellule, int $places): array
+    public static function bySlot(string $cell, int $slots): array
     {
-        $lignes = self::lines(rtrim($cellule));
-        if (1 === \count($lignes) || [] === array_intersect($lignes, ['', '-'])) {
-            return '-' === trim($cellule) ? [] : self::split($cellule, $places);
+        $rows = self::lines(rtrim($cell));
+        if (1 === \count($rows) || [] === array_intersect($rows, ['', '-'])) {
+            return '-' === trim($cell) ? [] : self::split($cell, $slots);
         }
 
-        return array_map(static fn (string $l) => \in_array($l, ['', '-'], true) ? null : $l, $lignes);
+        return array_map(static fn (string $l) => \in_array($l, ['', '-'], true) ? null : $l, $rows);
     }
 
     /**
@@ -185,23 +185,23 @@ final class Text
      *
      * @return list<string>
      */
-    private static function lines(string $cellule): array
+    private static function lines(string $cell): array
     {
-        $lignes = [];
-        foreach (array_map('trim', preg_split('#[\n/]#u', $cellule) ?: []) as $ligne) {
-            if ([] !== $lignes && '' !== end($lignes) && preg_match('/^\(.*\)$/u', $ligne)) {
-                $lignes[\count($lignes) - 1] .= ' '.$ligne;
+        $rows = [];
+        foreach (array_map('trim', preg_split('#[\n/]#u', $cell) ?: []) as $row) {
+            if ([] !== $rows && '' !== end($rows) && preg_match('/^\(.*\)$/u', $row)) {
+                $rows[\count($rows) - 1] .= ' '.$row;
             } else {
-                $lignes[] = $ligne;
+                $rows[] = $row;
             }
         }
 
-        return $lignes;
+        return $rows;
     }
 
     /** Écrit une liste de noms dans le format du Sheet : un nom par ligne, « - » pour une place libre. */
-    public static function join(array $noms): string
+    public static function join(array $names): string
     {
-        return implode("\n", array_map(static fn (?string $n) => $n ?? '-', $noms));
+        return implode("\n", array_map(static fn (?string $n) => $n ?? '-', $names));
     }
 }

@@ -17,21 +17,21 @@ class SentMessageRepository extends ServiceEntityRepository
     }
 
     /** Le message envoyé par e-mail avec ce jeton de réponse. */
-    public function parJetonDeReponse(string $jeton): ?\App\Entity\SentMessage
+    public function byReplyToken(string $token): ?\App\Entity\SentMessage
     {
-        return '' === $jeton ? null : $this->findOneBy(['replyToken' => hash('sha256', $jeton)]);
+        return '' === $token ? null : $this->findOneBy(['replyToken' => hash('sha256', $token)]);
     }
 
     /** @return list<\DateTimeImmutable> les samedis à venir déjà rappelés à cette personne */
-    public function joursRappeles(\App\Entity\Person $personne, \DateTimeImmutable $depuis): array
+    public function remindedDays(\App\Entity\Person $person, \DateTimeImmutable $since): array
     {
-        $lignes = $this->createQueryBuilder('m')
+        $rows = $this->createQueryBuilder('m')
             ->select('DISTINCT m.date AS jour')
             ->where('m.person = :personne AND m.date >= :depuis AND m.error IS NULL AND m.request IS NULL AND m.subject IS NULL')
-            ->setParameter('personne', $personne)
-            ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
+            ->setParameter('personne', $person)
+            ->setParameter('depuis', $since, Types::DATE_IMMUTABLE)
             ->getQuery()->getResult();
 
-        return array_column($lignes, 'jour');
+        return array_column($rows, 'jour');
     }
 }

@@ -27,69 +27,69 @@ final class GridReader
     ];
 
     /**
-     * @param list<list<mixed>> $valeurs lignes du Sheet, telles que les renvoie l'API
+     * @param list<list<mixed>> $values lignes du Sheet, telles que les renvoie l'API
      *                                   (valueRenderOption=UNFORMATTED_VALUE, dates en numéros de série)
-     * @param list<\App\Entity\Duty>        $postes   postes dont on lit la ligne
+     * @param list<\App\Entity\Duty>        $duties   postes dont on lit la ligne
      */
-    public function read(array $valeurs, array $postes): ReadGrid
+    public function read(array $values, array $duties): ReadGrid
     {
-        [$ligneDates, $colonnes] = $this->findDates($valeurs);
+        [$dateRow, $columns] = $this->findDates($values);
 
-        /** @var array<int, \App\Entity\Event> $evenements */
-        $evenements = [];
-        foreach ($postes as $poste) {
-            $evenements[spl_object_id($poste->getEvent())] = $poste->getEvent();
+        /** @var array<int, \App\Entity\Event> $events */
+        $events = [];
+        foreach ($duties as $duty) {
+            $events[spl_object_id($duty->getEvent())] = $duty->getEvent();
         }
 
-        $lignes = [];
-        $lignesCulte = [];
+        $rows = [];
+        $worshipRows = [];
         // La section en cours : null en haut du Sheet, puis l'événement dont la ligne
         // ouvre la section, ou false après la fin du culte dans une section inconnue.
         $section = null;
-        for ($l = $ligneDates + 1, $n = \count($valeurs); $l < $n; ++$l) {
-            $libelle = $valeurs[$l][1] ?? null;
-            if (!\is_string($libelle) || '' === trim($libelle)) {
+        for ($l = $dateRow + 1, $n = \count($values); $l < $n; ++$l) {
+            $label = $values[$l][1] ?? null;
+            if (!\is_string($label) || '' === trim($label)) {
                 continue;
             }
-            $norme = Text::label($libelle);
-            $ouvre = array_values(array_filter($evenements, fn (\App\Entity\Event $e) => $e->opensItsSection($norme)));
-            if ([] !== $ouvre) {
-                $section = $ouvre[0];
-            } elseif (null === $section && 1 === preg_match(self::SERVICE_END, $norme)) {
+            $normalized = Text::label($label);
+            $opens = array_values(array_filter($events, fn (\App\Entity\Event $e) => $e->opensItsSection($normalized)));
+            if ([] !== $opens) {
+                $section = $opens[0];
+            } elseif (null === $section && 1 === preg_match(self::SERVICE_END, $normalized)) {
                 $section = false;
             }
             if (null === $section) {
-                $lignesCulte[] = $l;
+                $worshipRows[] = $l;
             }
-            foreach ($postes as $poste) {
-                $dansSaSection = null === $poste->getEvent()->getSection()
+            foreach ($duties as $duty) {
+                $inItsSection = null === $duty->getEvent()->getSection()
                     ? null === $section
-                    : $section instanceof \App\Entity\Event && $section->sameSectionAs($poste->getEvent());
-                if ($dansSaSection && $poste->matches($norme)) {
+                    : $section instanceof \App\Entity\Event && $section->sameSectionAs($duty->getEvent());
+                if ($inItsSection && $duty->matches($normalized)) {
                     // Bloc « EN SEMAINE », « MERCREDI » : la ligne du libellé porte les dates
                     // de l'événement, les noms sont sur la ligne d'en dessous.
-                    $lignes[$poste->getKey()] ??= $this->hasDates($valeurs[$l], $colonnes) ? $l + 1 : $l;
+                    $rows[$duty->getKey()] ??= $this->hasDates($values[$l], $columns) ? $l + 1 : $l;
                 }
             }
         }
 
-        $cellules = [];
-        foreach ($lignes as $cle => $l) {
-            foreach ($colonnes as $date => $c) {
-                $valeur = $valeurs[$l][$c] ?? '';
-                $cellules[$cle][$date] = \is_string($valeur) ? $valeur : (string) $valeur;
+        $cells = [];
+        foreach ($rows as $key => $l) {
+            foreach ($columns as $date => $c) {
+                $value = $values[$l][$c] ?? '';
+                $cells[$key][$date] = \is_string($value) ? $value : (string) $value;
             }
         }
 
         $programmes = [];
-        foreach ($lignesCulte as $l) {
-            foreach ($colonnes as $date => $c) {
-                $valeur = $valeurs[$l][$c] ?? null;
-                if (!\is_string($valeur)) {
+        foreach ($worshipRows as $l) {
+            foreach ($columns as $date => $c) {
+                $value = $values[$l][$c] ?? null;
+                if (!\is_string($value)) {
                     continue;
                 }
-                foreach (self::PROGRAMS as $programme => $motif) {
-                    if (preg_match($motif, Text::label($valeur)) && !\in_array($programme, $programmes[$date] ?? [], true)) {
+                foreach (self::PROGRAMS as $programme => $reason) {
+                    if (preg_match($reason, Text::label($value)) && !\in_array($programme, $programmes[$date] ?? [], true)) {
                         $programmes[$date][] = $programme;
                     }
                 }
@@ -97,16 +97,16 @@ final class GridReader
         }
         ksort($programmes);
 
-        return new ReadGrid($colonnes, $lignes, $cellules, $programmes);
+        return new ReadGrid($columns, $rows, $cells, $programmes);
     }
 
-    /** @param array<string, int> $colonnes */
-    private function hasDates(array $ligne, array $colonnes): bool
+    /** @param array<string, int> $columns */
+    private function hasDates(array $row, array $columns): bool
     {
         $dates = 0;
-        foreach ($colonnes as $c) {
-            $valeur = $ligne[$c] ?? null;
-            $dates += (\is_int($valeur) || \is_float($valeur)) && $valeur >= 36526 && $valeur <= 73051 ? 1 : 0;
+        foreach ($columns as $c) {
+            $value = $row[$c] ?? null;
+            $dates += (\is_int($value) || \is_float($value)) && $value >= 36526 && $value <= 73051 ? 1 : 0;
         }
 
         return $dates >= 2;
@@ -117,14 +117,14 @@ final class GridReader
      *
      * @return array{int, array<string, int>} indice de ligne, date => indice de colonne
      */
-    public function findDates(array $valeurs): array
+    public function findDates(array $values): array
     {
-        foreach ($valeurs as $l => $ligne) {
+        foreach ($values as $l => $row) {
             $dates = [];
-            foreach ($ligne as $c => $valeur) {
+            foreach ($row as $c => $value) {
                 // Entre 2000 et 2100 : une date sous forme de numéro de série.
-                if ((\is_int($valeur) || \is_float($valeur)) && $valeur >= 36526 && $valeur <= 73051) {
-                    $dates[self::dateFromSerial($valeur)] = $c;
+                if ((\is_int($value) || \is_float($value)) && $value >= 36526 && $value <= 73051) {
+                    $dates[self::dateFromSerial($value)] = $c;
                 }
             }
             if (\count($dates) >= 2) {
@@ -140,8 +140,8 @@ final class GridReader
         return (int) (new \DateTimeImmutable('1899-12-30'))->diff(new \DateTimeImmutable($date))->days;
     }
 
-    public static function dateFromSerial(int|float $serie): string
+    public static function dateFromSerial(int|float $serial): string
     {
-        return (new \DateTimeImmutable('1899-12-30'))->modify(sprintf('+%d days', (int) $serie))->format('Y-m-d');
+        return (new \DateTimeImmutable('1899-12-30'))->modify(sprintf('+%d days', (int) $serial))->format('Y-m-d');
     }
 }

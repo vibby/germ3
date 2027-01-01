@@ -16,17 +16,17 @@ class DepartmentRepository extends ServiceEntityRepository
     }
 
     /** @return list<\App\Entity\Department> par ordre alphabétique */
-    public function enOrdre(): array
+    public function inOrder(): array
     {
         return $this->findBy([], ['name' => 'ASC']);
     }
 
     /** Le département de ce nom, sans tenir compte des accents ni des majuscules. */
-    public function nomme(string $nom, ?\App\Entity\Department $sauf = null): ?\App\Entity\Department
+    public function named(string $name, ?\App\Entity\Department $except = null): ?\App\Entity\Department
     {
-        foreach ($this->findAll() as $departement) {
-            if ($departement !== $sauf && Text::label($departement->getName()) === Text::label($nom)) {
-                return $departement;
+        foreach ($this->findAll() as $department) {
+            if ($department !== $except && Text::label($department->getName()) === Text::label($name)) {
+                return $department;
             }
         }
 

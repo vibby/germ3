@@ -15,7 +15,7 @@ class DutyRepository extends ServiceEntityRepository
     }
 
     /** @return list<\App\Entity\Duty> dans l'ordre d'affichage */
-    public function enOrdre(): array
+    public function inOrder(): array
     {
         // Par événement, puis dans l'ordre de l'événement.
         return $this->createQueryBuilder('p')->join('p.event', 'e')->addSelect('e')

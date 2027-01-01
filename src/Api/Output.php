@@ -22,21 +22,21 @@ final class Output
     /** The API's words for a status; the stored values stay as they are. */
     public const STATUSES = ['planned' => Status::Planned, 'confirmed' => Status::Confirmed, 'refused' => Status::Refused];
 
-    public static function status(Status $statut): string
+    public static function status(Status $status): string
     {
-        return (string) array_search($statut, self::STATUSES, true);
+        return (string) array_search($status, self::STATUSES, true);
     }
 
     public static function quarter(\App\Entity\Quarter $t): array
     {
-        $samedis = $t->getSaturdays();
+        $saturdays = $t->getSaturdays();
 
         return [
             'id' => $t->getId(),
             'label' => $t->getLabel(),
-            'saturdays' => $samedis,
-            'start' => $samedis[0] ?? null,
-            'end' => [] === $samedis ? null : end($samedis),
+            'saturdays' => $saturdays,
+            'start' => $saturdays[0] ?? null,
+            'end' => [] === $saturdays ? null : end($saturdays),
             'linked_to_google_sheet' => $t->isLinked(),
             'last_sync' => $t->getLastSync()?->format(\DATE_ATOM),
         ];
@@ -107,10 +107,10 @@ final class Output
         ];
     }
 
-    /** @param list<string> $champs "contact", "address": only on request */
-    public static function person(\App\Entity\Person $p, array $champs = []): array
+    /** @param list<string> $fields "contact", "address": only on request */
+    public static function person(\App\Entity\Person $p, array $fields = []): array
     {
-        $sortie = [
+        $output = [
             'id' => $p->getId(),
             'name' => $p->getName(),
             'first_name' => $p->getEnteredFirstName(),
@@ -122,13 +122,13 @@ final class Output
             'admin' => $p->isAdmin(),
             'department' => $p->isAdmin() ? self::department($p->getDepartment()) : null,
         ];
-        if (\in_array('contact', $champs, true)) {
-            $sortie['contact'] = ['channel' => $p->getChannel(), 'phone' => $p->getPhone(), 'email' => $p->getEmail()];
+        if (\in_array('contact', $fields, true)) {
+            $output['contact'] = ['channel' => $p->getChannel(), 'phone' => $p->getPhone(), 'email' => $p->getEmail()];
         }
-        if (\in_array('address', $champs, true)) {
-            $sortie['address'] = ['street' => $p->getStreet(), 'postcode' => $p->getPostcode(), 'town' => $p->getTown(), 'latitude' => $p->getLatitude(), 'longitude' => $p->getLongitude()];
+        if (\in_array('address', $fields, true)) {
+            $output['address'] = ['street' => $p->getStreet(), 'postcode' => $p->getPostcode(), 'town' => $p->getTown(), 'latitude' => $p->getLatitude(), 'longitude' => $p->getLongitude()];
         }
 
-        return $sortie;
+        return $output;
     }
 }

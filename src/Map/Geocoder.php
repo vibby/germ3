@@ -10,5 +10,5 @@ interface Geocoder
      *
      * @throws \RuntimeException le service ne répond pas
      */
-    public function find(string $adresse): ?array;
+    public function find(string $address): ?array;
 }

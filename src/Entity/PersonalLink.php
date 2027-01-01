@@ -31,12 +31,12 @@ class PersonalLink
     #[ORM\Column(name: 'expire_le')]
     private \DateTimeImmutable $expiresAt;
 
-    public function __construct(\App\Entity\Person $personne, string $empreinte, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe)
+    public function __construct(\App\Entity\Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
-        $this->person = $personne;
-        $this->fingerprint = $empreinte;
-        $this->createdAt = $creeLe;
-        $this->expiresAt = $expireLe;
+        $this->person = $person;
+        $this->fingerprint = $fingerprint;
+        $this->createdAt = $createdAt;
+        $this->expiresAt = $expiresAt;
     }
 
     public function getPerson(): \App\Entity\Person
@@ -54,8 +54,8 @@ class PersonalLink
         return $this->expiresAt;
     }
 
-    public function isValid(\DateTimeImmutable $maintenant): bool
+    public function isValid(\DateTimeImmutable $now): bool
     {
-        return $maintenant < $this->expiresAt;
+        return $now < $this->expiresAt;
     }
 }

@@ -16,16 +16,16 @@ class RoleRepository extends ServiceEntityRepository
     }
 
     /** @return list<Role> par ordre alphabétique */
-    public function enOrdre(): array
+    public function inOrder(): array
     {
         return $this->findBy([], ['label' => 'ASC']);
     }
 
     /** Le rôle de ce nom, sans tenir compte des accents ni des majuscules. */
-    public function nomme(string $libelle): ?Role
+    public function named(string $label): ?Role
     {
         foreach ($this->findAll() as $role) {
-            if (Text::label($role->getLabel()) === Text::label($libelle)) {
+            if (Text::label($role->getLabel()) === Text::label($label)) {
                 return $role;
             }
         }

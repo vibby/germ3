@@ -23,19 +23,19 @@ final class ResponsablesTest extends WebTestCase
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $this->client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
     }
 
-    private function responsable(string $nom, ?\App\Entity\Department $departement = null): \App\Entity\Person
+    private function coordinator(string $name, ?\App\Entity\Department $department = null): \App\Entity\Person
     {
-        $p = new \App\Entity\Person($nom);
+        $p = new \App\Entity\Person($name);
         $p->setAdmin(true);
-        $p->setEmail(mb_strtolower($nom).'@example.org');
+        $p->setEmail(mb_strtolower($name).'@example.org');
         $p->setPassword('empreinte-de-test');
-        $p->setDepartment($departement);
+        $p->setDepartment($department);
         $this->em->persist($p);
         $this->em->flush();
 
@@ -44,10 +44,10 @@ final class ResponsablesTest extends WebTestCase
 
     public function testLaPageListeLesResponsablesEtInvite(): void
     {
-        $son = new \App\Entity\Department('Son');
-        $this->em->persist($son);
-        $this->responsable('PAULINE', $son);
-        $this->responsable('MARC');
+        $sound = new \App\Entity\Department('Son');
+        $this->em->persist($sound);
+        $this->coordinator('PAULINE', $sound);
+        $this->coordinator('MARC');
         $this->em->persist(new \App\Entity\Person('ZOÉ'));
         $this->em->flush();
 
@@ -62,14 +62,14 @@ final class ResponsablesTest extends WebTestCase
 
     public function testDeclasserEnSimpleMembre(): void
     {
-        $son = new \App\Entity\Department('Son');
-        $this->em->persist($son);
-        $pauline = $this->responsable('PAULINE', $son);
+        $sound = new \App\Entity\Department('Son');
+        $this->em->persist($sound);
+        $pauline = $this->coordinator('PAULINE', $sound);
         // Sans mot de passe : elle n'a pas encore suivi son invitation.
         $pauline->setAdmin(false);
         $pauline->setAdmin(true);
         $this->em->flush();
-        static::getContainer()->get(Invitations::class)->invite('pauline@example.org', $pauline, 'Marc', $son);
+        static::getContainer()->get(Invitations::class)->invite('pauline@example.org', $pauline, 'Marc', $sound);
 
         $crawler = $this->client->request('GET', '/personnes/responsables');
         $this->client->submit($crawler->filter('[data-responsable]')->selectButton('Déclasser en simple membre')->form());
@@ -90,10 +90,10 @@ final class ResponsablesTest extends WebTestCase
 
     public function testDeclasserDemandeUnJetonEtUnSuperAdmin(): void
     {
-        $son = new \App\Entity\Department('Son');
-        $this->em->persist($son);
-        $pauline = $this->responsable('PAULINE', $son);
-        $marc = $this->responsable('MARC', $son);
+        $sound = new \App\Entity\Department('Son');
+        $this->em->persist($sound);
+        $pauline = $this->coordinator('PAULINE', $sound);
+        $marc = $this->coordinator('MARC', $sound);
 
         $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser', ['_token' => 'faux']);
         self::assertResponseStatusCodeSame(403);
@@ -110,10 +110,10 @@ final class ResponsablesTest extends WebTestCase
 
     public function testUnSuperAdminNeSeDeclassePasLuiMeme(): void
     {
-        $son = new \App\Entity\Department('Son');
-        $this->em->persist($son);
-        $marc = $this->responsable('MARC');
-        $this->responsable('PAULINE', $son);
+        $sound = new \App\Entity\Department('Son');
+        $this->em->persist($sound);
+        $marc = $this->coordinator('MARC');
+        $this->coordinator('PAULINE', $sound);
         $zoe = new \App\Entity\Person('ZOÉ');
         $this->em->persist($zoe);
         $this->em->flush();
@@ -121,10 +121,10 @@ final class ResponsablesTest extends WebTestCase
 
         // La page des responsables ne lui propose pas de se déclasser.
         $crawler = $this->client->request('GET', '/personnes/responsables');
-        $lignes = $crawler->filter('[data-responsable]');
-        self::assertCount(1, $lignes->filter('[data-soi-meme]'));
-        self::assertCount(1, $lignes->filter('button'), 'Seule Pauline peut être déclassée.');
-        $jetonInvitation = $crawler->filter('form[action="/personnes/inviter"] input[name="_token"]')->attr('value');
+        $rows = $crawler->filter('[data-responsable]');
+        self::assertCount(1, $rows->filter('[data-soi-meme]'));
+        self::assertCount(1, $rows->filter('button'), 'Seule Pauline peut être déclassée.');
+        $invitationToken = $crawler->filter('form[action="/personnes/inviter"] input[name="_token"]')->attr('value');
 
         // Ni par « Déclasser »…
         $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
@@ -140,7 +140,7 @@ final class ResponsablesTest extends WebTestCase
         self::assertSelectorNotExists('form[action$="/supprimer"]');
         $form = $crawler->selectButton('Enregistrer')->form();
         $form['nom_de_famille'] = 'Martin';
-        $form['departement']->setValue((string) $son->getId());
+        $form['departement']->setValue((string) $sound->getId());
         $this->client->submit($form);
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas changer votre propre département');
 
@@ -152,7 +152,7 @@ final class ResponsablesTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas supprimer votre propre fiche');
 
         // … ni en s'invitant avec un département.
-        $this->client->request('POST', '/personnes/inviter', ['_token' => $jetonInvitation, 'email' => 'marc@example.org', 'departement' => (string) $son->getId()]);
+        $this->client->request('POST', '/personnes/inviter', ['_token' => $invitationToken, 'email' => 'marc@example.org', 'departement' => (string) $sound->getId()]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous inviter vous-même');
 

@@ -62,16 +62,16 @@ final class ContactDetails
     }
 
     /** @return ?string ce qui empêche d'enregistrer */
-    public function saveLegalNotice(string $directeur, string $hebergeur, string $hebergeurAdresse, string $hebergeurTelephone): string|TranslatableMessage|null
+    public function saveLegalNotice(string $director, string $host, string $hostAddress, string $hostPhone): string|TranslatableMessage|null
     {
-        $valeurs = [$directeur, $hebergeur, $hebergeurAdresse, $hebergeurTelephone];
-        if (\in_array('', $valeurs, true) || max(array_map('mb_strlen', $valeurs)) > self::MAX_LENGTH) {
+        $values = [$director, $host, $hostAddress, $hostPhone];
+        if (\in_array('', $values, true) || max(array_map('mb_strlen', $values)) > self::MAX_LENGTH) {
             return t('Enter the publication director and the host\'s name, address and phone number, in %n% characters at most.', ['%n%' => self::MAX_LENGTH]);
         }
-        $this->settings->write('mentions_directeur', $directeur);
-        $this->settings->write('mentions_hebergeur', $hebergeur);
-        $this->settings->write('mentions_hebergeur_adresse', $hebergeurAdresse);
-        $this->settings->write('mentions_hebergeur_telephone', $hebergeurTelephone);
+        $this->settings->write('mentions_directeur', $director);
+        $this->settings->write('mentions_hebergeur', $host);
+        $this->settings->write('mentions_hebergeur_adresse', $hostAddress);
+        $this->settings->write('mentions_hebergeur_telephone', $hostPhone);
 
         return null;
     }
@@ -82,17 +82,17 @@ final class ContactDetails
     }
 
     /** @return ?string ce qui empêche d'enregistrer */
-    public function save(string $responsable, string $email, string $adresse): string|TranslatableMessage|null
+    public function save(string $coordinator, string $email, string $address): string|TranslatableMessage|null
     {
-        if ('' === $responsable || '' === $adresse || max(mb_strlen($responsable), mb_strlen($adresse), mb_strlen($email)) > self::MAX_LENGTH) {
+        if ('' === $coordinator || '' === $address || max(mb_strlen($coordinator), mb_strlen($address), mb_strlen($email)) > self::MAX_LENGTH) {
             return t('Enter the person responsible and their postal address, in at most %n% characters.', ['%n%' => self::MAX_LENGTH]);
         }
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
             return 'The e-mail address is not valid.';
         }
-        $this->settings->write('confidentialite_responsable', $responsable);
+        $this->settings->write('confidentialite_responsable', $coordinator);
         $this->settings->write('confidentialite_email', $email);
-        $this->settings->write('confidentialite_adresse', $adresse);
+        $this->settings->write('confidentialite_adresse', $address);
 
         return null;
     }

@@ -36,12 +36,12 @@ final class AdminUserProvider implements UserProviderInterface, PasswordUpgrader
         if (!$user instanceof AdminUser) {
             throw new UnsupportedUserException();
         }
-        $personne = $this->person($user->getUserIdentifier());
-        if ($personne->getId() !== $user->getId()) {
+        $person = $this->person($user->getUserIdentifier());
+        if ($person->getId() !== $user->getId()) {
             throw new UserNotFoundException();
         }
         // Si le mot de passe a changé, Symfony compare les empreintes et déconnecte.
-        return AdminUser::of($personne);
+        return AdminUser::of($person);
     }
 
     public function supportsClass(string $class): bool
@@ -59,11 +59,11 @@ final class AdminUserProvider implements UserProviderInterface, PasswordUpgrader
 
     private function person(string $email): \App\Entity\Person
     {
-        $personne = $this->people->findOneBy(['email' => mb_strtolower(trim($email))]);
-        if (null === $personne || !$personne->canLogIn()) {
+        $person = $this->people->findOneBy(['email' => mb_strtolower(trim($email))]);
+        if (null === $person || !$person->canLogIn()) {
             throw new UserNotFoundException();
         }
 
-        return $personne;
+        return $person;
     }
 }

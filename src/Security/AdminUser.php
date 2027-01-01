@@ -22,18 +22,18 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
     ) {
     }
 
-    public static function of(\App\Entity\Person $personne): self
+    public static function of(\App\Entity\Person $person): self
     {
-        return new self((int) $personne->getId(), (string) $personne->getEmail(), $personne->getName(), $personne->getPassword(), $personne->getDepartment()?->getId());
+        return new self((int) $person->getId(), (string) $person->getEmail(), $person->getName(), $person->getPassword(), $person->getDepartment()?->getId());
     }
 
     /**
      * Garde-fou : un responsable ne se déclasse pas lui-même (ni « Déclasser », ni département sur sa fiche,
      * ni suppression de sa fiche, ni invitation à soi-même). Un autre super admin le fait pour lui.
      */
-    public static function isSelf(mixed $utilisateur, ?\App\Entity\Person $personne): bool
+    public static function isSelf(mixed $user, ?\App\Entity\Person $person): bool
     {
-        return $utilisateur instanceof self && null !== $personne && $utilisateur->getId() === $personne->getId();
+        return $user instanceof self && null !== $person && $user->getId() === $person->getId();
     }
 
     public function getId(): int
@@ -78,8 +78,8 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
         return ['id' => $this->id, 'email' => $this->email, 'nom' => $this->name, 'motDePasse' => null === $this->password ? null : hash('crc32c', $this->password), 'departement' => $this->department];
     }
 
-    public function __unserialize(array $donnees): void
+    public function __unserialize(array $data): void
     {
-        [$this->id, $this->email, $this->name, $this->password, $this->department] = [$donnees['id'], $donnees['email'], $donnees['nom'], $donnees['motDePasse'], $donnees['departement'] ?? null];
+        [$this->id, $this->email, $this->name, $this->password, $this->department] = [$data['id'], $data['email'], $data['nom'], $data['motDePasse'], $data['departement'] ?? null];
     }
 }

@@ -48,27 +48,27 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
         if (!preg_match('/^Bearer\s+(\S+)$/', (string) $request->headers->get('Authorization'), $m)) {
             throw new CustomUserMessageAuthenticationException('Authorization header expected: "Bearer <token>".');
         }
-        $jeton = $this->tokens->parJeton($m[1]);
-        $maintenant = $this->clock->now();
-        if (null === $jeton || !$jeton->isValid($maintenant)) {
+        $token = $this->tokens->byToken($m[1]);
+        $now = $this->clock->now();
+        if (null === $token || !$token->isValid($now)) {
             throw new CustomUserMessageAuthenticationException('Unknown, revoked or expired token.');
         }
-        $personne = $jeton->getPerson();
-        if (!$personne->canLogIn()) {
+        $person = $token->getPerson();
+        if (!$person->canLogIn()) {
             throw new CustomUserMessageAuthenticationException('The holder of this token is no longer a coordinator.');
         }
-        if (!$this->apiLimiter->create('jeton-'.$jeton->getId())->consume()->isAccepted()) {
+        if (!$this->apiLimiter->create('jeton-'.$token->getId())->consume()->isAccepted()) {
             throw new TooManyRequests();
         }
         // Read by the write routes (ApiWriteController).
-        $request->attributes->set(self::WRITE, $jeton->canWrite());
+        $request->attributes->set(self::WRITE, $token->canWrite());
         // The last use, to the minute: not one write per request.
-        if (null === $jeton->getUsedAt() || $jeton->getUsedAt() < $maintenant->modify('-1 minute')) {
-            $jeton->use($maintenant);
+        if (null === $token->getUsedAt() || $token->getUsedAt() < $now->modify('-1 minute')) {
+            $token->use($now);
             $this->em->flush();
         }
 
-        return new SelfValidatingPassport(new UserBadge($personne->getEmail() ?? '', fn () => AdminUser::of($personne)));
+        return new SelfValidatingPassport(new UserBadge($person->getEmail() ?? '', fn () => AdminUser::of($person)));
     }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): ?Response

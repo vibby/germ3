@@ -26,25 +26,25 @@ final class Church
     /** @return array{adresse: string, lat: float, lon: float}|null */
     public function position(): ?array
     {
-        $adresse = trim($this->contactDetails->address());
-        if ('' === $adresse) {
+        $address = trim($this->contactDetails->address());
+        if ('' === $address) {
             return null;
         }
-        $garde = json_decode($this->settings->read(self::SETTING) ?? '', true);
-        if (\is_array($garde) && ($garde['adresse'] ?? null) === $adresse) {
-            return null === ($garde['lat'] ?? null) ? null : $garde;
+        $kept = json_decode($this->settings->read(self::SETTING) ?? '', true);
+        if (\is_array($kept) && ($kept['adresse'] ?? null) === $address) {
+            return null === ($kept['lat'] ?? null) ? null : $kept;
         }
         try {
-            $trouve = $this->geocoder->find($adresse);
+            $found = $this->geocoder->find($address);
             // L'adresse peut commencer par le nom de l'association : on réessaie avec les seules lignes chiffrées (rue, code postal).
-            if (null === $trouve) {
-                $lignes = array_filter(preg_split('/\R|,/u', $adresse) ?: [], fn ($l) => preg_match('/\d/', $l));
-                $trouve = [] === $lignes ? null : $this->geocoder->find(implode(' ', $lignes));
+            if (null === $found) {
+                $rows = array_filter(preg_split('/\R|,/u', $address) ?: [], fn ($l) => preg_match('/\d/', $l));
+                $found = [] === $rows ? null : $this->geocoder->find(implode(' ', $rows));
             }
         } catch (\RuntimeException) {
             return null;
         }
-        $position = ['adresse' => $adresse, 'lat' => $trouve['latitude'] ?? null, 'lon' => $trouve['longitude'] ?? null];
+        $position = ['adresse' => $address, 'lat' => $found['latitude'] ?? null, 'lon' => $found['longitude'] ?? null];
         $this->settings->write(self::SETTING, (string) json_encode($position));
 
         return null === $position['lat'] ? null : $position;

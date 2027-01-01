@@ -29,11 +29,11 @@ final class History
     /**
      * @return list<array{le: \DateTimeImmutable, par: string, texte: string, reponse: ?Status, jour: ?\DateTimeImmutable}>
      */
-    public function latest(\App\Entity\Person $personne): array
+    public function latest(\App\Entity\Person $person): array
     {
-        $lignes = [];
-        foreach ($this->received->findBy(['person' => $personne], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX) as $m) {
-            $lignes[] = [
+        $rows = [];
+        foreach ($this->received->findBy(['person' => $person], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX) as $m) {
+            $rows[] = [
                 'le' => $m->getSentAt(),
                 'par' => self::by($m),
                 'texte' => $m->getText(),
@@ -41,22 +41,22 @@ final class History
                 'jour' => $m->getDay(),
             ];
         }
-        $reponses = $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->findBy(['person' => $personne], ['answeredAt' => 'DESC'], self::MAX);
-        foreach ($reponses as $r) {
-            $lignes[] = ['le' => $r->getAnsweredAt(), 'par' => 'availability page', 'texte' => self::availabilities($r), 'reponse' => null, 'jour' => null];
+        $replies = $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->findBy(['person' => $person], ['answeredAt' => 'DESC'], self::MAX);
+        foreach ($replies as $r) {
+            $rows[] = ['le' => $r->getAnsweredAt(), 'par' => 'availability page', 'texte' => self::availabilities($r), 'reponse' => null, 'jour' => null];
         }
-        usort($lignes, fn (array $a, array $b) => $b['le'] <=> $a['le']);
+        usort($rows, fn (array $a, array $b) => $b['le'] <=> $a['le']);
 
-        return \array_slice($lignes, 0, self::MAX);
+        return \array_slice($rows, 0, self::MAX);
     }
 
     private static function by(\App\Entity\ReceivedMessage $m): string
     {
-        $bouton = '' === $m->getProfileName() && str_contains($m->getExternalId(), ':reponse:');
+        $button = '' === $m->getProfileName() && str_contains($m->getExternalId(), ':reponse:');
 
         return match ($m->getChannel()) {
             \App\Entity\Person::CHANNEL_EMAIL => 'link in an e-mail',
-            \App\Entity\Person::CHANNEL_TELEGRAM => $bouton ? 'Telegram button' : 'Telegram',
+            \App\Entity\Person::CHANNEL_TELEGRAM => $button ? 'Telegram button' : 'Telegram',
             default => 'WhatsApp',
         };
     }
@@ -64,16 +64,16 @@ final class History
     /** « Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv. ; ne sait pas encore pour… » */
     private static function availabilities(\App\Entity\AvailabilityResponse $r): string
     {
-        [$annee, $numero] = explode('-T', $r->getPeriod());
-        $morceaux = [];
+        [$year, $number] = explode('-T', $r->getPeriod());
+        $parts = [];
         if ([] !== $r->getUnavailable()) {
-            $morceaux[] = 'pas disponible le '.implode(', ', array_map([Synchronizer::class, 'readableDate'], $r->getUnavailable()));
+            $parts[] = 'pas disponible le '.implode(', ', array_map([Synchronizer::class, 'readableDate'], $r->getUnavailable()));
         }
         if ([] !== $r->getUncertain()) {
-            $morceaux[] = 'ne sait pas encore pour le '.implode(', ', array_map([Synchronizer::class, 'readableDate'], $r->getUncertain()));
+            $parts[] = 'ne sait pas encore pour le '.implode(', ', array_map([Synchronizer::class, 'readableDate'], $r->getUncertain()));
         }
 
         // « janv. » finit déjà par un point.
-        return rtrim(sprintf('Disponibilités de %s : %s', mb_strtolower((new QuarterPeriod((int) $annee, (int) $numero))->label()), [] === $morceaux ? 'disponible tous les samedis' : implode(' ; ', $morceaux)), '.').'.';
+        return rtrim(sprintf('Disponibilités de %s : %s', mb_strtolower((new QuarterPeriod((int) $year, (int) $number))->label()), [] === $parts ? 'disponible tous les samedis' : implode(' ; ', $parts)), '.').'.';
     }
 }

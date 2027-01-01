@@ -27,121 +27,121 @@ final class CloudApi implements WhatsappClient
     ) {
     }
 
-    public function sendTemplate(string $numero, string $modele, string $langue, array $parametres, ?string $finDuLien = null): string
+    public function sendTemplate(string $number, string $template, string $language, array $parameters, ?string $linkEnd = null): string
     {
         if (!$this->settings->isConfigured()) {
             throw new SendRefused('WhatsApp is not configured.');
         }
-        [$statut, $donnees] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
+        [$status, $data] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
             'messaging_product' => 'whatsapp',
-            'to' => ltrim($numero, '+'),
+            'to' => ltrim($number, '+'),
             'type' => 'template',
-            'template' => ['name' => $modele, 'language' => ['code' => $langue]] + ([] === $parametres ? [] : [
+            'template' => ['name' => $template, 'language' => ['code' => $language]] + ([] === $parameters ? [] : [
                 // Sans paramètre (hello_world), Meta refuse un corps vide.
                 'components' => [[
                     'type' => 'body',
-                    'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parametres),
-                ], ...(null === $finDuLien ? [] : [[
+                    'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parameters),
+                ], ...(null === $linkEnd ? [] : [[
                     'type' => 'button',
                     'sub_type' => 'url',
                     'index' => '0',
-                    'parameters' => [['type' => 'text', 'text' => $finDuLien]],
+                    'parameters' => [['type' => 'text', 'text' => $linkEnd]],
                 ]])],
             ]),
         ]], 'WhatsApp did not answer: the message may have gone. Check before sending it again.');
-        $id = $donnees['messages'][0]['id'] ?? null;
+        $id = $data['messages'][0]['id'] ?? null;
 
-        return \is_string($id) ? $id : throw self::refusal($statut, $donnees);
+        return \is_string($id) ? $id : throw self::refusal($status, $data);
     }
 
-    public function sendText(string $numero, string $texte): string
+    public function sendText(string $number, string $text): string
     {
         if (!$this->settings->isConfigured()) {
             throw new SendRefused('WhatsApp is not configured.');
         }
-        [$statut, $donnees] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
+        [$status, $data] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
             'messaging_product' => 'whatsapp',
-            'to' => ltrim($numero, '+'),
+            'to' => ltrim($number, '+'),
             'type' => 'text',
-            'text' => ['body' => $texte],
+            'text' => ['body' => $text],
         ]], 'WhatsApp did not answer: the message may have gone.');
-        $id = $donnees['messages'][0]['id'] ?? null;
+        $id = $data['messages'][0]['id'] ?? null;
 
-        return \is_string($id) ? $id : throw self::refusal($statut, $donnees);
+        return \is_string($id) ? $id : throw self::refusal($status, $data);
     }
 
     public function readNumber(): WhatsappNumber
     {
-        $champs = 'display_phone_number,verified_name,name_status,quality_rating';
+        $fields = 'display_phone_number,verified_name,name_status,quality_rating';
         // new_name_status n'existe pas pour tous les numéros : sans lui si Meta le refuse.
-        foreach ([$champs.',new_name_status', $champs] as $liste) {
-            [$statut, $donnees] = $this->call('GET', $this->settings->numberId(), ['query' => ['fields' => $liste]], 'WhatsApp did not answer: the number’s status is unknown.');
-            if (isset($donnees['display_phone_number'])) {
+        foreach ([$fields.',new_name_status', $fields] as $list) {
+            [$status, $data] = $this->call('GET', $this->settings->numberId(), ['query' => ['fields' => $list]], 'WhatsApp did not answer: the number’s status is unknown.');
+            if (isset($data['display_phone_number'])) {
                 return new WhatsappNumber(
-                    (string) $donnees['display_phone_number'],
-                    (string) ($donnees['verified_name'] ?? ''),
-                    (string) ($donnees['name_status'] ?? 'NONE'),
-                    isset($donnees['new_name_status']) ? (string) $donnees['new_name_status'] : null,
-                    isset($donnees['quality_rating']) ? (string) $donnees['quality_rating'] : null,
+                    (string) $data['display_phone_number'],
+                    (string) ($data['verified_name'] ?? ''),
+                    (string) ($data['name_status'] ?? 'NONE'),
+                    isset($data['new_name_status']) ? (string) $data['new_name_status'] : null,
+                    isset($data['quality_rating']) ? (string) $data['quality_rating'] : null,
                 );
             }
         }
 
-        throw self::refusal($statut, $donnees);
+        throw self::refusal($status, $data);
     }
 
-    public function readTemplate(string $modele, string $langue): ?WhatsappTemplate
+    public function readTemplate(string $template, string $language): ?WhatsappTemplate
     {
-        [$statut, $donnees] = $this->call('GET', $this->settings->accountId().'/message_templates', ['query' => [
-            'name' => $modele,
+        [$status, $data] = $this->call('GET', $this->settings->accountId().'/message_templates', ['query' => [
+            'name' => $template,
             'fields' => 'id,name,language,status,category,rejected_reason,components',
             'limit' => 100,
         ]], 'WhatsApp did not answer: the template’s status is unknown.');
-        if (!\is_array($donnees['data'] ?? null)) {
-            throw self::refusal($statut, $donnees);
+        if (!\is_array($data['data'] ?? null)) {
+            throw self::refusal($status, $data);
         }
         // Le filtre de Meta peut aussi rendre des noms voisins et d'autres langues.
-        foreach ($donnees['data'] as $m) {
-            if ($modele !== ($m['name'] ?? null) || $langue !== ($m['language'] ?? null)) {
+        foreach ($data['data'] as $m) {
+            if ($template !== ($m['name'] ?? null) || $language !== ($m['language'] ?? null)) {
                 continue;
             }
-            $texte = '';
-            $boutons = [];
-            foreach ($m['components'] ?? [] as $composant) {
-                if ('BODY' === ($composant['type'] ?? null)) {
-                    $texte = $composant['text'] ?? '';
+            $text = '';
+            $buttons = [];
+            foreach ($m['components'] ?? [] as $component) {
+                if ('BODY' === ($component['type'] ?? null)) {
+                    $text = $component['text'] ?? '';
                 }
-                if ('BUTTONS' === ($composant['type'] ?? null)) {
-                    foreach ($composant['buttons'] ?? [] as $bouton) {
-                        $boutons[] = (string) ($bouton['text'] ?? '');
+                if ('BUTTONS' === ($component['type'] ?? null)) {
+                    foreach ($component['buttons'] ?? [] as $button) {
+                        $buttons[] = (string) ($button['text'] ?? '');
                     }
                 }
             }
-            $motif = $m['rejected_reason'] ?? 'NONE';
+            $reason = $m['rejected_reason'] ?? 'NONE';
 
-            return new WhatsappTemplate((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $texte, 'NONE' === $motif ? null : $motif, $boutons);
+            return new WhatsappTemplate((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $text, 'NONE' === $reason ? null : $reason, $buttons);
         }
 
         return null;
     }
 
-    public function submitTemplate(?string $id, string $modele, string $langue, string $texte, array $exemples, array $boutons, ?array $lien = null): void
+    public function submitTemplate(?string $id, string $template, string $language, string $text, array $examples, array $buttons, ?array $link = null): void
     {
-        $contenu = ['components' => [
-            ['type' => 'BODY', 'text' => $texte, 'example' => ['body_text' => [$exemples]]],
+        $content = ['components' => [
+            ['type' => 'BODY', 'text' => $text, 'example' => ['body_text' => [$examples]]],
             // Le lien d'abord (bouton 0, celui que complète envoyerModele), puis les réponses rapides :
             // Meta veut des boutons groupés par type.
             ['type' => 'BUTTONS', 'buttons' => [
-                ...(null === $lien ? [] : [['type' => 'URL', 'text' => $lien['texte'], 'url' => $lien['adresse'], 'example' => [$lien['exemple']]]]),
-                ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $boutons),
+                ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['texte'], 'url' => $link['adresse'], 'example' => [$link['exemple']]]]),
+                ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $buttons),
             ]],
         ]];
         if (null === $id) {
-            $contenu = ['name' => $modele, 'language' => $langue, 'category' => 'UTILITY'] + $contenu;
+            $content = ['name' => $template, 'language' => $language, 'category' => 'UTILITY'] + $content;
         }
-        [$statut, $donnees] = $this->call('POST', $id ?? $this->settings->accountId().'/message_templates', ['json' => $contenu], 'WhatsApp did not answer: the text may have been submitted. Reload the page before trying again.');
-        if (!isset($donnees['id']) && true !== ($donnees['success'] ?? null)) {
-            throw self::refusal($statut, $donnees);
+        [$status, $data] = $this->call('POST', $id ?? $this->settings->accountId().'/message_templates', ['json' => $content], 'WhatsApp did not answer: the text may have been submitted. Reload the page before trying again.');
+        if (!isset($data['id']) && true !== ($data['success'] ?? null)) {
+            throw self::refusal($status, $data);
         }
     }
 
@@ -150,33 +150,33 @@ final class CloudApi implements WhatsappClient
      *
      * @return array{int, array<string, mixed>}
      */
-    private function call(string $methode, string $chemin, array $options, string $panne): array
+    private function call(string $method, string $path, array $options, string $outage): array
     {
         try {
-            $reponse = $this->httpClient->request($methode, self::API.$chemin, $options + [
+            $response = $this->httpClient->request($method, self::API.$path, $options + [
                 'auth_bearer' => $this->settings->token(),
                 'timeout' => 15,
             ]);
-            $donnees = json_decode($reponse->getContent(false), true);
+            $data = json_decode($response->getContent(false), true);
 
-            return [$reponse->getStatusCode(), \is_array($donnees) ? $donnees : []];
+            return [$response->getStatusCode(), \is_array($data) ? $data : []];
         } catch (ExceptionInterface) {
-            throw new SendRefused($panne);
+            throw new SendRefused($outage);
         }
     }
 
-    /** @param array<string, mixed> $donnees */
-    private static function refusal(int $statut, array $donnees): SendRefused
+    /** @param array<string, mixed> $data */
+    private static function refusal(int $status, array $data): SendRefused
     {
-        $erreur = $donnees['error'] ?? [];
-        $code = $erreur['code'] ?? $statut;
+        $error = $data['error'] ?? [];
+        $code = $error['code'] ?? $status;
 
-        $detail = $erreur['error_data']['details'] ?? $erreur['error_user_msg'] ?? $erreur['message'] ?? null;
-        $refus = ['%detail%' => $detail ?? t('unexpected answer'), '%code%' => $code];
-        $explication = self::EXPLICATIONS[$code] ?? null;
+        $detail = $error['error_data']['details'] ?? $error['error_user_msg'] ?? $error['message'] ?? null;
+        $refusal = ['%detail%' => $detail ?? t('unexpected answer'), '%code%' => $code];
+        $explanation = self::EXPLICATIONS[$code] ?? null;
 
-        return null === $explication
-            ? SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%).', $refus)
-            : SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%). %explication%', [...$refus, '%explication%' => t($explication)]);
+        return null === $explanation
+            ? SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%).', $refusal)
+            : SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%). %explication%', [...$refusal, '%explication%' => t($explanation)]);
     }
 }

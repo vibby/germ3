@@ -25,63 +25,63 @@ final class MyServicesController extends AbstractController
     private const ATTEMPTS = 30;
 
     public function __construct(
-        private readonly PersonalSpace $espace,
-        private readonly ContactDetails $coordonnees,
+        private readonly PersonalSpace $space,
+        private readonly ContactDetails $coordinates,
         private readonly EntityManagerInterface $em,
-        private readonly Calendar $agenda,
+        private readonly Calendar $calendar,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        private readonly \App\Language\PersonLanguage $langue,
+        private readonly \App\Language\PersonLanguage $language,
     ) {
     }
 
-    #[Route(['fr' => '/mes-services/{jeton}', 'en' => '/en/my-services/{jeton}', 'de' => '/de/meine-dienste/{jeton}', 'es' => '/es/mis-servicios/{jeton}', 'pt' => '/pt/meus-servicos/{jeton}'], name: 'my_services', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+'])]
-    public function page(string $jeton, Request $request): Response
+    #[Route(['fr' => '/mes-services/{token}', 'en' => '/en/my-services/{token}', 'de' => '/de/meine-dienste/{token}', 'es' => '/es/mis-servicios/{token}', 'pt' => '/pt/meus-servicos/{token}'], name: 'my_services', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
+    public function page(string $token, Request $request): Response
     {
-        $essais = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
+        $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
+        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
             return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
-        $lien = $this->espace->find($jeton);
-        if (null === $lien) {
-            $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
+        $link = $this->space->find($token);
+        if (null === $link) {
+            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('signup/expired.html.twig', ['coordonnees' => $this->coordonnees, 'compte' => true], new Response('', 404)));
+            return self::protect($this->render('signup/expired.html.twig', ['coordonnees' => $this->coordinates, 'compte' => true], new Response('', 404)));
         }
-        $personne = $lien->getPerson();
-        $this->langue->follow($request, $personne);
+        $person = $link->getPerson();
+        $this->language->follow($request, $person);
 
         if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
-            $personne->renewCalendar();
+            $person->renewCalendar();
             $this->em->flush();
             $this->addFlash('success', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
 
-            return self::protect($this->redirectToRoute('my_services', ['jeton' => $jeton, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
+            return self::protect($this->redirectToRoute('my_services', ['token' => $token, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
         }
         if ($request->isMethod('POST')) {
-            $place = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
-            $resultat = null === $place ? 'This service no longer exists.' : $this->espace->declareUnavailable($personne, $place);
-            $this->addFlash('success', $resultat);
+            $slot = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
+            $result = null === $slot ? 'This service no longer exists.' : $this->space->declareUnavailable($person, $slot);
+            $this->addFlash('success', $result);
 
-            return self::protect($this->redirectToRoute('my_services', ['jeton' => $jeton, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));
+            return self::protect($this->redirectToRoute('my_services', ['token' => $token, '_fragment' => 'services'], Response::HTTP_SEE_OTHER));
         }
 
         return self::protect($this->render('my_services/page.html.twig', [
-            'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getFirstName(),
-            'agenda' => $this->agenda->links($personne),
-            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['place' => $a, 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->espace->upcomingServices($personne)),
-            'jeton' => $jeton,
-            'expire_le' => $lien->getExpiresAt(),
+            'coordonnees' => $this->coordinates,
+            'prenom' => $person->getFirstName(),
+            'agenda' => $this->calendar->links($person),
+            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['place' => $a, 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->space->upcomingServices($person)),
+            'jeton' => $token,
+            'expire_le' => $link->getExpiresAt(),
         ]));
     }
 
     /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
-    private static function protect(Response $reponse): Response
+    private static function protect(Response $response): Response
     {
-        $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $reponse->headers->set('Cache-Control', 'no-store, private');
-        $reponse->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
 
-        return $reponse;
+        return $response;
     }
 }

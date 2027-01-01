@@ -22,25 +22,25 @@ final class IgnTowns implements Towns
     {
     }
 
-    public function byName(string $commune): array
+    public function byName(string $town): array
     {
-        $cherche = self::key($commune);
-        if ('' === $cherche) {
+        $searched = self::key($town);
+        if ('' === $searched) {
             return [];
         }
-        $trouvees = [];
-        foreach ($this->search(['q' => mb_substr($commune, 0, 100), 'type' => 'municipality', 'limit' => 20]) as $lieu) {
-            if (self::key($lieu['name'] ?? '') === $cherche && isset($lieu['citycode'])) {
-                $trouvees[$lieu['citycode']] ??= ['commune' => (string) $lieu['name'], 'codes_postaux' => []];
-                $trouvees[$lieu['citycode']]['codes_postaux'][] = (string) ($lieu['postcode'] ?? '');
+        $matches = [];
+        foreach ($this->search(['q' => mb_substr($town, 0, 100), 'type' => 'municipality', 'limit' => 20]) as $venue) {
+            if (self::key($venue['name'] ?? '') === $searched && isset($venue['citycode'])) {
+                $matches[$venue['citycode']] ??= ['commune' => (string) $venue['name'], 'codes_postaux' => []];
+                $matches[$venue['citycode']]['codes_postaux'][] = (string) ($venue['postcode'] ?? '');
             }
         }
         // Une seule commune de ce nom : ses voies donnent ses autres codes postaux.
-        if (1 === \count($trouvees)) {
-            $code = array_key_first($trouvees);
-            foreach (['rue', 'avenue', 'chemin'] as $voie) {
-                foreach ($this->search(['q' => $voie, 'citycode' => $code, 'limit' => 50]) as $lieu) {
-                    $trouvees[$code]['codes_postaux'][] = (string) ($lieu['postcode'] ?? '');
+        if (1 === \count($matches)) {
+            $code = array_key_first($matches);
+            foreach (['rue', 'avenue', 'chemin'] as $lane) {
+                foreach ($this->search(['q' => $lane, 'citycode' => $code, 'limit' => 50]) as $venue) {
+                    $matches[$code]['codes_postaux'][] = (string) ($venue['postcode'] ?? '');
                 }
             }
         }
@@ -50,45 +50,45 @@ final class IgnTowns implements Towns
             sort($codes);
 
             return ['commune' => $c['commune'], 'codes_postaux' => $codes];
-        }, $trouvees));
+        }, $matches));
     }
 
-    public function byPostcode(string $codePostal): array
+    public function byPostcode(string $postcode): array
     {
-        if (!preg_match('/^\d{5}$/', $codePostal)) {
+        if (!preg_match('/^\d{5}$/', $postcode)) {
             return [];
         }
-        $noms = [];
-        foreach ($this->search(['q' => $codePostal, 'type' => 'municipality', 'limit' => 20]) as $lieu) {
+        $names = [];
+        foreach ($this->search(['q' => $postcode, 'type' => 'municipality', 'limit' => 20]) as $venue) {
             // Les arrondissements (« Paris 11e Arrondissement ») se rangent sous leur commune, lue sur les voies.
-            if (($lieu['postcode'] ?? null) === $codePostal && !preg_match('/\d+(er|e) Arrondissement$/u', $lieu['name'] ?? '')) {
-                $noms[] = (string) $lieu['name'];
+            if (($venue['postcode'] ?? null) === $postcode && !preg_match('/\d+(er|e) Arrondissement$/u', $venue['name'] ?? '')) {
+                $names[] = (string) $venue['name'];
             }
         }
-        foreach ($this->search(['q' => 'rue', 'postcode' => $codePostal, 'limit' => 50]) as $lieu) {
-            $noms[] = (string) ($lieu['city'] ?? '');
+        foreach ($this->search(['q' => 'rue', 'postcode' => $postcode, 'limit' => 50]) as $venue) {
+            $names[] = (string) ($venue['city'] ?? '');
         }
 
-        return array_values(array_unique(array_filter($noms)));
+        return array_values(array_unique(array_filter($names)));
     }
 
     /** @return list<array<string, mixed>> les propriétés des lieux trouvés */
-    private function search(array $requete): array
+    private function search(array $query): array
     {
         try {
-            $reponse = $this->http->request('GET', self::URL, ['query' => $requete + ['index' => 'address'], 'timeout' => 8])->toArray();
+            $response = $this->http->request('GET', self::URL, ['query' => $query + ['index' => 'address'], 'timeout' => 8])->toArray();
         } catch (\Throwable $e) {
             throw Failure::translatable('The geocoding service does not respond: %erreur%', ['%erreur%' => $e->getMessage()], $e);
         }
 
-        return array_values(array_filter(array_map(fn ($f) => $f['properties'] ?? null, $reponse['features'] ?? []), 'is_array'));
+        return array_values(array_filter(array_map(fn ($f) => $f['properties'] ?? null, $response['features'] ?? []), 'is_array'));
     }
 
     /** « St-Herblain », « saint herblain » et « Saint-Herblain » se valent. */
-    public static function key(string $nom): string
+    public static function key(string $name): string
     {
-        $cle = trim((string) preg_replace('/[^a-z0-9]+/', ' ', u($nom)->ascii()->lower()->toString()));
+        $key = trim((string) preg_replace('/[^a-z0-9]+/', ' ', u($name)->ascii()->lower()->toString()));
 
-        return (string) preg_replace(['/^st /', '/^ste /', '/ st /', '/ ste /'], ['saint ', 'sainte ', ' saint ', ' sainte '], $cle);
+        return (string) preg_replace(['/^st /', '/^ste /', '/ st /', '/ ste /'], ['saint ', 'sainte ', ' saint ', ' sainte '], $key);
     }
 }

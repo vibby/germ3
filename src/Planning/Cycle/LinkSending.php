@@ -44,74 +44,74 @@ final class LinkSending implements CycleStep
         return 'disponibilites';
     }
 
-    public function run(QuarterPeriod $periode): string
+    public function run(QuarterPeriod $period): string
     {
-        $debut = $periode->start();
-        $deja = 0;
-        $parCanal = [];
-        $injoignables = $echecs = [];
-        foreach ($this->people->findBy([], ['name' => 'ASC']) as $personne) {
-            if ([] === $personne->getRoles()) {
+        $start = $period->start();
+        $already = 0;
+        $byChannel = [];
+        $unreachable = $failures = [];
+        foreach ($this->people->findBy([], ['name' => 'ASC']) as $person) {
+            if ([] === $person->getRoles()) {
                 continue;
             }
-            if (null !== $empechement = $this->messenger->obstacle($personne)) {
-                $injoignables[] = sprintf('%s (%s)', self::firstName($personne), $empechement);
+            if (null !== $absence = $this->messenger->obstacle($person)) {
+                $unreachable[] = sprintf('%s (%s)', self::firstName($person), $absence);
                 continue;
             }
-            if ($this->alreadySent($personne, $debut)) {
-                ++$deja;
+            if ($this->alreadySent($person, $start)) {
+                ++$already;
                 continue;
             }
-            $parametres = [self::firstName($personne), mb_strtolower($periode->label())];
-            $message = (new \App\Entity\SentMessage($personne, $debut, $this->templates->fill('disponibilites', $parametres)))
+            $parameters = [self::firstName($person), mb_strtolower($period->label())];
+            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('disponibilites', $parameters)))
                 ->forSubject(\App\Entity\SentMessage::SUBJECT_AVAILABILITY);
-            $jeton = $this->availabilities->createLink($personne, $periode);
+            $token = $this->availabilities->createLink($person, $period);
             try {
-                $this->messenger->send($message, self::TEMPLATE, $parametres, $jeton, []);
-                $parCanal[$personne->getChannel()] = ($parCanal[$personne->getChannel()] ?? 0) + 1;
+                $this->messenger->send($message, self::TEMPLATE, $parameters, $token, []);
+                $byChannel[$person->getChannel()] = ($byChannel[$person->getChannel()] ?? 0) + 1;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
                 // Le lien n'est parti nulle part : il ne doit pas traîner.
-                $this->availabilities->revoke($personne, $periode);
-                $echecs[self::firstName($personne)] = $e->getMessage();
+                $this->availabilities->revoke($person, $period);
+                $failures[self::firstName($person)] = $e->getMessage();
             }
             $this->em->persist($message);
             $this->em->flush();
         }
 
         // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
-        $joints = array_sum($parCanal);
-        if (0 === $joints + $deja && [] !== $injoignables && !$this->messenger->whatsappIsReady()) {
+        $reached = array_sum($byChannel);
+        if (0 === $reached + $already && [] !== $unreachable && !$this->messenger->whatsappIsReady()) {
             throw new \RuntimeException('WhatsApp is not configured.');
         }
         // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
-        if (0 === $joints && [] !== $echecs) {
-            throw new \RuntimeException(sprintf('aucun lien envoyé (%s).', reset($echecs)));
+        if (0 === $reached && [] !== $failures) {
+            throw new \RuntimeException(sprintf('aucun lien envoyé (%s).', reset($failures)));
         }
 
-        $resume = 0 === $joints ? 'Aucun lien envoyé.' : sprintf('%d lien(s) envoyé(s)'.' : %s.', $joints, Messenger::split($parCanal));
-        if ($deja > 0) {
-            $resume .= sprintf(' %d déjà envoyé(s) avant.', $deja);
+        $summary = 0 === $reached ? 'Aucun lien envoyé.' : sprintf('%d lien(s) envoyé(s)'.' : %s.', $reached, Messenger::split($byChannel));
+        if ($already > 0) {
+            $summary .= sprintf(' %d déjà envoyé(s) avant.', $already);
         }
-        $aPrevenir = [];
-        if ([] !== $injoignables) {
-            $aPrevenir[] = 'impossible à joindre : '.implode(', ', $injoignables);
+        $toNotify = [];
+        if ([] !== $unreachable) {
+            $toNotify[] = 'impossible à joindre : '.implode(', ', $unreachable);
         }
-        if ([] !== $echecs) {
-            $aPrevenir[] = 'envoi refusé : '.implode(', ', array_keys($echecs));
+        if ([] !== $failures) {
+            $toNotify[] = 'envoi refusé : '.implode(', ', array_keys($failures));
         }
-        if ([] !== $aPrevenir) {
-            $resume .= ' À prévenir autrement ('.implode(' ; ', $aPrevenir).').';
-            $this->em->persist(new \App\Entity\Alert($this->generator->quarterOf($periode), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités, ou invitez-les depuis leur fiche à choisir comment recevoir les messages.', mb_strtolower($periode->label()), implode(' ; ', $aPrevenir))));
+        if ([] !== $toNotify) {
+            $summary .= ' À prévenir autrement ('.implode(' ; ', $toNotify).').';
+            $this->em->persist(new \App\Entity\Alert($this->generator->quarterOf($period), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités, ou invitez-les depuis leur fiche à choisir comment recevoir les messages.', mb_strtolower($period->label()), implode(' ; ', $toNotify))));
             $this->em->flush();
         }
 
-        return $resume;
+        return $summary;
     }
 
-    private function alreadySent(\App\Entity\Person $personne, \DateTimeImmutable $debut): bool
+    private function alreadySent(\App\Entity\Person $person, \DateTimeImmutable $start): bool
     {
-        foreach ($this->sent->findBy(['person' => $personne, 'subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $debut]) as $message) {
+        foreach ($this->sent->findBy(['person' => $person, 'subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $start]) as $message) {
             if (null !== $message->getExternalId()) {
                 return true;
             }
@@ -120,8 +120,8 @@ final class LinkSending implements CycleStep
         return false;
     }
 
-    private static function firstName(\App\Entity\Person $personne): string
+    private static function firstName(\App\Entity\Person $person): string
     {
-        return $personne->getFirstName();
+        return $person->getFirstName();
     }
 }

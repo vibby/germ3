@@ -22,23 +22,23 @@ final class PersonLanguage
     ) {
     }
 
-    public function follow(Request $request, \App\Entity\Person $personne): void
+    public function follow(Request $request, \App\Entity\Person $person): void
     {
-        $choisie = $request->cookies->get(Languages::COOKIE);
-        if (Languages::isOffered($choisie)) {
-            $this->remember($personne, $choisie);
-        } elseif (null !== $personne->getLanguage()) {
-            $request->setLocale($personne->getLanguage());
-            $this->locales->setLocale($personne->getLanguage());
+        $picked = $request->cookies->get(Languages::COOKIE);
+        if (Languages::isOffered($picked)) {
+            $this->remember($person, $picked);
+        } elseif (null !== $person->getLanguage()) {
+            $request->setLocale($person->getLanguage());
+            $this->locales->setLocale($person->getLanguage());
         } elseif ($request->isMethod('POST')) {
-            $this->remember($personne, $request->getLocale());
+            $this->remember($person, $request->getLocale());
         }
     }
 
-    private function remember(\App\Entity\Person $personne, string $langue): void
+    private function remember(\App\Entity\Person $person, string $language): void
     {
-        if ($personne->getLanguage() !== $langue) {
-            $personne->setLanguage($langue);
+        if ($person->getLanguage() !== $language) {
+            $person->setLanguage($language);
             $this->em->flush();
         }
     }

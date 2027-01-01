@@ -25,20 +25,20 @@ final class LanguageChoice
     public function __invoke(RequestEvent $event): void
     {
         $request = $event->getRequest();
-        $deLAdresse = $request->attributes->get('_locale');
-        $langue = Languages::for($request, \is_string($deLAdresse) ? $deLAdresse : null);
+        $fromUrl = $request->attributes->get('_locale');
+        $language = Languages::for($request, \is_string($fromUrl) ? $fromUrl : null);
         $route = $request->attributes->get('_route');
 
-        if ($event->isMainRequest() && \is_string($route) && 'language' !== $route && \is_string($deLAdresse)
-            && $deLAdresse !== $langue && $request->isMethod('GET') && null !== Languages::chosen($request)) {
-            $adresse = $this->urls->generate($route, ['_locale' => $langue] + (array) $request->attributes->get('_route_params', []));
-            $requete = $request->getQueryString();
-            $event->setResponse(new RedirectResponse($adresse.(null === $requete ? '' : '?'.$requete)));
+        if ($event->isMainRequest() && \is_string($route) && 'language' !== $route && \is_string($fromUrl)
+            && $fromUrl !== $language && $request->isMethod('GET') && null !== Languages::chosen($request)) {
+            $address = $this->urls->generate($route, ['_locale' => $language] + (array) $request->attributes->get('_route_params', []));
+            $query = $request->getQueryString();
+            $event->setResponse(new RedirectResponse($address.(null === $query ? '' : '?'.$query)));
 
             return;
         }
 
-        $request->setLocale($langue);
-        $request->attributes->set('_locale', $langue);
+        $request->setLocale($language);
+        $request->attributes->set('_locale', $language);
     }
 }

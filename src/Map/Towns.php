@@ -10,12 +10,12 @@ interface Towns
      *
      * @throws \RuntimeException le service ne répond pas
      */
-    public function byName(string $commune): array;
+    public function byName(string $town): array;
 
     /**
      * @return list<string> les communes que dessert ce code postal, vide si aucune
      *
      * @throws \RuntimeException le service ne répond pas
      */
-    public function byPostcode(string $codePostal): array;
+    public function byPostcode(string $postcode): array;
 }

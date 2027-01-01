@@ -15,7 +15,7 @@ final class EventRepository extends ServiceEntityRepository
     }
 
     /** @return list<\App\Entity\Event> dans l'ordre d'affichage */
-    public function enOrdre(): array
+    public function inOrder(): array
     {
         return $this->findBy([], ['rank' => 'ASC', 'id' => 'ASC']);
     }

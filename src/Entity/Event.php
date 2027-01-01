@@ -48,19 +48,19 @@ class Event
     #[ORM\Column(name: 'section', length: 100, nullable: true)]
     private ?string $section;
 
-    public function __construct(string $libelle, \App\Entity\Venue $lieu, int $decalage = 0, ?string $heure = null, int $ordre = 0, ?string $section = null)
+    public function __construct(string $label, \App\Entity\Venue $venue, int $offset = 0, ?string $time = null, int $order = 0, ?string $section = null)
     {
-        $this->update($libelle, $lieu, $decalage, $heure, $ordre, $section);
+        $this->update($label, $venue, $offset, $time, $order, $section);
     }
 
-    public function update(string $libelle, \App\Entity\Venue $lieu, int $decalage, ?string $heure, int $ordre, ?string $section = null): void
+    public function update(string $label, \App\Entity\Venue $venue, int $offset, ?string $time, int $order, ?string $section = null): void
     {
         $this->section = null === $section || '' === trim($section) ? null : trim($section);
-        $this->label = $libelle;
-        $this->venue = $lieu;
-        $this->dayOffset = $decalage;
-        $this->time = '' === $heure ? null : $heure;
-        $this->rank = $ordre;
+        $this->label = $label;
+        $this->venue = $venue;
+        $this->dayOffset = $offset;
+        $this->time = '' === $time ? null : $time;
+        $this->rank = $order;
     }
 
     public function getId(): ?int
@@ -98,20 +98,20 @@ class Event
         return $this->section;
     }
 
-    public function opensItsSection(string $libelleNormalise): bool
+    public function opensItsSection(string $normalizedLabel): bool
     {
-        return null !== $this->section && Text::matches($this->section, $libelleNormalise);
+        return null !== $this->section && Text::matches($this->section, $normalizedLabel);
     }
 
-    public function sameSectionAs(self $autre): bool
+    public function sameSectionAs(self $other): bool
     {
-        return Text::label($this->section ?? '') === Text::label($autre->section ?? '');
+        return Text::label($this->section ?? '') === Text::label($other->section ?? '');
     }
 
     /** La date de l'événement la semaine d'un samedi (Y-m-d). */
-    public function dateForSaturday(string $samedi): string
+    public function dateForSaturday(string $saturday): string
     {
-        return 0 === $this->dayOffset ? $samedi : (new \DateTimeImmutable($samedi))->modify(sprintf('+%d days', $this->dayOffset))->format('Y-m-d');
+        return 0 === $this->dayOffset ? $saturday : (new \DateTimeImmutable($saturday))->modify(sprintf('+%d days', $this->dayOffset))->format('Y-m-d');
     }
 
     /** Le samedi de la colonne du Sheet pour une date de l'événement (Y-m-d). */

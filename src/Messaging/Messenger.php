@@ -44,18 +44,18 @@ final class Messenger
     /**
      * « 1 par WhatsApp, 2 par e-mail ».
      *
-     * @param array<string, int> $parCanal
+     * @param array<string, int> $byChannel
      */
-    public static function split(array $parCanal): string
+    public static function split(array $byChannel): string
     {
-        $morceaux = [];
-        foreach (\App\Entity\Person::CHANNELS as $canal => $libelle) {
-            if (($parCanal[$canal] ?? 0) > 0) {
-                $morceaux[] = sprintf('%d par %s', $parCanal[$canal], \App\Entity\Person::CHANNEL_EMAIL === $canal ? 'e-mail' : $libelle);
+        $parts = [];
+        foreach (\App\Entity\Person::CHANNELS as $channel => $label) {
+            if (($byChannel[$channel] ?? 0) > 0) {
+                $parts[] = sprintf('%d par %s', $byChannel[$channel], \App\Entity\Person::CHANNEL_EMAIL === $channel ? 'e-mail' : $label);
             }
         }
 
-        return implode(', ', $morceaux);
+        return implode(', ', $parts);
     }
 
     public function whatsappIsReady(): bool
@@ -64,22 +64,22 @@ final class Messenger
     }
 
     /** Pourquoi on ne peut pas écrire à cette personne, ou null. */
-    public function obstacle(\App\Entity\Person $personne): ?string
+    public function obstacle(\App\Entity\Person $person): ?string
     {
-        if ($personne->receivesByEmail()) {
-            return null === $personne->getEmail() ? 'pas d’adresse e-mail' : null;
+        if ($person->receivesByEmail()) {
+            return null === $person->getEmail() ? 'pas d’adresse e-mail' : null;
         }
-        if ($personne->receivesByTelegram()) {
+        if ($person->receivesByTelegram()) {
             return match (true) {
                 !$this->telegramSettings->isConfigured() => 'Telegram n’est pas configuré',
-                null === $personne->getTelegramChat() => 'n’a pas encore ouvert le bot Telegram',
+                null === $person->getTelegramChat() => 'n’a pas encore ouvert le bot Telegram',
                 default => null,
             };
         }
 
         return match (true) {
-            null === $personne->getPhone() => 'WhatsApp sans numéro',
-            null === $personne->getWhatsappConsentAt() => 'WhatsApp sans son accord',
+            null === $person->getPhone() => 'WhatsApp sans numéro',
+            null === $person->getWhatsappConsentAt() => 'WhatsApp sans son accord',
             !$this->settings->isConfigured() => 'WhatsApp n’est pas configuré',
             default => null,
         };
@@ -88,79 +88,79 @@ final class Messenger
     /**
      * Envoie le message du journal et note comment il est parti.
      *
-     * @param list<string> $parametres valeurs de {{1}}, {{2}}… du modèle WhatsApp
-     * @param ?string      $jetonDisponibilites lien personnel vers les disponibilités, si le message en a un
-     * @param list<string> $reponses    les réponses possibles, parmi Reply::*
+     * @param list<string> $parameters valeurs de {{1}}, {{2}}… du modèle WhatsApp
+     * @param ?string      $availabilityToken lien personnel vers les disponibilités, si le message en a un
+     * @param list<string> $replies    les réponses possibles, parmi Reply::*
      *
      * @throws SendRefused
      */
-    public function send(\App\Entity\SentMessage $message, string $modele, array $parametres, ?string $jetonDisponibilites = null, array $reponses = []): void
+    public function send(\App\Entity\SentMessage $message, string $template, array $parameters, ?string $availabilityToken = null, array $replies = []): void
     {
-        $personne = $message->getPerson();
-        if ($personne->receivesByTelegram()) {
+        $person = $message->getPerson();
+        if ($person->receivesByTelegram()) {
             // Court : Telegram limite les données d'un bouton à 64 octets.
-            $jeton = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
-            $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $jeton);
-            $boutons = array_map(fn (string $r) => ['texte' => Reply::label($r), 'reponse' => Reply::buttonPayload($jeton, $r)], $reponses);
-            if (null !== $jetonDisponibilites) {
-                $boutons[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($personne), 'jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
+            $token = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
+            $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $token);
+            $buttons = array_map(fn (string $r) => ['texte' => Reply::label($r), 'reponse' => Reply::buttonPayload($token, $r)], $replies);
+            if (null !== $availabilityToken) {
+                $buttons[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($person), 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
             }
-            $message->sent($this->telegram->send((string) $personne->getTelegramChat(), $message->getText(), $boutons));
+            $message->sent($this->telegram->send((string) $person->getTelegramChat(), $message->getText(), $buttons));
 
             return;
         }
-        if (!$personne->receivesByEmail()) {
-            $message->sent($this->whatsapp->sendTemplate((string) $personne->getPhone(), $modele, WhatsappSettings::LANGUAGE, $parametres, $jetonDisponibilites));
+        if (!$person->receivesByEmail()) {
+            $message->sent($this->whatsapp->sendTemplate((string) $person->getPhone(), $template, WhatsappSettings::LANGUAGE, $parameters, $availabilityToken));
 
             return;
         }
 
-        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $message->byChannel(\App\Entity\Person::CHANNEL_EMAIL, $jeton);
-        $liens = [];
-        foreach ($reponses as $reponse) {
-            $liens[] = ['texte' => Reply::label($reponse), 'adresse' => $this->urls->generate('reply', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton, 'reponse' => $reponse], UrlGeneratorInterface::ABSOLUTE_URL)];
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $message->byChannel(\App\Entity\Person::CHANNEL_EMAIL, $token);
+        $links = [];
+        foreach ($replies as $response) {
+            $links[] = ['texte' => Reply::label($response), 'adresse' => $this->urls->generate('reply', ['_locale' => InLanguage::of($person), 'token' => $token, 'response' => $response], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
-        if (null !== $jetonDisponibilites) {
-            $liens[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($personne), 'jeton' => $jetonDisponibilites], UrlGeneratorInterface::ABSOLUTE_URL)];
+        if (null !== $availabilityToken) {
+            $links[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($person), 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
-        $this->email($personne, self::subject($message), $message->getText(), $liens);
+        $this->email($person, self::subject($message), $message->getText(), $links);
         $message->sent('email');
     }
 
     /** Un mot sans réponse attendue (« Merci, c'est noté »). Un échec est seulement noté dans le journal. */
-    public function write(\App\Entity\Person $personne, string $texte): void
+    public function write(\App\Entity\Person $person, string $text): void
     {
         try {
-            if ($personne->receivesByTelegram()) {
-                if (null !== $personne->getTelegramChat()) {
-                    $this->telegram->send($personne->getTelegramChat(), $texte);
+            if ($person->receivesByTelegram()) {
+                if (null !== $person->getTelegramChat()) {
+                    $this->telegram->send($person->getTelegramChat(), $text);
                 }
-            } elseif ($personne->receivesByEmail()) {
-                if (null !== $personne->getEmail()) {
-                    $this->email($personne, 'Planning : '.mb_strimwidth($texte, 0, 60, '…'), $texte, []);
+            } elseif ($person->receivesByEmail()) {
+                if (null !== $person->getEmail()) {
+                    $this->email($person, 'Planning : '.mb_strimwidth($text, 0, 60, '…'), $text, []);
                 }
-            } elseif (null !== $personne->getPhone()) {
-                $this->whatsapp->sendText($personne->getPhone(), $texte);
+            } elseif (null !== $person->getPhone()) {
+                $this->whatsapp->sendText($person->getPhone(), $text);
             }
         } catch (\Throwable $e) {
-            $this->logger->info('Message à {nom} non envoyé : {erreur}', ['nom' => $personne->getName(), 'erreur' => $e->getMessage()]);
+            $this->logger->info('Message à {nom} non envoyé : {erreur}', ['nom' => $person->getName(), 'erreur' => $e->getMessage()]);
         }
     }
 
     /**
-     * @param list<array{texte: string, adresse: string}> $liens
+     * @param list<array{texte: string, adresse: string}> $links
      *
      * @throws SendRefused
      */
-    private function email(\App\Entity\Person $personne, string $objet, string $texte, array $liens): void
+    private function email(\App\Entity\Person $person, string $subject, string $text, array $links): void
     {
         // Au pied de chaque e-mail : sans réponse possible au bot, c'est le seul chemin vers ses services et ses réglages.
-        $variables = ['texte' => $texte, 'liens' => $liens, 'pied' => null === $personne->getId() ? [] : $this->personalLinks->create($personne)];
+        $variables = ['texte' => $text, 'liens' => $links, 'pied' => null === $person->getId() ? [] : $this->personalLinks->create($person)];
         try {
             $this->mailer->send((new Email())
-                ->to((string) $personne->getEmail())
-                ->subject($objet)
+                ->to((string) $person->getEmail())
+                ->subject($subject)
                 ->text($this->twig->render('messaging/email.txt.twig', $variables))
                 ->html($this->twig->render('messaging/email.html.twig', $variables)));
         } catch (TransportExceptionInterface $e) {

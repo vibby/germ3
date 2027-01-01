@@ -15,7 +15,7 @@
                     {% for canal in m.canaux %}<twig:Badge :tone="canal.isConfigured ? 'ok' : 'neutral'">{{ canal.label }}</twig:Badge>{% endfor %}
                 </p>
                 {% for canal in m.canaux|filter(c => c.statusIsSlow(m.modele)) %}
-                    <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: m.modele.code, canal: canal.code}) }}" data-url="{{ path('settings_message_status', {code: m.modele.code, canal: canal.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
+                    <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: m.modele.code, channel: canal.code}) }}" data-url="{{ path('settings_message_status', {code: m.modele.code, channel: canal.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
                 {% endfor %}
                 <p><a href="{{ path('settings_message', {code: m.modele.code}) }}">{{ 'Edit the text'|trans }}</a></p>
             </twig:Card>

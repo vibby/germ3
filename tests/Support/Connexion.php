@@ -7,10 +7,10 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 /** Ouvre une session avec le compte de secours « admin ». */
 trait Connexion
 {
-    private static function connecter(KernelBrowser $client): KernelBrowser
+    private static function connect(KernelBrowser $client): KernelBrowser
     {
-        $secours = static::getContainer()->get('security.user.provider.concrete.secours');
-        $client->loginUser($secours->loadUserByIdentifier('admin'), 'main');
+        $rescue = static::getContainer()->get('security.user.provider.concrete.secours');
+        $client->loginUser($rescue->loadUserByIdentifier('admin'), 'main');
 
         return $client;
     }

@@ -36,48 +36,48 @@ final class Calendar
     ) {
     }
 
-    public function token(\App\Entity\Person $personne): string
+    public function token(\App\Entity\Person $person): string
     {
-        $signature = hash_hmac('sha256', sprintf('agenda:%d:%d', $personne->getId(), $personne->getCalendarVersion()), $this->secret, true);
+        $signature = hash_hmac('sha256', sprintf('agenda:%d:%d', $person->getId(), $person->getCalendarVersion()), $this->secret, true);
 
         return rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
     }
 
     /** L'adresse https du flux. */
-    public function url(\App\Entity\Person $personne): string
+    public function url(\App\Entity\Person $person): string
     {
-        return $this->urls->generate('calendar_feed', ['_locale' => InLanguage::of($personne), 'id' => $personne->getId(), 'jeton' => $this->token($personne)], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urls->generate('calendar_feed', ['_locale' => InLanguage::of($person), 'id' => $person->getId(), 'token' => $this->token($person)], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     /** Pour l'iPhone, le Mac et Outlook : le lien ouvre l'abonnement. */
-    public function webcalUrl(\App\Entity\Person $personne): string
+    public function webcalUrl(\App\Entity\Person $person): string
     {
-        return (string) preg_replace('#^https?://#', 'webcal://', $this->url($personne));
+        return (string) preg_replace('#^https?://#', 'webcal://', $this->url($person));
     }
 
-    public function googleUrl(\App\Entity\Person $personne): string
+    public function googleUrl(\App\Entity\Person $person): string
     {
-        return 'https://calendar.google.com/calendar/render?cid='.rawurlencode($this->webcalUrl($personne));
+        return 'https://calendar.google.com/calendar/render?cid='.rawurlencode($this->webcalUrl($person));
     }
 
     /** @return array{https: string, webcal: string, google: string} */
-    public function links(\App\Entity\Person $personne): array
+    public function links(\App\Entity\Person $person): array
     {
-        return ['https' => $this->url($personne), 'webcal' => $this->webcalUrl($personne), 'google' => $this->googleUrl($personne)];
+        return ['https' => $this->url($person), 'webcal' => $this->webcalUrl($person), 'google' => $this->googleUrl($person)];
     }
 
-    public function find(int $id, string $jeton): ?\App\Entity\Person
+    public function find(int $id, string $token): ?\App\Entity\Person
     {
-        $personne = $this->em->find(\App\Entity\Person::class, $id);
+        $person = $this->em->find(\App\Entity\Person::class, $id);
 
-        return null !== $personne && hash_equals($this->token($personne), $jeton) ? $personne : null;
+        return null !== $person && hash_equals($this->token($person), $token) ? $person : null;
     }
 
     /** Le flux iCal (RFC 5545) des services de la personne. */
-    public function ics(\App\Entity\Person $personne): string
+    public function ics(\App\Entity\Person $person): string
     {
-        $maintenant = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
-        $lignes = [
+        $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
+        $rows = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//germ//Planning des services//FR',
@@ -89,43 +89,43 @@ final class Calendar
             'X-PUBLISHED-TTL:PT6H',
             ...self::timezone(),
         ];
-        $hote = (string) parse_url($this->urls->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL), \PHP_URL_HOST);
-        foreach ($this->services($personne) as $service) {
-            $evenement = $service->getDuty()->getEvent();
+        $host = (string) parse_url($this->urls->generate('home', [], UrlGeneratorInterface::ABSOLUTE_URL), \PHP_URL_HOST);
+        foreach ($this->services($person) as $service) {
+            $event = $service->getDuty()->getEvent();
             $date = $service->getDate();
-            $heure = $evenement->getTime();
+            $time = $event->getTime();
             $evt = [
                 'BEGIN:VEVENT',
-                sprintf('UID:service-%d@%s', $service->getId(), $hote),
-                'DTSTAMP:'.$maintenant->format('Ymd\THis\Z'),
+                sprintf('UID:service-%d@%s', $service->getId(), $host),
+                'DTSTAMP:'.$now->format('Ymd\THis\Z'),
                 'LAST-MODIFIED:'.$service->getModifiedAt()->setTimezone(new \DateTimeZone('UTC'))->format('Ymd\THis\Z'),
             ];
-            if (null !== $heure && 1 === preg_match('/^(\d{1,2}):(\d{2})$/', $heure, $hm)) {
-                $debut = new \DateTimeImmutable($date->format('Y-m-d').' '.sprintf('%02d:%02d', $hm[1], $hm[2]), new \DateTimeZone(self::TIMEZONE));
-                $evt[] = 'DTSTART;TZID='.self::TIMEZONE.':'.$debut->format('Ymd\THis');
-                $evt[] = 'DTEND;TZID='.self::TIMEZONE.':'.$debut->add(new \DateInterval(self::OPEN_DURATION))->format('Ymd\THis');
+            if (null !== $time && 1 === preg_match('/^(\d{1,2}):(\d{2})$/', $time, $hm)) {
+                $start = new \DateTimeImmutable($date->format('Y-m-d').' '.sprintf('%02d:%02d', $hm[1], $hm[2]), new \DateTimeZone(self::TIMEZONE));
+                $evt[] = 'DTSTART;TZID='.self::TIMEZONE.':'.$start->format('Ymd\THis');
+                $evt[] = 'DTEND;TZID='.self::TIMEZONE.':'.$start->add(new \DateInterval(self::OPEN_DURATION))->format('Ymd\THis');
             } else {
                 $evt[] = 'DTSTART;VALUE=DATE:'.$date->format('Ymd');
                 $evt[] = 'DTEND;VALUE=DATE:'.$date->modify('+1 day')->format('Ymd');
                 $evt[] = 'TRANSP:TRANSPARENT';
             }
-            $confirme = Status::Confirmed === $service->getStatus();
-            $evt[] = 'SUMMARY:'.self::text(sprintf('%s · %s', $service->getDuty()->getLabel(), $evenement->getLabel()));
-            $evt[] = 'LOCATION:'.self::text($evenement->getVenue()->getName());
-            $evt[] = 'DESCRIPTION:'.self::text(sprintf("%s : %s.\nTu ne peux pas venir ? Dis-le à l’assistant du planning, ou sur ta page de services.", $service->getDuty()->getLabel(), $confirme ? 'confirmé' : 'pas encore confirmé'));
-            $evt[] = 'STATUS:'.($confirme ? 'CONFIRMED' : 'TENTATIVE');
+            $confirmed = Status::Confirmed === $service->getStatus();
+            $evt[] = 'SUMMARY:'.self::text(sprintf('%s · %s', $service->getDuty()->getLabel(), $event->getLabel()));
+            $evt[] = 'LOCATION:'.self::text($event->getVenue()->getName());
+            $evt[] = 'DESCRIPTION:'.self::text(sprintf("%s : %s.\nTu ne peux pas venir ? Dis-le à l’assistant du planning, ou sur ta page de services.", $service->getDuty()->getLabel(), $confirmed ? 'confirmé' : 'pas encore confirmé'));
+            $evt[] = 'STATUS:'.($confirmed ? 'CONFIRMED' : 'TENTATIVE');
             $evt[] = 'END:VEVENT';
-            array_push($lignes, ...$evt);
+            array_push($rows, ...$evt);
         }
-        $lignes[] = 'END:VCALENDAR';
+        $rows[] = 'END:VCALENDAR';
 
-        return implode("\r\n", array_map(self::fold(...), $lignes))."\r\n";
+        return implode("\r\n", array_map(self::fold(...), $rows))."\r\n";
     }
 
     /** @return list<\App\Entity\Assignment> sauf ceux dont la personne s'est désistée */
-    private function services(\App\Entity\Person $personne): array
+    private function services(\App\Entity\Person $person): array
     {
-        $depuis = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify(self::SINCE)->format('Y-m-d'));
+        $since = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify(self::SINCE)->format('Y-m-d'));
 
         return $this->em->createQueryBuilder()
             ->select('a', 'p', 'e', 'l')
@@ -136,34 +136,34 @@ final class Calendar
             ->where('a.person = :personne')
             ->andWhere('a.date >= :depuis')
             ->andWhere('a.status != :refuse')
-            ->setParameter('personne', $personne)
-            ->setParameter('depuis', $depuis, Types::DATE_IMMUTABLE)
+            ->setParameter('personne', $person)
+            ->setParameter('depuis', $since, Types::DATE_IMMUTABLE)
             ->setParameter('refuse', Status::Refused)
             ->orderBy('a.date', 'ASC')
             ->addOrderBy('a.position', 'ASC')
             ->getQuery()->getResult();
     }
 
-    private static function text(string $texte): string
+    private static function text(string $text): string
     {
-        return strtr($texte, ['\\' => '\\\\', ';' => '\;', ',' => '\,', "\r\n" => '\n', "\n" => '\n']);
+        return strtr($text, ['\\' => '\\\\', ';' => '\;', ',' => '\,', "\r\n" => '\n', "\n" => '\n']);
     }
 
     /** Lignes de 75 octets au plus, sans couper un caractère. */
-    private static function fold(string $ligne): string
+    private static function fold(string $row): string
     {
-        $morceaux = [];
-        while (\strlen($ligne) > 75) {
-            $coupe = 75 - ([] === $morceaux ? 0 : 1);
-            while ($coupe > 0 && 0x80 === (\ord($ligne[$coupe]) & 0xC0)) {
-                --$coupe;
+        $parts = [];
+        while (\strlen($row) > 75) {
+            $cut = 75 - ([] === $parts ? 0 : 1);
+            while ($cut > 0 && 0x80 === (\ord($row[$cut]) & 0xC0)) {
+                --$cut;
             }
-            $morceaux[] = substr($ligne, 0, $coupe);
-            $ligne = substr($ligne, $coupe);
+            $parts[] = substr($row, 0, $cut);
+            $row = substr($row, $cut);
         }
-        $morceaux[] = $ligne;
+        $parts[] = $row;
 
-        return implode("\r\n ", $morceaux);
+        return implode("\r\n ", $parts);
     }
 
     /** @return list<string> le fuseau de Paris, heure d'été comprise */

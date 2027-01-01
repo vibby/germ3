@@ -32,12 +32,12 @@ final class Templates
     /** @return array<string, MessageTemplate> */
     public function all(): array
     {
-        $modeles = [];
+        $templates = [];
         foreach (self::CODES as $code) {
-            $modeles[$code] = $this->template($code);
+            $templates[$code] = $this->template($code);
         }
 
-        return $modeles;
+        return $templates;
     }
 
     public function exists(string $code): bool
@@ -85,13 +85,13 @@ final class Templates
 
     public function text(string $code): string
     {
-        $texte = $this->settings->read('message_'.$code);
-        if (null !== $texte && '' !== $texte) {
-            return $texte;
+        $text = $this->settings->read('message_'.$code);
+        if (null !== $text && '' !== $text) {
+            return $text;
         }
         // Avant les messages communs à tous les canaux, seul le rappel se modifiait, pour WhatsApp.
-        if ('rappel' === $code && '' !== ($ancien = (string) $this->settings->read('whatsapp_texte'))) {
-            return $ancien;
+        if ('rappel' === $code && '' !== ($old = (string) $this->settings->read('whatsapp_texte'))) {
+            return $old;
         }
 
         return $this->template($code)->default;
@@ -102,34 +102,34 @@ final class Templates
         return $this->text($code) !== $this->template($code)->default;
     }
 
-    /** @param list<string> $valeurs */
-    public function fill(string $code, array $valeurs): string
+    /** @param list<string> $values */
+    public function fill(string $code, array $values): string
     {
-        return $this->template($code)->fill($this->text($code), $valeurs);
+        return $this->template($code)->fill($this->text($code), $values);
     }
 
     /** L'appelant a vérifié le texte (erreurDeTexte et chaque canal). */
-    public function save(string $code, string $texte): void
+    public function save(string $code, string $text): void
     {
-        $this->settings->write('message_'.$code, $texte === $this->template($code)->default ? '' : $texte);
+        $this->settings->write('message_'.$code, $text === $this->template($code)->default ? '' : $text);
     }
 
     /** Les règles communes à tous les canaux. */
-    public static function textError(MessageTemplate $modele, string $texte): string|TranslatableInterface|null
+    public static function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
     {
-        $n = \count($modele->variables);
-        $attendues = array_map('strval', $n > 0 ? range(1, $n) : []);
-        preg_match_all('/\{\{(\d+)\}\}/', $texte, $trouves);
-        $variables = $trouves[1];
+        $n = \count($template->variables);
+        $expectedOnes = array_map('strval', $n > 0 ? range(1, $n) : []);
+        preg_match_all('/\{\{(\d+)\}\}/', $text, $foundOnes);
+        $variables = $foundOnes[1];
         sort($variables);
-        $liste = array_map(static fn (string $v) => '{{'.$v.'}}', $attendues);
-        $enMots = \count($liste) > 1 ? t('%liste% and %dernier%', ['%liste%' => implode(', ', \array_slice($liste, 0, -1)), '%dernier%' => end($liste)]) : ($liste[0] ?? '');
+        $list = array_map(static fn (string $v) => '{{'.$v.'}}', $expectedOnes);
+        $inWords = \count($list) > 1 ? t('%liste% and %dernier%', ['%liste%' => implode(', ', \array_slice($list, 0, -1)), '%dernier%' => end($list)]) : ($list[0] ?? '');
 
         return match (true) {
-            '' === trim($texte) => 'Write the text of the message.',
+            '' === trim($text) => 'Write the text of the message.',
             0 === $n && [] !== $variables => 'This message has no variable: remove the {{…}}.',
-            $n > 0 && $attendues !== $variables => t('The text must contain each of %variables% once.', ['%variables%' => $enMots]),
-            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{\d+\}\}/', '', $texte)) => $n > 0 ? t('Braces are only for writing %variables%.', ['%variables%' => $enMots]) : 'Remove the braces.',
+            $n > 0 && $expectedOnes !== $variables => t('The text must contain each of %variables% once.', ['%variables%' => $inWords]),
+            1 === preg_match('/[{}]/', (string) preg_replace('/\{\{\d+\}\}/', '', $text)) => $n > 0 ? t('Braces are only for writing %variables%.', ['%variables%' => $inWords]) : 'Remove the braces.',
             default => null,
         };
     }

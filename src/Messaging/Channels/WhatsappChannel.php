@@ -50,48 +50,48 @@ final class WhatsappChannel implements MessageChannel
         return $this->settings->isConfigured();
     }
 
-    public function textError(MessageTemplate $modele, string $texte): string|TranslatableInterface|null
+    public function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
     {
-        if (null === $modele->whatsappName) {
-            return mb_strlen($texte) > self::MAX_FREE_TEXT ? t('The text exceeds %n% characters.', ['%n%' => self::MAX_FREE_TEXT]) : null;
+        if (null === $template->whatsappName) {
+            return mb_strlen($text) > self::MAX_FREE_TEXT ? t('The text exceeds %n% characters.', ['%n%' => self::MAX_FREE_TEXT]) : null;
         }
 
         return match (true) {
-            mb_strlen($texte) > self::MAX_TEXT => t('The text exceeds %n% characters, Meta’s limit.', ['%n%' => self::MAX_TEXT]),
-            1 === preg_match('/^\s*\{\{|\}\}[\s\p{P}]*$/u', $texte) => 'Meta refuses a text that starts or ends with a {{…}} variable: add words before or after.',
-            1 === preg_match('/\}\}\s*\{\{/', $texte) => 'Meta refuses two variables side by side: separate them with words.',
+            mb_strlen($text) > self::MAX_TEXT => t('The text exceeds %n% characters, Meta’s limit.', ['%n%' => self::MAX_TEXT]),
+            1 === preg_match('/^\s*\{\{|\}\}[\s\p{P}]*$/u', $text) => 'Meta refuses a text that starts or ends with a {{…}} variable: add words before or after.',
+            1 === preg_match('/\}\}\s*\{\{/', $text) => 'Meta refuses two variables side by side: separate them with words.',
             default => null,
         };
     }
 
-    public function publish(MessageTemplate $modele, string $texte): string|TranslatableInterface
+    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface
     {
-        if (null === $modele->whatsappName) {
+        if (null === $template->whatsappName) {
             return 'WhatsApp: used from now on (free text, no approval).';
         }
         if (!$this->settings->canManageTemplate()) {
             return 'WhatsApp: to be submitted to Meta once the WhatsApp account is linked (account ID and token).';
         }
-        $chezMeta = $this->client->readTemplate($modele->whatsappName, WhatsappSettings::LANGUAGE);
-        if (null !== $chezMeta && self::isUpToDate($chezMeta, $modele, $texte)) {
+        $atMeta = $this->client->readTemplate($template->whatsappName, WhatsappSettings::LANGUAGE);
+        if (null !== $atMeta && self::isUpToDate($atMeta, $template, $text)) {
             return 'WhatsApp: Meta already has this text.';
         }
-        if (null !== $chezMeta && !$chezMeta->isEditable()) {
-            throw SendRefused::translatable('Meta accepts no change while the template is %statut%: submit it later from this page. Meanwhile, WhatsApp sends the old text.', ['%statut%' => t($chezMeta->readableStatus())]);
+        if (null !== $atMeta && !$atMeta->isEditable()) {
+            throw SendRefused::translatable('Meta accepts no change while the template is %statut%: submit it later from this page. Meanwhile, WhatsApp sends the old text.', ['%statut%' => t($atMeta->readableStatus())]);
         }
-        $this->client->submitTemplate($chezMeta?->id, $modele->whatsappName, WhatsappSettings::LANGUAGE, $texte, $modele->example, $modele->buttons, $modele->link ? $this->button() : null);
+        $this->client->submitTemplate($atMeta?->id, $template->whatsappName, WhatsappSettings::LANGUAGE, $text, $template->example, $template->buttons, $template->link ? $this->button() : null);
 
         return 'WhatsApp: submitted to Meta; it will be sent once Meta has approved it.';
     }
 
-    public function statusIsSlow(MessageTemplate $modele): bool
+    public function statusIsSlow(MessageTemplate $template): bool
     {
-        return null !== $modele->whatsappName && $this->settings->canManageTemplate();
+        return null !== $template->whatsappName && $this->settings->canManageTemplate();
     }
 
-    public function status(MessageTemplate $modele, string $texte): ChannelStatus
+    public function status(MessageTemplate $template, string $text): ChannelStatus
     {
-        if (null === $modele->whatsappName) {
+        if (null === $template->whatsappName) {
             return new ChannelStatus($this->isConfigured() ? 'ok' : 'neutral', 'Sent as it is, with no template to approve: it is a reply within 24 hours.');
         }
         if (!$this->settings->canManageTemplate()) {
@@ -100,48 +100,48 @@ final class WhatsappChannel implements MessageChannel
                 : 'WhatsApp is not configured.');
         }
         try {
-            $chezMeta = $this->client->readTemplate($modele->whatsappName, WhatsappSettings::LANGUAGE);
+            $atMeta = $this->client->readTemplate($template->whatsappName, WhatsappSettings::LANGUAGE);
         } catch (SendRefused $e) {
             return new ChannelStatus('error', t('Status at Meta unreadable: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
-        $nom = ['%modele%' => $modele->whatsappName];
-        if (null === $chezMeta) {
-            return new ChannelStatus('warning', t('Template %modele% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $nom), null, 'Submit to Meta');
+        $name = ['%modele%' => $template->whatsappName];
+        if (null === $atMeta) {
+            return new ChannelStatus('warning', t('Template %modele% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $name), null, 'Submit to Meta');
         }
-        $categorie = 'UTILITY' !== $chezMeta->category ? t('Meta classified it in category %categorie%, not “Utility”: the price is different.', ['%categorie%' => $chezMeta->category]) : null;
-        $modifiable = $chezMeta->isEditable();
-        if (!self::isUpToDate($chezMeta, $modele, $texte)) {
+        $category = 'UTILITY' !== $atMeta->category ? t('Meta classified it in category %categorie%, not “Utility”: the price is different.', ['%categorie%' => $atMeta->category]) : null;
+        $editable = $atMeta->isEditable();
+        if (!self::isUpToDate($atMeta, $template, $text)) {
             return new ChannelStatus('warning',
-                $chezMeta->text !== $texte ? t('Template %modele% at Meta: WhatsApp still sends the old text.', $nom) : t('Template %modele% at Meta: the buttons have changed in germ.', $nom),
-                $modifiable ? new Phrases('Submit this text to have it checked.', $categorie) : t('The template is %statut%: Meta accepts no change for the moment.', ['%statut%' => t($chezMeta->readableStatus())]),
-                $modifiable ? 'Submit to Meta' : null,
-                $chezMeta->text !== $texte ? $chezMeta->text : null,
+                $atMeta->text !== $text ? t('Template %modele% at Meta: WhatsApp still sends the old text.', $name) : t('Template %modele% at Meta: the buttons have changed in germ.', $name),
+                $editable ? new Phrases('Submit this text to have it checked.', $category) : t('The template is %statut%: Meta accepts no change for the moment.', ['%statut%' => t($atMeta->readableStatus())]),
+                $editable ? 'Submit to Meta' : null,
+                $atMeta->text !== $text ? $atMeta->text : null,
             );
         }
 
-        return match ($chezMeta->status) {
-            'APPROVED' => new ChannelStatus('ok', t('Template %modele% at Meta: approved. WhatsApp sends this text.', $nom), $categorie),
-            'PENDING' => new ChannelStatus('warning', t('Template %modele% at Meta: under review. These messages are refused until it is approved.', $nom), $categorie),
-            'REJECTED' => new ChannelStatus('error', $chezMeta->reason
-                ? t('Template %modele% at Meta: refused (reason: %motif%). Change the text and save it again.', [...$nom, '%motif%' => $chezMeta->reason])
-                : t('Template %modele% at Meta: refused. Change the text and save it again.', $nom), $categorie, 'Submit to Meta again'),
-            default => new ChannelStatus('warning', t('Template %modele% at Meta: %statut%.', [...$nom, '%statut%' => t($chezMeta->readableStatus())]), $categorie),
+        return match ($atMeta->status) {
+            'APPROVED' => new ChannelStatus('ok', t('Template %modele% at Meta: approved. WhatsApp sends this text.', $name), $category),
+            'PENDING' => new ChannelStatus('warning', t('Template %modele% at Meta: under review. These messages are refused until it is approved.', $name), $category),
+            'REJECTED' => new ChannelStatus('error', $atMeta->reason
+                ? t('Template %modele% at Meta: refused (reason: %motif%). Change the text and save it again.', [...$name, '%motif%' => $atMeta->reason])
+                : t('Template %modele% at Meta: refused. Change the text and save it again.', $name), $category, 'Submit to Meta again'),
+            default => new ChannelStatus('warning', t('Template %modele% at Meta: %statut%.', [...$name, '%statut%' => t($atMeta->readableStatus())]), $category),
         };
     }
 
-    private static function isUpToDate(WhatsappTemplate $chezMeta, MessageTemplate $modele, string $texte): bool
+    private static function isUpToDate(WhatsappTemplate $atMeta, MessageTemplate $template, string $text): bool
     {
         // Meta rend le bouton lien d'abord, puis les réponses rapides.
-        $boutons = [...($modele->link ? [LinkSending::BUTTON] : []), ...$modele->buttons];
+        $buttons = [...($template->link ? [LinkSending::BUTTON] : []), ...$template->buttons];
 
-        return $chezMeta->text === $texte && \in_array($chezMeta->buttons, [null, $boutons], true);
+        return $atMeta->text === $text && \in_array($atMeta->buttons, [null, $buttons], true);
     }
 
     /** Le bouton lien vers la page des disponibilités ; Meta veut une adresse d'exemple. */
     private function button(): array
     {
-        $adresse = $this->urls->generate('availability', ['_locale' => 'fr', 'jeton' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
+        $address = $this->urls->generate('availability', ['_locale' => 'fr', 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
 
-        return ['texte' => LinkSending::BUTTON, 'adresse' => str_replace('JETON', '{{1}}', $adresse), 'exemple' => str_replace('JETON', 'exemple', $adresse)];
+        return ['texte' => LinkSending::BUTTON, 'adresse' => str_replace('JETON', '{{1}}', $address), 'exemple' => str_replace('JETON', 'exemple', $address)];
     }
 }

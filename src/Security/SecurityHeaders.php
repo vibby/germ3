@@ -23,19 +23,19 @@ final class SecurityHeaders
         if (!$event->isMainRequest()) {
             return;
         }
-        $entetes = $event->getResponse()->headers;
-        $defauts = [
+        $headers = $event->getResponse()->headers;
+        $defaults = [
             'X-Frame-Options' => 'DENY',
             'Content-Security-Policy' => "frame-ancestors 'none'",
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
         ];
         if ($event->getRequest()->isSecure()) {
-            $defauts['Strict-Transport-Security'] = 'max-age=31536000';
+            $defaults['Strict-Transport-Security'] = 'max-age=31536000';
         }
-        foreach ($defauts as $nom => $valeur) {
-            if (!$entetes->has($nom)) {
-                $entetes->set($nom, $valeur);
+        foreach ($defaults as $name => $value) {
+            if (!$headers->has($name)) {
+                $headers->set($name, $value);
             }
         }
     }

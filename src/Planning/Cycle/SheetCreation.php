@@ -33,30 +33,30 @@ final class SheetCreation implements CycleStep
         return 'sheet';
     }
 
-    public function run(QuarterPeriod $periode): string
+    public function run(QuarterPeriod $period): string
     {
-        if (null !== $existant = $this->generator->quarterOf($periode)) {
-            return sprintf('le Google Sheet « %s » était déjà relié.', $existant->getLabel());
+        if (null !== $existingOne = $this->generator->quarterOf($period)) {
+            return sprintf('le Google Sheet « %s » était déjà relié.', $existingOne->getLabel());
         }
-        $precedent = $this->generator->quarterOf($periode->previous());
-        if (null !== $precedent && $this->generator->nextPeriod($precedent)?->code() === $periode->code()) {
-            $nouveau = $this->generator->generate($precedent);
-            $resume = sprintf('Google Sheet « %s » créé à partir de « %s ».', $nouveau->getLabel(), $precedent->getLabel());
+        $previous = $this->generator->quarterOf($period->previous());
+        if (null !== $previous && $this->generator->nextPeriod($previous)?->code() === $period->code()) {
+            $new = $this->generator->generate($previous);
+            $summary = sprintf('Google Sheet « %s » créé à partir de « %s ».', $new->getLabel(), $previous->getLabel());
         } else {
-            $nouveau = $this->generator->generateBlank($periode);
-            $resume = sprintf('Google Sheet vierge « %s » créé.', $nouveau->getLabel());
+            $new = $this->generator->generateBlank($period);
+            $summary = sprintf('Google Sheet vierge « %s » créé.', $new->getLabel());
         }
 
-        return $resume.$this->notify($nouveau);
+        return $summary.$this->notify($new);
     }
 
-    private function notify(\App\Entity\Quarter $nouveau): string
+    private function notify(\App\Entity\Quarter $new): string
     {
-        $texte = sprintf('germ a créé le Google Sheet « %s » : rangez-le dans le bon dossier du Drive et partagez-le avec les responsables. %s', $nouveau->getLabel(), $nouveau->getUrl());
-        $this->em->persist(new \App\Entity\Alert($nouveau, $texte));
+        $text = sprintf('germ a créé le Google Sheet « %s » : rangez-le dans le bon dossier du Drive et partagez-le avec les responsables. %s', $new->getLabel(), $new->getUrl());
+        $this->em->persist(new \App\Entity\Alert($new, $text));
         $this->em->flush();
 
-        $prevenus = 0;
+        $notified = 0;
         foreach ($this->people->findBy(['admin' => true]) as $admin) {
             if (null === $admin->getEmail()) {
                 continue;
@@ -64,15 +64,15 @@ final class SheetCreation implements CycleStep
             try {
                 $this->mailer->send((new Email())
                     ->to($admin->getEmail())
-                    ->subject(sprintf('germ : le planning %s est créé', mb_strtolower($nouveau->getLabel())))
-                    ->text(sprintf("Bonjour %s,\n\n%s\n\n%s\n\n— germ", $admin->getFirstName(), $texte, 'Vous pourrez ensuite y inscrire les responsables ; chaque personne au planning recevra le lien de leurs disponibilités un mois avant le trimestre.')));
-                ++$prevenus;
+                    ->subject(sprintf('germ : le planning %s est créé', mb_strtolower($new->getLabel())))
+                    ->text(sprintf("Bonjour %s,\n\n%s\n\n%s\n\n— germ", $admin->getFirstName(), $text, 'Vous pourrez ensuite y inscrire les responsables ; chaque personne au planning recevra le lien de leurs disponibilités un mois avant le trimestre.')));
+                ++$notified;
             } catch (\Throwable $e) {
                 // Le Sheet est créé : un e-mail refusé ne doit pas faire refaire l'étape.
                 $this->logger->warning('E-mail du nouveau Google Sheet non envoyé : {erreur}', ['erreur' => $e->getMessage()]);
             }
         }
 
-        return sprintf(' %d responsable(s) prévenu(s) par e-mail.', $prevenus);
+        return sprintf(' %d responsable(s) prévenu(s) par e-mail.', $notified);
     }
 }

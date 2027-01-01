@@ -39,13 +39,13 @@ class AvailabilityLink
     #[ORM\Column(name: 'revoque_le', nullable: true)]
     private ?\DateTimeImmutable $revokedAt = null;
 
-    public function __construct(\App\Entity\Person $personne, string $periode, string $empreinte, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe)
+    public function __construct(\App\Entity\Person $person, string $period, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
-        $this->person = $personne;
-        $this->period = $periode;
-        $this->fingerprint = $empreinte;
-        $this->createdAt = $creeLe;
-        $this->expiresAt = $expireLe;
+        $this->person = $person;
+        $this->period = $period;
+        $this->fingerprint = $fingerprint;
+        $this->createdAt = $createdAt;
+        $this->expiresAt = $expiresAt;
     }
 
     public function getId(): ?int
@@ -73,13 +73,13 @@ class AvailabilityLink
         return $this->expiresAt;
     }
 
-    public function isValid(\DateTimeImmutable $maintenant): bool
+    public function isValid(\DateTimeImmutable $now): bool
     {
-        return null === $this->revokedAt && $maintenant < $this->expiresAt;
+        return null === $this->revokedAt && $now < $this->expiresAt;
     }
 
-    public function revoke(\DateTimeImmutable $le): void
+    public function revoke(\DateTimeImmutable $the): void
     {
-        $this->revokedAt ??= $le;
+        $this->revokedAt ??= $the;
     }
 }

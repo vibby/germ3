@@ -24,29 +24,29 @@ final class ConnexionTest extends WebTestCase
         $this->client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $this->client->disableReboot();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
+        $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
-        foreach (['IRIS', 'MARC'] as $nom) {
-            $personne = new \App\Entity\Person($nom);
-            $personne->identify(mb_convert_case($nom, \MB_CASE_TITLE), 'Test');
-            $this->em->persist($personne);
+        foreach (['IRIS', 'MARC'] as $name) {
+            $person = new \App\Entity\Person($name);
+            $person->identify(mb_convert_case($name, \MB_CASE_TITLE), 'Test');
+            $this->em->persist($person);
         }
         $this->em->flush();
     }
 
-    private function seConnecter(string $identifiant, string $motDePasse): void
+    private function logIn(string $identifier, string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
-        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $identifiant, 'mot_de_passe' => $motDePasse]));
+        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $identifier, 'mot_de_passe' => $password]));
     }
 
     /** Un admin ouvre la fiche d'Iris et l'enregistre. */
-    private function fiche(array $champs): void
+    private function record(array $fields): void
     {
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        $formulaire = $crawler->selectButton('Enregistrer')->form();
-        $this->client->submit($formulaire, $champs);
+        $form = $crawler->selectButton('Enregistrer')->form();
+        $this->client->submit($form, $fields);
     }
 
     /** Iris a un compte, comme après avoir suivi son invitation. */
@@ -61,7 +61,7 @@ final class ConnexionTest extends WebTestCase
 
     public function testUnePersonneDuGroupeAdminSeConnecte(): void
     {
-        self::connecter($this->client);
+        self::connect($this->client);
         // La fiche ne fait pas entrer au groupe admin, et ne donne pas de mot de passe : c'est l'invitation.
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
@@ -84,7 +84,7 @@ final class ConnexionTest extends WebTestCase
         self::assertSelectorExists('section[aria-labelledby="acces"] button[form="declasser"]');
         self::assertSelectorTextNotContains('main', 'Inviter comme responsable');
         // Enregistrer la fiche ne la fait pas sortir du groupe.
-        $this->fiche([]);
+        $this->record([]);
         self::assertResponseRedirects('/personnes');
         $this->em->clear();
         self::assertTrue($this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->isAdmin());
@@ -93,13 +93,13 @@ final class ConnexionTest extends WebTestCase
         $this->client->request('GET', '/planning');
         self::assertResponseRedirects('/connexion');
 
-        $this->seConnecter('iris@example.org', 'pas le bon');
+        $this->logIn('iris@example.org', 'pas le bon');
         $this->client->followRedirect();
         self::assertResponseStatusCodeSame(401);
         self::assertSelectorTextContains('[role=alert]', 'E-mail ou mot de passe incorrect');
         self::assertInputValueSame('identifiant', 'iris@example.org');
 
-        $this->seConnecter('IRIS@example.org', self::MOT_DE_PASSE);
+        $this->logIn('IRIS@example.org', self::MOT_DE_PASSE);
         self::assertResponseRedirects('/planning');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
@@ -110,7 +110,7 @@ final class ConnexionTest extends WebTestCase
     public function testQuitterLeGroupeAdminDeconnecte(): void
     {
         $this->irisAdmin();
-        $this->seConnecter('iris@example.org', self::MOT_DE_PASSE);
+        $this->logIn('iris@example.org', self::MOT_DE_PASSE);
         $this->client->request('GET', '/personnes');
         self::assertResponseIsSuccessful();
 
@@ -134,7 +134,7 @@ final class ConnexionTest extends WebTestCase
     public function testChangerLeMotDePasseDeconnecteLesAutresSessions(): void
     {
         $this->irisAdmin();
-        $this->seConnecter('iris@example.org', self::MOT_DE_PASSE);
+        $this->logIn('iris@example.org', self::MOT_DE_PASSE);
 
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setPassword(password_hash('autre mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
@@ -150,7 +150,7 @@ final class ConnexionTest extends WebTestCase
         $marc->setPassword(password_hash(self::MOT_DE_PASSE, \PASSWORD_BCRYPT, ['cost' => 4]));
         $this->em->flush();
 
-        $this->seConnecter('marc@example.org', self::MOT_DE_PASSE);
+        $this->logIn('marc@example.org', self::MOT_DE_PASSE);
         $this->client->followRedirect();
         self::assertResponseStatusCodeSame(401);
     }
@@ -160,21 +160,21 @@ final class ConnexionTest extends WebTestCase
         $marc = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'MARC']);
         $marc->setEmail('marc@example.org');
         $this->em->flush();
-        self::connecter($this->client);
-        $this->fiche(['email' => 'MARC@example.org']);
+        self::connect($this->client);
+        $this->record(['email' => 'MARC@example.org']);
         self::assertSelectorTextContains('[role=alert]', 'déjà celle de Marc');
     }
 
     public function testLeCompteDeSecoursEtLesEssaisLimites(): void
     {
-        $this->seConnecter('admin', 'germ');
+        $this->logIn('admin', 'germ');
         self::assertResponseRedirects('/planning');
         $this->client->restart();
 
         for ($i = 0; $i < 5; ++$i) {
-            $this->seConnecter('admin', 'faux');
+            $this->logIn('admin', 'faux');
         }
-        $this->seConnecter('admin', 'germ');
+        $this->logIn('admin', 'germ');
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role=alert]', 'Trop d’essais');
     }

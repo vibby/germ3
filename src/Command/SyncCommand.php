@@ -39,50 +39,50 @@ final class SyncCommand extends Command
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        $ilYAUneSemaine = (new \DateTimeImmutable('-7 days'))->format('Y-m-d');
-        $erreurs = [];
+        $aWeekAgo = (new \DateTimeImmutable('-7 days'))->format('Y-m-d');
+        $errors = [];
         $io->writeln($this->purge->delete().' ancienne(s) donnée(s) effacée(s) (messages, disponibilités).');
 
         if (!$this->google->isConnected()) {
             $io->writeln('Compte Google non connecté : pas de synchronisation.');
             if ($this->quarters->count([]) > 0) {
-                $erreurs[] = 'Le compte Google n’est pas connecté : les Google Sheets ne sont pas relus.';
+                $errors[] = 'Le compte Google n’est pas connecté : les Google Sheets ne sont pas relus.';
             }
         } else {
-            foreach ($this->quarters->findAll() as $trimestre) {
-                $samedis = $trimestre->getSaturdays();
+            foreach ($this->quarters->findAll() as $quarter) {
+                $saturdays = $quarter->getSaturdays();
                 // Un trimestre terminé depuis plus d'une semaine n'est plus relu.
-                if ([] !== $samedis && end($samedis) < $ilYAUneSemaine) {
+                if ([] !== $saturdays && end($saturdays) < $aWeekAgo) {
                     continue;
                 }
                 try {
-                    $io->writeln($trimestre->getLabel().' : '.QuarterController::summary($this->synchronizer->pull($trimestre))->inFrench());
+                    $io->writeln($quarter->getLabel().' : '.QuarterController::summary($this->synchronizer->pull($quarter))->inFrench());
                 } catch (\Throwable $e) {
-                    $erreurs[] = $trimestre->getLabel().' : '.$e->getMessage();
-                    $io->error(end($erreurs));
+                    $errors[] = $quarter->getLabel().' : '.$e->getMessage();
+                    $io->error(end($errors));
                 }
             }
         }
         // Les étapes du prochain trimestre (création du Sheet…), si l'automatisme est activé.
         try {
             $cycle = $this->cycle->skip();
-            foreach ($cycle['faites'] as $ligne) {
-                $io->writeln($ligne);
+            foreach ($cycle['faites'] as $row) {
+                $io->writeln($row);
             }
-            $erreurs = [...$erreurs, ...$cycle['erreurs']];
+            $errors = [...$errors, ...$cycle['erreurs']];
         } catch (\Throwable $e) {
-            $erreurs[] = 'Cycle du trimestre : '.$e->getMessage();
+            $errors[] = 'Cycle du trimestre : '.$e->getMessage();
         }
         // Rappels à J-14 et J-3, avec le même automatisme que les étapes du trimestre.
         if ($this->cycle->isActive()) {
             try {
-                $rappels = $this->reminders->sendDue();
-                if ($rappels['envoyes'] > 0) {
-                    $io->writeln($rappels['envoyes'].' rappel(s) envoyé(s) par WhatsApp.');
+                $reminders = $this->reminders->sendDue();
+                if ($reminders['envoyes'] > 0) {
+                    $io->writeln($reminders['envoyes'].' rappel(s) envoyé(s) par WhatsApp.');
                 }
-                $erreurs = [...$erreurs, ...$rappels['erreurs']];
+                $errors = [...$errors, ...$reminders['erreurs']];
             } catch (\Throwable $e) {
-                $erreurs[] = 'Rappels : '.$e->getMessage();
+                $errors[] = 'Rappels : '.$e->getMessage();
             }
         }
         try {
@@ -90,9 +90,9 @@ final class SyncCommand extends Command
                 $io->writeln($closes.' demande(s) de remplacement sans volontaire : responsables prévenus.');
             }
         } catch (\Throwable $e) {
-            $erreurs[] = 'Demandes de remplacement : '.$e->getMessage();
+            $errors[] = 'Demandes de remplacement : '.$e->getMessage();
         }
-        $this->task->record($erreurs);
+        $this->task->record($errors);
 
         // Une erreur de synchronisation est notée dans Paramètres sans faire
         // échouer la tâche : après 10 échecs d'affilée, OVH la désactiverait,

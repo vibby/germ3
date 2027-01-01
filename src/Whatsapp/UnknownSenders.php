@@ -32,53 +32,53 @@ final class UnknownSenders
      */
     public function among(array $messages): array
     {
-        $inconnus = [];
+        $unknown = [];
         foreach ($messages as $message) {
-            $cle = $message->getPhone() ?? $message->getSender();
+            $key = $message->getPhone() ?? $message->getSender();
             // Sans numéro ni identifiant, on ne saurait pas reconnaître le message suivant.
-            if (null !== $message->getPerson() || null === $cle || isset($inconnus[$cle])) {
+            if (null !== $message->getPerson() || null === $key || isset($unknown[$key])) {
                 continue;
             }
-            $inconnus[$cle] = [
+            $unknown[$key] = [
                 'message' => $message,
                 'nom' => mb_substr(Text::name($message->getProfileName()), 0, 100),
                 'proche' => $this->closest($message),
             ];
         }
 
-        return array_values($inconnus);
+        return array_values($unknown);
     }
 
     /** Envoyer un message ne vaut pas accord pour recevoir des rappels : il est donné à part. */
-    public function create(\App\Entity\ReceivedMessage $message, string $nom, bool $accord): \App\Entity\Person
+    public function create(\App\Entity\ReceivedMessage $message, string $name, bool $consent): \App\Entity\Person
     {
         $this->check($message);
-        if (null !== $refus = $this->people->refusDuNom($nom)) {
-            throw Impossible::translatable('%refus%', ['%refus%' => \is_string($refus) ? t($refus) : $refus]);
+        if (null !== $refusal = $this->people->nameRefusalFor($name)) {
+            throw Impossible::translatable('%refus%', ['%refus%' => \is_string($refusal) ? t($refusal) : $refusal]);
         }
-        $personne = new \App\Entity\Person($nom);
-        $personne->giveWhatsappConsent($accord);
-        $this->em->persist($personne);
+        $person = new \App\Entity\Person($name);
+        $person->giveWhatsappConsent($consent);
+        $this->em->persist($person);
         // Ce nom attendait peut-être déjà dans le planning.
-        foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $affectation) {
-            if ($personne->answersTo($affectation->getNameInSheet())) {
-                $affectation->recognize($personne);
-                $personne->addDuty($affectation->getDuty());
+        foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $assignment) {
+            if ($person->answersTo($assignment->getNameInSheet())) {
+                $assignment->recognize($person);
+                $person->addDuty($assignment->getDuty());
             }
         }
-        $this->link($message, $personne);
+        $this->link($message, $person);
 
-        return $personne;
+        return $person;
     }
 
     /** @return ?string le numéro de la fiche qui vient d'être remplacé */
-    public function associate(\App\Entity\ReceivedMessage $message, \App\Entity\Person $personne): ?string
+    public function associate(\App\Entity\ReceivedMessage $message, \App\Entity\Person $person): ?string
     {
         $this->check($message);
-        $ancien = $personne->getReadablePhone();
-        $this->link($message, $personne);
+        $old = $person->getReadablePhone();
+        $this->link($message, $person);
 
-        return $ancien === $personne->getReadablePhone() ? null : $ancien;
+        return $old === $person->getReadablePhone() ? null : $old;
     }
 
     private function check(\App\Entity\ReceivedMessage $message): void
@@ -89,16 +89,16 @@ final class UnknownSenders
     }
 
     /** Le numéro va dans la fiche, pour reconnaître les prochains messages, et les anciens sont rattachés. */
-    private function link(\App\Entity\ReceivedMessage $message, \App\Entity\Person $personne): void
+    private function link(\App\Entity\ReceivedMessage $message, \App\Entity\Person $person): void
     {
-        $telephone = Phone::normalize($message->getPhone() ?? '');
-        if (null !== $telephone) {
-            $personne->setPhone($telephone);
+        $phone = Phone::normalize($message->getPhone() ?? '');
+        if (null !== $phone) {
+            $person->setPhone($phone);
         }
-        $message->recognize($personne);
-        foreach (['phone' => $message->getPhone(), 'sender' => $message->getSender()] as $champ => $valeur) {
-            foreach (null === $valeur ? [] : $this->received->findBy([$champ => $valeur, 'person' => null]) as $autre) {
-                $autre->recognize($personne);
+        $message->recognize($person);
+        foreach (['phone' => $message->getPhone(), 'sender' => $message->getSender()] as $field => $value) {
+            foreach (null === $value ? [] : $this->received->findBy([$field => $value, 'person' => null]) as $other) {
+                $other->recognize($person);
             }
         }
         $this->em->flush();
@@ -107,10 +107,10 @@ final class UnknownSenders
     /** Par le numéro, sinon par le nom de profil, qui contient souvent aussi le nom de famille. */
     private function closest(\App\Entity\ReceivedMessage $message): ?\App\Entity\Person
     {
-        $numero = $message->getPhone();
-        $nom = Text::name($message->getProfileName());
+        $number = $message->getPhone();
+        $name = Text::name($message->getProfileName());
 
-        return (null === $numero ? null : $this->people->findOneBy(['phone' => $numero]))
-            ?? ('' === $nom ? null : $this->people->laPlusProche($nom) ?? $this->people->laPlusProche(explode(' ', $nom)[0]));
+        return (null === $number ? null : $this->people->findOneBy(['phone' => $number]))
+            ?? ('' === $name ? null : $this->people->nearest($name) ?? $this->people->nearest(explode(' ', $name)[0]));
     }
 }

@@ -55,30 +55,30 @@ class ReceivedMessage
     #[ORM\Column(name: 'jour', type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $day = null;
 
-    public function __construct(string $identifiant, ?\App\Entity\Person $personne, ?string $numero, ?string $expediteur, string $nomProfil, string $texte, \DateTimeImmutable $envoyeLe)
+    public function __construct(string $identifier, ?\App\Entity\Person $person, ?string $number, ?string $sender, string $profileName, string $text, \DateTimeImmutable $sentAt)
     {
-        $this->externalId = $identifiant;
-        $this->person = $personne;
-        $this->phone = $numero;
-        $this->sender = $expediteur;
-        $this->profileName = $nomProfil;
-        $this->text = $texte;
-        $this->sentAt = $envoyeLe;
+        $this->externalId = $identifier;
+        $this->person = $person;
+        $this->phone = $number;
+        $this->sender = $sender;
+        $this->profileName = $profileName;
+        $this->text = $text;
+        $this->sentAt = $sentAt;
     }
 
-    public static function byTelegram(string $identifiant, \App\Entity\Person $personne, string $nomProfil, string $texte, \DateTimeImmutable $envoyeLe): self
+    public static function byTelegram(string $identifier, \App\Entity\Person $person, string $profileName, string $text, \DateTimeImmutable $sentAt): self
     {
-        $message = new self($identifiant, $personne, null, null, $nomProfil, $texte, $envoyeLe);
+        $message = new self($identifier, $person, null, null, $profileName, $text, $sentAt);
         $message->channel = \App\Entity\Person::CHANNEL_TELEGRAM;
 
         return $message;
     }
 
     /** Un bouton d'e-mail ou de Telegram : la réponse est enregistrée comme un message de la personne. */
-    public static function buttonReply(string $canal, \App\Entity\Person $personne, string $texte, \DateTimeImmutable $envoyeLe): self
+    public static function buttonReply(string $channel, \App\Entity\Person $person, string $text, \DateTimeImmutable $sentAt): self
     {
-        $message = new self(sprintf('%s:reponse:%s', $canal, bin2hex(random_bytes(12))), $personne, null, null, '', $texte, $envoyeLe);
-        $message->channel = $canal;
+        $message = new self(sprintf('%s:reponse:%s', $channel, bin2hex(random_bytes(12))), $person, null, null, '', $text, $sentAt);
+        $message->channel = $channel;
 
         return $message;
     }
@@ -88,16 +88,16 @@ class ReceivedMessage
         return $this->channel;
     }
 
-    public function understand(Status $reponse, \DateTimeImmutable $jour): void
+    public function understand(Status $response, \DateTimeImmutable $day): void
     {
-        $this->reply = $reponse;
-        $this->day = $jour;
+        $this->reply = $response;
+        $this->day = $day;
     }
 
     /** L'expéditeur a été identifié après coup. */
-    public function recognize(\App\Entity\Person $personne): void
+    public function recognize(\App\Entity\Person $person): void
     {
-        $this->person = $personne;
+        $this->person = $person;
     }
 
     public function getReply(): ?Status

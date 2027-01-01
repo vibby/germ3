@@ -22,9 +22,9 @@ class GoogleAccount
     #[ORM\Column(name: 'connecte_le')]
     private \DateTimeImmutable $connectedAt;
 
-    public function __construct(string $jetonDeRenouvellement)
+    public function __construct(string $renewalToken)
     {
-        $this->refreshToken = $jetonDeRenouvellement;
+        $this->refreshToken = $renewalToken;
         $this->connectedAt = new \DateTimeImmutable();
     }
 

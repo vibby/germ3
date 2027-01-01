@@ -11,24 +11,24 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 final class LoginController extends AbstractController
 {
     #[Route(['fr' => '/connexion', 'en' => '/en/login', 'de' => '/de/anmelden', 'es' => '/es/iniciar-sesion', 'pt' => '/pt/entrar'], name: 'login', methods: ['GET', 'POST'])]
-    public function login(AuthenticationUtils $authentification, \Symfony\Component\HttpFoundation\Request $request): Response
+    public function login(AuthenticationUtils $authentication, \Symfony\Component\HttpFoundation\Request $request): Response
     {
         if (null !== $this->getUser()) {
             return $this->redirectToRoute('schedule');
         }
-        $erreur = $authentification->getLastAuthenticationError();
+        $error = $authentication->getLastAuthenticationError();
 
-        $reponse = $this->render('login/login.html.twig', [
-            'identifiant' => $authentification->getLastUsername() ?: (string) $request->query->get('identifiant'),
+        $response = $this->render('login/login.html.twig', [
+            'identifiant' => $authentication->getLastUsername() ?: (string) $request->query->get('identifiant'),
             'erreur' => match (true) {
-                null === $erreur => null,
-                $erreur instanceof TooManyLoginAttemptsAuthenticationException => 'Too many attempts. Try again in a quarter of an hour.',
+                null === $error => null,
+                $error instanceof TooManyLoginAttemptsAuthenticationException => 'Too many attempts. Try again in a quarter of an hour.',
                 default => 'Incorrect e-mail or password.',
             },
-        ], new Response(status: null === $erreur ? 200 : 401));
-        $reponse->headers->set('X-Robots-Tag', 'noindex');
+        ], new Response(status: null === $error ? 200 : 401));
+        $response->headers->set('X-Robots-Tag', 'noindex');
 
-        return $reponse;
+        return $response;
     }
 
     /** Interceptée par le pare-feu. */

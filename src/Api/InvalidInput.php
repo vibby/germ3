@@ -19,8 +19,8 @@ final class InvalidInput extends HttpException
         parent::__construct(422, $message ?? implode(' ', $this->fields));
     }
 
-    public static function field(string $champ, string|TranslatableInterface $message): self
+    public static function field(string $field, string|TranslatableInterface $message): self
     {
-        return new self([$champ => $message]);
+        return new self([$field => $message]);
     }
 }

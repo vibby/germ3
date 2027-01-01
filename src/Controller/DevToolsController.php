@@ -31,8 +31,8 @@ final class DevToolsController extends AbstractController
     private const TO_EMPTY = [\App\Entity\ReceivedMessage::class, \App\Entity\SentMessage::class, \App\Entity\Assignment::class, \App\Entity\SyncedCell::class, \App\Entity\Alert::class, \App\Entity\Quarter::class, \App\Entity\SignupRequest::class, \App\Entity\Person::class, \App\Entity\Department::class];
 
     public function __construct(
-        #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] private readonly bool $actifs,
-        #[Autowire('%kernel.environment%')] private readonly string $environnement,
+        #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] private readonly bool $enabled,
+        #[Autowire('%kernel.environment%')] private readonly string $environment,
     ) {
     }
 
@@ -40,7 +40,7 @@ final class DevToolsController extends AbstractController
     #[Route(['fr' => '/dev/reinitialiser', 'en' => '/en/dev/reset', 'de' => '/de/dev/zuruecksetzen', 'es' => '/es/dev/restablecer', 'pt' => '/pt/dev/redefinir'], name: 'dev_reset', methods: ['POST'])]
     public function reset(Request $request, EntityManagerInterface $em, DemoData $demo): Response
     {
-        if (!$this->actifs) {
+        if (!$this->enabled) {
             throw $this->createNotFoundException();
         }
         if (!$this->isCsrfTokenValid('dev_reinitialiser', (string) $request->request->get('_token'))) {
@@ -48,22 +48,22 @@ final class DevToolsController extends AbstractController
         }
 
         $em->wrapInTransaction(function () use ($em): void {
-            foreach (self::TO_EMPTY as $classe) {
-                $em->createQuery('DELETE FROM '.$classe)->execute();
+            foreach (self::TO_EMPTY as $className) {
+                $em->createQuery('DELETE FROM '.$className)->execute();
             }
         });
         $em->clear();
         // Les comptes au mot de passe « password » en dev seulement : ailleurs, le site est public.
-        $avecComptes = 'dev' === $this->environnement;
-        $charge = $demo->load($avecComptes);
+        $withAccounts = 'dev' === $this->environment;
+        $load = $demo->load($withAccounts);
         $this->addFlash('success', new Phrases(
-            t('Test data reset: %personnes% people and %services% services.', ['%personnes%' => $charge['personnes'], '%services%' => $charge['services']]),
-            $avecComptes
+            t('Test data reset: %personnes% people and %services% services.', ['%personnes%' => $load['personnes'], '%services%' => $load['services']]),
+            $withAccounts
                 ? t('Login: %admin% or %responsable%, password “%mot_de_passe%”.', ['%admin%' => DemoData::SUPER_ADMIN, '%responsable%' => DemoData::DEPARTMENT_ADMIN, '%mot_de_passe%' => DemoData::PASSWORD])
                 : 'Outside development, the demo records have no password: log in with the emergency account.',
             'The Google Sheets were not touched.',
         ));
 
-        return $this->redirectToRoute($avecComptes ? 'login' : 'settings');
+        return $this->redirectToRoute($withAccounts ? 'login' : 'settings');
     }
 }

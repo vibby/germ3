@@ -14,11 +14,11 @@ final class Channels
     /** @param iterable<MessageChannel> $channels */
     public function __construct(#[AutowireIterator(MessageChannel::TAG)] iterable $channels)
     {
-        foreach ($channels as $canal) {
-            $this->channels[$canal->code()] = $canal;
+        foreach ($channels as $channel) {
+            $this->channels[$channel->code()] = $channel;
         }
-        $ordre = array_flip(array_keys(\App\Entity\Person::CHANNELS));
-        uksort($this->channels, static fn (string $a, string $b) => ($ordre[$a] ?? \PHP_INT_MAX) <=> ($ordre[$b] ?? \PHP_INT_MAX) ?: strcmp($a, $b));
+        $order = array_flip(array_keys(\App\Entity\Person::CHANNELS));
+        uksort($this->channels, static fn (string $a, string $b) => ($order[$a] ?? \PHP_INT_MAX) <=> ($order[$b] ?? \PHP_INT_MAX) ?: strcmp($a, $b));
     }
 
     /** @return array<string, MessageChannel> */

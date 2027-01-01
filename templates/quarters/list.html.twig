@@ -64,7 +64,7 @@
                         <td data-label="{{ 'Status'|trans }}"><twig:Badge :tone="etats[etape.etat][1]">{{ etats[etape.etat][0]|trans }}</twig:Badge>{% if etape.le %}<br><span class="g-help">{{ 'on %date%'|trans({'%date%': etape.le|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) }}</span>{% endif %}</td>
                         <td class="u-text-align--right">
                             {% if etape.etat not in ['faite', 'bientot'] %}
-                                <twig:Form :action="path('cycle_launch', {periode: cycle.periode.code, etape: etape.code})" token="cycle"><twig:Alps:Button variant="secondary" small>{{ 'Run'|trans }}</twig:Alps:Button></twig:Form>
+                                <twig:Form :action="path('cycle_launch', {period: cycle.periode.code, step: etape.code})" token="cycle"><twig:Alps:Button variant="secondary" small>{{ 'Run'|trans }}</twig:Alps:Button></twig:Form>
                             {% endif %}
                         </td>
                     </tr>
@@ -76,7 +76,7 @@
                     <input type="hidden" name="actif" value="{{ cycle.actif ? '0' : '1' }}">
                     <twig:Alps:Button :variant="cycle.actif ? 'secondary' : 'primary'">{{ (cycle.actif ? 'Suspend automation' : 'Turn on automation')|trans }}</twig:Alps:Button>
                 </twig:Form>
-                <a href="{{ path('availability_tracking', {periode: cycle.periode.code}) }}">{{ 'Availability for %trimestre%'|trans({'%trimestre%': cycle.periode.labelIn(app.request.locale)}) }}</a>
+                <a href="{{ path('availability_tracking', {period: cycle.periode.code}) }}">{{ 'Availability for %trimestre%'|trans({'%trimestre%': cycle.periode.labelIn(app.request.locale)}) }}</a>
             </twig:Actions>
         </twig:Section>
 

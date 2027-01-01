@@ -38,17 +38,17 @@ class SyncedCell
     #[ORM\Column(name: 'maj_le')]
     private \DateTimeImmutable $updatedAt;
 
-    public function __construct(\App\Entity\Quarter $trimestre, \App\Entity\Duty $poste, \DateTimeImmutable $date)
+    public function __construct(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, \DateTimeImmutable $date)
     {
-        $this->quarter = $trimestre;
-        $this->duty = $poste;
+        $this->quarter = $quarter;
+        $this->duty = $duty;
         $this->date = $date;
         $this->updatedAt = new \DateTimeImmutable();
     }
 
-    public function matches(\App\Entity\Quarter $trimestre, \App\Entity\Duty $poste, string $date): bool
+    public function matches(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, string $date): bool
     {
-        return $this->quarter === $trimestre && $this->duty === $poste && $this->date->format('Y-m-d') === $date;
+        return $this->quarter === $quarter && $this->duty === $duty && $this->date->format('Y-m-d') === $date;
     }
 
     public function getValue(): string
@@ -56,9 +56,9 @@ class SyncedCell
         return $this->value;
     }
 
-    public function setValue(string $valeur): void
+    public function setValue(string $value): void
     {
-        $this->value = $valeur;
+        $this->value = $value;
         $this->updatedAt = new \DateTimeImmutable();
     }
 }

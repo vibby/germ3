@@ -15,18 +15,18 @@ final class ReplacementRequestRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\ReplacementRequest::class);
     }
 
-    public function enCoursPour(\App\Entity\Assignment $place): ?\App\Entity\ReplacementRequest
+    public function pendingFor(\App\Entity\Assignment $slot): ?\App\Entity\ReplacementRequest
     {
-        return $this->findOneBy(['assignment' => $place, 'state' => \App\Entity\ReplacementRequest::OPEN]);
+        return $this->findOneBy(['assignment' => $slot, 'state' => \App\Entity\ReplacementRequest::OPEN]);
     }
 
     /** @return list<\App\Entity\ReplacementRequest> */
-    public function echues(\DateTimeImmutable $maintenant): array
+    public function overdue(\DateTimeImmutable $now): array
     {
         return $this->createQueryBuilder('d')
             ->where('d.state = :etat AND d.deadline <= :maintenant')
             ->setParameter('etat', \App\Entity\ReplacementRequest::OPEN)
-            ->setParameter('maintenant', $maintenant)
+            ->setParameter('maintenant', $now)
             ->getQuery()->getResult();
     }
 }

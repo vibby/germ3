@@ -46,14 +46,14 @@ class Invitation
     #[ORM\Column(name: 'utilise_le', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
-    public function __construct(string $email, ?\App\Entity\Person $personne, string $invitePar, string $empreinte, \DateTimeImmutable $creeLe, \DateTimeImmutable $expireLe)
+    public function __construct(string $email, ?\App\Entity\Person $person, string $invitedBy, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)
     {
         $this->email = $email;
-        $this->person = $personne;
-        $this->invitedBy = $invitePar;
-        $this->fingerprint = $empreinte;
-        $this->createdAt = $creeLe;
-        $this->expiresAt = $expireLe;
+        $this->person = $person;
+        $this->invitedBy = $invitedBy;
+        $this->fingerprint = $fingerprint;
+        $this->createdAt = $createdAt;
+        $this->expiresAt = $expiresAt;
     }
 
     public function getId(): ?int
@@ -66,9 +66,9 @@ class Invitation
         return $this->department;
     }
 
-    public function setDepartment(?\App\Entity\Department $departement): void
+    public function setDepartment(?\App\Entity\Department $department): void
     {
-        $this->department = $departement;
+        $this->department = $department;
     }
 
     public function getEmail(): string
@@ -96,13 +96,13 @@ class Invitation
         return $this->expiresAt;
     }
 
-    public function isValid(\DateTimeImmutable $maintenant): bool
+    public function isValid(\DateTimeImmutable $now): bool
     {
-        return null === $this->usedAt && $maintenant < $this->expiresAt;
+        return null === $this->usedAt && $now < $this->expiresAt;
     }
 
-    public function use(\DateTimeImmutable $le): void
+    public function use(\DateTimeImmutable $the): void
     {
-        $this->usedAt ??= $le;
+        $this->usedAt ??= $the;
     }
 }

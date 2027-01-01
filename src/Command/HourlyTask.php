@@ -16,29 +16,29 @@ final class HourlyTask
     ) {
     }
 
-    /** @param list<string> $erreurs */
-    public function record(array $erreurs): void
+    /** @param list<string> $errors */
+    public function record(array $errors): void
     {
         $this->settings->write(self::SETTING, json_encode([
             'le' => $this->clock->now()->format(\DATE_ATOM),
-            'erreurs' => $erreurs,
+            'erreurs' => $errors,
         ], \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
     }
 
     /** @return array{le: \DateTimeImmutable, erreurs: list<string>, en_retard: bool}|null */
     public function lastRun(): ?array
     {
-        $donnees = json_decode((string) $this->settings->read(self::SETTING), true);
-        if (!\is_array($donnees) || !isset($donnees['le'])) {
+        $data = json_decode((string) $this->settings->read(self::SETTING), true);
+        if (!\is_array($data) || !isset($data['le'])) {
             return null;
         }
-        $le = new \DateTimeImmutable($donnees['le']);
+        $the = new \DateTimeImmutable($data['le']);
 
         return [
-            'le' => $le,
-            'erreurs' => array_values(array_map('strval', $donnees['erreurs'] ?? [])),
+            'le' => $the,
+            'erreurs' => array_values(array_map('strval', $data['erreurs'] ?? [])),
             // Lancée toutes les heures : trois heures sans passage, elle est sans doute arrêtée.
-            'en_retard' => $le < $this->clock->now()->modify('-3 hours'),
+            'en_retard' => $the < $this->clock->now()->modify('-3 hours'),
         ];
     }
 }

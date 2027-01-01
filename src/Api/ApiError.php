@@ -22,33 +22,33 @@ final class ApiError
     }
 
     /**
-     * @param array<string, string> $entetes
-     * @param array<string, string> $champs  for a 422: the message of each faulty field
+     * @param array<string, string> $headers
+     * @param array<string, string> $fields  for a 422: the message of each faulty field
      */
-    public static function response(int $code, string $message, array $entetes = [], array $champs = []): JsonResponse
+    public static function response(int $code, string $message, array $headers = [], array $fields = []): JsonResponse
     {
-        $erreur = ['code' => $code, 'message' => $message];
-        if ([] !== $champs) {
-            $erreur['fields'] = $champs;
+        $error = ['code' => $code, 'message' => $message];
+        if ([] !== $fields) {
+            $error['fields'] = $fields;
         }
 
-        return new JsonResponse(['error' => $erreur], $code, $entetes);
+        return new JsonResponse(['error' => $error], $code, $headers);
     }
 
-    public function __invoke(ExceptionEvent $evenement): void
+    public function __invoke(ExceptionEvent $event): void
     {
-        if (!str_starts_with($evenement->getRequest()->getPathInfo(), '/api/')) {
+        if (!str_starts_with($event->getRequest()->getPathInfo(), '/api/')) {
             return;
         }
-        $e = $evenement->getThrowable();
+        $e = $event->getThrowable();
         // Without a token, the firewall answers 401 (TokenAuthenticator::start).
         if ($e instanceof AccessDeniedException && null === $this->security->getUser()) {
             return;
         }
-        $reponse = match (true) {
+        $response = match (true) {
             $e instanceof InvalidInput => self::response(422, $e->getMessage(), [], $e->fields),
             $e instanceof AccessDeniedException => self::response(Response::HTTP_FORBIDDEN, 'Outside your rights: this data is reserved for super admins, or for another department.'),
-            $e instanceof HttpExceptionInterface && 404 === $e->getStatusCode() && null !== $nouvelle = self::renamed($evenement->getRequest()->getPathInfo()) => self::response(Response::HTTP_GONE, sprintf('The API is now in English: this address is now %s. See the documentation, /api/v1/doc.', $nouvelle)),
+            $e instanceof HttpExceptionInterface && 404 === $e->getStatusCode() && null !== $newOne = self::renamed($event->getRequest()->getPathInfo()) => self::response(Response::HTTP_GONE, sprintf('The API is now in English: this address is now %s. See the documentation, /api/v1/doc.', $newOne)),
             $e instanceof HttpExceptionInterface => self::response($e->getStatusCode(), match ($e->getStatusCode()) {
                 404 => '' !== $e->getMessage() && !str_starts_with($e->getMessage(), 'No route') && !str_contains($e->getMessage(), 'object not found') ? $e->getMessage() : 'Not found.',
                 405 => 'Method not allowed on this address: see the documentation, /api/v1/doc.',
@@ -58,7 +58,7 @@ final class ApiError
             $e instanceof \DomainException => self::response(422, Translatable::inEnglish(Translatable::of($e))),
             default => self::response(Response::HTTP_INTERNAL_SERVER_ERROR, 'Internal error.'),
         };
-        $evenement->setResponse($reponse);
+        $event->setResponse($response);
     }
 
     /** The French addresses of the API before it was in English (answered 410). */
@@ -69,11 +69,11 @@ final class ApiError
     ];
 
     /** The English address of a former French one, or null. */
-    private static function renamed(string $chemin): ?string
+    private static function renamed(string $path): ?string
     {
-        foreach (self::RENAMED as $ancien => $nouveau) {
-            if (preg_match('#^/api/v1/'.preg_quote($ancien, '#').'(?=/|$)(.*)$#', $chemin, $m)) {
-                return '/api/v1/'.$nouveau.strtr($m[1], ['/personne' => '/person', '/statut' => '/status', '/remplacement' => '/replacement']);
+        foreach (self::RENAMED as $old => $new) {
+            if (preg_match('#^/api/v1/'.preg_quote($old, '#').'(?=/|$)(.*)$#', $path, $m)) {
+                return '/api/v1/'.$new.strtr($m[1], ['/personne' => '/person', '/statut' => '/status', '/remplacement' => '/replacement']);
             }
         }
 

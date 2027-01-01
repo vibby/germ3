@@ -29,57 +29,57 @@ final class ReplyController extends AbstractController
 
     public function __construct(
         private readonly \App\Repository\SentMessageRepository $messages,
-        private readonly Responder $repondeur,
+        private readonly Responder $responder,
         private readonly EntityManagerInterface $em,
-        private readonly ContactDetails $coordonnees,
+        private readonly ContactDetails $coordinates,
         #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
-        private readonly \App\Language\PersonLanguage $langue,
+        private readonly \App\Language\PersonLanguage $language,
     ) {
     }
 
-    #[Route(['fr' => '/reponse/{jeton}/{reponse}', 'en' => '/en/reply/{jeton}/{reponse}', 'de' => '/de/antwort/{jeton}/{reponse}', 'es' => '/es/respuesta/{jeton}/{reponse}', 'pt' => '/pt/resposta/{jeton}/{reponse}'], name: 'reply', methods: ['GET', 'POST'], requirements: ['jeton' => '[A-Za-z0-9_-]+', 'reponse' => '[a-z-]+'])]
-    public function answer(string $jeton, string $reponse, Request $request): Response
+    #[Route(['fr' => '/reponse/{token}/{response}', 'en' => '/en/reply/{token}/{response}', 'de' => '/de/antwort/{token}/{response}', 'es' => '/es/respuesta/{token}/{response}', 'pt' => '/pt/resposta/{token}/{response}'], name: 'reply', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+', 'response' => '[a-z-]+'])]
+    public function answer(string $token, string $response, Request $request): Response
     {
-        $essais = $this->cache->getItem('reponse_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($essais->isHit() && $essais->get() >= self::ATTEMPTS) {
+        $attempts = $this->cache->getItem('reponse_essais_'.hash('sha256', (string) $request->getClientIp()));
+        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
             return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
-        $message = $this->messages->parJetonDeReponse($jeton);
-        if (null === $message || !\in_array($reponse, $this->repondeur->possible($message), true)) {
-            $this->cache->save($essais->set(($essais->isHit() ? (int) $essais->get() : 0) + 1)->expiresAfter(600));
+        $message = $this->messages->byReplyToken($token);
+        if (null === $message || !\in_array($response, $this->responder->possible($message), true)) {
+            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('reply/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordonnees], new Response('', 404)));
+            return self::protect($this->render('reply/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordinates], new Response('', 404)));
         }
 
-        $personne = $message->getPerson();
-        $this->langue->follow($request, $personne);
+        $person = $message->getPerson();
+        $this->language->follow($request, $person);
         $date = Synchronizer::readableDate($message->getDate()->format('Y-m-d'));
-        $passe = $this->repondeur->isPast($message, $reponse);
-        $resultat = null;
-        if ($request->isMethod('POST') && !$passe) {
-            $resultat = $this->repondeur->apply($message, $reponse, \App\Entity\Person::CHANNEL_EMAIL);
+        $past = $this->responder->isPast($message, $response);
+        $result = null;
+        if ($request->isMethod('POST') && !$past) {
+            $result = $this->responder->apply($message, $response, \App\Entity\Person::CHANNEL_EMAIL);
             $this->em->flush();
         }
 
         return self::protect($this->render('reply/page.html.twig', [
             'introuvable' => false,
-            'coordonnees' => $this->coordonnees,
-            'prenom' => $personne->getFirstName(),
+            'coordonnees' => $this->coordinates,
+            'prenom' => $person->getFirstName(),
             'question' => $message->getText(),
-            'reponse' => Reply::label($reponse),
-            'passe' => $passe,
+            'reponse' => Reply::label($response),
+            'passe' => $past,
             'date' => $date,
-            'resultat' => $resultat,
+            'resultat' => $result,
         ]));
     }
 
     /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
-    private static function protect(Response $reponse): Response
+    private static function protect(Response $response): Response
     {
-        $reponse->headers->set('X-Robots-Tag', 'noindex, nofollow');
-        $reponse->headers->set('Cache-Control', 'no-store, private');
-        $reponse->headers->set('Referrer-Policy', 'no-referrer');
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        $response->headers->set('Cache-Control', 'no-store, private');
+        $response->headers->set('Referrer-Policy', 'no-referrer');
 
-        return $reponse;
+        return $response;
     }
 }

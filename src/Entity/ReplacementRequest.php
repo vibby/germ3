@@ -46,12 +46,12 @@ class ReplacementRequest
     #[ORM\Column(name: 'terminee_le', nullable: true)]
     private ?\DateTimeImmutable $endedAt = null;
 
-    public function __construct(\App\Entity\Assignment $place, ?\App\Entity\Person $absent, \DateTimeImmutable $creeeLe, \DateTimeImmutable $echeance)
+    public function __construct(\App\Entity\Assignment $slot, ?\App\Entity\Person $absent, \DateTimeImmutable $createdOn, \DateTimeImmutable $dueDate)
     {
-        $this->assignment = $place;
+        $this->assignment = $slot;
         $this->absentee = $absent;
-        $this->createdAt = $creeeLe;
-        $this->deadline = $echeance;
+        $this->createdAt = $createdOn;
+        $this->deadline = $dueDate;
     }
 
     public function getId(): ?int
@@ -99,15 +99,15 @@ class ReplacementRequest
         return $this->endedAt;
     }
 
-    public function fill(\App\Entity\Person $remplacant, \DateTimeImmutable $le): void
+    public function fill(\App\Entity\Person $replacement, \DateTimeImmutable $the): void
     {
-        $this->replacement = $remplacant;
-        $this->end(self::FILLED, $le);
+        $this->replacement = $replacement;
+        $this->end(self::FILLED, $the);
     }
 
-    public function end(string $etat, \DateTimeImmutable $le): void
+    public function end(string $state, \DateTimeImmutable $the): void
     {
-        $this->state = $etat;
-        $this->endedAt = $le;
+        $this->state = $state;
+        $this->endedAt = $the;
     }
 }

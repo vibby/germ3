@@ -21,7 +21,7 @@ final class MessageTemplate
         public readonly string $code,
         public readonly string $title,
         public readonly string $when,
-        public readonly string $explication,
+        public readonly string $explanation,
         public readonly string $default,
         public readonly array $variables,
         public readonly array $example,
@@ -34,30 +34,30 @@ final class MessageTemplate
     ) {
     }
 
-    public function isSentBy(string $canal): bool
+    public function isSentBy(string $channel): bool
     {
-        return null === $this->channels || \in_array($canal, $this->channels, true);
+        return null === $this->channels || \in_array($channel, $this->channels, true);
     }
 
-    /** @param list<string> $valeurs */
-    public function fill(string $texte, array $valeurs): string
+    /** @param list<string> $values */
+    public function fill(string $text, array $values): string
     {
-        $remplacements = [];
-        foreach (array_values($valeurs) as $i => $valeur) {
-            $remplacements['{{'.($i + 1).'}}'] = $valeur;
+        $replacements = [];
+        foreach (array_values($values) as $i => $value) {
+            $replacements['{{'.($i + 1).'}}'] = $value;
         }
 
-        return strtr($texte, $remplacements);
+        return strtr($text, $replacements);
     }
 
     /** « {{1}} le prénom, {{2}} la date » */
     public function variablesHelp(): string
     {
-        $morceaux = [];
-        foreach ($this->variables as $i => $libelle) {
-            $morceaux[] = sprintf('{{%d}} %s', $i + 1, $libelle);
+        $parts = [];
+        foreach ($this->variables as $i => $label) {
+            $parts[] = sprintf('{{%d}} %s', $i + 1, $label);
         }
 
-        return implode(', ', $morceaux);
+        return implode(', ', $parts);
     }
 }

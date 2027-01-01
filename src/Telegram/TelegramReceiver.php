@@ -52,117 +52,117 @@ final class TelegramReceiver
     private function message(array $message): void
     {
         $chat = self::identifier($message['chat']['id'] ?? null);
-        $texte = \is_string($message['text'] ?? null) ? trim($message['text']) : '';
+        $text = \is_string($message['text'] ?? null) ? trim($message['text']) : '';
         // Les groupes ne sont pas des conversations avec une personne.
         if (null === $chat || 'private' !== ($message['chat']['type'] ?? null)) {
             return;
         }
 
-        if (1 === preg_match('#^/start(?:@\w+)?(?:\s+(\S+))?$#', $texte, $m)) {
+        if (1 === preg_match('#^/start(?:@\w+)?(?:\s+(\S+))?$#', $text, $m)) {
             $this->start($chat, $m[1] ?? '');
-        } elseif (1 === preg_match('#^/stop(?:@\w+)?$#', $texte)) {
-            foreach ($this->people->findBy(['telegramChat' => $chat]) as $personne) {
-                $personne->unlinkTelegram();
+        } elseif (1 === preg_match('#^/stop(?:@\w+)?$#', $text)) {
+            foreach ($this->people->findBy(['telegramChat' => $chat]) as $person) {
+                $person->unlinkTelegram();
             }
             $this->em->flush();
             $this->write($chat, 'C’est noté : tu ne recevras plus les messages du planning ici. Préviens ton responsable pour les recevoir autrement.');
-        } elseif ('' !== $texte) {
-            $this->keep($chat, $message, $texte);
+        } elseif ('' !== $text) {
+            $this->keep($chat, $message, $text);
         }
     }
 
     /** @param array<mixed> $message */
-    private function keep(string $chat, array $message, string $texte): void
+    private function keep(string $chat, array $message, string $text): void
     {
-        $personne = $this->people->findOneBy(['telegramChat' => $chat]);
-        if (null === $personne) {
+        $person = $this->people->findOneBy(['telegramChat' => $chat]);
+        if (null === $person) {
             $this->write($chat, self::UNKNOWN);
 
             return;
         }
         // Telegram renvoie la notification s'il n'a pas eu de réponse à temps.
-        $identifiant = sprintf('telegram:%s:%s', $chat, self::identifier($message['message_id'] ?? null) ?? bin2hex(random_bytes(8)));
-        if (null !== $this->received->findOneBy(['externalId' => $identifiant])) {
+        $identifier = sprintf('telegram:%s:%s', $chat, self::identifier($message['message_id'] ?? null) ?? bin2hex(random_bytes(8)));
+        if (null !== $this->received->findOneBy(['externalId' => $identifier])) {
             return;
         }
-        $nom = trim(implode(' ', array_filter([$message['from']['first_name'] ?? null, $message['from']['last_name'] ?? null], 'is_string')));
-        $envoyeLe = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->clock->now();
-        $this->em->persist(\App\Entity\ReceivedMessage::byTelegram($identifiant, $personne, mb_substr($nom, 0, 255), $texte, $envoyeLe));
+        $name = trim(implode(' ', array_filter([$message['from']['first_name'] ?? null, $message['from']['last_name'] ?? null], 'is_string')));
+        $sentAt = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->clock->now();
+        $this->em->persist(\App\Entity\ReceivedMessage::byTelegram($identifier, $person, mb_substr($name, 0, 255), $text, $sentAt));
         $this->em->flush();
         // Le bot ne sait pas répondre : il donne les liens vers les réglages et les prochains services.
-        $reponse = $this->personalSpace->response($personne);
-        if (null !== $reponse) {
-            $this->write($chat, $reponse['texte'], $reponse['liens']);
+        $response = $this->personalSpace->response($person);
+        if (null !== $response) {
+            $this->write($chat, $response['texte'], $response['liens']);
         }
     }
 
-    private function start(string $chat, string $jeton): void
+    private function start(string $chat, string $token): void
     {
-        $maintenant = $this->clock->now();
-        $personne = '' === $jeton ? null : $this->people->findOneBy(['telegramToken' => hash('sha256', $jeton)]);
-        if (null === $personne || !$personne->telegramTokenValid($jeton, $maintenant)) {
-            $deja = $this->people->findOneBy(['telegramChat' => $chat]);
-            $this->write($chat, null !== $deja
-                ? sprintf('Bonjour %s ! Tu reçois déjà ici les messages du planning.', self::firstName($deja))
+        $now = $this->clock->now();
+        $person = '' === $token ? null : $this->people->findOneBy(['telegramToken' => hash('sha256', $token)]);
+        if (null === $person || !$person->telegramTokenValid($token, $now)) {
+            $already = $this->people->findOneBy(['telegramChat' => $chat]);
+            $this->write($chat, null !== $already
+                ? sprintf('Bonjour %s ! Tu reçois déjà ici les messages du planning.', self::firstName($already))
                 : 'Ce lien ne marche plus, ou il est incomplet. Demande un nouveau lien à ton responsable de planning.');
 
             return;
         }
-        $personne->linkTelegram($chat, $maintenant);
-        $personne->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
+        $person->linkTelegram($chat, $now);
+        $person->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
-        $this->write($chat, sprintf('Bonjour %s, c’est Onésime, l’assistant du planning. C’est noté : tu recevras ici les rappels et les messages du planning. Écris /stop pour ne plus les recevoir.', self::firstName($personne)));
+        $this->write($chat, sprintf('Bonjour %s, c’est Onésime, l’assistant du planning. C’est noté : tu recevras ici les rappels et les messages du planning. Écris /stop pour ne plus les recevoir.', self::firstName($person)));
     }
 
-    /** @param array<mixed> $clic */
-    private function click(array $clic): void
+    /** @param array<mixed> $click */
+    private function click(array $click): void
     {
-        $id = self::identifier($clic['id'] ?? null);
-        $chat = self::identifier($clic['from']['id'] ?? null);
-        $bouton = Reply::readButton(\is_string($clic['data'] ?? null) ? $clic['data'] : '');
+        $id = self::identifier($click['id'] ?? null);
+        $chat = self::identifier($click['from']['id'] ?? null);
+        $button = Reply::readButton(\is_string($click['data'] ?? null) ? $click['data'] : '');
         if (null === $id || null === $chat) {
             return;
         }
-        $message = null === $bouton ? null : $this->messages->parJetonDeReponse($bouton[0]);
+        $message = null === $button ? null : $this->messages->byReplyToken($button[0]);
         // Le bouton doit venir de la conversation de la personne à qui le message a été envoyé.
         if (null === $message || $message->getPerson()->getTelegramChat() !== $chat
-            || !\in_array($bouton[1], $this->responder->possible($message), true)) {
+            || !\in_array($button[1], $this->responder->possible($message), true)) {
             $this->client->acknowledgeClick($id, 'Ce bouton ne marche plus.');
 
             return;
         }
-        if ($this->responder->isPast($message, $bouton[1])) {
+        if ($this->responder->isPast($message, $button[1])) {
             $this->client->acknowledgeClick($id, 'This Saturday is over.');
 
             return;
         }
 
-        $merci = $this->responder->apply($message, $bouton[1], \App\Entity\Person::CHANNEL_TELEGRAM);
+        $thanks = $this->responder->apply($message, $button[1], \App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
-        $this->client->acknowledgeClick($id, Reply::label($bouton[1]));
-        $this->write($chat, $merci);
+        $this->client->acknowledgeClick($id, Reply::label($button[1]));
+        $this->write($chat, $thanks);
     }
 
-    /** @param list<array{texte: string, adresse: string}> $liens boutons qui ouvrent une page */
-    private function write(string $chat, string $texte, array $liens = []): void
+    /** @param list<array{texte: string, adresse: string}> $links boutons qui ouvrent une page */
+    private function write(string $chat, string $text, array $links = []): void
     {
-        if ('' === $texte) {
+        if ('' === $text) {
             return;
         }
         try {
-            $this->client->send($chat, $texte, $liens);
+            $this->client->send($chat, $text, $links);
         } catch (\Throwable $e) {
             $this->logger->info('Réponse Telegram non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
         }
     }
 
-    private static function identifier(mixed $valeur): ?string
+    private static function identifier(mixed $value): ?string
     {
-        return \is_int($valeur) || (\is_string($valeur) && '' !== $valeur) ? (string) $valeur : null;
+        return \is_int($value) || (\is_string($value) && '' !== $value) ? (string) $value : null;
     }
 
-    private static function firstName(\App\Entity\Person $personne): string
+    private static function firstName(\App\Entity\Person $person): string
     {
-        return $personne->getFirstName();
+        return $person->getFirstName();
     }
 }

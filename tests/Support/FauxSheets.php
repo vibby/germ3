@@ -9,106 +9,106 @@ use App\Planning\Grid\ReadGrid;
 final class FauxSheets implements SheetsClient
 {
     /** Message d'erreur renvoyé par creer(), pour simuler une panne de Google. */
-    public ?string $panne = null;
+    public ?string $outage = null;
 
     /** @var array<string, list<list<mixed>>> */
-    public array $fichiers = [];
+    public array $files = [];
 
     /** @var list<array{string, string, string}> */
-    public array $ecritures = [];
+    public array $writes = [];
 
     public function read(string $spreadsheetId): array
     {
-        return $this->fichiers[$spreadsheetId] ?? throw new \RuntimeException('Sheet inconnu');
+        return $this->files[$spreadsheetId] ?? throw new \RuntimeException('Sheet inconnu');
     }
 
-    public function write(string $spreadsheetId, string $a1, string $valeur): void
+    public function write(string $spreadsheetId, string $a1, string $value): void
     {
-        $this->ecritures[] = [$spreadsheetId, $a1, $valeur];
+        $this->writes[] = [$spreadsheetId, $a1, $value];
         preg_match('/^([A-Z]+)(\d+)$/', $a1, $m);
-        $colonne = 0;
-        foreach (str_split($m[1]) as $lettre) {
-            $colonne = $colonne * 26 + \ord($lettre) - 64;
+        $column = 0;
+        foreach (str_split($m[1]) as $letter) {
+            $column = $column * 26 + \ord($letter) - 64;
         }
-        $this->fichiers[$spreadsheetId][(int) $m[2] - 1][$colonne - 1] = $valeur;
+        $this->files[$spreadsheetId][(int) $m[2] - 1][$column - 1] = $value;
     }
 
     /** @var array<string, list<array<string, int>>> cellules fusionnées par fichier */
-    public array $fusions = [];
+    public array $merges = [];
 
     /** @var array<string, string> nom de fichier par identifiant */
-    public array $noms = [];
+    public array $names = [];
 
     /** @var list<array<string, mixed>> */
-    public array $requetes = [];
+    public array $requests = [];
 
-    private int $suivant = 0;
+    private int $following = 0;
 
-    public function writeMany(string $spreadsheetId, array $valeurs): void
+    public function writeMany(string $spreadsheetId, array $values): void
     {
-        foreach ($valeurs as $a1 => $valeur) {
+        foreach ($values as $a1 => $value) {
             [$l, $c] = self::position($a1);
             // Comme l'API : les lignes vides intermédiaires existent.
-            $this->fichiers[$spreadsheetId] = array_replace(array_fill(0, $l + 1, []), $this->fichiers[$spreadsheetId]);
-            $this->fichiers[$spreadsheetId][$l][$c] = $valeur;
+            $this->files[$spreadsheetId] = array_replace(array_fill(0, $l + 1, []), $this->files[$spreadsheetId]);
+            $this->files[$spreadsheetId][$l][$c] = $value;
         }
     }
 
     public function structure(string $spreadsheetId): array
     {
-        return ['sheetId' => 7, 'titre' => 'PLANNING TRIMESTRIEL', 'fusions' => $this->fusions[$spreadsheetId] ?? []];
+        return ['sheetId' => 7, 'titre' => 'PLANNING TRIMESTRIEL', 'fusions' => $this->merges[$spreadsheetId] ?? []];
     }
 
-    public function create(string $titre): array
+    public function create(string $title): array
     {
-        if (null !== $this->panne) {
-            throw new \RuntimeException($this->panne);
+        if (null !== $this->outage) {
+            throw new \RuntimeException($this->outage);
         }
-        $id = sprintf('sheet-genere-%016d', ++$this->suivant);
-        $this->fichiers[$id] = [];
-        $this->noms[$id] = $titre;
+        $id = sprintf('sheet-genere-%016d', ++$this->following);
+        $this->files[$id] = [];
+        $this->names[$id] = $title;
 
         return ['id' => $id, 'sheetId' => 0];
     }
 
-    public function copySheet(string $depuis, int $sheetId, string $vers): int
+    public function copySheet(string $since, int $sheetId, string $to): int
     {
-        $this->fichiers[$vers] = $this->read($depuis);
+        $this->files[$to] = $this->read($since);
 
         return 99;
     }
 
     /** N'applique que ce que fait le générateur : vider, ajouter ou retirer des colonnes. */
-    public function update(string $spreadsheetId, array $requetes): void
+    public function update(string $spreadsheetId, array $requests): void
     {
-        foreach ($requetes as $r) {
-            $this->requetes[] = $r;
-            $grille = &$this->fichiers[$spreadsheetId];
+        foreach ($requests as $r) {
+            $this->requests[] = $r;
+            $grid = &$this->files[$spreadsheetId];
             if (isset($r['updateCells'])) {
                 $z = $r['updateCells']['range'];
                 for ($l = $z['startRowIndex']; $l < $z['endRowIndex']; ++$l) {
                     for ($c = $z['startColumnIndex']; $c < $z['endColumnIndex']; ++$c) {
-                        if (isset($grille[$l][$c])) {
-                            $grille[$l][$c] = '';
+                        if (isset($grid[$l][$c])) {
+                            $grid[$l][$c] = '';
                         }
                     }
                 }
             } elseif (isset($r['insertDimension'])) {
                 $z = $r['insertDimension']['range'];
-                foreach ($grille as $l => $ligne) {
-                    $ligne = array_replace(array_fill(0, max(array_keys($ligne ?: [0 => null])) + 1, null), $ligne);
-                    array_splice($ligne, $z['startIndex'], 0, array_fill(0, $z['endIndex'] - $z['startIndex'], null));
-                    $grille[$l] = $ligne;
+                foreach ($grid as $l => $row) {
+                    $row = array_replace(array_fill(0, max(array_keys($row ?: [0 => null])) + 1, null), $row);
+                    array_splice($row, $z['startIndex'], 0, array_fill(0, $z['endIndex'] - $z['startIndex'], null));
+                    $grid[$l] = $row;
                 }
             } elseif (isset($r['deleteDimension'])) {
                 $z = $r['deleteDimension']['range'];
-                foreach ($grille as $l => $ligne) {
-                    $ligne = array_replace(array_fill(0, max(array_keys($ligne ?: [0 => null])) + 1, null), $ligne);
-                    array_splice($ligne, $z['startIndex'], $z['endIndex'] - $z['startIndex']);
-                    $grille[$l] = $ligne;
+                foreach ($grid as $l => $row) {
+                    $row = array_replace(array_fill(0, max(array_keys($row ?: [0 => null])) + 1, null), $row);
+                    array_splice($row, $z['startIndex'], $z['endIndex'] - $z['startIndex']);
+                    $grid[$l] = $row;
                 }
             }
-            unset($grille);
+            unset($grid);
         }
     }
 
@@ -116,23 +116,23 @@ final class FauxSheets implements SheetsClient
     private static function position(string $a1): array
     {
         preg_match('/^([A-Z]+)(\d+)$/', $a1, $m);
-        $colonne = 0;
-        foreach (str_split($m[1]) as $lettre) {
-            $colonne = $colonne * 26 + \ord($lettre) - 64;
+        $column = 0;
+        foreach (str_split($m[1]) as $letter) {
+            $column = $column * 26 + \ord($letter) - 64;
         }
 
-        return [(int) $m[2] - 1, $colonne - 1];
+        return [(int) $m[2] - 1, $column - 1];
     }
 
     /** Ce que ferait un responsable : taper dans une cellule. */
-    public function taper(string $spreadsheetId, string $a1, string $valeur): void
+    public function type(string $spreadsheetId, string $a1, string $value): void
     {
-        $this->write($spreadsheetId, $a1, $valeur);
-        array_pop($this->ecritures);
+        $this->write($spreadsheetId, $a1, $value);
+        array_pop($this->writes);
     }
 
     /** Numéro de série d'une date, comme dans l'API. */
-    public static function serie(string $date): int
+    public static function serial(string $date): int
     {
         return (int) (new \DateTimeImmutable('1899-12-30'))->diff(new \DateTimeImmutable($date))->days;
     }
@@ -143,9 +143,9 @@ final class FauxSheets implements SheetsClient
      *
      * @return list<list<mixed>>
      */
-    public static function planning(): array
+    public static function schedule(): array
     {
-        $s = [self::serie('2027-01-02'), self::serie('2027-01-09'), self::serie('2027-01-16')];
+        $s = [self::serial('2027-01-02'), self::serial('2027-01-09'), self::serial('2027-01-16')];
 
         return [
             [null, 'ÉGLISE DE TEST'],
@@ -164,7 +164,7 @@ final class FauxSheets implements SheetsClient
             [null, 'EN SEMAINE', $s[0] + 1, $s[1] + 1, $s[2] + 1],
             [null, null, 'BAPTÊME'],
             [null, 'MERCREDI 19H30', $s[0] + 4, $s[1] + 4, $s[2] + 4],
-            [null, 'NOTE', null, self::serie('2027-01-14'), 'Fête'],
+            [null, 'NOTE', null, self::serial('2027-01-14'), 'Fête'],
         ];
     }
 }

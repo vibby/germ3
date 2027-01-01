@@ -64,24 +64,24 @@ class SentMessage
     /** Les services du trimestre, envoyés à J-15. */
     public const SUBJECT_SERVICES = 'services';
 
-    public function __construct(\App\Entity\Person $personne, \DateTimeImmutable $date, string $texte, ?\DateTimeImmutable $creeLe = null)
+    public function __construct(\App\Entity\Person $person, \DateTimeImmutable $date, string $text, ?\DateTimeImmutable $createdAt = null)
     {
-        $this->person = $personne;
+        $this->person = $person;
         $this->date = $date;
-        $this->text = $texte;
-        $this->createdAt = $creeLe ?? new \DateTimeImmutable();
+        $this->text = $text;
+        $this->createdAt = $createdAt ?? new \DateTimeImmutable();
     }
 
-    public function forRequest(\App\Entity\ReplacementRequest $demande): self
+    public function forRequest(\App\Entity\ReplacementRequest $request): self
     {
-        $this->request = $demande;
+        $this->request = $request;
 
         return $this;
     }
 
-    public function forSubject(string $sujet): self
+    public function forSubject(string $topic): self
     {
-        $this->subject = $sujet;
+        $this->subject = $topic;
 
         return $this;
     }
@@ -96,26 +96,26 @@ class SentMessage
         return $this->request;
     }
 
-    public function sent(string $identifiant): void
+    public function sent(string $identifier): void
     {
-        $this->externalId = $identifiant;
+        $this->externalId = $identifier;
     }
 
-    public function failed(string $erreur): void
+    public function failed(string $error): void
     {
-        $this->error = $erreur;
+        $this->error = $error;
     }
 
     /** Les états arrivent parfois dans le désordre : on ne revient jamais en arrière. */
-    public function track(string $etat, string $erreur): void
+    public function track(string $state, string $error): void
     {
-        $ordre = array_keys(self::STATES);
-        $rang = array_search($etat, $ordre, true);
-        if (false === $rang || (null !== $this->state && $rang <= array_search($this->state, $ordre, true))) {
+        $order = array_keys(self::STATES);
+        $rank = array_search($state, $order, true);
+        if (false === $rank || (null !== $this->state && $rank <= array_search($this->state, $order, true))) {
             return;
         }
-        $this->state = $etat;
-        $this->error = 'failed' === $etat ? $erreur : null;
+        $this->state = $state;
+        $this->error = 'failed' === $state ? $error : null;
     }
 
     public function getReadableState(): string
@@ -133,10 +133,10 @@ class SentMessage
     }
 
     /** Envoyé par e-mail ou par Telegram, avec des réponses protégées par ce jeton. */
-    public function byChannel(string $canal, string $jeton): void
+    public function byChannel(string $channel, string $token): void
     {
-        $this->channel = $canal;
-        $this->replyToken = hash('sha256', $jeton);
+        $this->channel = $channel;
+        $this->replyToken = hash('sha256', $token);
     }
 
     /** Un rappel de service (ni disponibilités, ni services, ni demande de remplacement). */

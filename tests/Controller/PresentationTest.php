@@ -16,7 +16,7 @@ final class PresentationTest extends WebTestCase
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $client->disableReboot();
-        $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+        $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
 
         $crawler = $client->request('GET', '/');
         self::assertResponseIsSuccessful();
@@ -37,15 +37,15 @@ final class PresentationTest extends WebTestCase
         // Le parcours de démonstration : six étapes, les vrais textes, des captures présentes.
         self::assertCount(6, $crawler->filter('#parcours .g-steps li'));
         self::assertSame('#rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
-        $etapes = json_decode($crawler->filter('#parcours')->attr('data-demo-steps-value'), true);
-        $textes = implode(' ', array_column(array_merge(...array_column($etapes, 'actions')), 'texte'));
-        self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $textes);
-        self::assertStringNotContainsString('..', $textes);
-        foreach (array_merge(...array_column($etapes, 'actions')) as $action) {
+        $steps = json_decode($crawler->filter('#parcours')->attr('data-demo-steps-value'), true);
+        $texts = implode(' ', array_column(array_merge(...array_column($steps, 'actions')), 'texte'));
+        self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $texts);
+        self::assertStringNotContainsString('..', $texts);
+        foreach (array_merge(...array_column($steps, 'actions')) as $action) {
             if (isset($action['image'])) {
                 // Une capture par langue de l'interface.
-                foreach (array_keys(\App\Language\Languages::NAMES) as $langue) {
-                    self::assertFileExists(__DIR__.'/../../public/images/demo/'.$langue.'/'.$action['image'].'.webp');
+                foreach (array_keys(\App\Language\Languages::NAMES) as $language) {
+                    self::assertFileExists(__DIR__.'/../../public/images/demo/'.$language.'/'.$action['image'].'.webp');
                 }
             }
         }
@@ -57,7 +57,7 @@ final class PresentationTest extends WebTestCase
 
     public function testLeMenuRameneALaPagePublique(): void
     {
-        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $crawler = $client->request('GET', '/personnes');
         self::assertSame('/', $crawler->filter('#lien-page-publique')->attr('href'));
         // Le logo « germ » en haut à gauche ; plus dans le menu.
@@ -69,24 +69,24 @@ final class PresentationTest extends WebTestCase
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
         $em = static::getContainer()->get(\Doctrine\ORM\EntityManagerInterface::class);
-        $this->viderLaBase($em);
-        $personne = new \App\Entity\Person('Camille');
-        $personne->setAdmin(true);
-        $personne->setEmail('camille@example.test');
-        $personne->setPassword(password_hash('mot de passe de camille', \PASSWORD_BCRYPT, ['cost' => 4]));
-        $em->persist($personne);
+        $this->emptyDatabase($em);
+        $person = new \App\Entity\Person('Camille');
+        $person->setAdmin(true);
+        $person->setEmail('camille@example.test');
+        $person->setPassword(password_hash('mot de passe de camille', \PASSWORD_BCRYPT, ['cost' => 4]));
+        $em->persist($person);
         $em->flush();
-        $client->loginUser(\App\Security\AdminUser::of($personne), 'main');
+        $client->loginUser(\App\Security\AdminUser::of($person), 'main');
 
-        $lien = $client->request('GET', '/personnes')->filter('#lien-mon-compte');
-        self::assertSame('/personnes/'.$personne->getId(), $lien->attr('href'));
-        self::assertSame('Camille', trim($lien->text()));
-        self::assertCount(1, $lien->filter('svg'));
+        $link = $client->request('GET', '/personnes')->filter('#lien-mon-compte');
+        self::assertSame('/personnes/'.$person->getId(), $link->attr('href'));
+        self::assertSame('Camille', trim($link->text()));
+        self::assertCount(1, $link->filter('svg'));
     }
 
     public function testLeCompteDeSecoursNAPasDeLien(): void
     {
-        $client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $client->request('GET', '/personnes');
         self::assertSelectorNotExists('#lien-mon-compte');
         self::assertSelectorTextContains('.c-secondary-nav', 'admin');

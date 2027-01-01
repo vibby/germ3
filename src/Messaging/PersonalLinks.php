@@ -24,16 +24,16 @@ final class PersonalLinks
     }
 
     /** @return list<array{texte: string, adresse: string}> */
-    public function create(\App\Entity\Person $personne): array
+    public function create(\App\Entity\Person $person): array
     {
-        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $maintenant = $this->clock->now();
-        $this->em->persist(new \App\Entity\PersonalLink($personne, hash('sha256', $jeton), $maintenant, $maintenant->modify(PersonalSpace::LIFETIME)));
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $now = $this->clock->now();
+        $this->em->persist(new \App\Entity\PersonalLink($person, hash('sha256', $token), $now, $now->modify(PersonalSpace::LIFETIME)));
         $this->em->flush();
 
         return [
-            ['texte' => 'Tes prochains services', 'adresse' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['texte' => 'Modifier tes paramètres', 'adresse' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($personne), 'jeton' => $jeton], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['texte' => 'Tes prochains services', 'adresse' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['texte' => 'Modifier tes paramètres', 'adresse' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
         ];
     }
 }

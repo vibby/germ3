@@ -26,7 +26,7 @@ class Person
     /**
      * Prénom et nom de famille, tels que la personne les écrit. Obligatoires
      * à l'enregistrement d'une fiche ; null sur une fiche créée d'après le
-     * Google Sheet ou un message, à compléter. Le nom du planning ($nom) en
+     * Google Sheet ou un message, à compléter. Le nom du planning ($name) en
      * est tiré (voir App\People\ScheduleName).
      */
     #[ORM\Column(name: 'prenom', length: 100, nullable: true)]
@@ -147,9 +147,9 @@ class Person
     #[ORM\Column(name: 'mot_de_passe', nullable: true)]
     private ?string $password = null;
 
-    public function __construct(string $nom)
+    public function __construct(string $name)
     {
-        $this->name = Text::name($nom);
+        $this->name = Text::name($name);
         $this->roles = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
     }
@@ -165,10 +165,10 @@ class Person
     }
 
     /** Une langue qui n'est pas proposée est ignorée. */
-    public function setLanguage(?string $langue): void
+    public function setLanguage(?string $language): void
     {
-        if (null === $langue || \App\Language\Languages::isOffered($langue)) {
-            $this->language = $langue;
+        if (null === $language || \App\Language\Languages::isOffered($language)) {
+            $this->language = $language;
         }
     }
 
@@ -206,31 +206,31 @@ class Person
         return null !== $this->firstName && null !== $this->lastName;
     }
 
-    public function identify(string $prenom, string $nomDeFamille): void
+    public function identify(string $firstName, string $lastName): void
     {
-        $this->firstName = self::clean($prenom);
-        $this->lastName = self::clean($nomDeFamille);
+        $this->firstName = self::clean($firstName);
+        $this->lastName = self::clean($lastName);
     }
 
-    private static function clean(string $texte): ?string
+    private static function clean(string $text): ?string
     {
-        $texte = trim((string) preg_replace('/\s+/u', ' ', $texte));
+        $text = trim((string) preg_replace('/\s+/u', ' ', $text));
         // Tout en minuscules ou tout en majuscules : « Léa », « Durand ». Une casse mêlée est gardée (« de La Fontaine »).
-        if (\in_array($texte, [mb_strtolower($texte), mb_strtoupper($texte)], true)) {
-            $texte = mb_convert_case($texte, \MB_CASE_TITLE);
+        if (\in_array($text, [mb_strtolower($text), mb_strtoupper($text)], true)) {
+            $text = mb_convert_case($text, \MB_CASE_TITLE);
         }
 
-        return '' === $texte ? null : mb_substr($texte, 0, 100);
+        return '' === $text ? null : mb_substr($text, 0, 100);
     }
 
     /** L'ancien nom reste reconnu : il est peut-être encore dans le Sheet. */
-    public function rename(string $nom): void
+    public function rename(string $name): void
     {
-        $ancien = $this->name;
-        $this->name = Text::name($nom);
+        $old = $this->name;
+        $this->name = Text::name($name);
         $this->setAlias($this->alias);
-        if (!$this->answersTo($ancien)) {
-            $this->alias[] = $ancien;
+        if (!$this->answersTo($old)) {
+            $this->alias[] = $old;
         }
     }
 
@@ -261,11 +261,11 @@ class Person
      * Le nom correspond-il à cette personne ? Les accents ne comptent pas
      * (« Célestin » et « Celestin »), comme dans les comparaisons de MySQL.
      */
-    public function answersTo(string $nom): bool
+    public function answersTo(string $name): bool
     {
-        $cle = Text::key($nom);
-        foreach ([$this->name, ...$this->alias] as $connu) {
-            if (Text::key($connu) === $cle) {
+        $key = Text::key($name);
+        foreach ([$this->name, ...$this->alias] as $knownOne) {
+            if (Text::key($knownOne) === $key) {
                 return true;
             }
         }
@@ -285,9 +285,9 @@ class Person
     }
 
     /** A le rôle de ce poste (quel que soit son lieu). */
-    public function canTakeDuty(\App\Entity\Duty $poste): bool
+    public function canTakeDuty(\App\Entity\Duty $duty): bool
     {
-        return $this->hasRole($poste->getRole());
+        return $this->hasRole($duty->getRole());
     }
 
     public function getVenue(): ?\App\Entity\Venue
@@ -295,20 +295,20 @@ class Person
         return $this->venue;
     }
 
-    public function setVenue(?\App\Entity\Venue $lieu): void
+    public function setVenue(?\App\Entity\Venue $venue): void
     {
-        $this->venue = $lieu;
+        $this->venue = $venue;
     }
 
-    public function belongsToVenue(\App\Entity\Venue $lieu): bool
+    public function belongsToVenue(\App\Entity\Venue $venue): bool
     {
-        return null === $this->venue ? $lieu->isDefault() : $this->venue === $lieu;
+        return null === $this->venue ? $venue->isDefault() : $this->venue === $venue;
     }
 
     /** Peut être proposée à ce poste : elle en a le rôle, et c'est un poste de son lieu. */
-    public function canHold(\App\Entity\Duty $poste): bool
+    public function canHold(\App\Entity\Duty $duty): bool
     {
-        return $this->canTakeDuty($poste) && $this->belongsToVenue($poste->getEvent()->getVenue());
+        return $this->canTakeDuty($duty) && $this->belongsToVenue($duty->getEvent()->getVenue());
     }
 
     public function addRole(Role $role): void
@@ -319,9 +319,9 @@ class Person
     }
 
     /** Lui donne le rôle de ce poste. */
-    public function addDuty(\App\Entity\Duty $poste): void
+    public function addDuty(\App\Entity\Duty $duty): void
     {
-        $this->addRole($poste->getRole());
+        $this->addRole($duty->getRole());
     }
 
     /** @param list<Role> $roles */
@@ -353,22 +353,22 @@ class Person
     /** L'adresse sur une ligne (« 2 place Royale, 44000 Nantes »), ou null sans adresse. */
     public function getAddress(): ?string
     {
-        $ville = trim(($this->postcode ?? '').' '.($this->town ?? ''));
-        $adresse = implode(', ', array_filter([$this->street, $ville], fn ($partie) => null !== $partie && '' !== $partie));
+        $city = trim(($this->postcode ?? '').' '.($this->town ?? ''));
+        $address = implode(', ', array_filter([$this->street, $city], fn ($part) => null !== $part && '' !== $part));
 
-        return '' === $adresse ? null : $adresse;
+        return '' === $address ? null : $address;
     }
 
-    public function setAddress(?string $rue, ?string $codePostal, ?string $commune): void
+    public function setAddress(?string $street, ?string $postcode, ?string $town): void
     {
-        $propre = static function (?string $texte, int $longueur): ?string {
-            $texte = trim((string) preg_replace('/\s+/u', ' ', (string) $texte));
+        $own = static function (?string $text, int $length): ?string {
+            $text = trim((string) preg_replace('/\s+/u', ' ', (string) $text));
 
-            return '' === $texte ? null : mb_substr($texte, 0, $longueur);
+            return '' === $text ? null : mb_substr($text, 0, $length);
         };
-        $this->street = $propre($rue, 200);
-        $this->postcode = null === ($cp = $propre($codePostal, 10)) ? null : mb_strtoupper($cp);
-        $this->town = $propre($commune, 100);
+        $this->street = $own($street, 200);
+        $this->postcode = null === ($zip = $own($postcode, 10)) ? null : mb_strtoupper($zip);
+        $this->town = $own($town, 100);
     }
 
     public function getLatitude(): ?float
@@ -412,10 +412,10 @@ class Person
         return null === $this->phone ? null : Phone::readable($this->phone);
     }
 
-    /** @param ?string $telephone numéro passé par Phone::normalize() */
-    public function setPhone(?string $telephone): void
+    /** @param ?string $phone numéro passé par Phone::normalize() */
+    public function setPhone(?string $phone): void
     {
-        $this->phone = $telephone;
+        $this->phone = $phone;
     }
 
     public function getWhatsappConsentAt(): ?\DateTimeImmutable
@@ -423,9 +423,9 @@ class Person
         return $this->whatsappConsentAt;
     }
 
-    public function giveWhatsappConsent(bool $accord): void
+    public function giveWhatsappConsent(bool $consent): void
     {
-        $this->whatsappConsentAt = $accord ? $this->whatsappConsentAt ?? new \DateTimeImmutable() : null;
+        $this->whatsappConsentAt = $consent ? $this->whatsappConsentAt ?? new \DateTimeImmutable() : null;
     }
 
     public function getChannel(): string
@@ -433,9 +433,9 @@ class Person
         return $this->channel;
     }
 
-    public function chooseChannel(string $canal): void
+    public function chooseChannel(string $channel): void
     {
-        $this->channel = isset(self::CHANNELS[$canal]) ? $canal : self::CHANNEL_WHATSAPP;
+        $this->channel = isset(self::CHANNELS[$channel]) ? $channel : self::CHANNEL_WHATSAPP;
     }
 
     public function receivesByEmail(): bool
@@ -453,21 +453,21 @@ class Person
      *
      * @return string le jeton, à mettre dans le lien
      */
-    public function inviteToChoose(\DateTimeImmutable $maintenant): string
+    public function inviteToChoose(\DateTimeImmutable $now): string
     {
-        $jeton = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $this->signupToken = hash('sha256', $jeton);
-        $this->signupExpiresAt = $maintenant->modify(self::SIGNUP_DURATION);
-        $this->invitedAt = $maintenant;
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        $this->signupToken = hash('sha256', $token);
+        $this->signupExpiresAt = $now->modify(self::SIGNUP_DURATION);
+        $this->invitedAt = $now;
 
-        return $jeton;
+        return $token;
     }
 
     public const SIGNUP_DURATION = '+30 days';
 
-    public function signupValid(\DateTimeImmutable $maintenant): bool
+    public function signupValid(\DateTimeImmutable $now): bool
     {
-        return null !== $this->signupExpiresAt && $maintenant < $this->signupExpiresAt;
+        return null !== $this->signupExpiresAt && $now < $this->signupExpiresAt;
     }
 
     public function getSignupExpiresAt(): ?\DateTimeImmutable
@@ -485,9 +485,9 @@ class Person
         return $this->signedUpAt;
     }
 
-    public function recordSignup(\DateTimeImmutable $maintenant): void
+    public function recordSignup(\DateTimeImmutable $now): void
     {
-        $this->signedUpAt = $maintenant;
+        $this->signedUpAt = $now;
     }
 
     public function getTelegramChat(): ?string
@@ -516,27 +516,27 @@ class Person
      *
      * @return string le jeton, à mettre dans le lien
      */
-    public function createTelegramToken(\DateTimeImmutable $maintenant): string
+    public function createTelegramToken(\DateTimeImmutable $now): string
     {
         // Telegram n'accepte que lettres, chiffres, - et _ (64 au plus) après « start= ».
-        $jeton = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
-        $this->telegramToken = hash('sha256', $jeton);
-        $this->telegramTokenExpiresAt = $maintenant->modify('+30 days');
+        $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+        $this->telegramToken = hash('sha256', $token);
+        $this->telegramTokenExpiresAt = $now->modify('+30 days');
 
-        return $jeton;
+        return $token;
     }
 
-    public function telegramTokenValid(string $jeton, \DateTimeImmutable $maintenant): bool
+    public function telegramTokenValid(string $token, \DateTimeImmutable $now): bool
     {
-        return null !== $this->telegramToken && hash_equals($this->telegramToken, hash('sha256', $jeton))
-            && null !== $this->telegramTokenExpiresAt && $maintenant < $this->telegramTokenExpiresAt;
+        return null !== $this->telegramToken && hash_equals($this->telegramToken, hash('sha256', $token))
+            && null !== $this->telegramTokenExpiresAt && $now < $this->telegramTokenExpiresAt;
     }
 
     /** La personne a ouvert le bot par son lien : le lien ne resservira pas. */
-    public function linkTelegram(string $chat, \DateTimeImmutable $maintenant): void
+    public function linkTelegram(string $chat, \DateTimeImmutable $now): void
     {
         $this->telegramChat = $chat;
-        $this->telegramLinkedAt = $maintenant;
+        $this->telegramLinkedAt = $now;
         $this->telegramToken = $this->telegramTokenExpiresAt = null;
     }
 
@@ -561,9 +561,9 @@ class Person
         return $this->department;
     }
 
-    public function setDepartment(?\App\Entity\Department $departement): void
+    public function setDepartment(?\App\Entity\Department $department): void
     {
-        $this->department = $departement;
+        $this->department = $department;
     }
 
     /** Admin sans département : tout l'outil. */
@@ -607,9 +607,9 @@ class Person
         return null !== $this->password;
     }
 
-    public function setPassword(?string $empreinte): void
+    public function setPassword(?string $fingerprint): void
     {
-        $this->password = $empreinte;
+        $this->password = $fingerprint;
     }
 
     /** Peut se connecter : admin, avec un e-mail et un mot de passe. */

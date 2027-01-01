@@ -28,7 +28,7 @@ interface MessageChannel
     public function isConfigured(): bool;
 
     /** Ce que ce canal refuserait dans ce texte, ou null. Vérifié même s'il n'est pas configuré. */
-    public function textError(MessageTemplate $modele, string $texte): string|TranslatableInterface|null;
+    public function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null;
 
     /**
      * Après l'enregistrement du texte : le rend utilisable sur ce canal.
@@ -37,10 +37,10 @@ interface MessageChannel
      *
      * @throws SendRefused le texte est enregistré, mais ce canal n'a pas pu le prendre
      */
-    public function publish(MessageTemplate $modele, string $texte): string|TranslatableInterface;
+    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface;
 
     /** L'état interroge un service lent (Meta) : il est alors chargé après la page. */
-    public function statusIsSlow(MessageTemplate $modele): bool;
+    public function statusIsSlow(MessageTemplate $template): bool;
 
-    public function status(MessageTemplate $modele, string $texte): ChannelStatus;
+    public function status(MessageTemplate $template, string $text): ChannelStatus;
 }

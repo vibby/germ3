@@ -12,25 +12,25 @@ interface TelegramClient
      *
      * @throws SendRefused
      */
-    public function botName(string $jeton): string;
+    public function botName(string $token): string;
 
     /**
      * Demande à Telegram d'envoyer les messages du bot à cette adresse (setWebhook).
      *
      * @throws SendRefused
      */
-    public function enableReception(string $jeton, string $adresse, string $secret): void;
+    public function enableReception(string $token, string $address, string $secret): void;
 
     /**
-     * @param list<array{texte: string, reponse?: string, adresse?: string}> $boutons
+     * @param list<array{texte: string, reponse?: string, adresse?: string}> $buttons
      *        sous le message : « reponse » revient par la notification d'un clic, « adresse » ouvre un lien
      *
      * @return string identifiant du message chez Telegram
      *
      * @throws SendRefused
      */
-    public function send(string $chat, string $texte, array $boutons = []): string;
+    public function send(string $chat, string $text, array $buttons = []): string;
 
     /** Accuse réception d'un clic sur un bouton ; une panne est sans gravité. */
-    public function acknowledgeClick(string $idClic, string $texte): void;
+    public function acknowledgeClick(string $clickId, string $text): void;
 }

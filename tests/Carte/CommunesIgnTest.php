@@ -10,15 +10,15 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 /** Réponses de l'IGN reprises de vraies réponses (décembre 2026), réduites. */
 final class CommunesIgnTest extends TestCase
 {
-    /** @param array<string, list<array<string, string>>> $reponses requête (q, et citycode ou postcode) => propriétés des lieux */
-    private static function ign(array $reponses, ?array &$demandes = []): IgnTowns
+    /** @param array<string, list<array<string, string>>> $replies requête (q, et citycode ou postcode) => propriétés des lieux */
+    private static function ign(array $replies, ?array &$requests = []): IgnTowns
     {
-        return new IgnTowns(new MockHttpClient(function (string $methode, string $url) use ($reponses, &$demandes) {
+        return new IgnTowns(new MockHttpClient(function (string $method, string $url) use ($replies, &$requests) {
             parse_str((string) parse_url($url, \PHP_URL_QUERY), $q);
-            $demandes[] = $q;
-            $cle = $q['q'].(isset($q['citycode']) ? '@'.$q['citycode'] : '').(isset($q['postcode']) ? '#'.$q['postcode'] : '');
+            $requests[] = $q;
+            $key = $q['q'].(isset($q['citycode']) ? '@'.$q['citycode'] : '').(isset($q['postcode']) ? '#'.$q['postcode'] : '');
 
-            return new MockResponse(json_encode(['features' => array_map(fn ($p) => ['properties' => $p], $reponses[$cle] ?? [])]));
+            return new MockResponse(json_encode(['features' => array_map(fn ($p) => ['properties' => $p], $replies[$key] ?? [])]));
         }));
     }
 
@@ -29,9 +29,9 @@ final class CommunesIgnTest extends TestCase
             'Nantes' => [$nantes, ['name' => 'Nantes-en-Ratier', 'postcode' => '38350', 'citycode' => '38273']],
             'rue@44109' => [['postcode' => '44100'], ['postcode' => '44000'], ['postcode' => '44300']],
             'avenue@44109' => [['postcode' => '44200']],
-        ], $demandes);
+        ], $requests);
         self::assertSame([['commune' => 'Nantes', 'codes_postaux' => ['44000', '44100', '44200', '44300']]], $ign->byName('Nantes'));
-        self::assertSame(['q' => 'Nantes', 'type' => 'municipality', 'limit' => '20', 'index' => 'address'], $demandes[0]);
+        self::assertSame(['q' => 'Nantes', 'type' => 'municipality', 'limit' => '20', 'index' => 'address'], $requests[0]);
     }
 
     public function testDesHomonymesRestentDistincts(): void

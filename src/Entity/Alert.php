@@ -34,10 +34,10 @@ class Alert
     #[ORM\Column(name: 'traitee_le', nullable: true)]
     private ?\DateTimeImmutable $handledAt = null;
 
-    public function __construct(?\App\Entity\Quarter $trimestre, string $message, ?\App\Entity\Duty $poste = null)
+    public function __construct(?\App\Entity\Quarter $quarter, string $message, ?\App\Entity\Duty $duty = null)
     {
-        $this->duty = $poste;
-        $this->quarter = $trimestre;
+        $this->duty = $duty;
+        $this->quarter = $quarter;
         $this->message = $message;
         $this->createdAt = new \DateTimeImmutable();
     }

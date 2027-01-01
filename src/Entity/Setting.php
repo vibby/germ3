@@ -20,10 +20,10 @@ class Setting
     #[ORM\Column(name: 'modifie_le')]
     private \DateTimeImmutable $modifiedAt;
 
-    public function __construct(string $nom, string $valeur)
+    public function __construct(string $name, string $value)
     {
-        $this->name = $nom;
-        $this->change($valeur);
+        $this->name = $name;
+        $this->change($value);
     }
 
     public function getName(): string
@@ -36,9 +36,9 @@ class Setting
         return $this->value;
     }
 
-    public function change(string $valeur): void
+    public function change(string $value): void
     {
-        $this->value = $valeur;
+        $this->value = $value;
         $this->modifiedAt = new \DateTimeImmutable();
     }
 }

@@ -26,34 +26,34 @@ final class WhatsappTest extends WebTestCase
     private KernelBrowser $client;
     private EntityManagerInterface $em;
     private FauxWhatsapp $whatsapp;
-    private string $adresse;
+    private string $address;
 
     protected function setUp(): void
     {
-        $this->client = self::connecter(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $this->client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $this->client->disableReboot();
         self::mockTime('2027-01-10 12:00');
         $c = static::getContainer();
         $this->em = $c->get(EntityManagerInterface::class);
-        $this->viderLaBase($this->em);
-        $this->connaitreLesBenevoles($this->em);
+        $this->emptyDatabase($this->em);
+        $this->knowVolunteers($this->em);
         $this->whatsapp = $c->get(FauxWhatsapp::class);
-        $c->get(FauxSheets::class)->fichiers['sheet-de-test-0000000000'] = FauxSheets::planning();
-        $trimestre = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
-        $this->em->persist($trimestre);
+        $c->get(FauxSheets::class)->files['sheet-de-test-0000000000'] = FauxSheets::schedule();
+        $quarter = new \App\Entity\Quarter('T1', 'sheet-de-test-0000000000');
+        $this->em->persist($quarter);
         $this->em->flush();
-        $c->get(Synchronizer::class)->pull($trimestre);
+        $c->get(Synchronizer::class)->pull($quarter);
         // Le 16 : Iris et Hugo à la sono, Gaspard au diaporama, Félix à la vidéo.
-        foreach (['IRIS' => '+33639980001', 'HUGO' => '+33639980002', 'GASPARD' => '+33639980003'] as $nom => $numero) {
-            $personne = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $nom]);
-            $personne->setPhone($numero);
-            $personne->giveWhatsappConsent('GASPARD' !== $nom);
+        foreach (['IRIS' => '+33639980001', 'HUGO' => '+33639980002', 'GASPARD' => '+33639980003'] as $name => $number) {
+            $person = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $name]);
+            $person->setPhone($number);
+            $person->giveWhatsappConsent('GASPARD' !== $name);
         }
         $this->em->flush();
-        $this->adresse = '/rappels/'.$trimestre->getId().'/2027-01-16';
+        $this->address = '/rappels/'.$quarter->getId().'/2027-01-16';
     }
 
-    private function configurer(): void
+    private function configure(): void
     {
         $crawler = $this->client->request('GET', '/parametres');
         $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['id_numero' => '123456789', 'jeton' => 'jeton-secret']));
@@ -63,33 +63,33 @@ final class WhatsappTest extends WebTestCase
 
     public function testRappelsAutomatiquesAJ14EtJ3(): void
     {
-        $this->configurer();
-        $rappels = static::getContainer()->get(\App\Whatsapp\Reminders::class);
-        $numeros = fn () => array_column($this->whatsapp->messages, 0);
+        $this->configure();
+        $reminders = static::getContainer()->get(\App\Whatsapp\Reminders::class);
+        $numbers = fn () => array_column($this->whatsapp->messages, 0);
 
         // Le 10, J-6 du 16 : l'échéance J-14 est passée, Iris et Hugo n'ont rien reçu.
         // Gaspard n'a pas donné son accord.
-        self::assertSame(2, $rappels->sendDue()['envoyes']);
-        self::assertSame(['+33639980002', '+33639980001'], $numeros());
+        self::assertSame(2, $reminders->sendDue()['envoyes']);
+        self::assertSame(['+33639980002', '+33639980001'], $numbers());
         // Le passage suivant ne renvoie rien.
-        self::assertSame(0, $rappels->sendDue()['envoyes']);
+        self::assertSame(0, $reminders->sendDue()['envoyes']);
 
         // Hugo s'est désisté : à J-3, seule Iris est rappelée.
-        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['person' => $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'HUGO'])]) as $place) {
-            $place->setStatus(\App\Planning\Status::Refused);
+        foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['person' => $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'HUGO'])]) as $slot) {
+            $slot->setStatus(\App\Planning\Status::Refused);
         }
         $this->em->flush();
         self::mockTime('2027-01-13 22:00');
-        self::assertSame(0, $rappels->sendDue()['envoyes'], 'pas de message la nuit');
+        self::assertSame(0, $reminders->sendDue()['envoyes'], 'pas de message la nuit');
         self::mockTime('2027-01-14 08:00');
-        self::assertSame(1, $rappels->sendDue()['envoyes']);
-        self::assertSame(['+33639980002', '+33639980001', '+33639980001'], $numeros());
-        self::assertSame(0, $rappels->sendDue()['envoyes']);
+        self::assertSame(1, $reminders->sendDue()['envoyes']);
+        self::assertSame(['+33639980002', '+33639980001', '+33639980001'], $numbers());
+        self::assertSame(0, $reminders->sendDue()['envoyes']);
     }
 
     public function testReglagesEtMessageDEssai(): void
     {
-        $this->configurer();
+        $this->configure();
         self::assertStringNotContainsString('jeton-secret', $this->client->getResponse()->getContent());
         self::assertStringNotContainsString('jeton-secret', static::getContainer()->get(Settings::class)->raw('whatsapp_jeton'));
 
@@ -101,7 +101,7 @@ final class WhatsappTest extends WebTestCase
 
     public function testEssaiAvecLeModeleHelloWorldDeMeta(): void
     {
-        $this->configurer();
+        $this->configure();
         $this->client->submitForm('Enregistrer le modèle', ['modele' => 'hello_world']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'Modèle du rappel enregistré');
@@ -114,7 +114,7 @@ final class WhatsappTest extends WebTestCase
 
     public function testLeModeleEtLAccesSEnregistrentSeparement(): void
     {
-        $this->configurer();
+        $this->configure();
         $this->client->submitForm('Enregistrer le modèle', ['modele' => 'autre_rappel']);
         $this->client->followRedirect();
         $this->client->submitForm('Enregistrer le modèle', ['modele' => 'Nom Refusé']);
@@ -122,13 +122,13 @@ final class WhatsappTest extends WebTestCase
         self::assertSelectorTextContains('.is-error', 'minuscules');
         $this->client->submitForm('Enregistrer WhatsApp', ['id_numero' => '555555555', 'jeton' => '']);
 
-        $reglages = static::getContainer()->get(WhatsappSettings::class);
-        self::assertSame(['555555555', 'jeton-secret', 'autre_rappel'], [$reglages->numberId(), $reglages->token(), $reglages->template()]);
+        $settings = static::getContainer()->get(WhatsappSettings::class);
+        self::assertSame(['555555555', 'jeton-secret', 'autre_rappel'], [$settings->numberId(), $settings->token(), $settings->template()]);
     }
 
     public function testSansReglagesRienNePart(): void
     {
-        $crawler = $this->client->request('GET', $this->adresse);
+        $crawler = $this->client->request('GET', $this->address);
 
         // Les rappels par e-mail peuvent partir ; ceux par WhatsApp, non.
         self::assertSelectorTextContains('.g-flash', 'pour WhatsApp, configurez-le');
@@ -140,15 +140,15 @@ final class WhatsappTest extends WebTestCase
 
     public function testRappelsDUnSamedi(): void
     {
-        $this->configurer();
-        $this->whatsapp->refuse = '+33639980002';
-        $crawler = $this->client->request('GET', $this->adresse);
+        $this->configure();
+        $this->whatsapp->refused = '+33639980002';
+        $crawler = $this->client->request('GET', $this->address);
         self::assertSame(2, $crawler->filter('input[type=checkbox][disabled]')->count());
         self::assertSelectorTextContains('form', 'WhatsApp sans son accord');
         self::assertSelectorTextContains('form', 'WhatsApp sans numéro');
-        $formulaire = $crawler->selectButton('Envoyer aux personnes cochées')->form();
+        $form = $crawler->selectButton('Envoyer aux personnes cochées')->form();
 
-        $this->client->submit($formulaire);
+        $this->client->submit($form);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', '1 rappel(s) envoyé(s)');
         self::assertSelectorTextContains('.is-error', 'HUGO : Refusé par WhatsApp');
@@ -156,8 +156,8 @@ final class WhatsappTest extends WebTestCase
         self::assertSame(2, $this->em->getRepository(\App\Entity\SentMessage::class)->count([]));
 
         // Un double envoi du formulaire ne réécrit pas à Iris ; Hugo, refusé, est réessayé.
-        $this->whatsapp->refuse = null;
-        $this->client->submit($formulaire);
+        $this->whatsapp->refused = null;
+        $this->client->submit($form);
         self::assertSame(['+33639980001', '+33639980002'], array_column($this->whatsapp->messages, 0));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('form', 'déjà envoyé le');
@@ -166,9 +166,9 @@ final class WhatsappTest extends WebTestCase
 
     public function testUnSamediPasseNEnvoieRien(): void
     {
-        $this->configurer();
+        $this->configure();
         self::mockTime('2027-01-17 08:00');
-        $crawler = $this->client->request('GET', $this->adresse);
+        $crawler = $this->client->request('GET', $this->address);
         $this->client->submit($crawler->selectButton('Envoyer aux personnes cochées')->form());
 
         self::assertSame([], $this->whatsapp->messages);

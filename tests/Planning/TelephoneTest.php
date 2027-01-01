@@ -9,14 +9,14 @@ use PHPUnit\Framework\TestCase;
 /** Numéros des tranches réservées à la fiction. */
 final class TelephoneTest extends TestCase
 {
-    #[DataProvider('saisies')]
-    public function testNormaliser(string $saisie, ?string $attendu): void
+    #[DataProvider('inputs')]
+    public function testNormaliser(string $input, ?string $expected): void
     {
-        self::assertSame($attendu, Phone::normalize($saisie));
+        self::assertSame($expected, Phone::normalize($input));
     }
 
     /** @return iterable<array{string, ?string}> */
-    public static function saisies(): iterable
+    public static function inputs(): iterable
     {
         yield ['06 39 98 00 01', '+33639980001'];
         yield ['06.39.98.00.01', '+33639980001'];

@@ -19,29 +19,29 @@ final class MissingDuties
     }
 
     /** @return list<array{personne: \App\Entity\Person, poste: \App\Entity\Duty, dates: list<string>}> */
-    public function of(\App\Entity\Quarter $trimestre): array
+    public function of(\App\Entity\Quarter $quarter): array
     {
-        $manquants = [];
-        foreach ($this->slots($trimestre) as $a) {
-            $cle = $a->getPerson()->getId().'-'.$a->getDuty()->getId();
-            $manquants[$cle] ??= ['personne' => $a->getPerson(), 'poste' => $a->getDuty(), 'dates' => []];
-            $manquants[$cle]['dates'][] = Synchronizer::readableDate($a->getDate()->format('Y-m-d'));
+        $missing = [];
+        foreach ($this->slots($quarter) as $a) {
+            $key = $a->getPerson()->getId().'-'.$a->getDuty()->getId();
+            $missing[$key] ??= ['personne' => $a->getPerson(), 'poste' => $a->getDuty(), 'dates' => []];
+            $missing[$key]['dates'][] = Synchronizer::readableDate($a->getDate()->format('Y-m-d'));
         }
 
-        return array_values($manquants);
+        return array_values($missing);
     }
 
-    public function addDuty(\App\Entity\Person $personne, \App\Entity\Duty $poste): void
+    public function addDuty(\App\Entity\Person $person, \App\Entity\Duty $duty): void
     {
-        $personne->addDuty($poste);
+        $person->addDuty($duty);
         $this->em->flush();
     }
 
     /** La personne reste à ces places sans recevoir le poste ; une nouvelle place sera signalée. */
-    public function accept(\App\Entity\Person $personne, \App\Entity\Duty $poste, \App\Entity\Quarter $trimestre): void
+    public function accept(\App\Entity\Person $person, \App\Entity\Duty $duty, \App\Entity\Quarter $quarter): void
     {
-        foreach ($this->slots($trimestre) as $a) {
-            if ($a->getPerson() === $personne && $a->getDuty() === $poste) {
+        foreach ($this->slots($quarter) as $a) {
+            if ($a->getPerson() === $person && $a->getDuty() === $duty) {
                 $a->acceptWithoutDuty();
             }
         }
@@ -49,10 +49,10 @@ final class MissingDuties
     }
 
     /** @return list<\App\Entity\Assignment> */
-    private function slots(\App\Entity\Quarter $trimestre): array
+    private function slots(\App\Entity\Quarter $quarter): array
     {
         return array_values(array_filter(
-            $this->assignments->findBy(['quarter' => $trimestre, 'acceptedWithoutDuty' => false], ['date' => 'ASC']),
+            $this->assignments->findBy(['quarter' => $quarter, 'acceptedWithoutDuty' => false], ['date' => 'ASC']),
             fn (\App\Entity\Assignment $a) => null !== $a->getPerson() && !$a->getPerson()->canTakeDuty($a->getDuty()),
         ));
     }

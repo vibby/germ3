@@ -17,7 +17,7 @@ final class LangueTest extends WebTestCase
     public function testLaLangueDuNavigateurPuisLeChoixDuSelecteur(): void
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'de-DE,de;q=0.9,en;q=0.5']);
-        $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+        $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
 
         $crawler = $client->request('GET', '/connexion');
         self::assertSame('de', $crawler->filter('html')->attr('lang'));
@@ -42,7 +42,7 @@ final class LangueTest extends WebTestCase
     public function testChaquePageAUneAdresseParLangue(): void
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
-        $this->viderLaBase(static::getContainer()->get(EntityManagerInterface::class));
+        $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
 
         // L'adresse d'une langue est un choix, même dans un navigateur en français ; ses liens restent dans cette langue.
         $crawler = $client->request('GET', '/de/anmelden');
@@ -86,32 +86,32 @@ final class LangueTest extends WebTestCase
     public function testLesCataloguesGardentVariablesEtBalisage(): void
     {
         // The keys are the English text; French has its own catalogue too.
-        foreach (array_keys(Languages::NAMES) as $langue) {
-            $catalogue = Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml');
+        foreach (array_keys(Languages::NAMES) as $language) {
+            $catalogue = Yaml::parseFile(__DIR__.'/../../translations/messages.'.$language.'.yaml');
             self::assertNotEmpty($catalogue);
-            foreach ($catalogue as $francais => $traduction) {
-                self::assertIsString($traduction, $francais);
-                self::assertSame($this->variables((string) $francais), $this->variables($traduction), $langue.' : '.$francais);
-                self::assertSame(substr_count((string) $francais, '<'), substr_count($traduction, '<'), $langue.' : '.$francais);
+            foreach ($catalogue as $french => $translation) {
+                self::assertIsString($translation, $french);
+                self::assertSame($this->variables((string) $french), $this->variables($translation), $language.' : '.$french);
+                self::assertSame(substr_count((string) $french, '<'), substr_count($translation, '<'), $language.' : '.$french);
             }
         }
 
-        $traducteur = static::getContainer()->get('translator');
-        self::assertInstanceOf(TranslatorBagInterface::class, $traducteur);
-        self::assertInstanceOf(MessageCatalogueInterface::class, $traducteur->getCatalogue('pt'));
-        self::assertSame('Iniciar sessão', $traducteur->trans('Login', [], null, 'pt'));
-        self::assertSame('Connexion', $traducteur->trans('Login', [], null, 'fr'));
+        $translator = static::getContainer()->get('translator');
+        self::assertInstanceOf(TranslatorBagInterface::class, $translator);
+        self::assertInstanceOf(MessageCatalogueInterface::class, $translator->getCatalogue('pt'));
+        self::assertSame('Iniciar sessão', $translator->trans('Login', [], null, 'pt'));
+        self::assertSame('Connexion', $translator->trans('Login', [], null, 'fr'));
         // Every catalogue has the same keys.
-        $cles = array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.fr.yaml'));
-        foreach (array_keys(Languages::NAMES) as $langue) {
-            self::assertSame($cles, array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.'.$langue.'.yaml')), $langue);
+        $keys = array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.fr.yaml'));
+        foreach (array_keys(Languages::NAMES) as $language) {
+            self::assertSame($keys, array_keys(Yaml::parseFile(__DIR__.'/../../translations/messages.'.$language.'.yaml')), $language);
         }
     }
 
     /** @return list<string> */
-    private function variables(string $texte): array
+    private function variables(string $text): array
     {
-        preg_match_all('/%\w+%/', $texte, $m);
+        preg_match_all('/%\w+%/', $text, $m);
         $variables = array_values(array_unique($m[0]));
         sort($variables);
 

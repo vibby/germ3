@@ -32,9 +32,9 @@ final class QuarterPeriod
     }
 
     /** Le premier trimestre qui commence après ce jour. */
-    public static function nextAfter(\DateTimeImmutable $jour): self
+    public static function nextAfter(\DateTimeImmutable $day): self
     {
-        return self::containing($jour->format('Y-m-d'))->next();
+        return self::containing($day->format('Y-m-d'))->next();
     }
 
     public function start(): \DateTimeImmutable
@@ -43,24 +43,24 @@ final class QuarterPeriod
     }
 
     /** Commence dans deux mois ou moins, ou a déjà commencé. */
-    public function isNear(\DateTimeImmutable $aujourdhui): bool
+    public function isNear(\DateTimeImmutable $today): bool
     {
-        return $this->start()->modify('-2 months')->format('Y-m-d') <= $aujourdhui->format('Y-m-d');
+        return $this->start()->modify('-2 months')->format('Y-m-d') <= $today->format('Y-m-d');
     }
 
     /** @return list<string> Y-m-d */
     public function saturdays(): array
     {
-        $debut = $this->start();
-        $fin = $debut->modify('+3 months');
-        $samedis = [];
-        for ($d = $debut->modify('saturday this week'); $d < $fin; $d = $d->modify('+7 days')) {
-            if ($d >= $debut) {
-                $samedis[] = $d->format('Y-m-d');
+        $start = $this->start();
+        $end = $start->modify('+3 months');
+        $saturdays = [];
+        for ($d = $start->modify('saturday this week'); $d < $end; $d = $d->modify('+7 days')) {
+            if ($d >= $start) {
+                $saturdays[] = $d->format('Y-m-d');
             }
         }
 
-        return $samedis;
+        return $saturdays;
     }
 
     /** @return list<string> les trois mois, en majuscules accentuées */
@@ -78,26 +78,26 @@ final class QuarterPeriod
     /** « Janvier – mars 2027 » */
     public function label(): string
     {
-        [$premier, , $dernier] = $this->months();
+        [$first, , $lastOne] = $this->months();
 
-        return sprintf('%s – %s %d', mb_convert_case($premier, MB_CASE_TITLE), mb_strtolower($dernier), $this->year);
+        return sprintf('%s – %s %d', mb_convert_case($first, MB_CASE_TITLE), mb_strtolower($lastOne), $this->year);
     }
 
     /**
      * Dans une phrase, en toutes lettres dans la langue de la page : « janvier – mars 2027 »,
      * « January – March 2027 », « Januar – März 2027 ».
      */
-    public function labelIn(string $langue): string
+    public function labelIn(string $language): string
     {
-        if ('fr' === $langue) {
+        if ('fr' === $language) {
             return mb_strtolower($this->label());
         }
-        $mois = new \IntlDateFormatter($langue, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, 'LLLL');
-        $annee = $this->year;
-        $nom = static fn (int $m): string => (string) $mois->format(new \DateTimeImmutable(sprintf('%d-%02d-15 12:00', $annee, $m), new \DateTimeZone('Europe/Paris')));
-        $premier = ($this->number - 1) * 3 + 1;
+        $month = new \IntlDateFormatter($language, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, 'LLLL');
+        $year = $this->year;
+        $name = static fn (int $m): string => (string) $month->format(new \DateTimeImmutable(sprintf('%d-%02d-15 12:00', $year, $m), new \DateTimeZone('Europe/Paris')));
+        $first = ($this->number - 1) * 3 + 1;
 
-        return sprintf('%s – %s %d', $nom($premier), $nom($premier + 2), $this->year);
+        return sprintf('%s – %s %d', $name($first), $name($first + 2), $this->year);
     }
 
     /** « PLANNING JANVIER FÉVRIER MARS 2027 », comme dans le Sheet. */
@@ -109,8 +109,8 @@ final class QuarterPeriod
     /** « PLANNING-2027-T1-JANVIER-FEVRIER-MARS », comme les fichiers existants. */
     public function fileName(): string
     {
-        $mois = array_map(fn (string $m) => strtr($m, ['É' => 'E', 'Û' => 'U']), $this->months());
+        $month = array_map(fn (string $m) => strtr($m, ['É' => 'E', 'Û' => 'U']), $this->months());
 
-        return sprintf('PLANNING-%d-T%d-%s', $this->year, $this->number, implode('-', $mois));
+        return sprintf('PLANNING-%d-T%d-%s', $this->year, $this->number, implode('-', $month));
     }
 }

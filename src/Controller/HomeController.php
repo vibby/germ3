@@ -27,41 +27,41 @@ final class HomeController extends AbstractController
      * soit connue ou non.
      */
     #[Route(['fr' => '/', 'en' => '/en', 'de' => '/de', 'es' => '/es', 'pt' => '/pt'], name: 'home', methods: ['GET', 'POST'])]
-    public function page(Request $request, ContactDetails $coordonnees, Templates $modeles, SignupRequests $demandes, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $traducteur): Response
+    public function page(Request $request, ContactDetails $coordinates, Templates $templates, SignupRequests $requests, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $translator): Response
     {
-        $saisie = ['prenom' => '', 'nom_de_famille' => '', 'email' => ''];
-        $erreur = null;
+        $input = ['prenom' => '', 'nom_de_famille' => '', 'email' => ''];
+        $error = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('rejoindre', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $saisie = [
+            $input = [
                 'prenom' => trim((string) $request->request->get('prenom')),
                 'nom_de_famille' => trim((string) $request->request->get('nom_de_famille')),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
             ];
-            $erreur = $demandes->refusal($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email']);
+            $error = $requests->refusal($input['prenom'], $input['nom_de_famille'], $input['email']);
             // Champ invisible : seuls les robots le remplissent. Ils croient avoir réussi.
             $robot = '' !== (string) $request->request->get('site_web');
-            if (null === $erreur && !$robot) {
+            if (null === $error && !$robot) {
                 if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
-                    $erreur = 'Too many requests from this connection. Try again in an hour.';
+                    $error = 'Too many requests from this connection. Try again in an hour.';
                 } else {
-                    $demandes->request($saisie['prenom'], $saisie['nom_de_famille'], $saisie['email'], $request->getLocale());
+                    $requests->request($input['prenom'], $input['nom_de_famille'], $input['email'], $request->getLocale());
                 }
             }
-            if (null === $erreur) {
+            if (null === $error) {
                 return $this->redirectToRoute('home', ['inscription' => 'envoyee', '_fragment' => 'rejoindre'], Response::HTTP_SEE_OTHER);
             }
         }
 
         return $this->render('home/page.html.twig', [
-            'coordonnees' => $coordonnees,
-            'etapes' => self::journey($modeles, $traducteur),
-            'saisie' => $saisie,
-            'erreur' => $erreur,
+            'coordonnees' => $coordinates,
+            'etapes' => self::journey($templates, $translator),
+            'saisie' => $input,
+            'erreur' => $error,
             'envoye' => 'envoyee' === $request->query->get('inscription'),
-        ], new Response('', null === $erreur ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
+        ], new Response('', null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
     /** L'ancienne page d'inscription, dont le lien a pu être partagé. */
@@ -79,20 +79,20 @@ final class HomeController extends AbstractController
      *
      * @return list<array{titre: string, quand: string, texte: string, actions: list<array<string, mixed>>}>
      */
-    public static function journey(Templates $modeles, TranslatorInterface $traducteur): array
+    public static function journey(Templates $templates, TranslatorInterface $translator): array
     {
-        $t = static fn (string $texte, array $valeurs = []): string => $traducteur->trans($texte, $valeurs);
+        $t = static fn (string $text, array $values = []): string => $translator->trans($text, $values);
         // The buttons of the messages are French content: translated through their key.
-        $francais = static fn (string $texte): string => FrenchContent::translate($traducteur, $texte);
+        $french = static fn (string $text): string => FrenchContent::translate($translator, $text);
         // Les messages de l'assistant : le texte de départ dans la langue de la page ; un texte modifié par les
         // responsables reste tel quel (il n'existe qu'en une langue).
-        $message = static fn (string $code, array $valeurs): string => $modeles->isModified($code)
-            ? $modeles->fill($code, $valeurs)
-            : $modeles->template($code)->fill(FrenchContent::translate($traducteur, $modeles->template($code)->default), $valeurs);
+        $message = static fn (string $code, array $values): string => $templates->isModified($code)
+            ? $templates->fill($code, $values)
+            : $templates->template($code)->fill(FrenchContent::translate($translator, $templates->template($code)->default), $values);
         $site = 'germ.beauvivre.fr';
-        $captures = DemoScreenshots::for($traducteur->getLocale());
+        $captures = DemoScreenshots::for($translator->getLocale());
         // Le centre du n-ième élément touché sur une page.
-        $touche = static fn (string $page, int $n): array => ['type' => 'toucherPage', 'x' => $captures[$page]['touches'][$n][0], 'y' => $captures[$page]['touches'][$n][1]];
+        $pressed = static fn (string $page, int $n): array => ['type' => 'toucherPage', 'x' => $captures[$page]['touches'][$n][0], 'y' => $captures[$page]['touches'][$n][1]];
 
         return [
             [
@@ -101,13 +101,13 @@ final class HomeController extends AbstractController
                 'texte' => $t('A coordinator invites you by e-mail, or you ask for it yourself on this page. The link you receive opens your settings: WhatsApp, e-mail or Telegram.'),
                 'actions' => [
                     ['type' => 'page', 'image' => 'reglages', 'hauteur' => $captures['reglages']['hauteur'], 'adresse' => $site.'/inscription/…'],
-                    $touche('reglages', 0),
+                    $pressed('reglages', 0),
                     ['type' => 'image', 'image' => 'reglages-1'],
-                    $touche('reglages', 1),
+                    $pressed('reglages', 1),
                     ['type' => 'image', 'image' => 'reglages-2'],
-                    $touche('reglages', 2),
+                    $pressed('reglages', 2),
                     ['type' => 'image', 'image' => 'reglages-rempli'],
-                    $touche('reglages', 3),
+                    $pressed('reglages', 3),
                     ['type' => 'charger', 'image' => 'reglages-ok', 'hauteur' => $captures['reglages-ok']['hauteur']],
                 ],
             ],
@@ -118,16 +118,16 @@ final class HomeController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Wednesday 2 December')],
-                    ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'boutons' => [['texte' => $francais(LinkSending::BUTTON), 'lien' => true]]],
-                    ['type' => 'toucher', 'bouton' => $francais(LinkSending::BUTTON)],
+                    ['type' => 'recu', 'texte' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'boutons' => [['texte' => $french(LinkSending::BUTTON), 'lien' => true]]],
+                    ['type' => 'toucher', 'bouton' => $french(LinkSending::BUTTON)],
                     ['type' => 'page', 'image' => 'dispos', 'hauteur' => $captures['dispos']['hauteur'], 'adresse' => $site.'/disponibilites/…'],
-                    $touche('dispos', 0),
+                    $pressed('dispos', 0),
                     ['type' => 'image', 'image' => 'dispos-1'],
-                    $touche('dispos', 1),
+                    $pressed('dispos', 1),
                     ['type' => 'image', 'image' => 'dispos-2'],
-                    $touche('dispos', 2),
+                    $pressed('dispos', 2),
                     ['type' => 'image', 'image' => 'dispos-rempli'],
-                    $touche('dispos', 3),
+                    $pressed('dispos', 3),
                     ['type' => 'charger', 'image' => 'dispos-ok', 'hauteur' => $captures['dispos-ok']['hauteur']],
                 ],
             ],
@@ -138,8 +138,8 @@ final class HomeController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Thursday 17 December')],
-                    ['type' => 'recu', 'texte' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'boutons' => [['texte' => $francais(SabbathMessages::BUTTON_YES)]]],
-                    ['type' => 'toucher', 'bouton' => $francais(SabbathMessages::BUTTON_YES)],
+                    ['type' => 'recu', 'texte' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'boutons' => [['texte' => $french(SabbathMessages::BUTTON_YES)]]],
+                    ['type' => 'toucher', 'bouton' => $french(SabbathMessages::BUTTON_YES)],
                 ],
             ],
             [
@@ -149,8 +149,8 @@ final class HomeController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Saturday 2 January')],
-                    ['type' => 'recu', 'texte' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'boutons' => [['texte' => $francais(Replies::BUTTON_YES)], ['texte' => $francais(Replies::BUTTON_NO)]]],
-                    ['type' => 'toucher', 'bouton' => $francais(Replies::BUTTON_YES)],
+                    ['type' => 'recu', 'texte' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'boutons' => [['texte' => $french(Replies::BUTTON_YES)], ['texte' => $french(Replies::BUTTON_NO)]]],
+                    ['type' => 'toucher', 'bouton' => $french(Replies::BUTTON_YES)],
                 ],
             ],
             [
@@ -160,8 +160,8 @@ final class HomeController extends AbstractController
                 'actions' => [
                     ['type' => 'chat'],
                     ['type' => 'jour', 'texte' => $t('Wednesday 20 January')],
-                    ['type' => 'recu', 'texte' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'boutons' => [['texte' => $francais(Replacements::BUTTON_YES)], ['texte' => $francais(Replacements::BUTTON_NO)]]],
-                    ['type' => 'toucher', 'bouton' => $francais(Replacements::BUTTON_YES)],
+                    ['type' => 'recu', 'texte' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'boutons' => [['texte' => $french(Replacements::BUTTON_YES)], ['texte' => $french(Replacements::BUTTON_NO)]]],
+                    ['type' => 'toucher', 'bouton' => $french(Replacements::BUTTON_YES)],
                     ['type' => 'recu', 'texte' => $t('Thank you Camille! Noted: on Sat 23 Jan, you’re on sound.')],
                 ],
             ],
@@ -176,7 +176,7 @@ final class HomeController extends AbstractController
                     ['type' => 'recu', 'texte' => $message('reponse_libre', []), 'liens' => [$t('Your upcoming services:').' https://'.$site.'/mes-services/…', $t('Change your settings:').' https://'.$site.'/mon-compte/…']],
                     ['type' => 'toucherLien', 'lien' => 0],
                     ['type' => 'page', 'image' => 'services', 'hauteur' => $captures['services']['hauteur'], 'adresse' => $site.'/mes-services/…'],
-                    $touche('services', 0),
+                    $pressed('services', 0),
                     ['type' => 'charger', 'image' => 'services-ok', 'hauteur' => $captures['services-ok']['hauteur']],
                 ],
             ],

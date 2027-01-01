@@ -26,9 +26,9 @@ final class WhatsappNumber
         return \in_array(strtoupper($this->nameStatus), ['APPROVED', 'AVAILABLE_WITHOUT_REVIEW'], true);
     }
 
-    public static function readable(?string $statut): string
+    public static function readable(?string $status): string
     {
-        return match (null === $statut ? null : strtoupper($statut)) {
+        return match (null === $status ? null : strtoupper($status)) {
             'APPROVED' => 'approved',
             'AVAILABLE_WITHOUT_REVIEW' => 'usable without review',
             'PENDING_REVIEW' => 'under review by Meta',
@@ -36,7 +36,7 @@ final class WhatsappNumber
             'EXPIRED' => 'expired: submit again',
             'NON_EXISTS' => 'no name approved yet for this number',
             'NONE', null, '' => 'never submitted to Meta',
-            default => mb_strtolower($statut),
+            default => mb_strtolower($status),
         };
     }
 

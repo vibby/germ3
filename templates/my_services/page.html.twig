@@ -41,7 +41,7 @@
 
         {{ include('calendar/_subscription.html.twig') }}
 
-        <p><a href="{{ path('my_account', {jeton: jeton}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
+        <p><a href="{{ path('my_account', {token: jeton}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
         <p class="g-help">{{ 'This link is personal: do not share it. It works until %date%; after that, write to the schedule assistant to get a new one.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</p>
     </div>
 {% endblock %}

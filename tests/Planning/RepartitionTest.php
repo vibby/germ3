@@ -23,26 +23,26 @@ final class RepartitionTest extends TestCase
     public function testTrouveLeMoindreCoutTotal(): void
     {
         mt_srand(7);
-        for ($essai = 0; $essai < 50; ++$essai) {
-            $couts = [];
+        for ($attempt = 0; $attempt < 50; ++$attempt) {
+            $costs = [];
             for ($i = 0; $i < 3; ++$i) {
                 for ($j = 0; $j < 4; ++$j) {
-                    $couts[$i][$j] = (float) mt_rand(0, 100);
+                    $costs[$i][$j] = (float) mt_rand(0, 100);
                 }
             }
-            $meilleur = \INF;
+            $best = \INF;
             for ($a = 0; $a < 4; ++$a) {
                 for ($b = 0; $b < 4; ++$b) {
                     for ($c = 0; $c < 4; ++$c) {
                         if ($a !== $b && $b !== $c && $a !== $c) {
-                            $meilleur = min($meilleur, $couts[0][$a] + $couts[1][$b] + $couts[2][$c]);
+                            $best = min($best, $costs[0][$a] + $costs[1][$b] + $costs[2][$c]);
                         }
                     }
                 }
             }
-            $choix = Allocation::cheapest($couts);
-            self::assertCount(3, array_unique($choix));
-            self::assertSame($meilleur, $couts[0][$choix[0]] + $couts[1][$choix[1]] + $couts[2][$choix[2]]);
+            $choices = Allocation::cheapest($costs);
+            self::assertCount(3, array_unique($choices));
+            self::assertSame($best, $costs[0][$choices[0]] + $costs[1][$choices[1]] + $costs[2][$choices[2]]);
         }
     }
 }

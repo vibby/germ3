@@ -28,54 +28,54 @@ $noyau->boot();
 $conteneur = $noyau->getContainer();
 $em = $conteneur->get('doctrine')->getManager();
 
-$outil = new SchemaTool($em);
-$metadonnees = $em->getMetadataFactory()->getAllMetadata();
-$outil->dropSchema($metadonnees);
-$outil->createSchema($metadonnees);
-array_map($em->persist(...), PostesDeDepart::tous());
+$tool = new SchemaTool($em);
+$metadata = $em->getMetadataFactory()->getAllMetadata();
+$tool->dropSchema($metadata);
+$tool->createSchema($metadata);
+array_map($em->persist(...), PostesDeDepart::all());
 $em->flush();
 
-$postes = [];
-foreach ($em->getRepository(\App\Entity\Duty::class)->findAll() as $poste) {
-    $postes[$poste->getKey()] = $poste;
+$duties = [];
+foreach ($em->getRepository(\App\Entity\Duty::class)->findAll() as $duty) {
+    $duties[$duty->getKey()] = $duty;
 }
 $gens = [];
-foreach (['CAMILLE', 'NOAH', 'LÉA'] as $nom) {
-    $personne = new \App\Entity\Person($nom);
-    $personne->setRoles([$postes['sonorisation']->getRole(), $postes['diaporama']->getRole()]);
-    $em->persist($personne);
-    $gens[$nom] = $personne;
+foreach (['CAMILLE', 'NOAH', 'LÉA'] as $name) {
+    $person = new \App\Entity\Person($name);
+    $person->setRoles([$duties['sonorisation']->getRole(), $duties['diaporama']->getRole()]);
+    $em->persist($person);
+    $gens[$name] = $person;
 }
 $gens['CAMILLE']->setEmail('camille@example.org');
 $gens['CAMILLE']->chooseChannel('email');
 
 // Le trimestre qui suit celui d'aujourd'hui : ses samedis sont à venir.
-$aujourdhui = new DateTimeImmutable('today');
-$numero = intdiv((int) $aujourdhui->format('n') - 1, 3) + 1;
-$periode = 4 === $numero ? new QuarterPeriod((int) $aujourdhui->format('Y') + 1, 1) : new QuarterPeriod((int) $aujourdhui->format('Y'), $numero + 1);
-$trimestre = new \App\Entity\Quarter($periode->label(), 'e2e-e2e-e2e-e2e-e2e');
-$trimestre->setSaturdays($periode->saturdays());
-$em->persist($trimestre);
-[$premier, $deuxieme] = $periode->saturdays();
-foreach ([[$premier, 'sonorisation', Status::Confirmed], [$deuxieme, 'diaporama', Status::Planned]] as [$samedi, $cle, $statut]) {
-    $affectation = new \App\Entity\Assignment($trimestre, new DateTimeImmutable($samedi), $postes[$cle], 0);
-    $affectation->assign($gens['CAMILLE'], 'CAMILLE', \App\Entity\Assignment::BY_SHEET, $statut);
-    $em->persist($affectation);
+$today = new DateTimeImmutable('today');
+$number = intdiv((int) $today->format('n') - 1, 3) + 1;
+$period = 4 === $number ? new QuarterPeriod((int) $today->format('Y') + 1, 1) : new QuarterPeriod((int) $today->format('Y'), $number + 1);
+$quarter = new \App\Entity\Quarter($period->label(), 'e2e-e2e-e2e-e2e-e2e');
+$quarter->setSaturdays($period->saturdays());
+$em->persist($quarter);
+[$first, $deuxieme] = $period->saturdays();
+foreach ([[$first, 'sonorisation', Status::Confirmed], [$deuxieme, 'diaporama', Status::Planned]] as [$saturday, $key, $status]) {
+    $assignment = new \App\Entity\Assignment($quarter, new DateTimeImmutable($saturday), $duties[$key], 0);
+    $assignment->assign($gens['CAMILLE'], 'CAMILLE', \App\Entity\Assignment::BY_SHEET, $status);
+    $em->persist($assignment);
 }
 $em->flush();
 
-$reglages = new App\Settings\Settings($em, $conteneur->getParameter('kernel.secret'));
-(new ContactDetails($reglages))->save('Association Exemple', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
-(new ContactDetails($reglages))->saveLegalNotice('Dominique Exemple', 'Hébergeur Exemple', '2 rue de l’Hébergeur, 75000 Paris', '01 00 00 00 00');
+$settings = new App\Settings\Settings($em, $conteneur->getParameter('kernel.secret'));
+(new ContactDetails($settings))->save('Association Exemple', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
+(new ContactDetails($settings))->saveLegalNotice('Dominique Exemple', 'Hébergeur Exemple', '2 rue de l’Hébergeur, 75000 Paris', '01 00 00 00 00');
 // WhatsApp configuré avec de faux identifiants, pour que le choix soit proposé : rien n'est envoyé par ces pages.
-(new App\Whatsapp\WhatsappSettings($reglages))->save('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
+(new App\Whatsapp\WhatsappSettings($settings))->save('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
 
-$jeton = static fn (): string => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-$jetons = ['inscription' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];
-$jetons['disponibilites'] = $jeton();
-$em->persist(new \App\Entity\AvailabilityLink($gens['CAMILLE'], $periode->code(), hash('sha256', $jetons['disponibilites']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
-$jetons['services'] = $jeton();
-$em->persist(new \App\Entity\PersonalLink($gens['CAMILLE'], hash('sha256', $jetons['services']), new DateTimeImmutable(), new DateTimeImmutable('+30 days')));
+$token = static fn (): string => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+$tokens = ['inscription' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];
+$tokens['disponibilites'] = $token();
+$em->persist(new \App\Entity\AvailabilityLink($gens['CAMILLE'], $period->code(), hash('sha256', $tokens['disponibilites']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
+$tokens['services'] = $token();
+$em->persist(new \App\Entity\PersonalLink($gens['CAMILLE'], hash('sha256', $tokens['services']), new DateTimeImmutable(), new DateTimeImmutable('+30 days')));
 $em->flush();
 
 // Les limites de débit (inscriptions par heure…) repartent de zéro.
@@ -83,4 +83,4 @@ $console = new Symfony\Bundle\FrameworkBundle\Console\Application($noyau);
 $console->setAutoExit(false);
 $console->run(new Symfony\Component\Console\Input\ArrayInput(['command' => 'cache:pool:clear', 'pools' => ['cache.rate_limiter']]), new Symfony\Component\Console\Output\NullOutput());
 
-echo json_encode($jetons), "\n";
+echo json_encode($tokens), "\n";

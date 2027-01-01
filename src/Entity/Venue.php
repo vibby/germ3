@@ -25,11 +25,11 @@ class Venue
     #[ORM\Column(name: 'ordre')]
     private int $rank;
 
-    public function __construct(string $nom, int $ordre = 0, bool $parDefaut = false)
+    public function __construct(string $name, int $order = 0, bool $byDefault = false)
     {
-        $this->name = $nom;
-        $this->rank = $ordre;
-        $this->isDefault = $parDefaut;
+        $this->name = $name;
+        $this->rank = $order;
+        $this->isDefault = $byDefault;
     }
 
     public function getId(): ?int
@@ -42,9 +42,9 @@ class Venue
         return $this->name;
     }
 
-    public function rename(string $nom): void
+    public function rename(string $name): void
     {
-        $this->name = $nom;
+        $this->name = $name;
     }
 
     public function isDefault(): bool

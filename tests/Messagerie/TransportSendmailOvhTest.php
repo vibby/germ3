@@ -15,16 +15,16 @@ use Symfony\Component\Mime\RawMessage;
 
 final class TransportSendmailOvhTest extends TestCase
 {
-    private static function transport(string $erreur): OvhSendmailTransport
+    private static function transport(string $error): OvhSendmailTransport
     {
-        return new OvhSendmailTransport(new class($erreur) implements TransportInterface {
-            public function __construct(private readonly string $erreur)
+        return new OvhSendmailTransport(new class($error) implements TransportInterface {
+            public function __construct(private readonly string $error)
             {
             }
 
             public function send(RawMessage $message, ?Envelope $envelope = null): ?SentMessage
             {
-                throw new TransportException($this->erreur);
+                throw new TransportException($this->error);
             }
 
             public function __toString(): string
@@ -41,18 +41,18 @@ final class TransportSendmailOvhTest extends TestCase
 
     public function testLeCodeIllisibleDOvhCompteCommeEnvoye(): void
     {
-        $envoye = self::transport('Process failed with exit code -1: ')->send(self::email());
-        self::assertSame('camille@example.org', $envoye->getEnvelope()->getRecipients()[0]->getAddress());
+        $sent = self::transport('Process failed with exit code -1: ')->send(self::email());
+        self::assertSame('camille@example.org', $sent->getEnvelope()->getRecipients()[0]->getAddress());
     }
 
     public function testUnVraiRefusResteUneErreur(): void
     {
-        foreach (['Process failed with exit code 1: ', 'Process failed with exit code -1: sendmail: fatal: bad address', 'Connection refused'] as $erreur) {
+        foreach (['Process failed with exit code 1: ', 'Process failed with exit code -1: sendmail: fatal: bad address', 'Connection refused'] as $error) {
             try {
-                self::transport($erreur)->send(self::email());
-                self::fail($erreur);
+                self::transport($error)->send(self::email());
+                self::fail($error);
             } catch (TransportException $e) {
-                self::assertSame($erreur, $e->getMessage());
+                self::assertSame($error, $e->getMessage());
             }
         }
     }
