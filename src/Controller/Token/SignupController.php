@@ -8,6 +8,7 @@ use App\Messaging\PersonalSpace;
 use App\Messaging\Signups;
 use App\Planning\Phone;
 use App\Privacy\ContactDetails;
+use App\Support\Values;
 use App\Telegram\TelegramSettings;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
@@ -45,12 +46,12 @@ final class SignupController extends AbstractController
     public function page(string $token, Request $request): Response
     {
         $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
+        if (Values::int($attempts->get()) >= self::ATTEMPTS) {
             return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $person = $this->signups->find($token);
         if (null === $person) {
-            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+            $this->cache->save($attempts->set(Values::int($attempts->get()) + 1)->expiresAfter(600));
 
             return self::protect($this->render('signup/expired.html.twig', ['contact' => $this->coordinates], new Response('', 404)));
         }
@@ -63,12 +64,12 @@ final class SignupController extends AbstractController
     public function myAccount(string $token, Request $request, PersonalSpace $space): Response
     {
         $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
-        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
+        if (Values::int($attempts->get()) >= self::ATTEMPTS) {
             return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
         }
         $link = $space->find($token);
         if (null === $link) {
-            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+            $this->cache->save($attempts->set(Values::int($attempts->get()) + 1)->expiresAfter(600));
 
             return self::protect($this->render('signup/expired.html.twig', ['contact' => $this->coordinates, 'account' => true], new Response('', 404)));
         }
@@ -103,7 +104,9 @@ final class SignupController extends AbstractController
                 $whatsapp && !$input['whatsapp_consent'] => 'For WhatsApp, tick the box that accepts the messages.',
                 default => null,
             };
-            $problem = null === $error ? $this->locator->complete($input, true) : null;
+            $address = ['street' => $input['street'], 'postcode' => $input['postcode'], 'town' => $input['town']];
+            $problem = null === $error ? $this->locator->complete($address, true) : null;
+            $input = [...$input, ...$address];
             $error ??= $problem['message'] ?? \App\Map\Locator::error($input, true);
             if (null === $error) {
                 $person->chooseChannel($input['channel']);

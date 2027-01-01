@@ -9,6 +9,7 @@ use App\Messaging\PersonalSpace;
 use App\Repository\PersonRepository;
 use App\Repository\ReceivedMessageRepository;
 use App\Repository\SentMessageRepository;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
@@ -95,7 +96,7 @@ final class Receiver
         foreach ($contacts as $contact) {
             $sameNumber = null !== $number && ($contact['wa_id'] ?? null) === $raw;
             if ($sameNumber || (null !== $sender && ($contact['user_id'] ?? null) === $sender)) {
-                $name = self::textOrNull($contact['profile']['name'] ?? null) ?? self::textOrNull($contact['profile']['username'] ?? null) ?? '';
+                $name = self::textOrNull(Values::at($contact, 'profile', 'name')) ?? self::textOrNull(Values::at($contact, 'profile', 'username')) ?? '';
                 break;
             }
         }
@@ -103,7 +104,7 @@ final class Receiver
         $date = (new \DateTimeImmutable())->setTimestamp(is_numeric($seconds) ? (int) $seconds : time());
 
         // The quoted reminder says who answers, even if a number is shared or missing.
-        $quoted = self::textOrNull($message['context']['id'] ?? null);
+        $quoted = self::textOrNull(Values::at($message, 'context', 'id'));
         $reminder = null === $quoted ? null : $this->sent->findOneBy(['externalId' => $quoted]);
         $person = $reminder?->getPerson() ?? $this->person($number, $sender);
         // Answer to the quarter's services message: "Tout est bon" confirms their slots.
@@ -169,7 +170,7 @@ final class Receiver
         $text = match ($type) {
             'text' => $detail['body'] ?? null,
             'button' => $detail['text'] ?? null,
-            'interactive' => $detail['button_reply']['title'] ?? $detail['list_reply']['title'] ?? null,
+            'interactive' => Values::at($detail, 'button_reply', 'title') ?? Values::at($detail, 'list_reply', 'title'),
             'reaction' => $detail['emoji'] ?? null,
             default => $detail['caption'] ?? null,
         };
@@ -190,7 +191,7 @@ final class Receiver
             return;
         }
         $error = self::listReply($status, 'errors')[0] ?? [];
-        $detail = $error['error_data']['details'] ?? $error['title'] ?? null;
+        $detail = Values::at($error, 'error_data', 'details') ?? Values::at($error, 'title');
         $code = $error['code'] ?? null;
         $sent->track($status['status'], sprintf(
             'Non remis : %s (code %s).',

@@ -36,7 +36,7 @@ final class WhatsappNumber
             'EXPIRED' => 'expired: submit again',
             'NON_EXISTS' => 'no name approved yet for this number',
             'NONE', null, '' => 'never submitted to Meta',
-            default => mb_strtolower($status),
+            default => mb_strtolower((string) $status),
         };
     }
 

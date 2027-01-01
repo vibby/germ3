@@ -2,6 +2,7 @@
 
 namespace App\Whatsapp;
 
+use App\Support\Values;
 use Symfony\Contracts\HttpClient\Exception\ExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
@@ -49,9 +50,9 @@ final class CloudApi implements WhatsappClient
                 ]])],
             ]),
         ]], 'WhatsApp did not answer: the message may have gone. Check before sending it again.');
-        $id = $data['messages'][0]['id'] ?? null;
+        $id = Values::nullableString($data, 'messages', 0, 'id');
 
-        return \is_string($id) ? $id : throw self::refusal($status, $data);
+        return $id ?? throw self::refusal($status, $data);
     }
 
     public function sendText(string $number, string $text): string
@@ -65,9 +66,9 @@ final class CloudApi implements WhatsappClient
             'type' => 'text',
             'text' => ['body' => $text],
         ]], 'WhatsApp did not answer: the message may have gone.');
-        $id = $data['messages'][0]['id'] ?? null;
+        $id = Values::nullableString($data, 'messages', 0, 'id');
 
-        return \is_string($id) ? $id : throw self::refusal($status, $data);
+        return $id ?? throw self::refusal($status, $data);
     }
 
     public function readNumber(): WhatsappNumber
@@ -78,11 +79,11 @@ final class CloudApi implements WhatsappClient
             [$status, $data] = $this->call('GET', $this->settings->numberId(), ['query' => ['fields' => $list]], 'WhatsApp did not answer: the number’s status is unknown.');
             if (isset($data['display_phone_number'])) {
                 return new WhatsappNumber(
-                    (string) $data['display_phone_number'],
-                    (string) ($data['verified_name'] ?? ''),
-                    (string) ($data['name_status'] ?? 'NONE'),
-                    isset($data['new_name_status']) ? (string) $data['new_name_status'] : null,
-                    isset($data['quality_rating']) ? (string) $data['quality_rating'] : null,
+                    Values::string($data, 'display_phone_number'),
+                    Values::string($data, 'verified_name'),
+                    Values::nullableString($data, 'name_status') ?? 'NONE',
+                    Values::nullableString($data, 'new_name_status'),
+                    Values::nullableString($data, 'quality_rating'),
                 );
             }
         }
@@ -107,24 +108,25 @@ final class CloudApi implements WhatsappClient
         }
         $byLanguage = [];
         // Meta's filter may also return neighbouring names.
-        foreach ($data['data'] as $m) {
-            if ($template !== ($m['name'] ?? null) || !\is_string($m['language'] ?? null)) {
+        foreach (Values::list($data, 'data') as $m) {
+            $language = Values::nullableString($m, 'language');
+            if ($template !== Values::nullableString($m, 'name') || null === $language) {
                 continue;
             }
             $text = '';
             $buttons = [];
-            foreach ($m['components'] ?? [] as $component) {
-                if ('BODY' === ($component['type'] ?? null)) {
-                    $text = $component['text'] ?? '';
+            foreach (Values::list($m, 'components') as $component) {
+                if ('BODY' === Values::nullableString($component, 'type')) {
+                    $text = Values::string($component, 'text');
                 }
-                if ('BUTTONS' === ($component['type'] ?? null)) {
-                    foreach ($component['buttons'] ?? [] as $button) {
-                        $buttons[] = (string) ($button['text'] ?? '');
+                if ('BUTTONS' === Values::nullableString($component, 'type')) {
+                    foreach (Values::list($component, 'buttons') as $button) {
+                        $buttons[] = Values::string($button, 'text');
                     }
                 }
             }
-            $reason = $m['rejected_reason'] ?? 'NONE';
-            $byLanguage[$m['language']] ??= new WhatsappTemplate((string) $m['id'], $m['status'] ?? '', $m['category'] ?? '', $text, 'NONE' === $reason ? null : $reason, $buttons);
+            $reason = Values::nullableString($m, 'rejected_reason') ?? 'NONE';
+            $byLanguage[$language] ??= new WhatsappTemplate(Values::string($m, 'id'), Values::string($m, 'status'), Values::string($m, 'category'), $text, 'NONE' === $reason ? null : $reason, $buttons);
         }
 
         return $byLanguage;
@@ -164,9 +166,8 @@ final class CloudApi implements WhatsappClient
                 'auth_bearer' => $this->settings->token(),
                 'timeout' => 15,
             ]);
-            $data = json_decode($response->getContent(false), true);
 
-            return [$response->getStatusCode(), \is_array($data) ? $data : []];
+            return [$response->getStatusCode(), Values::map(Values::decode($response->getContent(false)))];
         } catch (ExceptionInterface) {
             throw new SendRefused($outage);
         }
@@ -175,10 +176,10 @@ final class CloudApi implements WhatsappClient
     /** @param array<string, mixed> $data */
     private static function refusal(int $status, array $data): SendRefused
     {
-        $error = $data['error'] ?? [];
-        $code = $error['code'] ?? $status;
-
-        $detail = $error['error_data']['details'] ?? $error['error_user_msg'] ?? $error['message'] ?? null;
+        $code = Values::nullableInt($data, 'error', 'code') ?? $status;
+        $detail = Values::nullableString($data, 'error', 'error_data', 'details')
+            ?? Values::nullableString($data, 'error', 'error_user_msg')
+            ?? Values::nullableString($data, 'error', 'message');
         $refusal = ['%detail%' => $detail ?? t('unexpected answer'), '%code%' => $code];
         $explanation = self::EXPLICATIONS[$code] ?? null;
         if (\in_array($code, TemplateNotInLanguage::CODES, true)) {

@@ -4,6 +4,7 @@ namespace App\Planning\Grid;
 
 use App\Entity\Duty;
 use App\Entity\Event;
+use App\Support\Values;
 
 /**
  * Reads the grid of a quarterly Sheet: one Saturday per column, one position
@@ -76,8 +77,7 @@ final class GridReader
         $cells = [];
         foreach ($rows as $key => $l) {
             foreach ($columns as $date => $c) {
-                $value = $values[$l][$c] ?? '';
-                $cells[$key][$date] = \is_string($value) ? $value : (string) $value;
+                $cells[$key][$date] = Values::string($values, $l, $c);
             }
         }
 
@@ -100,7 +100,10 @@ final class GridReader
         return new ReadGrid($columns, $rows, $cells, $programmes);
     }
 
-    /** @param array<string, int> $columns */
+    /**
+     * @param list<mixed>        $row
+     * @param array<string, int> $columns
+     */
     private function hasDates(array $row, array $columns): bool
     {
         $dates = 0;
@@ -115,7 +118,9 @@ final class GridReader
     /**
      * The first row that holds dates: the Saturdays' row.
      *
-     * @return array{int, array<string, int>} row index, date => column index
+     * @param list<list<mixed>> $values
+     *
+     * @return array{int, non-empty-array<string, int>} row index, date => column index (at least two)
      */
     public function findDates(array $values): array
     {

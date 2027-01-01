@@ -2,6 +2,7 @@
 
 namespace App\Language;
 
+use App\Support\Values;
 use Symfony\Component\Translation\TranslatableMessage;
 use Symfony\Component\Yaml\Yaml;
 
@@ -63,7 +64,7 @@ final class Translatable
     /** The English text of a key: the key itself, unless the catalogue words it otherwise (formal variants…). */
     public static function english(string $key): string
     {
-        self::$english ??= Yaml::parseFile(\dirname(__DIR__, 2).'/translations/messages.en.yaml') ?? [];
+        self::$english ??= self::catalogue('en');
 
         return self::$english[$key] ?? $key;
     }
@@ -71,8 +72,19 @@ final class Translatable
     /** The French text of a key, without the translator (logs, exceptions): the key itself if it has none. */
     public static function french(string $key): string
     {
-        self::$french ??= Yaml::parseFile(\dirname(__DIR__, 2).'/translations/messages.fr.yaml') ?? [];
+        self::$french ??= self::catalogue('fr');
 
         return self::$french[$key] ?? $key;
+    }
+
+    /** @return array<string, string> key => text */
+    private static function catalogue(string $language): array
+    {
+        $texts = [];
+        foreach (Values::map(Yaml::parseFile(\dirname(__DIR__, 2).'/translations/messages.'.$language.'.yaml')) as $key => $text) {
+            $texts[$key] = Values::string([$text], 0);
+        }
+
+        return $texts;
     }
 }

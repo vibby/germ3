@@ -9,6 +9,7 @@ use App\Language\Refusal;
 use App\Repository\AssignmentRepository;
 use App\Repository\InvitationRepository;
 use App\Repository\PersonRepository;
+use App\Support\Values;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
@@ -76,7 +77,7 @@ final class Invitations
         $email = mb_strtolower(trim($email));
         $person ??= $this->people->findOneBy(['email' => $email]);
         if (null !== $refusal = $this->refusal($email, $person)) {
-            throw $refusal instanceof TranslatableMessage ? Refusal::translatable($refusal->getMessage(), $refusal->getParameters()) : new Refusal($refusal);
+            throw $refusal instanceof TranslatableMessage ? Refusal::translatable($refusal->getMessage(), Values::map($refusal->getParameters())) : new Refusal($refusal);
         }
         $now = $this->clock->now();
         foreach ($this->pending() as $former) {
@@ -118,7 +119,11 @@ final class Invitations
         ));
     }
 
-    /** A person's invitations that are still valid. @return list<Invitation> */
+    /**
+     * A person's invitations that are still valid.
+     *
+     * @return list<Invitation>
+     */
     public function pendingFor(Person $person): array
     {
         return array_values(array_filter($this->pending(), fn (Invitation $i) => $i->getPerson()?->getId() === $person->getId()));
@@ -180,7 +185,11 @@ final class Invitations
         return $person;
     }
 
-    /** Invitations expired more than a day ago. @return int rows deleted */
+    /**
+     * Invitations expired more than a day ago.
+     *
+     * @return int rows deleted
+     */
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()

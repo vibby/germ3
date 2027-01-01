@@ -23,11 +23,19 @@ class Quarter
     #[ORM\Column(name: 'spreadsheet_id', length: 100, unique: true, nullable: true)]
     private ?string $spreadsheetId;
 
-    /** date (Y-m-d) => programmes particuliers. @var array<string, list<string>> */
+    /**
+     * date (Y-m-d) => programmes particuliers.
+     *
+     * @var array<string, list<string>>
+     */
     #[ORM\Column(name: 'programs', type: Types::JSON)]
     private array $programs = [];
 
-    /** Saturdays read in the Sheet. @var list<string> */
+    /**
+     * Saturdays read in the Sheet.
+     *
+     * @var list<string>
+     */
     #[ORM\Column(name: 'saturdays', type: Types::JSON)]
     private array $saturdays = [];
 
@@ -95,6 +103,7 @@ class Quarter
         return $this->programs;
     }
 
+    /** @param array<string, list<string>> $programmes */
     public function setPrograms(array $programmes): void
     {
         $this->programs = $programmes;
@@ -106,6 +115,7 @@ class Quarter
         return $this->saturdays;
     }
 
+    /** @param array<string> $saturdays */
     public function setSaturdays(array $saturdays): void
     {
         $this->saturdays = array_values($saturdays);

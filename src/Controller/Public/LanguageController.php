@@ -3,6 +3,7 @@
 namespace App\Controller\Public;
 
 use App\Language\Languages;
+use App\Support\Values;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -25,7 +26,7 @@ final class LanguageController extends AbstractController
         $origin = $request->headers->get('referer');
         if (\is_string($origin)) {
             $parts = parse_url($origin);
-            if (\is_array($parts) && ($parts['host'] ?? null) === $request->getHost() && str_starts_with($parts['path'] ?? '', '/') && !str_starts_with($parts['path'] ?? '', '//')) {
+            if (\is_array($parts) && ($parts['host'] ?? null) === $request->getHost() && isset($parts['path']) && str_starts_with($parts['path'], '/') && !str_starts_with($parts['path'], '//')) {
                 $back = self::inLanguage($router, $parts['path'], $code).(isset($parts['query']) ? '?'.$parts['query'] : '');
             }
         }
@@ -54,7 +55,7 @@ final class LanguageController extends AbstractController
         $parameters = array_filter($found, fn ($value, $name) => !str_starts_with((string) $name, '_'), \ARRAY_FILTER_USE_BOTH);
 
         try {
-            return $router->generate($found['_route'], ['_locale' => $language] + $parameters);
+            return $router->generate(Values::string($found, '_route'), ['_locale' => $language] + $parameters);
         } catch (ExceptionInterface) {
             return $path;
         }

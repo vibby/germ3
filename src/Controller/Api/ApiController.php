@@ -9,6 +9,7 @@ use App\Api\TokenAuthenticator;
 use App\Planning\Status;
 use App\Security\AdminUser;
 use App\Security\Scope;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -105,7 +106,11 @@ abstract class ApiController extends AbstractController
         }
     }
 
-    /** The JSON body, and the write right (checked first). @return array<string, mixed> */
+    /**
+     * The JSON body, and the write right (checked first).
+     *
+     * @return array<string, mixed>
+     */
     protected function body(Request $request): array
     {
         $this->requireWrite($request);
@@ -121,7 +126,7 @@ abstract class ApiController extends AbstractController
             throw new BadRequestHttpException('The request body is a JSON object.');
         }
 
-        return $body;
+        return Values::map($body);
     }
 
     /** A slot of the schedule, within the token's scope, that is not a note. */
@@ -181,6 +186,6 @@ abstract class ApiController extends AbstractController
             return $byDefault;
         }
 
-        return Output::STATUSES[(string) $body['status']] ?? throw InvalidInput::field('status', 'planned, confirmed or refused.');
+        return Output::STATUSES[Values::string($body, 'status')] ?? throw InvalidInput::field('status', 'planned, confirmed or refused.');
     }
 }

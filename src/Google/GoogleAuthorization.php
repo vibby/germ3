@@ -5,6 +5,7 @@ namespace App\Google;
 use App\Entity\GoogleAccount;
 use App\Repository\GoogleAccountRepository;
 use App\Settings\Settings;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Contracts\Cache\CacheInterface;
@@ -139,12 +140,13 @@ final class GoogleAuthorization
             'code' => $code,
             'redirect_uri' => $redirectUri,
         ]);
-        if (empty($response['refresh_token'])) {
+        $refreshToken = Values::string($response, 'refresh_token');
+        if ('' === $refreshToken) {
             throw new \RuntimeException('Google did not return a refresh token.');
         }
 
         $this->disconnect();
-        $this->em->persist(new GoogleAccount($response['refresh_token']));
+        $this->em->persist(new GoogleAccount($refreshToken));
         $this->em->flush();
         $this->cache->delete('google_jeton_acces');
     }
@@ -158,9 +160,9 @@ final class GoogleAuthorization
                 'grant_type' => 'refresh_token',
                 'refresh_token' => $tally->getRefreshToken(),
             ]);
-            $item->expiresAfter(min(3000, (int) ($response['expires_in'] ?? 3600) - 300));
+            $item->expiresAfter(min(3000, (Values::nullableInt($response, 'expires_in') ?? 3600) - 300));
 
-            return $response['access_token'];
+            return Values::nullableString($response, 'access_token') ?? throw new \RuntimeException('Google did not return an access token.');
         });
     }
 
@@ -169,13 +171,17 @@ final class GoogleAuthorization
         return $this->accounts->findOneBy([], ['connectedAt' => 'DESC']);
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, string> $parameters
+     *
+     * @return array<string, mixed>
+     */
     private function token(array $parameters): array
     {
         $response = $this->httpClient->request('POST', 'https://oauth2.googleapis.com/token', [
             'body' => $parameters + ['client_id' => $this->clientId(), 'client_secret' => $this->clientSecret()],
         ]);
 
-        return $response->toArray();
+        return Values::map($response->toArray());
     }
 }

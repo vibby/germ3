@@ -64,7 +64,7 @@ final class Proposal
                 }
                 $rest = $duty->getSlots() - ($taken[$date.'/'.$duty->getId()] ?? 0);
                 if ($rest > 0) {
-                    $free[$date][$duty->getId()] = $rest;
+                    $free[$date][(int) $duty->getId()] = $rest;
                 }
             }
         }
@@ -135,7 +135,7 @@ final class Proposal
         foreach ($this->assignments->findAll() as $a) {
             $date = $a->getDate()->format('Y-m-d');
             if (null !== $a->getPerson() && ($a->getQuarter() === $quarter || ($date >= $since && $date < $start))) {
-                $services[$a->getPerson()->getId()][] = [$date, $a->getDuty()->getId()];
+                $services[(int) $a->getPerson()->getId()][] = [$date, (int) $a->getDuty()->getId()];
             }
         }
 

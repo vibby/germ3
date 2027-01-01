@@ -41,7 +41,6 @@ final class Reminders
         private readonly AssignmentRepository $assignments,
         private readonly SentMessageRepository $messages,
         private readonly Messenger $messenger,
-        private readonly WhatsappSettings $settings,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly Templates $templates,
@@ -74,6 +73,9 @@ final class Reminders
             ->getQuery()->getResult();
         foreach ($days as ['quarter' => $id, 'day' => $day]) {
             $quarter = $this->em->find(Quarter::class, $id);
+            if (null === $quarter) {
+                continue;
+            }
             $date = $day->format('Y-m-d');
             $dueDate = $this->deadline($day, $today);
             $reminders = $this->preparedOne($quarter, $date);
@@ -134,9 +136,10 @@ final class Reminders
         $duties = $people = $statuses = [];
         foreach ($this->assignments->findBy(['quarter' => $quarter, 'date' => $day]) as $a) {
             if (null !== $p = $a->getPerson()) {
-                $people[$p->getId()] = $p;
-                $statuses[$p->getId()][$a->getStatus()->value] = $a->getStatus();
-                $duties[$p->getId()][$a->getDuty()->getRank().'-'.$a->getDuty()->getId()] = mb_strtolower($a->getDuty()->getLabel());
+                $id = (int) $p->getId();
+                $people[$id] = $p;
+                $statuses[$id][$a->getStatus()->value] = $a->getStatus();
+                $duties[$id][$a->getDuty()->getRank().'-'.$a->getDuty()->getId()] = mb_strtolower($a->getDuty()->getLabel());
             }
         }
         uasort($people, fn (Person $a, Person $b) => $a->getName() <=> $b->getName());

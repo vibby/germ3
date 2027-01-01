@@ -94,7 +94,7 @@ final class DutyController extends AbstractController
         $existing = $this->duties->inOrder();
         $events = $this->events->inOrder();
         $input = [
-            'event' => $duty?->getEvent()->getId() ?? $request->query->getInt('event', $events[0]?->getId() ?? 0),
+            'event' => $duty?->getEvent()->getId() ?? $request->query->getInt('event', ($events[0] ?? null)?->getId() ?? 0),
             'label' => $duty?->getLabel() ?? '',
             'sheet_label' => $duty?->getSheetLabel() ?? '',
             'slots' => $duty?->getSlots() ?? 1,
@@ -116,7 +116,7 @@ final class DutyController extends AbstractController
             ];
             $event = $this->events->find($input['event']);
             $error = null === $event ? 'Choose the position’s event.' : $this->error($duty, $event, $input, $existing);
-            if (null === $error) {
+            if (null === $error && null !== $event) {
                 return $this->save($duty, $event, $input, $existing);
             }
         }

@@ -7,7 +7,6 @@ use App\Entity\TranslationProposal;
 use App\Messaging\Templates\Templates;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
-use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The review of a language's translations: what is shown side by side, the links given to people who
@@ -21,7 +20,6 @@ final class TranslationReview
     public function __construct(
         private readonly Templates $templates,
         private readonly Outgoing $outgoing,
-        private readonly TranslatorInterface $translator,
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
     ) {

@@ -53,7 +53,7 @@ final class ApiError
                 404 => '' !== $e->getMessage() && !str_starts_with($e->getMessage(), 'No route') && !str_contains($e->getMessage(), 'object not found') ? $e->getMessage() : 'Not found.',
                 405 => 'Method not allowed on this address: see the documentation, /api/v1/doc.',
                 default => '' !== $e->getMessage() ? $e->getMessage() : Response::$statusTexts[$e->getStatusCode()] ?? 'Error.',
-            }, $e->getHeaders()),
+            }, self::headers($e->getHeaders())),
             // A schedule rule refused further on ("does not have the role"…).
             $e instanceof \DomainException => self::response(422, Translatable::inEnglish(Translatable::of($e))),
             default => self::response(Response::HTTP_INTERNAL_SERVER_ERROR, 'Internal error.'),
@@ -78,5 +78,20 @@ final class ApiError
         }
 
         return null;
+    }
+
+    /**
+     * @param array<mixed> $headers
+     *
+     * @return array<string, string>
+     */
+    private static function headers(array $headers): array
+    {
+        $strings = [];
+        foreach ($headers as $name => $value) {
+            $strings[(string) $name] = \is_scalar($value) ? (string) $value : '';
+        }
+
+        return $strings;
     }
 }

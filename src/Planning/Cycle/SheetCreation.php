@@ -6,6 +6,7 @@ use App\Entity\Quarter;
 use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Repository\PersonRepository;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\Mailer\MailerInterface;
@@ -65,7 +66,7 @@ final class SheetCreation implements CycleStep
             }
             // In the admin's own language.
             $language = \App\Language\InLanguage::of($admin);
-            $say = fn (string $text, array $v = []): string => $this->alerts->text($text, $v, $language);
+            $say = fn (string $text, array $v = []): string => $this->alerts->text($text, Values::map($v), $language);
             try {
                 $this->mailer->send((new Email())
                     ->to($admin->getEmail())

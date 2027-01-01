@@ -21,7 +21,13 @@ final class Summary
         return new self([...$this->sentences, Alerts::trans($key, $values)]);
     }
 
-    /** "2 by WhatsApp, 1 by e-mail". */
+    /**
+     * "2 by WhatsApp, 1 by e-mail".
+     *
+     * @param array<string, int> $byChannel
+     *
+     * @return array{list: list<mixed>, separator: ?string}
+     */
     public static function byChannel(array $byChannel): array
     {
         $parts = [];

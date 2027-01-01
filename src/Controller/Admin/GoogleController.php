@@ -76,7 +76,7 @@ final class GoogleController extends AbstractController
         $state = $request->getSession()->remove('google_etat');
         $to = $request->getSession()->remove('google_retour_vers');
         $to = \in_array($to, self::RETURN_ROUTES, true) ? $to : 'quarters';
-        if (!$state || !hash_equals($state, (string) $request->query->get('state'))) {
+        if (!\is_string($state) || '' === $state || !hash_equals($state, (string) $request->query->get('state'))) {
             $this->addFlash('error', 'The connection to Google did not succeed. Start again.');
 
             return $this->redirectToRoute($to);

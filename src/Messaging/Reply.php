@@ -31,6 +31,7 @@ final class Reply
             self::NO_LONGER_AVAILABLE => \App\Whatsapp\Replies::BUTTON_NO,
             self::ALL_GOOD => \App\Planning\Cycle\SabbathMessages::BUTTON_YES,
             self::REPLACES => \App\Whatsapp\Replacements::BUTTON_YES,
+            default => throw new \InvalidArgumentException(sprintf('Unknown answer “%s”.', $response)),
         };
     }
 }

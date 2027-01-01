@@ -91,7 +91,11 @@ final class PasswordReset
         return $person;
     }
 
-    /** Links expired more than a day ago. @return int rows deleted */
+    /**
+     * Links expired more than a day ago.
+     *
+     * @return int rows deleted
+     */
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()

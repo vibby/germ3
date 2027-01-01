@@ -9,6 +9,7 @@ use App\Planning\Cycle\LinkSending;
 use App\Planning\Cycle\SabbathMessages;
 use App\Presentation\DemoScreenshots;
 use App\Privacy\ContactDetails;
+use App\Support\Values;
 use App\Whatsapp\Replacements;
 use App\Whatsapp\Replies;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -87,7 +88,7 @@ final class HomeController extends AbstractController
         $french = static fn (string $text): string => FrenchContent::translate($translator, $text);
         // The assistant's messages, as a person who reads the page's language receives them.
         $language = \App\Language\Languages::isOffered($translator->getLocale()) ? $translator->getLocale() : 'fr';
-        $message = static fn (string $code, array $values): string => $templates->fill($code, $values, $language);
+        $message = static fn (string $code, array $values): string => $templates->fill($code, Values::strings($values), $language);
         $site = 'germ.beauvivre.fr';
         $captures = DemoScreenshots::for($translator->getLocale());
         // The centre of the n-th tapped element on a page.

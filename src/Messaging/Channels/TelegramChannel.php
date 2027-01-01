@@ -34,12 +34,12 @@ final class TelegramChannel implements MessageChannel
         return $this->settings->isConfigured();
     }
 
-    public function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
+    public function textError(MessageTemplate $template, string $text): ?TranslatableInterface
     {
         return mb_strlen($text) > self::MAX_TEXT ? t('The text exceeds %n% characters.', ['%n%' => self::MAX_TEXT]) : null;
     }
 
-    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface
+    public function publish(MessageTemplate $template, string $text): string
     {
         return $this->isConfigured() ? 'Telegram: used from now on.' : 'Telegram: will be used once the bot is linked.';
     }

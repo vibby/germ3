@@ -140,7 +140,7 @@ final class MessagesController extends AbstractController
         $sections = $review->sections($language);
 
         if ('csv' === $request->query->get('format')) {
-            $file = fopen('php://temp', 'r+');
+            $file = fopen('php://temp', 'r+') ?: throw new \RuntimeException('No temporary stream for the CSV file.');
             $cell = static fn (string $text): string => $translator->trans($text);
             fputcsv($file, [$cell('Message'), $cell('Part'), Languages::NAMES['fr'], Languages::NAMES[$language], $cell('Correction')], ',', '"', '');
             foreach ($sections as $section) {
@@ -172,7 +172,7 @@ final class MessagesController extends AbstractController
             'language_in_page' => \Locale::getDisplayLanguage($language, $request->getLocale()),
             'readers' => $people->countByLanguage(),
             'messages' => array_slice($sections, 0, -1),
-            'sentences' => end($sections)['rows'],
+            'sentences' => ([] === $sections ? [] : $sections[\count($sections) - 1]['rows']),
             'links' => array_values(array_filter($review->links(), static fn ($l) => $l->getLanguage() === $language)),
             'proposals' => array_map(static fn ($p) => ['proposal' => $p, 'subject' => $review->subject($p)], $review->pending($language)),
             'new_link' => $newLink,
@@ -304,7 +304,7 @@ final class MessagesController extends AbstractController
                     throw SendRefused::translatable('%error%', ['%error%' => \is_string($error) ? t($error) : $error]);
                 }
                 $result = $whatsapp->publish($template, $text);
-                $this->addFlash('success', t('%language%: %result%', [...$name, '%result%' => \is_string($result) ? t($result) : $result]));
+                $this->addFlash('success', t('%language%: %result%', [...$name, '%result%' => t($result)]));
             } catch (SendRefused $e) {
                 $this->addFlash('error', t('%language%: %result%', [...$name, '%result%' => Translatable::of($e)]));
             }

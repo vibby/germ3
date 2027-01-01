@@ -3,6 +3,7 @@
 namespace App\Map;
 
 use App\Language\Failure;
+use App\Support\Values;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 use function Symfony\Component\String\u;
@@ -30,9 +31,10 @@ final class IgnTowns implements Towns
         }
         $matches = [];
         foreach ($this->search(['q' => mb_substr($town, 0, 100), 'type' => 'municipality', 'limit' => 20]) as $venue) {
-            if (self::key($venue['name'] ?? '') === $searched && isset($venue['citycode'])) {
-                $matches[$venue['citycode']] ??= ['town' => (string) $venue['name'], 'postcodes' => []];
-                $matches[$venue['citycode']]['postcodes'][] = (string) ($venue['postcode'] ?? '');
+            $cityCode = Values::nullableString($venue, 'citycode');
+            if (self::key(Values::string($venue, 'name')) === $searched && null !== $cityCode) {
+                $matches[$cityCode] ??= ['town' => Values::string($venue, 'name'), 'postcodes' => []];
+                $matches[$cityCode]['postcodes'][] = Values::string($venue, 'postcode');
             }
         }
         // A single town with this name: its streets give its other postcodes.
@@ -40,7 +42,7 @@ final class IgnTowns implements Towns
             $code = array_key_first($matches);
             foreach (['rue', 'avenue', 'chemin'] as $lane) {
                 foreach ($this->search(['q' => $lane, 'citycode' => $code, 'limit' => 50]) as $venue) {
-                    $matches[$code]['postcodes'][] = (string) ($venue['postcode'] ?? '');
+                    $matches[$code]['postcodes'][] = Values::string($venue, 'postcode');
                 }
             }
         }
@@ -61,18 +63,23 @@ final class IgnTowns implements Towns
         $names = [];
         foreach ($this->search(['q' => $postcode, 'type' => 'municipality', 'limit' => 20]) as $venue) {
             // Arrondissements ("Paris 11e Arrondissement") go under their town, read on the streets.
-            if (($venue['postcode'] ?? null) === $postcode && !preg_match('/\d+(er|e) Arrondissement$/u', $venue['name'] ?? '')) {
-                $names[] = (string) $venue['name'];
+            $name = Values::string($venue, 'name');
+            if (Values::nullableString($venue, 'postcode') === $postcode && !preg_match('/\d+(er|e) Arrondissement$/u', $name)) {
+                $names[] = $name;
             }
         }
         foreach ($this->search(['q' => 'rue', 'postcode' => $postcode, 'limit' => 50]) as $venue) {
-            $names[] = (string) ($venue['city'] ?? '');
+            $names[] = Values::string($venue, 'city');
         }
 
         return array_values(array_unique(array_filter($names)));
     }
 
-    /** @return list<array<string, mixed>> the properties of the places found */
+    /**
+     * @param array<string, string|int> $query
+     *
+     * @return list<array<string, mixed>> the properties of the places found
+     */
     private function search(array $query): array
     {
         try {
@@ -81,7 +88,7 @@ final class IgnTowns implements Towns
             throw Failure::translatable('The geocoding service does not respond: %error%', ['%error%' => $e->getMessage()], $e);
         }
 
-        return array_values(array_filter(array_map(fn ($f) => $f['properties'] ?? null, $response['features'] ?? []), 'is_array'));
+        return array_values(array_filter(array_map(static fn (mixed $f) => Values::map($f, 'properties'), Values::list($response, 'features'))));
     }
 
     /** "St-Herblain", "saint herblain" and "Saint-Herblain" are equivalent. */

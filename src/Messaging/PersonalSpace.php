@@ -13,7 +13,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\RateLimiter\RateLimiterFactory;
-use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
  * The bot cannot answer written messages. To whoever writes to it, it sends
@@ -30,7 +29,6 @@ final class PersonalSpace
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
-        private readonly UrlGeneratorInterface $urls,
         private readonly Replies $replies,
         private readonly RateLimiterFactory $reponseAuxMessagesLimiter,
         private readonly Templates $templates,
@@ -54,7 +52,11 @@ final class PersonalSpace
         return ['text' => $this->templates->text('reponse_libre', \App\Language\InLanguage::of($person)), 'links' => $this->links->create($person)];
     }
 
-    /** For WhatsApp, where the links are in the text. */
+    /**
+     * For WhatsApp, where the links are in the text.
+     *
+     * @param array{text: string, links: list<array{text: string, address: string}>} $response
+     */
     public static function asText(array $response): string
     {
         $rows = [$response['text'], ''];

@@ -24,7 +24,7 @@ final class Dates
     {
         // British English: the day before the month, as in Europe.
         $locale = 'en' === $language ? 'en_GB' : $language;
-        $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, (new \IntlDatePatternGenerator($locale))->getBestPattern($skeleton));
+        $formatter = new \IntlDateFormatter($locale, \IntlDateFormatter::NONE, \IntlDateFormatter::NONE, 'Europe/Paris', null, (new \IntlDatePatternGenerator($locale))->getBestPattern($skeleton) ?: null);
 
         return (string) $formatter->format(new \DateTimeImmutable($date.' 12:00', new \DateTimeZone('Europe/Paris')));
     }

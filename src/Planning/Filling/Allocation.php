@@ -76,6 +76,6 @@ final class Allocation
             }
         }
 
-        return $choices;
+        return array_values($choices);
     }
 }

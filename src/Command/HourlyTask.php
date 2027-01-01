@@ -3,6 +3,7 @@
 namespace App\Command;
 
 use App\Settings\Settings;
+use App\Support\Values;
 use Symfony\Component\Clock\ClockInterface;
 
 /** Result of the hourly task's last run, shown in Settings. The stored JSON keeps its French keys (le, erreurs). */
@@ -28,15 +29,15 @@ final class HourlyTask
     /** @return array{on: \DateTimeImmutable, errors: list<string>, late: bool}|null */
     public function lastRun(): ?array
     {
-        $data = json_decode((string) $this->settings->read(self::SETTING), true);
-        if (!\is_array($data) || !isset($data['le'])) {
+        $data = Values::decode((string) $this->settings->read(self::SETTING));
+        if (null === $on = Values::nullableString($data, 'le')) {
             return null;
         }
-        $the = new \DateTimeImmutable($data['le']);
+        $the = new \DateTimeImmutable($on);
 
         return [
             'on' => $the,
-            'errors' => array_values(array_map('strval', $data['erreurs'] ?? [])),
+            'errors' => Values::strings($data, 'erreurs'),
             // Run every hour: three hours without a run, it has probably stopped.
             'late' => $the < $this->clock->now()->modify('-3 hours'),
         ];

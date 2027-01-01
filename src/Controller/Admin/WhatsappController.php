@@ -10,6 +10,7 @@ use App\Planning\Phone;
 use App\Planning\Sync\Synchronizer;
 use App\Repository\PersonRepository;
 use App\Repository\ReceivedMessageRepository;
+use App\Support\Values;
 use App\Whatsapp\Reminders;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\UnknownSenders;
@@ -51,7 +52,8 @@ final class WhatsappController extends AbstractController
             $latest = $request->request->all('latest');
             $chosen = [];
             foreach ($request->request->all('people') as $id) {
-                $chosen[(int) $id] = (int) ($latest[$id] ?? 0);
+                $id = Values::int([$id], 0);
+                $chosen[$id] = Values::int($latest, $id);
             }
             $result = $reminders->send($quarter, $date, $chosen);
             foreach ($result['errors'] as $error) {

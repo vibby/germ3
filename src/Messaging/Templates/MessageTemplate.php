@@ -49,7 +49,7 @@ final class MessageTemplate
     public function fill(string $text, array $values): string
     {
         $replacements = [];
-        foreach (array_values($values) as $i => $value) {
+        foreach ($values as $i => $value) {
             $replacements['{{'.($i + 1).'}}'] = $value;
         }
 

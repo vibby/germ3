@@ -5,6 +5,7 @@ namespace App\Planning;
 use App\Entity\Alert;
 use App\Messaging\MessageLanguage;
 use App\Planning\Quarter\QuarterPeriod;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -47,7 +48,11 @@ final class Alerts
         return implode(' ', array_map(fn (array $s): string => $this->value($s, $language ?? $this->translator->getLocale()), $summary->sentences));
     }
 
-    /** "samedi 2 janv.", "Saturday, 2 Jan". */
+    /**
+     * "samedi 2 janv.", "Saturday, 2 Jan".
+     *
+     * @return array{day: string}
+     */
     public static function day(string $date): array
     {
         return ['day' => $date];
@@ -57,19 +62,29 @@ final class Alerts
      * Joined with "et", "and"… or, with a separator, with it (";" is written " ; " in French).
      *
      * @param list<mixed> $items
+     *
+     * @return array{list: list<mixed>, separator: ?string}
      */
     public static function list(array $items, ?string $separator = null): array
     {
         return ['list' => $items, 'separator' => $separator];
     }
 
-    /** A language's name in the reader's language: "allemand", "German". */
+    /**
+     * A language's name in the reader's language: "allemand", "German".
+     *
+     * @return array{language: string}
+     */
     public static function language(string $code): array
     {
         return ['language' => $code];
     }
 
-    /** "janvier – mars 2027". */
+    /**
+     * "janvier – mars 2027".
+     *
+     * @return array{quarter: array{int, int}}
+     */
     public static function quarter(QuarterPeriod $period): array
     {
         return ['quarter' => [$period->year, $period->number]];
@@ -79,6 +94,8 @@ final class Alerts
      * A part of the sentence that is itself translated.
      *
      * @param array<string, mixed> $values
+     *
+     * @return array{trans: string, values: array<string, mixed>}
      */
     public static function trans(string $key, array $values = []): array
     {
@@ -88,23 +105,23 @@ final class Alerts
     private function value(mixed $value, string $language): string
     {
         if (!\is_array($value)) {
-            return (string) $value;
+            return Values::string([$value], 0);
         }
         if (isset($value['day'])) {
-            return MessageLanguage::day((string) $value['day'], $language);
+            return MessageLanguage::day(Values::string($value, 'day'), $language);
         }
         if (isset($value['language'])) {
-            return \Locale::getDisplayLanguage((string) $value['language'], $language);
+            return \Locale::getDisplayLanguage(Values::string($value, 'language'), $language);
         }
         if (isset($value['quarter'])) {
-            return MessageLanguage::quarter(new QuarterPeriod((int) $value['quarter'][0], (int) $value['quarter'][1]), $language);
+            return MessageLanguage::quarter(new QuarterPeriod(Values::int($value, 'quarter', 0), Values::int($value, 'quarter', 1)), $language);
         }
         if (isset($value['trans'])) {
-            return $this->text((string) $value['trans'], (array) ($value['values'] ?? []), $language);
+            return $this->text(Values::string($value, 'trans'), Values::map($value, 'values'), $language);
         }
         if (isset($value['list'])) {
-            $items = array_map(fn (mixed $v): string => $this->value($v, $language), array_values((array) $value['list']));
-            $separator = $value['separator'] ?? null;
+            $items = array_map(fn (mixed $v): string => $this->value($v, $language), Values::list($value, 'list'));
+            $separator = Values::nullableString($value, 'separator');
             if (null === $separator) {
                 return MessageLanguage::list($items, $language);
             }

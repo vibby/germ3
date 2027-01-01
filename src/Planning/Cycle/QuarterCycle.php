@@ -162,10 +162,12 @@ final class QuarterCycle
      */
     private static function sentence(\Symfony\Component\Translation\TranslatableMessage $text): array
     {
-        return \App\Planning\Alerts::trans($text->getMessage(), array_map(
-            static fn (mixed $v): mixed => $v instanceof \Symfony\Component\Translation\TranslatableMessage ? self::sentence($v) : (\is_scalar($v) || $v instanceof \Stringable ? (string) $v : ''),
-            $text->getParameters(),
-        ));
+        $values = [];
+        foreach ($text->getParameters() as $name => $v) {
+            $values[(string) $name] = $v instanceof \Symfony\Component\Translation\TranslatableMessage ? self::sentence($v) : (\is_scalar($v) || $v instanceof \Stringable ? (string) $v : '');
+        }
+
+        return \App\Planning\Alerts::trans($text->getMessage(), $values);
     }
 
     /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>, failure?: array{trans: string, values: array<string, mixed>}}>> stored as is (French keys of before) */
@@ -173,7 +175,11 @@ final class QuarterCycle
     {
         $state = json_decode((string) $this->settings->read(self::SETTING_STATE), true);
 
-        return \is_array($state) ? $state : [];
+        // Written by record() only: read back as written.
+        /** @var array<string, array<string, array{le?: string, faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>, failure?: array{trans: string, values: array<string, mixed>}}>> $known */
+        $known = \is_array($state) ? $state : [];
+
+        return $known;
     }
 
     /** @param array{faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>, failure?: array{trans: string, values: array<string, mixed>}} $note */

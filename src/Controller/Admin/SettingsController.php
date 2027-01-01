@@ -8,6 +8,7 @@ use App\Planning\Quarter\BlankTemplate;
 use App\Planning\Quarter\Departments;
 use App\Planning\Sync\KnownNotes;
 use App\Privacy\ContactDetails;
+use App\Support\Values;
 use App\Whatsapp\WhatsappSettings;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -51,7 +52,7 @@ final class SettingsController extends AbstractController
         if (!$this->isCsrfTokenValid('departments', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $departments->save($request->request->all('departments'));
+        $departments->save(Values::map($request->request->all(), 'departments'));
         $this->addFlash('success', 'Departments saved. They will be written into the next blank Google Sheets.');
 
         return $this->redirectToRoute('settings');

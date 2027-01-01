@@ -130,8 +130,9 @@ final class SabbathMessages implements CycleStep
             if (null === $person || $date < $today || Status::Refused === $slot->getStatus()) {
                 continue;
             }
-            $byPerson[$person->getId()] = $person;
-            $duties[$person->getId()][$date][$slot->getDuty()->getRank().'-'.$slot->getDuty()->getId()] = mb_strtolower($slot->getDuty()->getLabel());
+            $id = (int) $person->getId();
+            $byPerson[$id] = $person;
+            $duties[$id][$date][$slot->getDuty()->getRank().'-'.$slot->getDuty()->getId()] = mb_strtolower($slot->getDuty()->getLabel());
         }
         uasort($byPerson, fn (Person $a, Person $b) => $a->getName() <=> $b->getName());
 

@@ -3,6 +3,7 @@
 namespace App\Controller\Token;
 
 use App\Calendar\Calendar;
+use App\Support\Values;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -24,7 +25,7 @@ final class CalendarController extends AbstractController
         }
         $person = $calendar->find($id, $token);
         if (null === $person) {
-            $cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+            $cache->save($attempts->set(Values::int($attempts->get()) + 1)->expiresAfter(600));
 
             return new Response('This calendar link no longer works: ask for a new one on your services page.', 404, ['Content-Type' => 'text/plain; charset=utf-8']);
         }

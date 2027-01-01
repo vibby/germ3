@@ -9,6 +9,7 @@ use App\Messaging\Responder;
 use App\Repository\PersonRepository;
 use App\Repository\ReceivedMessageRepository;
 use App\Repository\SentMessageRepository;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -51,10 +52,10 @@ final class TelegramReceiver
     /** @param array<mixed> $message */
     private function message(array $message): void
     {
-        $chat = self::identifier($message['chat']['id'] ?? null);
+        $chat = self::identifier(Values::at($message, 'chat', 'id'));
         $text = \is_string($message['text'] ?? null) ? trim($message['text']) : '';
         // Groups are not conversations with a person.
-        if (null === $chat || 'private' !== ($message['chat']['type'] ?? null)) {
+        if (null === $chat || 'private' !== Values::at($message, 'chat', 'type')) {
             return;
         }
 
@@ -85,7 +86,7 @@ final class TelegramReceiver
         if (null !== $this->received->findOneBy(['externalId' => $identifier])) {
             return;
         }
-        $name = trim(implode(' ', array_filter([$message['from']['first_name'] ?? null, $message['from']['last_name'] ?? null], 'is_string')));
+        $name = trim(implode(' ', array_filter([Values::nullableString($message, 'from', 'first_name'), Values::nullableString($message, 'from', 'last_name')])));
         $sentAt = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->clock->now();
         $this->em->persist(ReceivedMessage::byTelegram($identifier, $person, mb_substr($name, 0, 255), $text, $sentAt));
         $this->em->flush();
@@ -118,7 +119,7 @@ final class TelegramReceiver
     private function click(array $click): void
     {
         $id = self::identifier($click['id'] ?? null);
-        $chat = self::identifier($click['from']['id'] ?? null);
+        $chat = self::identifier(Values::at($click, 'from', 'id'));
         $button = Reply::readButton(\is_string($click['data'] ?? null) ? $click['data'] : '');
         if (null === $id || null === $chat) {
             return;

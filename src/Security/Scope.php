@@ -44,7 +44,7 @@ final class Scope
 
     public function covers(Duty $duty): bool
     {
-        return $this->isSuperAdmin() || (null !== $duty->getDepartment() && $duty->getDepartment()->getId() === $this->department()->getId());
+        return $this->isSuperAdmin() || (null !== $duty->getDepartment() && $duty->getDepartment()->getId() === $this->department()?->getId());
     }
 
     /**

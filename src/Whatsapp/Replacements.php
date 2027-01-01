@@ -48,13 +48,6 @@ final class Replacements
         'LO SUSTITUYO', 'LA SUSTITUYO', 'SI', 'PUEDO',
         'EU SUBSTITUO', 'SIM', 'POSSO',
     ];
-    private const NO = [
-        'PAS CETTE FOIS', 'NON', 'JE NE PEUX PAS', 'JE PEUX PAS',
-        'NOT THIS TIME', 'NO', 'I CAN T', 'I CANNOT',
-        'DIESMAL NICHT', 'NEIN', 'ICH KANN NICHT',
-        'ESTA VEZ NO', 'NO PUEDO',
-        'DESTA VEZ NAO', 'NAO', 'NAO POSSO',
-    ];
 
     /** Time left to volunteers, at most. */
     private const DELAY = '+48 hours';
@@ -177,7 +170,7 @@ final class Replacements
         $say = fn (Person $to, string $text, array $values = []): string => $this->outgoing->to($to, $text, [
             '%name%' => self::firstName($to),
             '%date%' => MessageLanguage::day($slot->getDate()->format('Y-m-d'), InLanguage::of($to)),
-            ...$values,
+            ...self::texts($values),
         ]);
 
         if (!$request->isOpen()) {
@@ -255,7 +248,7 @@ final class Replacements
     {
         $text = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($text)));
 
-        return \in_array($text, self::YES, true) && !\in_array($text, self::NO, true);
+        return \in_array($text, self::YES, true);
     }
 
     /** 48 hours at most, and at the latest the day before the Saturday at 8 pm. */
@@ -290,5 +283,20 @@ final class Replacements
     private static function duty(Assignment $slot): string
     {
         return mb_strtolower($slot->getDuty()->getLabel());
+    }
+
+    /**
+     * @param array<mixed> $values
+     *
+     * @return array<string, int|string>
+     */
+    private static function texts(array $values): array
+    {
+        $texts = [];
+        foreach ($values as $name => $value) {
+            $texts[(string) $name] = \is_int($value) ? $value : (\is_scalar($value) ? (string) $value : '');
+        }
+
+        return $texts;
     }
 }

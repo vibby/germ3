@@ -195,11 +195,15 @@ final class Replies
     /** Without a quoted reminder, there must be a single possible Saturday and a number that is not shared. */
     private function onlyRemindedDay(ReceivedMessage $message, \DateTimeImmutable $today): ?\DateTimeImmutable
     {
-        $number = $message->getPhone() ?? $message->getPerson()->getPhone();
+        $person = $message->getPerson();
+        if (null === $person) {
+            return null;
+        }
+        $number = $message->getPhone() ?? $person->getPhone();
         if (null !== $number && $this->people->count(['phone' => $number]) > 1) {
             return null;
         }
-        $days = $this->sent->remindedDays($message->getPerson(), $today);
+        $days = $this->sent->remindedDays($person, $today);
 
         return 1 === \count($days) ? $days[0] : null;
     }
@@ -244,7 +248,7 @@ final class Replies
         }, [
             '%date%' => \App\Planning\Alerts::day($slots[0]->getDate()->format('Y-m-d')),
             '%duty%' => \App\Planning\Alerts::list(array_values(array_unique($duties))),
-            '%name%' => $slots[0]->getPerson()->getFirstName(),
+            '%name%' => $slots[0]->getPerson()?->getFirstName(),
             '%count%' => (string) $reached,
         ], $slots[0]->getDuty());
     }

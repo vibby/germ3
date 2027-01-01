@@ -22,6 +22,7 @@ final class Languages
         'pt' => 'Português',
     ];
 
+    /** @phpstan-assert-if-true key-of<self::NAMES> $code */
     public static function isOffered(?string $code): bool
     {
         return \is_string($code) && isset(self::NAMES[$code]);

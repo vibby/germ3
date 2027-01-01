@@ -950,9 +950,12 @@ php bin/console cache:warmup --env=test && vendor/bin/phpstan analyse
 ```
 
 PHPStan at the highest level (`phpstan.dist.neon`), with the Symfony,
-Doctrine and PHPUnit extensions. `phpstan-baseline.neon` holds the errors
-found when the analysis came in: new code adds none, and the baseline shrinks
-as they are fixed (regenerate it with `--generate-baseline`).
+Doctrine and PHPUnit extensions. `src/` has no error left;
+`phpstan-baseline.neon` holds those of the tests, found when the analysis came
+in: new code adds none, and the baseline shrinks as they are fixed (regenerate
+it with `--generate-baseline`). Data from other services (Meta, Google, IGN,
+Telegram, JSON settings) is read through `App\Support\Values`, which gives the
+type expected or a default.
 
 ### End to end (public pages)
 

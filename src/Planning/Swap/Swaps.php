@@ -10,7 +10,6 @@ use App\Language\InLanguage;
 use App\Messaging\MessageLanguage;
 use App\Messaging\Messenger;
 use App\Messaging\Outgoing;
-use App\Messaging\PersonalSpace;
 use App\Messaging\Templates\Templates;
 use App\Planning\Alerts;
 use App\Planning\Availability\Availabilities;
@@ -37,7 +36,6 @@ final class Swaps
 
     public function __construct(
         private readonly EntityManagerInterface $em,
-        private readonly PersonalSpace $space,
         private readonly Availabilities $availabilities,
         private readonly Messenger $messenger,
         private readonly Templates $templates,
@@ -251,7 +249,7 @@ final class Swaps
     {
         $busy = [];
         foreach ($this->upcoming() as $a) {
-            $busy[$a->getPerson()->getId()][$a->getDate()->format('Y-m-d')] = true;
+            $busy[(int) $a->getPerson()?->getId()][$a->getDate()->format('Y-m-d')] = true;
         }
 
         return $busy;

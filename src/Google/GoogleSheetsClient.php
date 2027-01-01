@@ -2,6 +2,7 @@
 
 namespace App\Google;
 
+use App\Support\Values;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /** Google Sheets API v4 client, with Symfony's HTTP client. */
@@ -28,7 +29,7 @@ final class GoogleSheetsClient implements SheetsClient
             ],
         ])->toArray();
 
-        return $data['values'] ?? [];
+        return array_map(static fn (mixed $row) => Values::list($row), Values::list($data, 'values'));
     }
 
     public function writeMany(string $spreadsheetId, array $values): void
@@ -47,20 +48,20 @@ final class GoogleSheetsClient implements SheetsClient
         $data = $this->call('GET', rawurlencode($spreadsheetId), [
             'query' => ['fields' => 'sheets(properties(sheetId,title),merges)'],
         ]);
-        $sheet = $data['sheets'][0] ?? throw new \RuntimeException('The Google Sheet has no sheet.');
+        $sheet = Values::at($data, 'sheets', 0) ?? throw new \RuntimeException('The Google Sheet has no sheet.');
         $merges = [];
-        foreach ($sheet['merges'] ?? [] as $f) {
+        foreach (Values::list($sheet, 'merges') as $f) {
             $merges[] = [
-                'startRowIndex' => (int) ($f['startRowIndex'] ?? 0),
-                'endRowIndex' => (int) $f['endRowIndex'],
-                'startColumnIndex' => (int) ($f['startColumnIndex'] ?? 0),
-                'endColumnIndex' => (int) $f['endColumnIndex'],
+                'startRowIndex' => Values::int($f, 'startRowIndex'),
+                'endRowIndex' => Values::int($f, 'endRowIndex'),
+                'startColumnIndex' => Values::int($f, 'startColumnIndex'),
+                'endColumnIndex' => Values::int($f, 'endColumnIndex'),
             ];
         }
 
         return [
-            'sheetId' => (int) ($sheet['properties']['sheetId'] ?? 0),
-            'title' => (string) $sheet['properties']['title'],
+            'sheetId' => Values::int($sheet, 'properties', 'sheetId'),
+            'title' => Values::string($sheet, 'properties', 'title'),
             'merges' => $merges,
         ];
     }
@@ -71,7 +72,7 @@ final class GoogleSheetsClient implements SheetsClient
             'json' => ['properties' => ['title' => $title, 'locale' => 'fr_FR', 'timeZone' => 'Europe/Paris']],
         ]);
 
-        return ['id' => $data['spreadsheetId'], 'sheetId' => (int) ($data['sheets'][0]['properties']['sheetId'] ?? 0)];
+        return ['id' => Values::nullableString($data, 'spreadsheetId') ?? throw new \RuntimeException('Google did not give the new Sheet’s id.'), 'sheetId' => Values::int($data, 'sheets', 0, 'properties', 'sheetId')];
     }
 
     public function copySheet(string $since, int $sheetId, string $to): int
@@ -80,7 +81,7 @@ final class GoogleSheetsClient implements SheetsClient
             'json' => ['destinationSpreadsheetId' => $to],
         ]);
 
-        return (int) $data['sheetId'];
+        return Values::nullableInt($data, 'sheetId') ?? throw new \RuntimeException('Google did not give the copied sheet’s id.');
     }
 
     public function update(string $spreadsheetId, array $requests): void
@@ -90,12 +91,16 @@ final class GoogleSheetsClient implements SheetsClient
         }
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param array<string, mixed> $options
+     *
+     * @return array<string, mixed>
+     */
     private function call(string $method, string $path, array $options): array
     {
         $url = '' === $path ? rtrim(self::API, '/') : self::API.$path;
 
-        return $this->httpClient->request($method, $url, $options + ['auth_bearer' => $this->authorization->accessToken()])->toArray();
+        return Values::map($this->httpClient->request($method, $url, $options + ['auth_bearer' => $this->authorization->accessToken()])->toArray());
     }
 
     public function write(string $spreadsheetId, string $a1, string $value): void

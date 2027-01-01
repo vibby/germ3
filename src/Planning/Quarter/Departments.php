@@ -4,6 +4,7 @@ namespace App\Planning\Quarter;
 
 use App\Planning\Grid\Text;
 use App\Settings\Settings;
+use App\Support\Values;
 
 /**
  * The department of each row of the schedule, chosen in the settings and
@@ -21,10 +22,10 @@ final class Departments
     /** @return array<string, string> row key => department ('': none) */
     public function byRow(): array
     {
-        $chosen = json_decode($this->settings->read(self::SETTING) ?? '[]', true) ?: [];
+        $chosen = Values::decode($this->settings->read(self::SETTING) ?? '[]');
         $departments = [];
         foreach (BlankTemplate::rows() as $key => $row) {
-            $departments[$key] = $chosen[$key] ?? $row['department'];
+            $departments[$key] = Values::nullableString($chosen, $key) ?? $row['department'];
         }
 
         return $departments;

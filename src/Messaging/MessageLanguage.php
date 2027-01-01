@@ -32,7 +32,11 @@ final class MessageLanguage
         return array_values(array_unique([$language, 'en', 'fr']));
     }
 
-    /** « sonorisation et vidéo », « sonorisation and vidéo » */
+    /**
+     * « sonorisation et vidéo », « sonorisation and vidéo ».
+     *
+     * @param array<string> $items
+     */
     public static function list(array $items, string $language): string
     {
         return implode(' '.(self::AND[$language] ?? self::AND['fr']).' ', $items);

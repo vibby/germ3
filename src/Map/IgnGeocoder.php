@@ -3,6 +3,7 @@
 namespace App\Map;
 
 use App\Language\Failure;
+use App\Support\Values;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -34,12 +35,13 @@ final class IgnGeocoder implements Geocoder
         } catch (\Throwable $e) {
             throw Failure::translatable('The geocoding service does not respond: %error%', ['%error%' => $e->getMessage()], $e);
         }
-        $venue = $response['features'][0] ?? null;
-        [$longitude, $latitude] = $venue['geometry']['coordinates'] ?? [null, null];
-        if (!is_numeric($latitude) || !is_numeric($longitude) || (float) ($venue['properties']['score'] ?? 0) < self::MIN_SCORE) {
+        $venue = Values::at($response, 'features', 0);
+        $longitude = Values::float($venue, 'geometry', 'coordinates', 0);
+        $latitude = Values::float($venue, 'geometry', 'coordinates', 1);
+        if (null === $latitude || null === $longitude || (Values::float($venue, 'properties', 'score') ?? 0) < self::MIN_SCORE) {
             return null;
         }
 
-        return ['latitude' => (float) $latitude, 'longitude' => (float) $longitude, 'label' => (string) ($venue['properties']['label'] ?? $address)];
+        return ['latitude' => $latitude, 'longitude' => $longitude, 'label' => Values::nullableString($venue, 'properties', 'label') ?? $address];
     }
 }

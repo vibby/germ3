@@ -4,6 +4,7 @@ namespace App\Map;
 
 use App\Privacy\ContactDetails;
 use App\Settings\Settings;
+use App\Support\Values;
 
 /**
  * The church's position on the map: the postal address entered in Settings
@@ -29,23 +30,27 @@ final class Church
         if ('' === $address) {
             return null;
         }
-        $kept = json_decode($this->settings->read(self::SETTING) ?? '', true);
-        if (\is_array($kept) && ($kept['address'] ?? null) === $address) {
-            return null === ($kept['lat'] ?? null) ? null : $kept;
+        $kept = Values::decode($this->settings->read(self::SETTING) ?? '');
+        if (Values::nullableString($kept, 'address') === $address) {
+            $lat = Values::float($kept, 'lat');
+            $lon = Values::float($kept, 'lon');
+
+            return null === $lat || null === $lon ? null : ['address' => $address, 'lat' => $lat, 'lon' => $lon];
         }
         try {
             $found = $this->geocoder->find($address);
             // The address may start with the association's name: try again with only the lines holding digits (street, postcode).
             if (null === $found) {
-                $rows = array_filter(preg_split('/\R|,/u', $address) ?: [], fn ($l) => preg_match('/\d/', $l));
+                $rows = array_filter(preg_split('/\R|,/u', $address) ?: [], static fn (string $l) => 1 === preg_match('/\d/', $l));
                 $found = [] === $rows ? null : $this->geocoder->find(implode(' ', $rows));
             }
         } catch (\RuntimeException) {
             return null;
         }
-        $position = ['address' => $address, 'lat' => $found['latitude'] ?? null, 'lon' => $found['longitude'] ?? null];
-        $this->settings->write(self::SETTING, (string) json_encode($position));
+        $position = null === $found ? null : ['address' => $address, 'lat' => $found['latitude'], 'lon' => $found['longitude']];
+        // Kept even when not found, so as not to ask the geocoder again until the address changes.
+        $this->settings->write(self::SETTING, (string) json_encode($position ?? ['address' => $address, 'lat' => null, 'lon' => null]));
 
-        return null === $position['lat'] ? null : $position;
+        return $position;
     }
 }

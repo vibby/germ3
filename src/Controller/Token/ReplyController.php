@@ -8,6 +8,7 @@ use App\Messaging\Responder;
 use App\Planning\Sync\Synchronizer;
 use App\Privacy\ContactDetails;
 use App\Repository\SentMessageRepository;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -48,7 +49,7 @@ final class ReplyController extends AbstractController
         }
         $message = $this->messages->byReplyToken($token);
         if (null === $message || !\in_array($response, $this->responder->possible($message), true)) {
-            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+            $this->cache->save($attempts->set(Values::int($attempts->get()) + 1)->expiresAfter(600));
 
             return self::protect($this->render('reply/page.html.twig', ['not_found' => true, 'contact' => $this->coordinates], new Response('', 404)));
         }

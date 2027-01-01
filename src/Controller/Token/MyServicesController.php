@@ -8,6 +8,7 @@ use App\Entity\Assignment;
 use App\Messaging\PersonalSpace;
 use App\Planning\Sync\Synchronizer;
 use App\Privacy\ContactDetails;
+use App\Support\Values;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,7 +48,7 @@ final class MyServicesController extends AbstractController
         }
         $link = $this->space->find($token);
         if (null === $link) {
-            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+            $this->cache->save($attempts->set(Values::int($attempts->get()) + 1)->expiresAfter(600));
 
             return self::protect($this->render('signup/expired.html.twig', ['contact' => $this->coordinates, 'account' => true], new Response('', 404)));
         }

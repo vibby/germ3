@@ -23,8 +23,11 @@ final class MissingDuties
     {
         $missing = [];
         foreach ($this->slots($quarter) as $a) {
-            $key = $a->getPerson()->getId().'-'.$a->getDuty()->getId();
-            $missing[$key] ??= ['person' => $a->getPerson(), 'duty' => $a->getDuty(), 'dates' => []];
+            if (null === $person = $a->getPerson()) {
+                continue;
+            }
+            $key = $person->getId().'-'.$a->getDuty()->getId();
+            $missing[$key] ??= ['person' => $person, 'duty' => $a->getDuty(), 'dates' => []];
             $missing[$key]['dates'][] = Synchronizer::readableDate($a->getDate()->format('Y-m-d'));
         }
 

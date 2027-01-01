@@ -139,7 +139,7 @@ final class DemoData
         $start = $marker->setDate((int) $marker->format('Y'), intdiv((int) $marker->format('n') - 1, 3) * 3 + 1, 1);
         $end = $start->modify('+3 months');
         $month = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-        $label = sprintf('%s – %s %s', ucfirst($month[(int) $start->format('n') - 1]), $month[(int) $start->format('n') + 1], $start->format('Y'));
+        $label = sprintf('%s – %s %s', ucfirst($month[(int) $start->format('n') - 1]), $month[((int) $start->format('n') + 1) % 12], $start->format('Y'));
         $saturdays = [];
         for ($day = $start->modify('saturday this week'); $day < $end; $day = $day->modify('+7 days')) {
             if ($day >= $start) {
@@ -164,7 +164,7 @@ final class DemoData
                         continue;
                     }
                     $person = $candidates[($s * $duty->getSlots() + $position) % \count($candidates)];
-                    $assignment = new Assignment($quarter, \DateTimeImmutable::createFromFormat('Y-m-d', $duty->dateForSaturday($saturday->format('Y-m-d')))->setTime(0, 0), $duty, $position);
+                    $assignment = new Assignment($quarter, new \DateTimeImmutable($duty->dateForSaturday($saturday->format('Y-m-d')).' 00:00'), $duty, $position);
                     $status = $saturday < $today ? Status::Confirmed : [Status::Planned, Status::Confirmed, Status::Planned, Status::Refused][($s + $position) % 4];
                     $assignment->assign($person, $person->getName(), 'démo', $status);
                     $this->em->persist($assignment);

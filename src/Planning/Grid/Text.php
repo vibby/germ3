@@ -30,7 +30,7 @@ final class Text
     {
         $translit = \Transliterator::create('NFD; [:Nonspacing Mark:] Remove; NFC');
 
-        return $translit ? $translit->transliterate($text) : $text;
+        return $translit?->transliterate($text) ?: $text;
     }
 
     /** Row label: capitals without accents, dots and spaces reduced. */
@@ -198,7 +198,11 @@ final class Text
         return $rows;
     }
 
-    /** Writes a list of names in the Sheet's format: one name per line, "-" for a free slot. */
+    /**
+     * Writes a list of names in the Sheet's format: one name per line, "-" for a free slot.
+     *
+     * @param list<?string> $names
+     */
     public static function join(array $names): string
     {
         return implode("\n", array_map(static fn (?string $n) => $n ?? '-', $names));

@@ -35,7 +35,11 @@ class Person
     #[ORM\Column(name: 'last_name', length: 100, nullable: true)]
     private ?string $lastName = null;
 
-    /** Other spellings met in the Sheet. @var list<string> */
+    /**
+     * Other spellings met in the Sheet.
+     *
+     * @var list<string>
+     */
     #[ORM\Column(name: 'alias', type: Types::JSON)]
     private array $alias = [];
 
@@ -44,10 +48,14 @@ class Person
     #[ORM\JoinColumn(name: 'venue_id', onDelete: 'SET NULL')]
     private ?Venue $venue = null;
 
-    /** Roles the person can hold. @var Collection<int, Role> */
+    /**
+     * Roles the person can hold.
+     *
+     * @var Collection<int, Role>
+     */
     #[ORM\ManyToMany(targetEntity: Role::class)]
     #[ORM\OrderBy(['label' => 'ASC'])]
-    #[ORM\JoinTable(name: 'person_role', joinColumns: [new ORM\JoinColumn(name: 'person_id', referencedColumnName: 'id', onDelete: 'CASCADE')], inverseJoinColumns: [new ORM\InverseJoinColumn(name: 'role_id', referencedColumnName: 'id', onDelete: 'CASCADE')])]
+    #[ORM\JoinTable(name: 'person_role', joinColumns: [new ORM\JoinColumn(name: 'person_id', referencedColumnName: 'id', onDelete: 'CASCADE')], inverseJoinColumns: [new ORM\JoinColumn(name: 'role_id', referencedColumnName: 'id', onDelete: 'CASCADE')])]
     private Collection $roles;
 
     /** Postal address: number and street, postcode, town. */

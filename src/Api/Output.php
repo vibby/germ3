@@ -27,6 +27,7 @@ final class Output
         return (string) array_search($status, self::STATUSES, true);
     }
 
+    /** @return array<string, mixed> */
     public static function quarter(Quarter $t): array
     {
         $saturdays = $t->getSaturdays();
@@ -42,21 +43,25 @@ final class Output
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function venue(Venue $l): array
     {
         return ['id' => $l->getId(), 'name' => $l->getName(), 'default' => $l->isDefault()];
     }
 
+    /** @return array<string, mixed> */
     public static function role(Role $r): array
     {
         return ['id' => $r->getId(), 'label' => $r->getLabel()];
     }
 
+    /** @return array<string, mixed>|null */
     public static function department(?Department $d): ?array
     {
         return null === $d ? null : ['id' => $d->getId(), 'name' => $d->getName()];
     }
 
+    /** @return array<string, mixed> */
     public static function event(Event $e): array
     {
         return [
@@ -69,6 +74,7 @@ final class Output
         ];
     }
 
+    /** @return array<string, mixed> */
     public static function duty(Duty $p): array
     {
         return [
@@ -82,12 +88,17 @@ final class Output
         ];
     }
 
-    /** A person as they appear in the schedule: their name, not their contact details. */
+    /**
+     * A person as they appear in the schedule: their name, not their contact details.
+     *
+     * @return array<string, mixed>|null
+     */
     public static function schedulePerson(?Person $p): ?array
     {
         return null === $p ? null : ['id' => $p->getId(), 'name' => $p->getName(), 'full_name' => $p->getFullName()];
     }
 
+    /** @return array<string, mixed> */
     public static function assignment(Assignment $a): array
     {
         return [
@@ -107,7 +118,11 @@ final class Output
         ];
     }
 
-    /** @param list<string> $fields "contact", "address": only on request */
+    /**
+     * @param list<string> $fields "contact", "address": only on request
+     *
+     * @return array<string, mixed>
+     */
     public static function person(Person $p, array $fields = []): array
     {
         $output = [

@@ -3,6 +3,7 @@
 namespace App\Security;
 
 use App\Entity\Person;
+use App\Support\Values;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
@@ -43,6 +44,9 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
 
     public function getUserIdentifier(): string
     {
+        // A member of the admin group logs in with their e-mail address: it is never empty.
+        \assert('' !== $this->email);
+
         return $this->email;
     }
 
@@ -78,8 +82,13 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
         return ['id' => $this->id, 'email' => $this->email, 'name' => $this->name, 'motDePasse' => null === $this->password ? null : hash('crc32c', $this->password), 'department' => $this->department];
     }
 
+    /** @param array<string, mixed> $data */
     public function __unserialize(array $data): void
     {
-        [$this->id, $this->email, $this->name, $this->password, $this->department] = [$data['id'], $data['email'], $data['name'], $data['motDePasse'], $data['department'] ?? null];
+        $this->id = Values::int($data, 'id');
+        $this->email = Values::string($data, 'email');
+        $this->name = Values::string($data, 'name');
+        $this->password = Values::nullableString($data, 'motDePasse');
+        $this->department = Values::nullableInt($data, 'department');
     }
 }

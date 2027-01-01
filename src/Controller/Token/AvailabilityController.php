@@ -8,6 +8,7 @@ use App\Planning\Availability\Availabilities;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Sync\Synchronizer;
 use App\Privacy\ContactDetails;
+use App\Support\Values;
 use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -44,7 +45,7 @@ final class AvailabilityController extends AbstractController
         }
         $link = $this->availabilities->find($token);
         if (null === $link) {
-            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+            $this->cache->save($attempts->set(Values::int($attempts->get()) + 1)->expiresAfter(600));
 
             return self::protect($this->render('availability/not_found.html.twig', ['contact' => $this->coordinates], new Response('', 404)));
         }

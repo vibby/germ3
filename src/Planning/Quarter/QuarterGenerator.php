@@ -173,7 +173,10 @@ final class QuarterGenerator
      * for Saturdays, 1 for "EN SEMAINE" on Sunday, 4 for Wednesday…). An
      * isolated date is not one of them: it is erased.
      *
-     * @return array<int, int> row index => gap in days
+     * @param list<list<mixed>>  $values
+     * @param array<string, int> $columns date => column index
+     *
+     * @return non-empty-array<int, int> row index => gap in days
      */
     private function dateRows(array $values, int $dateRow, array $columns): array
     {
@@ -205,6 +208,8 @@ final class QuarterGenerator
     /**
      * The footer (version, meetings, contact details) is kept. It starts at
      * the first empty row after the week's last row of dates.
+     *
+     * @param list<list<mixed>> $values
      */
     private function gridEnd(array $values, int $dateRow, int $lastDateRow, int $rowCount): int
     {
@@ -220,7 +225,11 @@ final class QuarterGenerator
         return $rowCount;
     }
 
-    /** The "PLANNING …" cell above the dates. */
+    /**
+     * The "PLANNING …" cell above the dates.
+     *
+     * @param list<list<mixed>> $values
+     */
     private function titleCell(array $values, int $dateRow): ?string
     {
         for ($l = 0; $l < $dateRow; ++$l) {

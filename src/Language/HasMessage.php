@@ -18,7 +18,7 @@ trait HasMessage
     /** @param array<string, mixed> $values texts, numbers or TranslatableInterface */
     public static function translatable(string $text, array $values = [], ?\Throwable $prior = null): static
     {
-        $french = array_map(static fn ($v): string => $v instanceof TranslatableInterface ? Translatable::inFrench($v) : (string) $v, $values);
+        $french = array_map(static fn ($v): string => $v instanceof TranslatableInterface ? Translatable::inFrench($v) : (\is_scalar($v) || $v instanceof \Stringable ? (string) $v : ''), $values);
         $error = new static(strtr(Translatable::french($text), $french), 0, $prior);
         $error->text = new TranslatableMessage($text, $values);
 

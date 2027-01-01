@@ -55,7 +55,11 @@ final class Availabilities
         return null !== $link && $link->isValid($this->clock->now()) ? $link : null;
     }
 
-    /** Revokes all the person's links for this quarter. @return int number of links revoked */
+    /**
+     * Revokes all the person's links for this quarter.
+     *
+     * @return int number of links revoked
+     */
     public function revoke(Person $person, QuarterPeriod $period): int
     {
         $n = 0;
@@ -103,21 +107,26 @@ final class Availabilities
     {
         $byPerson = [];
         foreach ($this->responses->findBy(['period' => $period->code()]) as $response) {
-            $byPerson[$response->getPerson()->getId()] = $response;
+            $byPerson[(int) $response->getPerson()->getId()] = $response;
         }
 
         return $byPerson;
     }
 
-    /** Deletes links and answers of quarters that ended more than a year ago. @return int rows deleted */
+    /**
+     * Deletes links and answers of quarters that ended more than a year ago.
+     *
+     * @return int rows deleted
+     */
     public function deleteOld(): int
     {
         $limit = QuarterPeriod::containing($this->clock->now()->modify('-1 year')->format('Y-m-d'))->code();
         $n = 0;
         foreach ([AvailabilityLink::class, AvailabilityResponse::class] as $className) {
-            $n += $this->em->createQueryBuilder()->delete($className, 'x')
+            $count = $this->em->createQueryBuilder()->delete($className, 'x')
                 ->where('x.period < :limit')->setParameter('limit', $limit)
                 ->getQuery()->execute();
+            $n += \is_int($count) ? $count : 0;
         }
 
         return $n;

@@ -109,7 +109,11 @@ final class Responsiveness
         return $rows;
     }
 
-    /** Share of the requests answered, 1 when nothing was asked. */
+    /**
+     * Share of the requests answered, 1 when nothing was asked.
+     *
+     * @param array{asked: int, reminders: int, answered: int, replied: int} $row
+     */
     private static function rate(array $row): float
     {
         $asked = $row['asked'] + $row['reminders'];

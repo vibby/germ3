@@ -28,7 +28,7 @@ final class Locator
      *
      * @param array{street: string, postcode: string, town: string} $input completed in place
      *
-     * @return array{field: string, message: string}|null
+     * @return array{field: string, message: TranslatableMessage}|null
      */
     public function complete(array &$input, bool $informal = false): ?array
     {
@@ -73,7 +73,7 @@ final class Locator
             : ['field' => 'town', 'message' => t($v('Several towns have the postcode %code% (%towns%): specify it. (formal)', 'Several towns have the postcode %code% (%towns%): specify it.'), ['%code%' => $postcode, '%towns%' => implode(', ', $names)])];
     }
 
-    /** @return array{rue: string, code_postal: string, commune: string} */
+    /** @return array{street: string, postcode: string, town: string} */
     public static function input(Request $request): array
     {
         return [
@@ -83,7 +83,7 @@ final class Locator
         ];
     }
 
-    /** @return array{rue: string, code_postal: string, commune: string} */
+    /** @return array{street: string, postcode: string, town: string} */
     public static function fromPerson(?Person $person): array
     {
         return ['street' => $person?->getStreet() ?? '', 'postcode' => $person?->getPostcode() ?? '', 'town' => $person?->getTown() ?? ''];
@@ -136,8 +136,9 @@ final class Locator
 
             return null;
         }
-        // Without GPS fields in the form, coordinates already known stay as long as the address does not change.
-        if (!$newAddress && ($person->hasCoordinates() && (!$withGps || null !== $gps))) {
+        // Without GPS fields in the form, coordinates already known stay as long as the address does not change
+        // (with coordinates entered, the address has changed to come this far).
+        if (!$newAddress && $person->hasCoordinates() && !$withGps) {
             return null;
         }
         try {

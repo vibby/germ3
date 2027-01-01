@@ -115,13 +115,13 @@ final class AssignmentController extends ApiController
         if (!$person->canHold($duty)) {
             throw InvalidInput::field('person_id', sprintf('%s does not have the role “%s” at this venue.', $person->getFullName(), $duty->getLabel()));
         }
-        $result = $this->synchronizer->fill($quarter, [$date => [$duty->getId() => [$person]]]);
+        $result = $this->synchronizer->fill($quarter, [$date => [(int) $duty->getId() => [$person]]]);
         if (0 === $result['written']) {
             throw new Conflict('Nothing is written: no free slot left, the person is already there, or the cell was edited in the Google Sheet meanwhile.');
         }
         $assignment = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['quarter' => $quarter, 'date' => new \DateTimeImmutable($date), 'duty' => $duty, 'person' => $person], ['id' => 'DESC']);
 
-        return new JsonResponse(['data' => Output::assignment($assignment)], Response::HTTP_CREATED);
+        return new JsonResponse(['data' => null === $assignment ? null : Output::assignment($assignment)], Response::HTTP_CREATED);
     }
 
     /**
@@ -134,7 +134,7 @@ final class AssignmentController extends ApiController
         $slot = $this->slot($id);
         $body = $this->body($request);
         $person = $this->personFromBody($body, 'person_id');
-        $status = $this->statusFromBody($body, Status::Planned);
+        $status = $this->statusFromBody($body, Status::Planned) ?? Status::Planned;
         if (Status::Refused === $status) {
             throw InvalidInput::field('status', 'A person being placed has not withdrawn: "planned" or "confirmed".');
         }

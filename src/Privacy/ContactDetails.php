@@ -61,8 +61,8 @@ final class ContactDetails
         return $this->isComplete() && '' !== $this->publisher() && '' !== $this->host() && '' !== $this->hostAddress() && '' !== $this->hostPhone();
     }
 
-    /** @return ?string what prevents saving */
-    public function saveLegalNotice(string $director, string $host, string $hostAddress, string $hostPhone): string|TranslatableMessage|null
+    /** @return ?TranslatableMessage what prevents saving */
+    public function saveLegalNotice(string $director, string $host, string $hostAddress, string $hostPhone): ?TranslatableMessage
     {
         $values = [$director, $host, $hostAddress, $hostPhone];
         if (\in_array('', $values, true) || max(array_map('mb_strlen', $values)) > self::MAX_LENGTH) {
@@ -81,7 +81,7 @@ final class ContactDetails
         return '' !== $this->controller() && '' !== $this->email() && '' !== $this->address();
     }
 
-    /** @return ?string what prevents saving */
+    /** @return ?TranslatableMessage what prevents saving */
     public function save(string $coordinator, string $email, string $address): string|TranslatableMessage|null
     {
         if ('' === $coordinator || '' === $address || max(mb_strlen($coordinator), mb_strlen($address), mb_strlen($email)) > self::MAX_LENGTH) {

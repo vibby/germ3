@@ -5,6 +5,7 @@ namespace App\Whatsapp;
 use App\Messaging\MessageLanguage;
 use App\Messaging\Templates\Templates;
 use App\Planning\Alerts;
+use App\Support\Values;
 
 /**
  * Meta's answer on a template (approved, refused, paused…), sent to the webhook: a super admin reads it
@@ -30,7 +31,7 @@ final class TemplateEvents
     {
         $event = \is_string($value['event'] ?? null) ? $value['event'] : '';
         $language = array_search($value['message_template_language'] ?? null, MessageLanguage::META, true);
-        $code = $this->code((string) ($value['message_template_name'] ?? ''));
+        $code = $this->code(Values::string($value, 'message_template_name'));
         if (!isset(self::TEXTS[$event]) || false === $language || null === $code) {
             return;
         }

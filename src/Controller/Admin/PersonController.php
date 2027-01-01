@@ -208,7 +208,7 @@ final class PersonController extends AbstractController
                 'latitude' => trim((string) $request->request->get('latitude')),
                 'longitude' => trim((string) $request->request->get('longitude')),
                 'whatsapp_consent' => $request->request->getBoolean('whatsapp_consent'),
-                'roles' => array_map('intval', $request->request->all('roles')),
+                'roles' => array_values(array_map(static fn (mixed $id) => \is_scalar($id) ? (int) $id : 0, $request->request->all('roles'))),
                 'venue' => (int) $request->request->get('venue'),
                 // One enters the admin group through an invitation and leaves it through "Demote": the record does not touch it.
                 'admin' => $person?->isAdmin() ?? false,
@@ -234,14 +234,16 @@ final class PersonController extends AbstractController
             $error ??= $this->loginError($person, $input['admin'], $input['email']);
             $error ??= $this->departmentError($input['department']);
             // Safeguard: a super admin does not put themselves in a department (they would lose management of the tool).
-            $error ??= \App\Security\AdminUser::isSelf($this->getUser(), $person) && $input['department'] !== ($person->getDepartment()?->getId() ?? 0)
+            $error ??= \App\Security\AdminUser::isSelf($this->getUser(), $person) && $input['department'] !== ($person?->getDepartment()?->getId() ?? 0)
                 ? 'You cannot change your own department: ask another super admin.' : null;
             [$gps, $gpsError] = self::coordinates($input['latitude'], $input['longitude']);
             $error ??= $gpsError;
-            $problem = null === $error ? $this->locator->complete($input) : null;
+            $address = ['street' => $input['street'], 'postcode' => $input['postcode'], 'town' => $input['town']];
+            $problem = null === $error ? $this->locator->complete($address) : null;
+            $input = [...$input, ...$address];
             $error ??= $problem['message'] ?? \App\Map\Locator::error($input);
             if (null === $error) {
-                return $this->save($person, $input['name'], $alias, $input['roles'], $input['venue'], $phone, $input['whatsapp_consent'], $input['admin'], $input['email'], $input['channel'], $input['invite'], $input['department'], ['street' => $input['street'], 'postcode' => $input['postcode'], 'town' => $input['town']], $gps, $firstName, $family, $input['language']);
+                return $this->save($person, $input['name'], $alias, $input['roles'], $input['venue'], $phone, $input['whatsapp_consent'], $input['admin'], $input['email'], $input['channel'], $input['invite'], $input['department'], $address, $gps, $firstName, $family, $input['language']);
             }
         }
 
@@ -320,6 +322,12 @@ final class PersonController extends AbstractController
         return null;
     }
 
+    /**
+     * @param list<string>                                          $alias
+     * @param list<int>                                             $roleIds
+     * @param array{street: string, postcode: string, town: string} $address
+     * @param array{float, float}|null                              $gps
+     */
     private function save(?Person $person, string $name, array $alias, array $roleIds, int $venueId, ?string $phone, bool $whatsappConsent, bool $admin, string $email, string $channel = Person::CHANNEL_WHATSAPP, bool $invite = false, int $departmentId = 0, array $address = ['street' => '', 'postcode' => '', 'town' => ''], ?array $gps = null, string $firstName = '', string $lastName = '', string $language = ''): Response
     {
         if (null === $person) {

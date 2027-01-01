@@ -9,6 +9,7 @@ use App\Language\Translatable;
 use App\Map\Locator;
 use App\People\ScheduleName;
 use App\Planning\Phone;
+use App\Support\Values;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
@@ -135,7 +136,7 @@ final class PersonController extends ApiController
         }
         $channel = $person->getChannel();
         if (\array_key_exists('channel', $body)) {
-            $channel = (string) $body['channel'];
+            $channel = Values::string($body, 'channel');
             if (!isset(\App\Entity\Person::CHANNELS[$channel])) {
                 $errors['channel'] = 'Unknown channel: '.implode(', ', array_keys(\App\Entity\Person::CHANNELS)).'.';
             }
@@ -143,7 +144,7 @@ final class PersonController extends ApiController
         if (\App\Entity\Person::CHANNEL_EMAIL === $channel && null === $email) {
             $errors['channel'] = 'An e-mail address is needed to receive messages by e-mail.';
         }
-        $consent = \array_key_exists('whatsapp_consent', $body) ? $body['whatsapp_consent'] : null;
+        $consent = $body['whatsapp_consent'] ?? null;
         if (null !== $consent && !\is_bool($consent)) {
             $errors['whatsapp_consent'] = 'true or false.';
         }
@@ -153,6 +154,7 @@ final class PersonController extends ApiController
             if (!\is_array($ids) || [] !== array_filter($ids, fn ($i) => !\is_int($i))) {
                 $errors['roles'] = 'A list of role ids is expected.';
             } else {
+                $ids = Values::strings($ids);
                 $roles = [] === $ids ? [] : $this->em->getRepository(Role::class)->findBy(['id' => $ids]);
                 if (\count($roles) !== \count(array_unique($ids))) {
                     $errors['roles'] = 'One of these roles does not exist.';
@@ -174,7 +176,7 @@ final class PersonController extends ApiController
             } else {
                 // Locator reads the page form's keys.
                 $input += ['street' => '', 'postcode' => '', 'town' => ''];
-                $address = array_map(fn ($v) => trim((string) $v), ['street' => $input['street'], 'postcode' => $input['postcode'], 'town' => $input['town']]);
+                $address = ['street' => trim(Values::string($input, 'street')), 'postcode' => trim(Values::string($input, 'postcode')), 'town' => trim(Values::string($input, 'town'))];
                 $problem = $this->locator->complete($address);
                 if (null !== $message = $problem['message'] ?? Locator::error($address)) {
                     $errors['address'] = Translatable::inEnglish($message);
@@ -202,7 +204,7 @@ final class PersonController extends ApiController
             // A new number needs a new consent, unless it is given with it.
             $person->setPhone($phone);
             $person->giveWhatsappConsent(true === $consent);
-        } elseif (null !== $consent) {
+        } elseif (\is_bool($consent)) {
             $person->giveWhatsappConsent($consent);
         }
         $person->setEmail($email);

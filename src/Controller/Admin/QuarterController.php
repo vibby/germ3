@@ -82,7 +82,10 @@ final class QuarterController extends AbstractController
         } catch (\DomainException $e) {
             // Its dates are already another quarter's: it is not kept.
             $this->em->clear();
-            $this->em->remove($this->quarters->find($quarter->getId()));
+            $stored = $this->quarters->find($quarter->getId());
+            if (null !== $stored) {
+                $this->em->remove($stored);
+            }
             $this->em->flush();
             $this->addFlash('error', t('This Google Sheet is not linked: %error%', ['%error%' => Translatable::of($e)]));
 
@@ -196,7 +199,7 @@ final class QuarterController extends AbstractController
         } catch (\Throwable $e) {
             // Nothing was taken from the file: the quarter stays unlinked.
             $this->em->clear();
-            $this->quarters->find($quarter->getId())->unlink();
+            $this->quarters->find($quarter->getId())?->unlink();
             $this->em->flush();
             $this->addFlash('error', $e instanceof \DomainException ? t('This Google Sheet is not linked: %error%', ['%error%' => Translatable::of($e)]) : t('This Google Sheet is not linked: reading it failed, %error%', ['%error%' => Translatable::of($e)]));
 

@@ -32,11 +32,12 @@ final class Purge
         $limit = $this->clock->now()->modify(self::RETENTION);
         $deleted = 0;
         foreach ([ReceivedMessage::class => 'sentAt', SentMessage::class => 'createdAt'] as $className => $date) {
-            $deleted += $this->em->createQueryBuilder()
+            $count = $this->em->createQueryBuilder()
                 ->delete($className, 'm')
                 ->where('m.'.$date.' < :limit')
                 ->setParameter('limit', $limit, Types::DATETIME_IMMUTABLE)
                 ->getQuery()->execute();
+            $deleted += \is_int($count) ? $count : 0;
         }
 
         return $deleted + $this->availabilities->deleteOld() + $this->passwordResets->deleteOld() + $this->invitations->deleteOld() + $this->requests->deleteOld() + $this->personalSpace->deleteOld();

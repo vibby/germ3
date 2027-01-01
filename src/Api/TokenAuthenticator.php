@@ -36,7 +36,7 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
     ) {
     }
 
-    public function supports(Request $request): ?bool
+    public function supports(Request $request): bool
     {
         // The documentation is public; elsewhere, without a token, start() answers 401.
         return '/api/v1/doc' !== $request->getPathInfo() && $request->headers->has('Authorization');
@@ -75,7 +75,7 @@ final class TokenAuthenticator extends AbstractAuthenticator implements Authenti
         return null;
     }
 
-    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): ?Response
+    public function onAuthenticationFailure(Request $request, AuthenticationException $exception): Response
     {
         if ($exception instanceof TooManyRequests) {
             return ApiError::response(Response::HTTP_TOO_MANY_REQUESTS, 'Too many requests with this token: try again in a minute.', ['Retry-After' => '60']);

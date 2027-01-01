@@ -146,7 +146,7 @@ final class ScheduleController extends AbstractController
         if ('fr' !== $language) {
             return $translator->trans('Week of %date%', ['%date%' => \App\Language\Dates::full($saturday, $language)]);
         }
-        static $month = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+        $month = ['', 'janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
         $d = new \DateTimeImmutable($saturday);
         $day = (int) $d->format('j');
 

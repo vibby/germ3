@@ -33,7 +33,11 @@ class AvailabilityResponse
     #[ORM\Column(name: 'unavailable', type: Types::JSON)]
     private array $unavailable = [];
 
-    /** "I don't know yet" Saturdays. @var ?list<string> Y-m-d */
+    /**
+     * "I don't know yet" Saturdays.
+     *
+     * @var ?list<string> Y-m-d
+     */
     #[ORM\Column(name: 'uncertain', type: Types::JSON, nullable: true)]
     private ?array $uncertain = null;
 

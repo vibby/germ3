@@ -10,6 +10,7 @@ use App\Planning\Sync\Synchronizer;
 use App\Repository\AssignmentRepository;
 use App\Repository\DutyRepository;
 use App\Repository\PersonRepository;
+use App\Support\Values;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -36,18 +37,19 @@ final class FillController extends AbstractController
             }
             $byId = [];
             foreach ($peopleList as $p) {
-                $byId[$p->getId()] = $p;
+                $byId[(int) $p->getId()] = $p;
             }
             $input = $request->request->all('choice');
             $choices = $toWrite = [];
             foreach ($proposal->freeSlots($quarter, $today) as $date => $byDuty) {
                 foreach ($dutyList as $duty) {
-                    for ($i = 0; $i < ($byDuty[$duty->getId()] ?? 0); ++$i) {
-                        $person = $byId[(int) ($input[$date][$duty->getId()][$i] ?? 0)] ?? null;
+                    $dutyId = (int) $duty->getId();
+                    for ($i = 0; $i < ($byDuty[$dutyId] ?? 0); ++$i) {
+                        $person = $byId[Values::int($input, $date, $dutyId, $i)] ?? null;
                         $person = $person?->canHold($duty) ? $person : null;
-                        $choices[$date][$duty->getId()][] = $person;
+                        $choices[$date][$dutyId][] = $person;
                         if (null !== $person) {
-                            $toWrite[$date][$duty->getId()][] = $person;
+                            $toWrite[$date][$dutyId][] = $person;
                         }
                     }
                 }
@@ -67,7 +69,7 @@ final class FillController extends AbstractController
         } else {
             $choices = $proposal->propose($quarter, $today);
         }
-        $ids = array_map(static fn ($p) => $p->getId(), $dutyList);
+        $ids = array_map(static fn ($p) => (int) $p->getId(), $dutyList);
         foreach ($choices as $date => $byDuty) {
             $choices[$date] = array_intersect_key($byDuty, array_flip($ids));
             if ([] === $choices[$date]) {

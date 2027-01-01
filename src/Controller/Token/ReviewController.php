@@ -44,9 +44,20 @@ final class ReviewController extends AbstractController
         return $response;
     }
 
-    /** @return array<string, string> */
+    /**
+     * @param array<mixed> $values
+     *
+     * @return array<string, string>
+     */
     private static function strings(array $values): array
     {
-        return array_filter(array_map(static fn ($v) => \is_string($v) ? $v : null, $values), static fn ($v) => null !== $v);
+        $strings = [];
+        foreach ($values as $key => $value) {
+            if (\is_string($value)) {
+                $strings[(string) $key] = $value;
+            }
+        }
+
+        return $strings;
     }
 }

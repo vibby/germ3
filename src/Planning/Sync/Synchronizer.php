@@ -142,7 +142,7 @@ final class Synchronizer
         $group = self::group($duty, $duties);
         $rows = Text::bySlot($text, array_sum(array_map(fn (Duty $r) => $r->getSlots(), $group)));
         $rows[$index] = $replacement->getName();
-        $newText = Text::join($rows);
+        $newText = Text::join(array_values($rows));
 
         $this->sheets->write($quarter->getSpreadsheetId(), $a1, $newText);
         foreach ($group as $r) {
@@ -470,10 +470,10 @@ final class Synchronizer
         if ('fr' !== $language) {
             return \App\Language\Dates::day($date, $language);
         }
-        static $month = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+        $month = ['', 'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
         $d = new \DateTimeImmutable($date);
 
-        static $days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+        $days = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
         return sprintf('%s %d %s', $days[(int) $d->format('w')], (int) $d->format('j'), $month[(int) $d->format('n')]);
     }

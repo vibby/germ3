@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\Person;
 use App\Planning\Grid\Text;
+use App\Support\Values;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Translation\TranslatableMessage;
@@ -39,27 +40,38 @@ class PersonRepository extends ServiceEntityRepository
             ->getQuery()->getArrayResult();
         $count = [];
         foreach ($rows as $row) {
-            $language = $row['language'] ?? 'fr';
-            $count[$language] = ($count[$language] ?? 0) + (int) $row['n'];
+            $language = Values::nullableString($row, 'language') ?? 'fr';
+            $count[$language] = ($count[$language] ?? 0) + Values::int($row, 'n');
         }
         arsort($count);
 
         return $count;
     }
 
+    /** @return array{people: list<Person>, total: int} */
     public function search(string $name, ?int $roleId, int $page, int $perPage): array
     {
         $query = $this->filtered($name, $roleId);
         $query->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage);
         $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($query, fetchJoinCollection: false);
 
-        return ['people' => iterator_to_array($pages, false), 'total' => \count($pages)];
+        /** @var list<Person> $people */
+        $people = iterator_to_array($pages, false);
+
+        return ['people' => $people, 'total' => \count($pages)];
     }
 
-    /** All the people of this filter, without pages (for the map). @return list<Person> */
+    /**
+     * All the people of this filter, without pages (for the map).
+     *
+     * @return list<Person>
+     */
     public function filter(string $name, ?int $roleId): array
     {
-        return $this->filtered($name, $roleId)->getQuery()->getResult();
+        /** @var list<Person> $people */
+        $people = $this->filtered($name, $roleId)->getQuery()->getResult();
+
+        return $people;
     }
 
     private function filtered(string $name, ?int $roleId): \Doctrine\ORM\QueryBuilder

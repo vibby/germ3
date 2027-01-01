@@ -18,14 +18,18 @@ final class FrenchContent
     public static function key(TranslatorInterface $translator, string $french): string
     {
         if (null === self::$keys) {
-            self::$keys = $translator instanceof TranslatorBagInterface
-                ? array_flip($translator->getCatalogue('fr')->all('messages'))
-                : [];
+            self::$keys = [];
+            if ($translator instanceof TranslatorBagInterface) {
+                foreach ($translator->getCatalogue('fr')->all('messages') as $key => $text) {
+                    self::$keys[\is_string($text) ? $text : ''] = (string) $key;
+                }
+            }
         }
 
         return self::$keys[$french] ?? $french;
     }
 
+    /** @param array<string, mixed> $values */
     public static function translate(TranslatorInterface $translator, string $french, array $values = []): string
     {
         return $translator->trans(self::key($translator, $french), $values);

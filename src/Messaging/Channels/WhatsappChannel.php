@@ -65,7 +65,7 @@ final class WhatsappChannel implements MessageChannel
         };
     }
 
-    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface
+    public function publish(MessageTemplate $template, string $text): string
     {
         if (null === $template->whatsappName) {
             return 'WhatsApp: used from now on (free text, no approval).';
@@ -186,7 +186,11 @@ final class WhatsappChannel implements MessageChannel
         return $atMeta->text === $text && \in_array($atMeta->buttons, [null, $buttons], true);
     }
 
-    /** The link button to the availability page, in the template's language; Meta wants an example address. */
+    /**
+     * The link button to the availability page, in the template's language; Meta wants an example address.
+     *
+     * @return array{text: string, address: string, example: string}
+     */
     private function button(MessageTemplate $template): array
     {
         $address = $this->urls->generate($template->linkRoute, ['_locale' => $template->language, 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);

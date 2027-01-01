@@ -30,7 +30,7 @@ final class EmailChannel implements MessageChannel
         return null;
     }
 
-    public function publish(MessageTemplate $template, string $text): string|TranslatableInterface
+    public function publish(MessageTemplate $template, string $text): string
     {
         return 'E-mail: used from now on.';
     }
