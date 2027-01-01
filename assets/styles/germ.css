@@ -576,6 +576,10 @@ body.body{background:var(--g-background)}
  * column, the side first.
  */
 .g-with-sidebar{display:flex;flex-direction:column;gap:1.5rem}
+/* On a narrow screen, a record comes before what is around it. */
+.g-with-sidebar--record>.g-with-sidebar__main{order:-1}
+.g-with-sidebar--record>.g-with-sidebar__actions{order:1}
+.g-with-sidebar--record>.g-with-sidebar__end{order:2}
 .g-with-sidebar>*,.g-with-sidebar__sidebar>*{margin:0}
 .g-with-sidebar__main,.g-with-sidebar__sidebar{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
 .g-summary{border-left:3px solid var(--g-orange);padding:.25rem 0 .25rem 1rem}
@@ -596,6 +600,11 @@ body.body{background:var(--g-background)}
   .g-with-sidebar__sidebar .g-filters{flex-direction:column;align-items:stretch;margin:0}
   .g-with-sidebar__sidebar .g-filters input,.g-with-sidebar__sidebar .g-filters select{width:100%}
   .g-with-sidebar__sidebar .g-filters .o-button{align-self:flex-start}
+  /* A record (person, position, message): its side can be taller than the screen, so it scrolls with the page. */
+  .g-with-sidebar--record>.g-with-sidebar__sidebar{position:static}
+  .g-with-sidebar--record>.g-with-sidebar__actions{grid-column:1;grid-row:2;margin:0}
+  .g-with-sidebar--record>.g-with-sidebar__end{grid-column:2;grid-row:2}
+  .g-with-sidebar__sidebar .g-views{flex-wrap:wrap;row-gap:.5rem}
 }
 /* Schedule: a week's events side by side, in thirds of the grid (2 columns each). */
 @media (min-width:1100px){

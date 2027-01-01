@@ -10,7 +10,10 @@
     <twig:PageHeader :title="title" :back="{text: 'People', href: path('people')}" />
     {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
-    <form method="post" class="g-stack g-narrow">
+    {# The record in the first four columns; what is done apart from it (invitation, Telegram, calendar, deletion) in the last two. #}
+    <div class="g-with-sidebar g-with-sidebar--record">
+    <div class="g-with-sidebar__main">
+    <form method="post" class="g-stack">
         <input type="hidden" name="_token" value="{{ csrf_token('person') }}">
         <twig:Section id="identity" title="Identity">
             <div class="g-identity">
@@ -109,26 +112,6 @@
         </form>
     {% endif %}
 
-    {% if person and not person.canLogIn %}
-        <twig:Section :id="person.isAdmin ? 'invitation-admin' : 'access'" title="Invite as coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They then join the admin group and can log in to germ.">
-            {% if invitation %}
-                <p data-invitation><twig:Badge tone="pending">{{ 'invitation sent'|trans }}</twig:Badge> {{ 'To %email%, by %who% (%role%), valid until %date%.'|trans({'%email%': invitation.email, '%who%': invitation.invitedBy, '%role%': invitation.department ? 'department %name%'|trans({'%name%': invitation.department.name}) : 'super admin'|trans, '%date%': invitation.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</p>
-                <twig:Form :action="path('invitation_cancel', {id: invitation.id})" :token="'invitation_cancel_' ~ invitation.id">
-                    <input type="hidden" name="from_record" value="1">
-                    <twig:Alps:Button variant="secondary" small>{{ 'Cancel the invitation'|trans }}</twig:Alps:Button>
-                </twig:Form>
-            {% endif %}
-            <form method="post" action="{{ path('invitation_send') }}" class="g-stack">
-                <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
-                <input type="hidden" name="person" value="{{ person.id }}">
-                <input type="hidden" name="from_record" value="1">
-                <twig:Field label="E-mail address" name="email" type="email" required maxlength="180" autocomplete="off" :value="person.email ?? ''" id="field-email-invitation" />
-                {{ include('people/_department_choice.html.twig', {chosen: person.department.id ?? 0, field_id: 'field-department-invitation'}) }}
-                <twig:Actions><twig:Alps:Button variant="secondary">{{ (invitation ? 'Resend the invitation' : 'Send the invitation')|trans }}</twig:Alps:Button></twig:Actions>
-            </form>
-        </twig:Section>
-    {% endif %}
-
     {% if person %}
         <twig:Section id="latest-messages" title="Latest messages" intro="What the person has sent: WhatsApp and Telegram messages, replies by the buttons and on the availability page.">
             {% if history is empty %}
@@ -148,6 +131,30 @@
                 </div>
             {% endif %}
         </twig:Section>
+    {% endif %}
+    </div>
+
+    {% if person %}
+    <aside class="g-with-sidebar__sidebar" aria-label="{{ 'Around the record'|trans }}">
+        {% if not person.canLogIn %}
+        <twig:Section :id="person.isAdmin ? 'invitation-admin' : 'access'" title="Invite as coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They then join the admin group and can log in to germ.">
+            {% if invitation %}
+                <p data-invitation><twig:Badge tone="pending">{{ 'invitation sent'|trans }}</twig:Badge> {{ 'To %email%, by %who% (%role%), valid until %date%.'|trans({'%email%': invitation.email, '%who%': invitation.invitedBy, '%role%': invitation.department ? 'department %name%'|trans({'%name%': invitation.department.name}) : 'super admin'|trans, '%date%': invitation.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</p>
+                <twig:Form :action="path('invitation_cancel', {id: invitation.id})" :token="'invitation_cancel_' ~ invitation.id">
+                    <input type="hidden" name="from_record" value="1">
+                    <twig:Alps:Button variant="secondary" small>{{ 'Cancel the invitation'|trans }}</twig:Alps:Button>
+                </twig:Form>
+            {% endif %}
+            <form method="post" action="{{ path('invitation_send') }}" class="g-stack">
+                <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
+                <input type="hidden" name="person" value="{{ person.id }}">
+                <input type="hidden" name="from_record" value="1">
+                <twig:Field label="E-mail address" name="email" type="email" required maxlength="180" autocomplete="off" :value="person.email ?? ''" id="field-email-invitation" />
+                {{ include('people/_department_choice.html.twig', {chosen: person.department.id ?? 0, field_id: 'field-department-invitation'}) }}
+                <twig:Actions><twig:Alps:Button variant="secondary">{{ (invitation ? 'Resend the invitation' : 'Send the invitation')|trans }}</twig:Alps:Button></twig:Actions>
+            </form>
+        </twig:Section>
+        {% endif %}
 
         <twig:Section id="telegram" title="Telegram">
             {% if not telegram_configured %}
@@ -179,6 +186,8 @@
             </twig:Form>
         </twig:Section>
         {% endif %}
+    </aside>
     {% endif %}
+    </div>
 </div>
 {% endblock %}
