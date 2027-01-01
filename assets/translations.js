@@ -1,6 +1,6 @@
 /*
  * Les textes des contrôleurs, traduits par la page (templates/_js_translations.html.twig) : trans('Copy'),
- * trans('Chosen: %fichier%', { '%fichier%': nom }). Sans traduction, la clé anglaise.
+ * trans('Chosen: %file%', { '%file%': nom }). Sans traduction, la clé anglaise.
  */
 const translations = (() => {
     try {

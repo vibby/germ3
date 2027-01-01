@@ -16,9 +16,9 @@
                     <li class="g-list__item" data-request>
                         <p class="g-wrap"><strong>{{ request.name }}</strong> <span class="u-color--gray">({{ request.email }}, le {{ request.createdAt|date('d/m/Y', 'Europe/Paris') }})</span></p>
                         <twig:Form :action="path('signup_request_approve', {id: request.id})" token="demande_inscription">
-                            <select name="person" aria-label="{{ '%nom%’s record'|trans({'%nom%': request.name}) }}">
-                                <option value="0">{{ 'New record: %nom%'|trans({'%nom%': request.name|upper}) }}</option>
-                                {% for p in all %}<option value="{{ p.id }}" {{ d.record is same as(p) ? 'selected' }}>{{ 'It’s %nom%'|trans({'%nom%': p.fullName}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
+                            <select name="person" aria-label="{{ '%name%’s record'|trans({'%name%': request.name}) }}">
+                                <option value="0">{{ 'New record: %name%'|trans({'%name%': request.name|upper}) }}</option>
+                                {% for p in all %}<option value="{{ p.id }}" {{ d.record is same as(p) ? 'selected' }}>{{ 'It’s %name%'|trans({'%name%': p.fullName}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
                             <twig:Alps:Button variant="secondary" small>{{ 'Confirm'|trans }}</twig:Alps:Button>
                         </twig:Form>
@@ -90,7 +90,7 @@
                                 <th scope="row"><a href="{{ path('person_edit', {id: p.id}) }}">{{ p.fullName }}</a>{% if not p.isIdentified %} <twig:Badge tone="pending" :title="'First name and surname to complete'|trans">{{ 'to complete'|trans }}</twig:Badge>{% elseif p.name|lower != p.firstName|lower %} <span class="u-color--gray">({{ p.name }})</span>{% endif %}{% if p.isAdmin %} <twig:Badge tone="accent">{{ 'admin'|trans }}</twig:Badge>{% endif %}</th>
                                 <td data-label="{{ 'Place'|trans }}">{{ p.venue ? p.venue.name : default_venue }}</td>
                                 <td data-label="{{ 'Roles'|trans }}"><span class="g-row g-row--tight">{% for r in p.roles %}<twig:Badge>{{ r.label }}</twig:Badge>{% else %}<span class="u-color--gray">{{ 'No role'|trans }}</span>{% endfor %}</span></td>
-                                <td data-label="{{ 'Phone'|trans }}">{% if p.phone %}<span class="u-no-wrap">{{ p.readablePhone }}</span> <a href="{{ p.whatsappAddress }}" target="_blank" rel="noopener noreferrer">{{ 'WhatsApp'|trans }}<span class="g-sr"> : {{ 'write to %nom%'|trans({'%nom%': p.fullName}) }}</span></a>{% if not p.whatsappConsentAt %} <twig:Badge tone="warning">{{ 'no consent'|trans }}</twig:Badge>{% endif %}{% endif %}</td>
+                                <td data-label="{{ 'Phone'|trans }}">{% if p.phone %}<span class="u-no-wrap">{{ p.readablePhone }}</span> <a href="{{ p.whatsappAddress }}" target="_blank" rel="noopener noreferrer">{{ 'WhatsApp'|trans }}<span class="g-sr"> : {{ 'write to %name%'|trans({'%name%': p.fullName}) }}</span></a>{% if not p.whatsappConsentAt %} <twig:Badge tone="warning">{{ 'no consent'|trans }}</twig:Badge>{% endif %}{% endif %}</td>
                             </tr>
                         {% endfor %}
                     </tbody>

@@ -4,7 +4,7 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader title="Messages received" :intro="messages is empty ? null : 'The last %nombre%. germ recognises “Je confirme” and “Je ne suis plus disponible” (or “Je ne peux pas”) in reply to a WhatsApp reminder; the rest is to be read. Texts written to the Telegram bot also arrive here. To any other message, germ replies that it cannot answer and sends the person’s personal links.'|trans({'%nombre%': max})" />
+    <twig:PageHeader title="Messages received" :intro="messages is empty ? null : 'The last %number%. germ recognises “Je confirme” and “Je ne suis plus disponible” (or “Je ne peux pas”) in reply to a WhatsApp reminder; the rest is to be read. Texts written to the Telegram bot also arrive here. To any other message, germ replies that it cannot answer and sends the person’s personal links.'|trans({'%number%': max})" />
     {% if not whatsapp.canReceive %}
         <twig:Alert type="warning" class="g-narrow">{{ 'To receive WhatsApp replies, set up reception in the'|trans }} <a href="{{ path('settings') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alert>
     {% endif %}
@@ -18,14 +18,14 @@
                     <li class="g-list__item" data-unknown>
                         <p class="g-wrap"><strong>« {{ who }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.phone ? m.phone ~ ' : ' : '' }}{{ m.text|length > 80 ? m.text|slice(0, 80) ~ '…' : m.text }})</span></p>
                         <twig:Form :action="path('message_identify', {id: m.id})" token="message_identifier">
-                            <input type="text" name="name" required maxlength="100" value="{{ unknown.name|title }}" aria-label="{{ '%qui%’s name in the schedule'|trans({'%qui%': who}) }}" autocomplete="off">
+                            <input type="text" name="name" required maxlength="100" value="{{ unknown.name|title }}" aria-label="{{ '%who%’s name in the schedule'|trans({'%who%': who}) }}" autocomplete="off">
                             <label class="g-row"><input type="checkbox" name="whatsapp_consent" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
                             <twig:Alps:Button variant="secondary" small name="action" value="creer">{{ 'Create'|trans }}</twig:Alps:Button>
                         </twig:Form>
                         {% if people is not empty %}
                             <twig:Form :action="path('message_identify', {id: m.id})" token="message_identifier">
                                 <span class="u-color--gray">{{ 'or'|trans }}</span>
-                                <select name="person" required aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': who}) }}">
+                                <select name="person" required aria-label="{{ 'Person to link to %name%'|trans({'%name%': who}) }}">
                                     <option value="">{{ 'Choose a person'|trans }}</option>
                                     {% for p in people %}<option value="{{ p.id }}" {{ unknown.near is same as(p) ? 'selected' }}>{{ p.fullName }}{{ p.phone ? ' (' ~ p.readablePhone ~ ')' }}</option>{% endfor %}
                                 </select>
@@ -48,7 +48,7 @@
                         <strong>{{ m.person ? m.person.fullName : (m.profileName ?: 'Unknown'|trans) }}</strong>
                         {% if m.channel == 'telegram' %}<twig:Badge>{{ 'Telegram'|trans }}</twig:Badge>{% elseif m.channel == 'email' %}<twig:Badge>{{ 'link in an e-mail'|trans }}</twig:Badge>{% elseif m.channel == 'web' %}<twig:Badge>{{ '“My services” page'|trans }}</twig:Badge>{% endif %}
                         {% if not m.person %}<twig:Badge tone="warning">{{ 'not in People'|trans }}</twig:Badge>{% endif %}
-                        {% if m.reply %}<twig:Badge :tone="m.reply.value == 'confirme' ? 'ok' : (m.reply.value == 'refuse' ? 'empty' : 'neutral')">{{ '%reponse% for %date%'|trans({'%reponse%': m.reply.label|trans, '%date%': m.day|date('d/m/Y', false)}) }}</twig:Badge>{% endif %}
+                        {% if m.reply %}<twig:Badge :tone="m.reply.value == 'confirme' ? 'ok' : (m.reply.value == 'refuse' ? 'empty' : 'neutral')">{{ '%response% for %date%'|trans({'%response%': m.reply.label|trans, '%date%': m.day|date('d/m/Y', false)}) }}</twig:Badge>{% endif %}
                         <span class="g-help">{{ m.phone ? m.phone ~ ' · ' : '' }}{{ m.sentAt|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
                     </header>
                     <p class="g-message__text">{{ m.text }}</p>

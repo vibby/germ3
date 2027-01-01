@@ -19,7 +19,7 @@
             </div>
             <p class="g-help" id="nom-du-planning">
                 {%- if person -%}
-                    {{ 'In the schedule and the Google Sheet: <strong>%nom%</strong>.'|trans({'%nom%': person.name|e})|raw }}
+                    {{ 'In the schedule and the Google Sheet: <strong>%name%</strong>.'|trans({'%name%': person.name|e})|raw }}
                 {%- endif %}
                 {{ 'The schedule name is the first name; if someone else already has it, the first name and the initial of the surname (“LÉA D.”).'|trans }}
             </p>
@@ -57,7 +57,7 @@
             {% if person and (person.invitedAt or person.signedUpAt) %}
                 <p class="g-help" id="etat-inscription">
                     {%- if person.signedUpAt %}{{ 'Made their choices on %date%.'|trans({'%date%': person.signedUpAt|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}
-                    {% if person.invitedAt %} {{ (person.signupExpiresAt and person.signupExpiresAt > date() ? 'Invitation sent on %date%, link valid until %fin%.' : 'Invitation sent on %date%, link expired.')|trans({'%date%': person.invitedAt|date('d/m/Y', 'Europe/Paris'), '%fin%': person.signupExpiresAt ? person.signupExpiresAt|date('d/m/Y', 'Europe/Paris') : ''}) }}{% endif %}
+                    {% if person.invitedAt %} {{ (person.signupExpiresAt and person.signupExpiresAt > date() ? 'Invitation sent on %date%, link valid until %end%.' : 'Invitation sent on %date%, link expired.')|trans({'%date%': person.invitedAt|date('d/m/Y', 'Europe/Paris'), '%end%': person.signupExpiresAt ? person.signupExpiresAt|date('d/m/Y', 'Europe/Paris') : ''}) }}{% endif %}
                 </p>
             {% endif %}
             {{ include('people/_address.html.twig', {problem: address_problem, help: 'Pour la carte des personnes. Seule l’adresse est envoyée au service de géocodage de l’IGN, qui trouve les coordonnées GPS ; jamais le nom.'}) }}
@@ -67,7 +67,7 @@
                     <label>{{ 'Latitude'|trans }} <input type="text" inputmode="decimal" name="latitude" value="{{ input.latitude }}" size="11" maxlength="20" placeholder="47.218371" autocomplete="off"></label>
                     <label>{{ 'Longitude'|trans }} <input type="text" inputmode="decimal" name="longitude" value="{{ input.longitude }}" size="11" maxlength="20" placeholder="-1.553621" autocomplete="off"></label>
                 </span>
-                <p class="g-help">{{ 'Found from the address when saving.'|trans }} {% if person and person.hasCoordinates %}{{ 'Enter them yourself to correct the position, or <a href="%lien%">see the person on the map</a>.'|trans({'%lien%': path('people', {view: 'map', person: person.id})})|raw }}{% else %}{{ 'Enter them yourself to correct the position.'|trans }}{% endif %}</p>
+                <p class="g-help">{{ 'Found from the address when saving.'|trans }} {% if person and person.hasCoordinates %}{{ 'Enter them yourself to correct the position, or <a href="%link%">see the person on the map</a>.'|trans({'%link%': path('people', {view: 'map', person: person.id})})|raw }}{% else %}{{ 'Enter them yourself to correct the position.'|trans }}{% endif %}</p>
             </fieldset>
         </twig:Section>
 
@@ -88,11 +88,11 @@
                 {% if self %}
                     {# Garde-fou : on ne se déclasse pas soi-même ; le département reste celui de la fiche. #}
                     <input type="hidden" name="department" value="{{ person.department.id ?? 0 }}">
-                    <p data-self>{{ person.department ? 'Department %nom%'|trans({'%nom%': person.department.name}) : 'Super admin'|trans }}. <span class="g-help">{{ 'This is your account: to change your department or step down, ask another super admin.'|trans }}</span></p>
+                    <p data-self>{{ person.department ? 'Department %name%'|trans({'%name%': person.department.name}) : 'Super admin'|trans }}. <span class="g-help">{{ 'This is your account: to change your department or step down, ask another super admin.'|trans }}</span></p>
                 {% else %}
                 {{ include('people/_department_choice.html.twig', {chosen: input.department}) }}
                 <p class="g-row">
-                    <twig:Alps:Button variant="secondary" small form="declasser" :confirm="'Demote %nom% to a plain member? Their password will be erased and their sessions closed.'|trans({'%nom%': person.fullName})">{{ 'Demote to plain member'|trans }}</twig:Alps:Button>
+                    <twig:Alps:Button variant="secondary" small form="declasser" :confirm="'Demote %name% to a plain member? Their password will be erased and their sessions closed.'|trans({'%name%': person.fullName})">{{ 'Demote to plain member'|trans }}</twig:Alps:Button>
                     <span class="g-help">{{ 'Leaves the admin group: password erased, sessions closed. To put them back, a new invitation will be needed.'|trans }}</span>
                 </p>
                 {% endif %}
@@ -112,7 +112,7 @@
     {% if person and not person.canLogIn %}
         <twig:Section :id="person.isAdmin ? 'invitation-admin' : 'acces'" title="Invite as coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They then join the admin group and can log in to germ.">
             {% if invitation %}
-                <p data-invitation><twig:Badge tone="pending">{{ 'invitation sent'|trans }}</twig:Badge> {{ 'To %email%, by %qui% (%role%), valid until %date%.'|trans({'%email%': invitation.email, '%qui%': invitation.invitedBy, '%role%': invitation.department ? 'department %nom%'|trans({'%nom%': invitation.department.name}) : 'super admin'|trans, '%date%': invitation.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</p>
+                <p data-invitation><twig:Badge tone="pending">{{ 'invitation sent'|trans }}</twig:Badge> {{ 'To %email%, by %who% (%role%), valid until %date%.'|trans({'%email%': invitation.email, '%who%': invitation.invitedBy, '%role%': invitation.department ? 'department %name%'|trans({'%name%': invitation.department.name}) : 'super admin'|trans, '%date%': invitation.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</p>
                 <twig:Form :action="path('invitation_cancel', {id: invitation.id})" :token="'invitation_annuler_' ~ invitation.id">
                     <input type="hidden" name="from_record" value="1">
                     <twig:Alps:Button variant="secondary" small>{{ 'Cancel the invitation'|trans }}</twig:Alps:Button>
@@ -139,7 +139,7 @@
                         <article class="g-message" data-history>
                             <header class="g-row g-row--tight">
                                 <twig:Badge>{{ h.by|trans }}</twig:Badge>
-                                {% if h.response %}<twig:Badge :tone="h.response.value == 'confirme' ? 'ok' : (h.response.value == 'refuse' ? 'empty' : 'neutral')">{{ '%reponse% for %date%'|trans({'%reponse%': h.response.label|trans, '%date%': h.day|date('d/m/Y', false)}) }}</twig:Badge>{% endif %}
+                                {% if h.response %}<twig:Badge :tone="h.response.value == 'confirme' ? 'ok' : (h.response.value == 'refuse' ? 'empty' : 'neutral')">{{ '%response% for %date%'|trans({'%response%': h.response.label|trans, '%date%': h.day|date('d/m/Y', false)}) }}</twig:Badge>{% endif %}
                                 <span class="g-help">{{ h.on|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</span>
                             </header>
                             <p class="g-message__text">{{ h.text }}</p>
@@ -154,7 +154,7 @@
                 <p class="g-help">{{ 'To use Telegram, first link a bot in the'|trans }} <a href="{{ path('settings') }}#telegram">{{ 'settings'|trans }}</a>.</p>
             {% else %}
                 {% if person.telegramChat %}
-                    <p><twig:Badge tone="ok">{{ 'linked'|trans }}</twig:Badge> {{ 'On %date%, %nom% opened the bot.'|trans({'%date%': person.telegramLinkedAt|date('d/m/Y', 'Europe/Paris'), '%nom%': person.fullName}) }}{% if not person.receivesByTelegram %} {{ 'Yet their messages are sent by %canal%.'|trans({'%canal%': channels[person.channel]|trans}) }}{% endif %}</p>
+                    <p><twig:Badge tone="ok">{{ 'linked'|trans }}</twig:Badge> {{ 'On %date%, %name% opened the bot.'|trans({'%date%': person.telegramLinkedAt|date('d/m/Y', 'Europe/Paris'), '%name%': person.fullName}) }}{% if not person.receivesByTelegram %} {{ 'Yet their messages are sent by %channel%.'|trans({'%channel%': channels[person.channel]|trans}) }}{% endif %}</p>
                 {% else %}
                     <p>{{ 'Create their link and pass it on to them. By opening it, then tapping “Start”, the person receives the messages by Telegram.'|trans }}</p>
                 {% endif %}

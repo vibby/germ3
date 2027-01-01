@@ -58,7 +58,7 @@
 
     <footer class="c-footer g-footer u-theme--background-color--darker" role="contentinfo">
         <div class="g-row u-flex--justify-between u-font--secondary--s">
-            <p>germ, {{ 'the church schedule assistant'|trans }}{% if contact.controller %}<br>{{ 'Published by %nom%'|trans({'%nom%': '<span class="g-org">' ~ contact.controller|e ~ '</span>'})|raw }}{% endif %}</p>
+            <p>germ, {{ 'the church schedule assistant'|trans }}{% if contact.controller %}<br>{{ 'Published by %name%'|trans({'%name%': '<span class="g-org">' ~ contact.controller|e ~ '</span>'})|raw }}{% endif %}</p>
             <ul class="g-row">
                 {% if contact.isComplete %}
                     <li><a class="u-link--white" href="{{ path('privacy') }}">{{ 'Privacy policy'|trans }}</a></li>

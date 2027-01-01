@@ -49,9 +49,9 @@ final class Locator
                 }
 
                 return match (\count($matches)) {
-                    0 => ['field' => 'town', 'message' => t($v('The town “%commune%” was not found: check it, or enter the postcode. (formal)', 'The town “%commune%” was not found: check it, or enter the postcode.'), ['%commune%' => $town])],
-                    1 => ['field' => 'postcode', 'message' => t($v('Several postcodes for %commune% (%codes%): specify it. (formal)', 'Several postcodes for %commune% (%codes%): specify it.'), ['%commune%' => $matches[0]['town'], '%codes%' => implode(', ', $matches[0]['codes_postaux'])])],
-                    default => ['field' => 'postcode', 'message' => t($v('Several towns are called %commune%: enter the postcode. (formal)', 'Several towns are called %commune%: enter the postcode.'), ['%commune%' => $town])],
+                    0 => ['field' => 'town', 'message' => t($v('The town “%town%” was not found: check it, or enter the postcode. (formal)', 'The town “%town%” was not found: check it, or enter the postcode.'), ['%town%' => $town])],
+                    1 => ['field' => 'postcode', 'message' => t($v('Several postcodes for %town% (%codes%): specify it. (formal)', 'Several postcodes for %town% (%codes%): specify it.'), ['%town%' => $matches[0]['town'], '%codes%' => implode(', ', $matches[0]['codes_postaux'])])],
+                    default => ['field' => 'postcode', 'message' => t($v('Several towns are called %town%: enter the postcode. (formal)', 'Several towns are called %town%: enter the postcode.'), ['%town%' => $town])],
                 };
             }
             // Un code postal étranger n'a rien à chercher en France.
@@ -70,7 +70,7 @@ final class Locator
 
         return [] === $names
             ? ['field' => 'postcode', 'message' => t($v('No town has the postcode %code%: check it, or enter the town. (formal)', 'No town has the postcode %code%: check it, or enter the town.'), ['%code%' => $postcode])]
-            : ['field' => 'town', 'message' => t($v('Several towns have the postcode %code% (%communes%): specify it. (formal)', 'Several towns have the postcode %code% (%communes%): specify it.'), ['%code%' => $postcode, '%communes%' => implode(', ', $names)])];
+            : ['field' => 'town', 'message' => t($v('Several towns have the postcode %code% (%towns%): specify it. (formal)', 'Several towns have the postcode %code% (%towns%): specify it.'), ['%code%' => $postcode, '%towns%' => implode(', ', $names)])];
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
@@ -148,7 +148,7 @@ final class Locator
         if (\is_array($found)) {
             $person->locate($found['latitude'], $found['longitude']);
 
-            return ['success', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $found['label']])];
+            return ['success', t('GPS coordinates found for “%address%”.', ['%address%' => $found['label']])];
         }
         $person->locate(null, null);
 

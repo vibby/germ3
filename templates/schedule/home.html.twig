@@ -15,7 +15,7 @@
     {% elseif a.status.value == 'confirme' %}
         <span class="g-chip is-ok {{ a.modifiedBy == 'agent' ? 'is-replaced' }}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><span>{{ a.person.name|title }}</span><span class="g-sr"> {{ ': confirmed'|trans }}</span></span>
     {% elseif a.status.value == 'refuse' %}
-        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>{{ '%nom% (withdrew)'|trans({'%nom%': a.person.name|title}) }}</span></span>
+        <span class="g-chip is-empty"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg><span>{{ '%name% (withdrew)'|trans({'%name%': a.person.name|title}) }}</span></span>
     {% else %}
         <span class="g-chip is-wait"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>{{ a.person.name|title }}</span><span class="g-sr"> {{ ': no reply'|trans }}</span></span>
     {% endif %}
@@ -30,7 +30,7 @@
             <twig:block name="action">{% if super %}<twig:Alps:Button :href="path('quarters')">{{ 'Link a Google Sheet'|trans }}</twig:Alps:Button>{% endif %}</twig:block>
         </twig:Empty>
     {% else %}
-        <twig:PageHeader :kicker="department ? 'Department %nom% · its positions only'|trans({'%nom%': department.name}) : 'Technical team · services and events of the week'" :title="quarter.label"
+        <twig:PageHeader :kicker="department ? 'Department %name% · its positions only'|trans({'%name%': department.name}) : 'Technical team · services and events of the week'" :title="quarter.label"
             :intro="not quarter.isLinked ? 'Unlinked from its Google Sheet: this schedule now lives only in germ.' : (quarter.lastSync ? 'Synchronised with the Google Sheet on %date%.'|trans({'%date%': quarter.lastSync|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'Never synchronised')">
             <twig:block name="actions">
                 {% if quarter.isLinked %}<twig:Alps:Button variant="secondary" :href="quarter.url" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Button>{% endif %}
@@ -46,8 +46,8 @@
                 {% if following_exists %}
                     <span>{{ 'Next quarter:'|trans }} <a href="{{ path('schedule', {quarter: following_exists.id}) }}">{{ following_exists.label }}</a></span>
                 {% else %}
-                    <span>{{ 'The Google Sheet “%trimestre%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%trimestre%': following.label}) }}</span>
-                    <twig:Form :action="path('quarter_next', {id: quarter.id})" token="suivant"><twig:Alps:Button variant="secondary">{{ 'Prepare %trimestre%'|trans({'%trimestre%': following.label|lower}) }}</twig:Alps:Button></twig:Form>
+                    <span>{{ 'The Google Sheet “%quarter%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%quarter%': following.label}) }}</span>
+                    <twig:Form :action="path('quarter_next', {id: quarter.id})" token="suivant"><twig:Alps:Button variant="secondary">{{ 'Prepare %quarter%'|trans({'%quarter%': following.label|lower}) }}</twig:Alps:Button></twig:Form>
                 {% endif %}
             </twig:Alert>
         {% endif %}
@@ -64,10 +64,10 @@
                                 <input type="hidden" name="name" value="{{ unknown.name }}">
                                 <label class="g-unknown__roles"><input type="checkbox" name="with_duties" value="1" checked> {{ 'Give them %roles%, whether created or linked'|trans({'%roles%': roles}) }}</label>
                                 <div class="g-row">
-                                    <twig:Alps:Button variant="secondary" small name="action" value="creer">{{ 'Create %nom%'|trans({'%nom%': unknown.name|title}) }}</twig:Alps:Button>
+                                    <twig:Alps:Button variant="secondary" small name="action" value="creer">{{ 'Create %name%'|trans({'%name%': unknown.name|title}) }}</twig:Alps:Button>
                                     {% if people is not empty %}
                                         <span class="u-color--gray">{{ 'or it’s'|trans }}</span>
-                                        <select name="person" aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': unknown.name}) }}">
+                                        <select name="person" aria-label="{{ 'Person to link to %name%'|trans({'%name%': unknown.name}) }}">
                                             <option value="">{{ 'Choose a person'|trans }}</option>
                                             {% for p in people %}<option value="{{ p.id }}" {{ unknown.near is same as(p) ? 'selected' }}>{{ p.name|title }}</option>{% endfor %}
                                         </select>
@@ -83,7 +83,7 @@
                     {% endfor %}
                     {% for m in missing %}
                         <li class="g-list__item g-list__item--row">
-                            <span>{{ '<strong>%nom%</strong> does not have the role %role%'|trans({'%nom%': m.person.fullName|e, '%role%': m.duty.label|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
+                            <span>{{ '<strong>%name%</strong> does not have the role %role%'|trans({'%name%': m.person.fullName|e, '%role%': m.duty.label|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
                             <twig:Form :action="path('person_missing_duty', {id: m.person.id})" token="poste_manquant">
                                 <input type="hidden" name="quarter" value="{{ quarter.id }}">
                                 <input type="hidden" name="duty" value="{{ m.duty.id }}">
@@ -104,7 +104,7 @@
         {% endif %}
 
         {% if department and duties is empty %}
-            <twig:Empty>{{ 'No position is attached to the department %nom% yet. A super admin does this from the Positions page.'|trans({'%nom%': department.name}) }}</twig:Empty>
+            <twig:Empty>{{ 'No position is attached to the department %name% yet. A super admin does this from the Positions page.'|trans({'%name%': department.name}) }}</twig:Empty>
         {% endif %}
 
         {# Une semaine par bloc : la synthèse, puis le détail par événement. Sur grand écran, le détail du samedi choisi
@@ -127,7 +127,7 @@
                             {% for e in row.events %}<span class="g-week__group" title="{{ e.event.label }}">{% for p in e.duties %}{% for a in p.slots %}<span class="g-dot {{ a is not null and a.isNote ? 'is-note' : (a is null or a.person is null or a.status.value == 'refuse' ? 'is-empty' : (a.status.value == 'confirme' ? 'is-ok' : 'is-wait')) }}"></span>{% endfor %}{% endfor %}</span>{% endfor %}
                         </span>
                         <span class="g-week__count">
-                            {{ '{1} %count% confirmed of %places%|[0,Inf[ %count% confirmed of %places%'|trans({'%count%': row.account.confirmed, '%places%': row.account.slots}) }}{% if row.account.waiting %} · {{ '%nombre% no reply'|trans({'%nombre%': row.account.waiting}) }}{% endif %}{% if row.account.empty %} · <strong class="u-color--error">{{ '%nombre% to fill'|trans({'%nombre%': row.account.empty}) }}</strong>{% endif %}
+                            {{ '{1} %count% confirmed of %slots%|[0,Inf[ %count% confirmed of %slots%'|trans({'%count%': row.account.confirmed, '%slots%': row.account.slots}) }}{% if row.account.waiting %} · {{ '%number% no reply'|trans({'%number%': row.account.waiting}) }}{% endif %}{% if row.account.empty %} · <strong class="u-color--error">{{ '%number% to fill'|trans({'%number%': row.account.empty}) }}</strong>{% endif %}
                         </span>
                     </summary>
                     <div class="g-week__detail">
@@ -158,7 +158,7 @@
                 <twig:Accordion id="delier" title="Unlink this schedule from its Google Sheet">
                     <p>{{ 'The schedule stays in germ, as it is now, with reminders and replacements. But germ will no longer read the file or write anything to it: changes made afterwards in the Google Sheet will be ignored. The file is not deleted. You can then link this schedule to another Google Sheet.'|trans }}</p>
                     <twig:Form :action="path('quarter_unlink', {id: quarter.id})" :token="'delier_' ~ quarter.id">
-                        <twig:Alps:Button variant="danger" :confirm="'Unlink %trimestre% from its Google Sheet?'|trans({'%trimestre%': quarter.label|lower})">{{ 'Unlink %trimestre%'|trans({'%trimestre%': quarter.label|lower}) }}</twig:Alps:Button>
+                        <twig:Alps:Button variant="danger" :confirm="'Unlink %quarter% from its Google Sheet?'|trans({'%quarter%': quarter.label|lower})">{{ 'Unlink %quarter%'|trans({'%quarter%': quarter.label|lower}) }}</twig:Alps:Button>
                     </twig:Form>
                 </twig:Accordion>
             {% else %}

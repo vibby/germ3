@@ -66,11 +66,11 @@ class PersonRepository extends ServiceEntityRepository
             return 'A name cannot exceed 100 characters.';
         }
         if (!Text::isPerson($name)) {
-            return t('“%nom%” is not a person’s name in the schedule.', ['%nom%' => $name]);
+            return t('“%name%” is not a person’s name in the schedule.', ['%name%' => $name]);
         }
         foreach ($this->findAll() as $other) {
             if ($other !== $person && $other->answersTo($name)) {
-                return t('“%nom%” already means %autre%. Two people cannot have the same name: add an initial.', ['%nom%' => $name, '%autre%' => $other->getName()]);
+                return t('“%name%” already means %other%. Two people cannot have the same name: add an initial.', ['%name%' => $name, '%other%' => $other->getName()]);
             }
         }
 

@@ -57,9 +57,9 @@ final class DevToolsController extends AbstractController
         $withAccounts = 'dev' === $this->environment;
         $load = $demo->load($withAccounts);
         $this->addFlash('success', new Phrases(
-            t('Test data reset: %personnes% people and %services% services.', ['%personnes%' => $load['people'], '%services%' => $load['services']]),
+            t('Test data reset: %people% people and %services% services.', ['%people%' => $load['people'], '%services%' => $load['services']]),
             $withAccounts
-                ? t('Login: %admin% or %responsable%, password “%mot_de_passe%”.', ['%admin%' => DemoData::SUPER_ADMIN, '%responsable%' => DemoData::DEPARTMENT_ADMIN, '%mot_de_passe%' => DemoData::PASSWORD])
+                ? t('Login: %admin% or %coordinator%, password “%password%”.', ['%admin%' => DemoData::SUPER_ADMIN, '%coordinator%' => DemoData::DEPARTMENT_ADMIN, '%password%' => DemoData::PASSWORD])
                 : 'Outside development, the demo records have no password: log in with the emergency account.',
             'The Google Sheets were not touched.',
         ));

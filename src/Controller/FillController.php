@@ -62,7 +62,7 @@ final class FillController extends AbstractController
                 return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
             } catch (\Throwable $e) {
                 // On garde les choix à l'écran.
-                $error = t('The Google Sheet could not be filled: %erreur%', ['%erreur%' => Translatable::of($e)]);
+                $error = t('The Google Sheet could not be filled: %error%', ['%error%' => Translatable::of($e)]);
             }
         } else {
             $choices = $proposal->propose($quarter, $today);

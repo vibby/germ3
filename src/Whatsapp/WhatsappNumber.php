@@ -54,15 +54,15 @@ final class WhatsappNumber
     {
         if ($this->approvedNamePending()) {
             return new Phrases(t(
-                'Number %numero%: Meta has approved the name “%nom%”, but has not applied it to the number yet. Meanwhile, WhatsApp may still refuse messages (code 131037). Check again later; if nothing changes, see the number’s status in WhatsApp Manager › Phone numbers.',
-                ['%numero%' => $this->number, '%nom%' => $this->name],
+                'Number %phone_number%: Meta has approved the name “%name%”, but has not applied it to the number yet. Meanwhile, WhatsApp may still refuse messages (code 131037). Check again later; if nothing changes, see the number’s status in WhatsApp Manager › Phone numbers.',
+                ['%phone_number%' => $this->number, '%name%' => $this->name],
             ));
         }
 
         return new Phrases(
-            t('Number %numero%, display name “%nom%”: %etat%.', ['%numero%' => $this->number, '%nom%' => $this->name, '%etat%' => t(self::readable($this->nameStatus))]),
+            t('Number %phone_number%, display name “%name%”: %state%.', ['%phone_number%' => $this->number, '%name%' => $this->name, '%state%' => t(self::readable($this->nameStatus))]),
             null !== $this->newNameStatus && !\in_array(strtoupper($this->newNameStatus), ['NONE', 'NON_EXISTS'], true)
-                ? t('Name change requested: %etat%.', ['%etat%' => t(self::readable($this->newNameStatus))]) : null,
+                ? t('Name change requested: %state%.', ['%state%' => t(self::readable($this->newNameStatus))]) : null,
             $this->canSend() ? null : 'Until the name is approved, WhatsApp refuses messages (code 131037).',
         );
     }

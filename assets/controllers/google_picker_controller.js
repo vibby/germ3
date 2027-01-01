@@ -47,7 +47,7 @@ export default class extends Controller {
                 .setVisible(true);
             this.statusTarget.textContent = '';
         } catch (e) {
-            this.statusTarget.textContent = trans('Google Drive could not open: %erreur%', { '%erreur%': e.message });
+            this.statusTarget.textContent = trans('Google Drive could not open: %error%', { '%error%': e.message });
         } finally {
             this.buttonTarget.disabled = false;
         }
@@ -57,7 +57,7 @@ export default class extends Controller {
         if (donnees.action !== google.picker.Action.PICKED) return;
         const fichier = donnees.docs[0];
         this.fieldTarget.value = fichier.id;
-        this.statusTarget.textContent = trans('Chosen: %fichier%', { '%fichier%': fichier.name });
+        this.statusTarget.textContent = trans('Chosen: %file%', { '%file%': fichier.name });
         if (this.hasLabelTarget && !this.labelTarget.value) this.labelTarget.value = fichier.name;
         this.submitTarget.disabled = false;
     }

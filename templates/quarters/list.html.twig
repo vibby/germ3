@@ -47,9 +47,9 @@
             missed: ['Date passed', 'warning'],
             soon: ['Not scheduled yet', 'neutral'],
         } %}
-        <twig:Section id="cycle" :title="'Preparing %trimestre%'|trans({'%trimestre%': cycle.period.labelIn(app.request.locale)})"
+        <twig:Section id="cycle" :title="'Preparing %quarter%'|trans({'%quarter%': cycle.period.labelIn(app.request.locale)})"
             :intro="cycle.active
-                ? 'Automation on: the hourly task runs each step on its date, in order, and catches up a step missed by at most %jours% days.'|trans({'%jours%': cycle.catch_up})
+                ? 'Automation on: the hourly task runs each step on its date, in order, and catches up a step missed by at most %days% days.'|trans({'%days%': cycle.catch_up})
                 : 'Automation suspended: nothing runs on its own. You can run each step by hand.'">
             <twig:block name="actions">
                 <twig:Badge :tone="cycle.active ? 'ok' : 'warning'">{{ (cycle.active ? 'on' : 'suspended')|trans }}</twig:Badge>
@@ -76,7 +76,7 @@
                     <input type="hidden" name="active" value="{{ cycle.active ? '0' : '1' }}">
                     <twig:Alps:Button :variant="cycle.active ? 'secondary' : 'primary'">{{ (cycle.active ? 'Suspend automation' : 'Turn on automation')|trans }}</twig:Alps:Button>
                 </twig:Form>
-                <a href="{{ path('availability_tracking', {period: cycle.period.code}) }}">{{ 'Availability for %trimestre%'|trans({'%trimestre%': cycle.period.labelIn(app.request.locale)}) }}</a>
+                <a href="{{ path('availability_tracking', {period: cycle.period.code}) }}">{{ 'Availability for %quarter%'|trans({'%quarter%': cycle.period.labelIn(app.request.locale)}) }}</a>
             </twig:Actions>
         </twig:Section>
 
@@ -84,15 +84,15 @@
             <twig:SheetChoice :action="path('quarter_add')" :token="csrf_token('trimestre')" :ready="picker_ready" withLabel />
         </twig:Section>
 
-        <twig:Section id="vierge" :title="'Create the Google Sheet for %trimestre%'|trans({'%trimestre%': next.label|lower})">
-            <p>{{ 'For %trimestre%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%lien%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%trimestre%': next.label|lower|e, '%lien%': path('settings') ~ '#departements'})|raw }}</p>
+        <twig:Section id="vierge" :title="'Create the Google Sheet for %quarter%'|trans({'%quarter%': next.label|lower})">
+            <p>{{ 'For %quarter%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%link%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%quarter%': next.label|lower|e, '%link%': path('settings') ~ '#departements'})|raw }}</p>
             {% if template %}
                 <p>{{ 'Or reuse'|trans }} <a href="{{ path('schedule', {quarter: template.id}) }}">{{ template.label }}</a>{{ ', the previous quarter: its layout and coordinators, with the new dates and an empty grid.'|trans }}</p>
             {% endif %}
             <twig:Actions>
                 {% if template %}
                     <twig:Form :action="path('quarter_next', {id: template.id})" token="suivant">
-                        <twig:Alps:Button :disabled="not google_connected">{{ 'Reuse %trimestre%'|trans({'%trimestre%': template.label|lower}) }}</twig:Alps:Button>
+                        <twig:Alps:Button :disabled="not google_connected">{{ 'Reuse %quarter%'|trans({'%quarter%': template.label|lower}) }}</twig:Alps:Button>
                     </twig:Form>
                 {% endif %}
                 <twig:Form :action="path('quarter_blank')" token="vierge">

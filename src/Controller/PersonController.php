@@ -109,13 +109,13 @@ final class PersonController extends AbstractController
         try {
             if (\in_array($request->request->get('action'), ['texte', 'ecarter'], true)) {
                 $unknown->keepAsText($name);
-                $this->addFlash('success', t('“%nom%” is kept as text in the schedule: it is not a person.', ['%nom%' => $name]));
+                $this->addFlash('success', t('“%name%” is kept as text in the schedule: it is not a person.', ['%name%' => $name]));
             } elseif ('creer' === $request->request->get('action')) {
-                $this->addFlash('success', t('%nom% is now in the list of people.', ['%nom%' => $unknown->create($name, $request->request->getBoolean('with_duties'))->getName()]));
+                $this->addFlash('success', t('%name% is now in the list of people.', ['%name%' => $unknown->create($name, $request->request->getBoolean('with_duties'))->getName()]));
             } else {
                 $person = $this->people->find($request->request->getInt('person')) ?? throw new \DomainException('Choose the person to link.');
                 $unknown->associate($name, $person, $request->request->getBoolean('with_duties'));
-                $this->addFlash('success', t('“%texte%” is now recognised as %nom%.', ['%texte%' => $name, '%nom%' => $person->getName()]));
+                $this->addFlash('success', t('“%text%” is now recognised as %name%.', ['%text%' => $name, '%name%' => $person->getName()]));
             }
         } catch (\DomainException $e) {
             $this->addFlash('error', Translatable::of($e));
@@ -135,10 +135,10 @@ final class PersonController extends AbstractController
         $quarter = $quarters->find($request->request->getInt('quarter')) ?? throw $this->createNotFoundException();
         if ('ajouter' === $request->request->get('action')) {
             $missing->addDuty($person, $duty);
-            $this->addFlash('success', t('%nom% now has the role “%poste%”.', ['%nom%' => $person->getName(), '%poste%' => $duty->getLabel()]));
+            $this->addFlash('success', t('%name% now has the role “%duty%”.', ['%name%' => $person->getName(), '%duty%' => $duty->getLabel()]));
         } else {
             $missing->accept($person, $duty, $quarter);
-            $this->addFlash('success', t('%nom% stays in the schedule without having the role “%poste%”.', ['%nom%' => $person->getName(), '%poste%' => $duty->getLabel()]));
+            $this->addFlash('success', t('%name% stays in the schedule without having the role “%duty%”.', ['%name%' => $person->getName(), '%duty%' => $duty->getLabel()]));
         }
 
         return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
@@ -163,7 +163,7 @@ final class PersonController extends AbstractController
         }
         $this->em->remove($person);
         $this->em->flush();
-        $this->addFlash('success', t('%nom% has been removed from the list. The Google Sheet was not touched.', ['%nom%' => $person->getName()]));
+        $this->addFlash('success', t('%name% has been removed from the list. The Google Sheet was not touched.', ['%name%' => $person->getName()]));
 
         return $this->redirectToRoute('people');
     }
@@ -312,7 +312,7 @@ final class PersonController extends AbstractController
             return 'This e-mail address is not valid.';
         }
         if ('' !== $email && null !== ($other = $this->people->findOneBy(['email' => $email])) && $other !== $person) {
-            return t('This e-mail address already belongs to %nom%.', ['%nom%' => $other->getFullName()]);
+            return t('This e-mail address already belongs to %name%.', ['%name%' => $other->getFullName()]);
         }
         if (!$admin) {
             return null;
@@ -356,7 +356,7 @@ final class PersonController extends AbstractController
             }
         }
         $this->em->flush();
-        $this->addFlash('success', t('%nom% is saved (“%planning%” in the schedule).', ['%nom%' => $person->getFullName(), '%planning%' => $person->getName()]));
+        $this->addFlash('success', t('%name% is saved (“%schedule_name%” in the schedule).', ['%name%' => $person->getFullName(), '%schedule_name%' => $person->getName()]));
         if ($invite) {
             $user = $this->getUser();
             try {

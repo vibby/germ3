@@ -4,7 +4,7 @@
 
 {% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Privacy policy'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %responsable%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%responsable%': contact.controller}) }}</p>
+    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %coordinator%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%coordinator%': contact.controller}) }}</p>
 {% endblock %}
 
 {% block content %}

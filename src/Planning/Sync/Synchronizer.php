@@ -64,7 +64,7 @@ final class Synchronizer
         foreach ($this->quarters->findAll() as $other) {
             $common = array_intersect($grid->saturdays(), $other->getSaturdays());
             if ($other !== $quarter && [] !== $common) {
-                throw Impossible::translatable('ses dates (dont le %date%) sont déjà celles du trimestre « %trimestre% ». Un seul Google Sheet par période.', ['%date%' => self::readableDate(reset($common)), '%trimestre%' => $other->getLabel()]);
+                throw Impossible::translatable('ses dates (dont le %date%) sont déjà celles du trimestre « %quarter% ». Un seul Google Sheet par période.', ['%date%' => self::readableDate(reset($common)), '%quarter%' => $other->getLabel()]);
             }
         }
         $quarter->setSaturdays($grid->saturdays());
@@ -109,7 +109,7 @@ final class Synchronizer
         $duty = $assignment->getDuty();
         $date = $assignment->getDate()->format('Y-m-d');
         if (!$replacement->canTakeDuty($duty)) {
-            throw Impossible::translatable('%nom% n’a pas le rôle « %poste% ».', ['%nom%' => $replacement->getName(), '%poste%' => $duty->getLabel()]);
+            throw Impossible::translatable('%name% n’a pas le rôle « %duty% ».', ['%name%' => $replacement->getName(), '%duty%' => $duty->getLabel()]);
         }
         if (!$quarter->isLinked()) {
             $assignment->assign($replacement, $replacement->getName(), \App\Entity\Assignment::BY_AGENT, $status);

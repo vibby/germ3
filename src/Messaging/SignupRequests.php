@@ -93,17 +93,17 @@ final class SignupRequests
     {
         $holder = $this->people->findOneBy(['email' => $request->getEmail()]);
         if (null !== $holder && $holder !== $record) {
-            throw Refusal::translatable('The address %email% already belongs to %nom%.', ['%email%' => $request->getEmail(), '%nom%' => $holder->getFullName()]);
+            throw Refusal::translatable('The address %email% already belongs to %name%.', ['%email%' => $request->getEmail(), '%name%' => $holder->getFullName()]);
         }
         if (null === $record) {
             $name = null === $request->getFirstName() ? $request->getName() : $this->scheduleName->for($request->getFirstName(), (string) $request->getLastName());
             if (null !== $refusal = $this->people->nameRefusalFor($name)) {
-                throw Refusal::translatable('%refus% Choose the existing record, or create the person by hand.', ['%refus%' => \is_string($refusal) ? t($refusal) : $refusal]);
+                throw Refusal::translatable('%refusal% Choose the existing record, or create the person by hand.', ['%refusal%' => \is_string($refusal) ? t($refusal) : $refusal]);
             }
             $record = new \App\Entity\Person($name);
             $this->em->persist($record);
         } elseif (null !== $record->getEmail() && $record->getEmail() !== $request->getEmail()) {
-            throw Refusal::translatable('%nom% already has another e-mail address (%email%): change it in their record if it is really them.', ['%nom%' => $record->getFullName(), '%email%' => $record->getEmail()]);
+            throw Refusal::translatable('%name% already has another e-mail address (%email%): change it in their record if it is really them.', ['%name%' => $record->getFullName(), '%email%' => $record->getEmail()]);
         }
         $record->setEmail($request->getEmail());
         if (null === $record->getLanguage()) {

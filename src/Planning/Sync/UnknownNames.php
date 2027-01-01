@@ -47,7 +47,7 @@ final class UnknownNames
         $slots = $this->slots($name);
         foreach ($this->people->findAll() as $person) {
             if ($person->answersTo($name)) {
-                throw Impossible::translatable('“%nom%” already means %autre%.', ['%nom%' => $name, '%autre%' => $person->getName()]);
+                throw Impossible::translatable('“%name%” already means %other%.', ['%name%' => $name, '%other%' => $person->getName()]);
             }
         }
         $person = new \App\Entity\Person($name);
@@ -66,7 +66,7 @@ final class UnknownNames
         $slots = $this->slots($name);
         foreach ($this->people->findAll() as $other) {
             if ($other !== $person && $other->answersTo($name)) {
-                throw Impossible::translatable('“%nom%” already means %autre%.', ['%nom%' => $name, '%autre%' => $other->getName()]);
+                throw Impossible::translatable('“%name%” already means %other%.', ['%name%' => $name, '%other%' => $other->getName()]);
             }
         }
         if (!$person->answersTo($name)) {
@@ -102,7 +102,7 @@ final class UnknownNames
             fn (\App\Entity\Assignment $a) => Text::key($a->getNameInSheet()) === $key,
         ));
 
-        return $slots ?: throw Impossible::translatable('“%nom%” is no longer an unknown name in the schedule.', ['%nom%' => $name]);
+        return $slots ?: throw Impossible::translatable('“%name%” is no longer an unknown name in the schedule.', ['%name%' => $name]);
     }
 
     /** @param list<\App\Entity\Assignment> $slots */

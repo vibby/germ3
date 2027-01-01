@@ -14,7 +14,7 @@
                 <textarea id="text" name="text" rows="6" required aria-describedby="text-help" data-preview-target="text" data-action="input->preview#update">{{ text }}</textarea>
                 <p id="text-help" class="g-field__help">
                     {% if template.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': template.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
-                    {% if template.buttons %}{{ 'The buttons (“%boutons%”) are always added, because germ understands these replies.'|trans({'%boutons%': template.buttons|join(' », « ')}) }}{% endif %}
+                    {% if template.buttons %}{{ 'The buttons (“%buttons%”) are always added, because germ understands these replies.'|trans({'%buttons%': template.buttons|join(' », « ')}) }}{% endif %}
                     {{ 'Avoid naming the church: religious affiliation is sensitive data.'|trans }}
                 </p>
             </twig:Field>

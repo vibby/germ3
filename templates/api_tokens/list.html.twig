@@ -28,10 +28,10 @@
                                 <strong>{{ j.name }}</strong> <span class="u-color--gray">· …{{ j.ending }}</span>
                                 {% if j.canWrite %} <twig:Badge tone="warning">{{ 'read and write'|trans }}</twig:Badge>{% else %} <twig:Badge>{{ 'read only'|trans }}</twig:Badge>{% endif %}
                                 {% if not j.isValid(now) %} <twig:Badge tone="empty">{{ 'expired'|trans }}</twig:Badge>{% endif %}
-                                <br><span class="g-help">{{ (j.isValid(now) ? 'Created on %cree%, valid until %fin%' : 'Created on %cree%, was valid until %fin%')|trans({'%cree%': j.createdAt|date('d/m/Y', 'Europe/Paris'), '%fin%': j.expiresAt|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.usedAt ? 'used on %date%'|trans({'%date%': j.usedAt|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'never used'|trans }}</span>
+                                <br><span class="g-help">{{ (j.isValid(now) ? 'Created on %created%, valid until %end%' : 'Created on %created%, was valid until %end%')|trans({'%created%': j.createdAt|date('d/m/Y', 'Europe/Paris'), '%end%': j.expiresAt|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.usedAt ? 'used on %date%'|trans({'%date%': j.usedAt|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'never used'|trans }}</span>
                             </span>
                             <twig:Form :action="path('api_token_revoke', {id: j.id})" :token="'revoquer_jeton_' ~ j.id">
-                                <twig:Alps:Button variant="secondary" small :confirm="'Revoke the token “%nom%”? Whatever uses it will lose access.'|trans({'%nom%': j.name})">{{ 'Revoke'|trans }}</twig:Alps:Button>
+                                <twig:Alps:Button variant="secondary" small :confirm="'Revoke the token “%name%”? Whatever uses it will lose access.'|trans({'%name%': j.name})">{{ 'Revoke'|trans }}</twig:Alps:Button>
                             </twig:Form>
                         </li>
                     {% endfor %}
@@ -57,7 +57,7 @@
         <twig:Section id="utiliser" title="Using the API">
             <p>{{ 'Each request sends the token in the <code>Authorization</code> header:'|trans|raw }}</p>
             <pre class="g-code"><code>curl -H "Authorization: Bearer germ_…" {{ url('api_quarters') }}</code></pre>
-            <p>{{ 'The list of addresses and their responses is in the <a href="%lien%">OpenAPI documentation</a>.'|trans({'%lien%': path('api_doc')})|raw }} {{ (is_granted('ROLE_SUPER_ADMIN') ? 'You see the whole schedule and the people.' : 'You see the schedule for your department’s positions; people’s records are reserved for super admins.')|trans }} {{ 'At most 120 requests per minute per token.'|trans }}</p>
+            <p>{{ 'The list of addresses and their responses is in the <a href="%link%">OpenAPI documentation</a>.'|trans({'%link%': path('api_doc')})|raw }} {{ (is_granted('ROLE_SUPER_ADMIN') ? 'You see the whole schedule and the people.' : 'You see the schedule for your department’s positions; people’s records are reserved for super admins.')|trans }} {{ 'At most 120 requests per minute per token.'|trans }}</p>
             <p>{{ 'To write (write token), the request body is JSON:'|trans }}</p>
             <pre class="g-code"><code>curl -X PUT -H "Authorization: Bearer germ_…" -H "Content-Type: application/json" -d '{"status": "confirmed"}' {{ url('api_status', {id: 123}) }}</code></pre>
         </twig:Section>

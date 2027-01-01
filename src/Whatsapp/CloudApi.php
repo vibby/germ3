@@ -177,6 +177,6 @@ final class CloudApi implements WhatsappClient
 
         return null === $explanation
             ? SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%).', $refusal)
-            : SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%). %explication%', [...$refusal, '%explication%' => t($explanation)]);
+            : SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%). %explanation%', [...$refusal, '%explanation%' => t($explanation)]);
     }
 }

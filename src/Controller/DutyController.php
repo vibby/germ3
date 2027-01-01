@@ -84,7 +84,7 @@ final class DutyController extends AbstractController
         $this->em->remove($duty);
         $this->em->flush();
         $this->forgetRolesWithoutDuty();
-        $this->addFlash('success', t('The position “%poste%” has been deleted. The Google Sheet was not touched.', ['%poste%' => $label]));
+        $this->addFlash('success', t('The position “%duty%” has been deleted. The Google Sheet was not touched.', ['%duty%' => $label]));
 
         return $this->redirectToRoute('duties');
     }
@@ -156,7 +156,7 @@ final class DutyController extends AbstractController
         $normalized = fn (\App\Entity\Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
         foreach ($existing as $other) {
             if ($other !== $duty && !$other->sharesItsRowWith($candidate) && ($other->matches($normalized($candidate)) || $candidate->matches($normalized($other)))) {
-                return t('This Sheet row already belongs to the position “%poste%”. To share its cells, write the same label: %libelle%', ['%poste%' => $other->getLabel(), '%libelle%' => $other->getSheetLabel()]);
+                return t('This Sheet row already belongs to the position “%duty%”. To share its cells, write the same label: %label%', ['%duty%' => $other->getLabel(), '%label%' => $other->getSheetLabel()]);
             }
         }
 
@@ -198,7 +198,7 @@ final class DutyController extends AbstractController
         }
         $this->em->flush();
         $this->forgetRolesWithoutDuty();
-        $this->addFlash('success', new Phrases(t('The position “%poste%” is saved.', ['%poste%' => $duty->getLabel()]), $reread ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
+        $this->addFlash('success', new Phrases(t('The position “%duty%” is saved.', ['%duty%' => $duty->getLabel()]), $reread ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
 
         return $this->redirectToRoute('duties');
     }

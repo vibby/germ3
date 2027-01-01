@@ -55,11 +55,11 @@ final class Invitations
         }
         $holder = $this->people->findOneBy(['email' => $email]);
         if (null !== $holder && null !== $person && $holder !== $person) {
-            return t('This e-mail address already belongs to %nom%.', ['%nom%' => $holder->getFullName()]);
+            return t('This e-mail address already belongs to %name%.', ['%name%' => $holder->getFullName()]);
         }
         $record = $person ?? $holder;
         if (null !== $record && $record->canLogIn()) {
-            return t('%nom% already has an account. If forgotten: “Forgot your password?” on the login page.', ['%nom%' => $record->getFullName()]);
+            return t('%name% already has an account. If forgotten: “Forgot your password?” on the login page.', ['%name%' => $record->getFullName()]);
         }
 
         return null;

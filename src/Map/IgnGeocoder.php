@@ -32,7 +32,7 @@ final class IgnGeocoder implements Geocoder
                 'timeout' => 8,
             ])->toArray();
         } catch (\Throwable $e) {
-            throw Failure::translatable('The geocoding service does not respond: %erreur%', ['%erreur%' => $e->getMessage()], $e);
+            throw Failure::translatable('The geocoding service does not respond: %error%', ['%error%' => $e->getMessage()], $e);
         }
         $venue = $response['features'][0] ?? null;
         [$longitude, $latitude] = $venue['geometry']['coordinates'] ?? [null, null];

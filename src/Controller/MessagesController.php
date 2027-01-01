@@ -61,7 +61,7 @@ final class MessagesController extends AbstractController
                     try {
                         $done[] = $channel->publish($template, $text);
                     } catch (SendRefused $e) {
-                        $failures[] = t('%canal%: %erreur%', ['%canal%' => $channel->label(), '%erreur%' => Translatable::of($e)]);
+                        $failures[] = t('%channel%: %error%', ['%channel%' => $channel->label(), '%error%' => Translatable::of($e)]);
                     }
                 }
                 $this->addFlash('success', new Phrases($request->request->has('restore') ? 'Original text restored.' : 'Text saved.', ...$done));
@@ -108,11 +108,11 @@ final class MessagesController extends AbstractController
         $error = Templates::textError($template, $text) ?? $theChannel->textError($template, $text);
         try {
             if (null !== $error) {
-                throw SendRefused::translatable('%erreur%', ['%erreur%' => \is_string($error) ? t($error) : $error]);
+                throw SendRefused::translatable('%error%', ['%error%' => \is_string($error) ? t($error) : $error]);
             }
             $this->addFlash('success', $theChannel->publish($template, $text));
         } catch (SendRefused $e) {
-            $this->addFlash('error', t('%canal%: %erreur%', ['%canal%' => $theChannel->label(), '%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('%channel%: %error%', ['%channel%' => $theChannel->label(), '%error%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('settings_message', ['code' => $code]);

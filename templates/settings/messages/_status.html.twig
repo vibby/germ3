@@ -4,7 +4,7 @@
     <span>{{ state.summary|trans }}{% if state.detail %} {{ state.detail|trans }}{% endif %}</span>
 </span>
 {% if state.outdated %}
-    <details class="g-channel-status__old"><summary>{{ 'Text that %canal% still sends'|trans({'%canal%': channel.label}) }}</summary><p class="g-quote">{{ state.outdated }}</p></details>
+    <details class="g-channel-status__old"><summary>{{ 'Text that %channel% still sends'|trans({'%channel%': channel.label}) }}</summary><p class="g-quote">{{ state.outdated }}</p></details>
 {% endif %}
 {% if state.action %}
     <form method="post" action="{{ path('settings_message_publish', {code: template.code, channel: channel.code}) }}" class="g-row">

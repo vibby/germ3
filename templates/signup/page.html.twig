@@ -4,7 +4,7 @@
 
 {% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Your schedule messages'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Hello %prenom%. Choose how to receive the reminders before your services, the request for your availability each quarter and the replacement requests.'|trans({'%prenom%': first_name}) }}</p>
+    <p class="u-font--primary--m">{{ 'Hello %first_name%. Choose how to receive the reminders before your services, the request for your availability each quarter and the replacement requests.'|trans({'%first_name%': first_name}) }}</p>
 {% endblock %}
 
 {% block content %}
@@ -12,7 +12,7 @@
         {% if error %}
             <twig:Alert type="error">{{ error|trans }}</twig:Alert>
         {% elseif saved %}
-            <twig:Alert id="merci" type="success">{{ 'Saved, thank you! You will receive the messages by %canal%.'|trans({'%canal%': 'email' == person.channel ? channels[person.channel]|trans|lower : channels[person.channel]|trans}) }} {% if expires_at %}{{ 'You can come back to this page to change your choices until %date%.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alert>
+            <twig:Alert id="merci" type="success">{{ 'Saved, thank you! You will receive the messages by %channel%.'|trans({'%channel%': 'email' == person.channel ? channels[person.channel]|trans|lower : channels[person.channel]|trans}) }} {% if expires_at %}{{ 'You can come back to this page to change your choices until %date%.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alert>
         {% endif %}
 
         {% if telegram_link %}
@@ -56,6 +56,6 @@
 
         {% if account %}<p><a id="vers-services" href="{{ path('my_services', {token: token}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
         {% set policy %}{% if contact.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
-        <p class="g-help">{{ 'This link is personal: do not share it. This information is used only to send you the schedule messages (see the %politique%).'|trans({'%politique%': policy})|raw }}</p>
+        <p class="g-help">{{ 'This link is personal: do not share it. This information is used only to send you the schedule messages (see the %policy%).'|trans({'%policy%': policy})|raw }}</p>
     </div>
 {% endblock %}

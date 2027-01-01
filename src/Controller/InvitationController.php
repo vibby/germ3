@@ -96,7 +96,7 @@ final class InvitationController extends AbstractController
             $person->setAdmin(false);
             $person->setDepartment(null);
             $em->flush();
-            $this->addFlash('success', t('%nom% is no longer a coordinator: plain member, with no access to germ.', ['%nom%' => $person->getFullName()]));
+            $this->addFlash('success', t('%name% is no longer a coordinator: plain member, with no access to germ.', ['%name%' => $person->getFullName()]));
         }
 
         return $this->back($request, $person);

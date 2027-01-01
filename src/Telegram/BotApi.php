@@ -81,7 +81,7 @@ final class BotApi implements TelegramClient
             throw match (true) {
                 401 === ($data['error_code'] ?? null) => new SendRefused('Telegram refuses this token: copy the one given by @BotFather again.'),
                 403 === ($data['error_code'] ?? null) => new SendRefused('La personne a bloqué le bot Telegram : elle doit le rouvrir et appuyer sur « Démarrer ».'),
-                default => SendRefused::translatable('Refused by Telegram: %erreur%', ['%erreur%' => $description]),
+                default => SendRefused::translatable('Refused by Telegram: %error%', ['%error%' => $description]),
             };
         }
 

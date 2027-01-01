@@ -77,7 +77,7 @@ final class WhatsappChannel implements MessageChannel
             return 'WhatsApp: Meta already has this text.';
         }
         if (null !== $atMeta && !$atMeta->isEditable()) {
-            throw SendRefused::translatable('Meta accepts no change while the template is %statut%: submit it later from this page. Meanwhile, WhatsApp sends the old text.', ['%statut%' => t($atMeta->readableStatus())]);
+            throw SendRefused::translatable('Meta accepts no change while the template is %status%: submit it later from this page. Meanwhile, WhatsApp sends the old text.', ['%status%' => t($atMeta->readableStatus())]);
         }
         $this->client->submitTemplate($atMeta?->id, $template->whatsappName, WhatsappSettings::LANGUAGE, $text, $template->example, $template->buttons, $template->link ? $this->button() : null);
 
@@ -102,30 +102,30 @@ final class WhatsappChannel implements MessageChannel
         try {
             $atMeta = $this->client->readTemplate($template->whatsappName, WhatsappSettings::LANGUAGE);
         } catch (SendRefused $e) {
-            return new ChannelStatus('error', t('Status at Meta unreadable: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            return new ChannelStatus('error', t('Status at Meta unreadable: %error%', ['%error%' => Translatable::of($e)]));
         }
-        $name = ['%modele%' => $template->whatsappName];
+        $name = ['%template%' => $template->whatsappName];
         if (null === $atMeta) {
-            return new ChannelStatus('warning', t('Template %modele% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $name), null, 'Submit to Meta');
+            return new ChannelStatus('warning', t('Template %template% at Meta: it does not exist yet. These messages are refused until it is created and approved.', $name), null, 'Submit to Meta');
         }
-        $category = 'UTILITY' !== $atMeta->category ? t('Meta classified it in category %categorie%, not “Utility”: the price is different.', ['%categorie%' => $atMeta->category]) : null;
+        $category = 'UTILITY' !== $atMeta->category ? t('Meta classified it in category %category%, not “Utility”: the price is different.', ['%category%' => $atMeta->category]) : null;
         $editable = $atMeta->isEditable();
         if (!self::isUpToDate($atMeta, $template, $text)) {
             return new ChannelStatus('warning',
-                $atMeta->text !== $text ? t('Template %modele% at Meta: WhatsApp still sends the old text.', $name) : t('Template %modele% at Meta: the buttons have changed in germ.', $name),
-                $editable ? new Phrases('Submit this text to have it checked.', $category) : t('The template is %statut%: Meta accepts no change for the moment.', ['%statut%' => t($atMeta->readableStatus())]),
+                $atMeta->text !== $text ? t('Template %template% at Meta: WhatsApp still sends the old text.', $name) : t('Template %template% at Meta: the buttons have changed in germ.', $name),
+                $editable ? new Phrases('Submit this text to have it checked.', $category) : t('The template is %status%: Meta accepts no change for the moment.', ['%status%' => t($atMeta->readableStatus())]),
                 $editable ? 'Submit to Meta' : null,
                 $atMeta->text !== $text ? $atMeta->text : null,
             );
         }
 
         return match ($atMeta->status) {
-            'APPROVED' => new ChannelStatus('ok', t('Template %modele% at Meta: approved. WhatsApp sends this text.', $name), $category),
-            'PENDING' => new ChannelStatus('warning', t('Template %modele% at Meta: under review. These messages are refused until it is approved.', $name), $category),
+            'APPROVED' => new ChannelStatus('ok', t('Template %template% at Meta: approved. WhatsApp sends this text.', $name), $category),
+            'PENDING' => new ChannelStatus('warning', t('Template %template% at Meta: under review. These messages are refused until it is approved.', $name), $category),
             'REJECTED' => new ChannelStatus('error', $atMeta->reason
-                ? t('Template %modele% at Meta: refused (reason: %motif%). Change the text and save it again.', [...$name, '%motif%' => $atMeta->reason])
-                : t('Template %modele% at Meta: refused. Change the text and save it again.', $name), $category, 'Submit to Meta again'),
-            default => new ChannelStatus('warning', t('Template %modele% at Meta: %statut%.', [...$name, '%statut%' => t($atMeta->readableStatus())]), $category),
+                ? t('Template %template% at Meta: refused (reason: %reason%). Change the text and save it again.', [...$name, '%reason%' => $atMeta->reason])
+                : t('Template %template% at Meta: refused. Change the text and save it again.', $name), $category, 'Submit to Meta again'),
+            default => new ChannelStatus('warning', t('Template %template% at Meta: %status%.', [...$name, '%status%' => t($atMeta->readableStatus())]), $category),
         };
     }
 

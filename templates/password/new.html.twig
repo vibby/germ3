@@ -1,12 +1,12 @@
 {% extends 'password/_frame.html.twig' %}
 {% block title %}{{ 'New password'|trans }} · germ{% endblock %}
 {% block content %}
-    <twig:PageHeader title="New password" :intro="'Hello %prenom%, choose your new password.'|trans({'%prenom%': first_name})" />
+    <twig:PageHeader title="New password" :intro="'Hello %first_name%, choose your new password.'|trans({'%first_name%': first_name})" />
     {% if error %}<twig:Alert type="error">{{ error|trans }}</twig:Alert>{% endif %}
     <form method="post" class="g-section g-stack">
         <input type="hidden" name="_token" value="{{ csrf_token('mot_de_passe_nouveau') }}">
         <input type="text" name="username" value="{{ email }}" autocomplete="username" hidden>
-        <twig:Field label="New password" name="password" type="password" required :minlength="minimum" autocomplete="new-password" autofocus :help="'At least %nombre% characters.'|trans({'%nombre%': minimum})" />
+        <twig:Field label="New password" name="password" type="password" required :minlength="minimum" autocomplete="new-password" autofocus :help="'At least %number% characters.'|trans({'%number%': minimum})" />
         <twig:Field label="Once again" name="confirmation" type="password" required :minlength="minimum" autocomplete="new-password" />
         <twig:Actions><twig:Alps:Button>{{ 'Save'|trans }}</twig:Alps:Button></twig:Actions>
     </form>

@@ -81,7 +81,7 @@ final class QuarterGenerator
         }
         $period = $this->nextPeriod($source) ?? throw new \RuntimeException('First synchronise this quarter: its dates are not known yet.');
         if (null !== $this->alreadyGenerated($source)) {
-            throw Failure::translatable('The quarter “%trimestre%” already exists.', ['%trimestre%' => $period->label()]);
+            throw Failure::translatable('The quarter “%quarter%” already exists.', ['%quarter%' => $period->label()]);
         }
 
         $values = $this->sheets->read($source->getSpreadsheetId());
@@ -150,7 +150,7 @@ final class QuarterGenerator
     public function generateBlank(QuarterPeriod $period): \App\Entity\Quarter
     {
         if (null !== $this->quarterOf($period)) {
-            throw Failure::translatable('The quarter “%trimestre%” already exists.', ['%trimestre%' => $period->label()]);
+            throw Failure::translatable('The quarter “%quarter%” already exists.', ['%quarter%' => $period->label()]);
         }
 
         $new = $this->sheets->create($period->fileName());

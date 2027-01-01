@@ -54,7 +54,7 @@ final class UnknownSenders
     {
         $this->check($message);
         if (null !== $refusal = $this->people->nameRefusalFor($name)) {
-            throw Impossible::translatable('%refus%', ['%refus%' => \is_string($refusal) ? t($refusal) : $refusal]);
+            throw Impossible::translatable('%refusal%', ['%refusal%' => \is_string($refusal) ? t($refusal) : $refusal]);
         }
         $person = new \App\Entity\Person($name);
         $person->giveWhatsappConsent($consent);
@@ -84,7 +84,7 @@ final class UnknownSenders
     private function check(\App\Entity\ReceivedMessage $message): void
     {
         if (null !== $message->getPerson()) {
-            throw Impossible::translatable('This message is already linked to %nom%.', ['%nom%' => $message->getPerson()->getName()]);
+            throw Impossible::translatable('This message is already linked to %name%.', ['%name%' => $message->getPerson()->getName()]);
         }
     }
 

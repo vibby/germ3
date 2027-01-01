@@ -1,6 +1,6 @@
-{{ 'Hello %prenom%,'|trans({'%prenom%': first_name}) }}
+{{ 'Hello %first_name%,'|trans({'%first_name%': first_name}) }}
 
-{{ '%qui% invites you to receive the schedule messages: reminders before your services, a request for your availability each quarter, replacement requests. You choose how to receive them (%canaux%):'|trans({'%qui%': invited_by, '%canaux%': channels|join(', ')|lower}) }}
+{{ '%who% invites you to receive the schedule messages: reminders before your services, a request for your availability each quarter, replacement requests. You choose how to receive them (%channels%):'|trans({'%who%': invited_by, '%channels%': channels|join(', ')|lower}) }}
 
 {{ link }}
 

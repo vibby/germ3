@@ -24,9 +24,9 @@
                         <span class="g-reminder__text">
                             <span class="g-row g-row--tight">
                                 <strong>{{ r.person.fullName }}</strong>
-                                <span class="g-help">{{ 'by %canal%'|trans({'%canal%': {whatsapp: 'WhatsApp', email: 'e-mail'|trans, telegram: 'Telegram'}[r.person.channel]}) }}</span>
+                                <span class="g-help">{{ 'by %channel%'|trans({'%channel%': {whatsapp: 'WhatsApp', email: 'e-mail'|trans, telegram: 'Telegram'}[r.person.channel]}) }}</span>
                                 {% if r.status.value != 'planifie' %}<twig:Badge :tone="r.status.value == 'confirme' ? 'ok' : 'empty'">{{ r.status.label|trans }}</twig:Badge>{% endif %}
-                                {% if r.absence %}<twig:Badge tone="warning">{{ r.absence|trans }}</twig:Badge>{% elseif r.last %}<span class="g-help">{{ 'already sent on %date% (%etat%)'|trans({'%date%': r.last.createdAt|date('d/m/Y, H:i'|trans, 'Europe/Paris'), '%etat%': r.last.readableState|trans}) }}</span>{% endif %}
+                                {% if r.absence %}<twig:Badge tone="warning">{{ r.absence|trans }}</twig:Badge>{% elseif r.last %}<span class="g-help">{{ 'already sent on %date% (%state%)'|trans({'%date%': r.last.createdAt|date('d/m/Y, H:i'|trans, 'Europe/Paris'), '%state%': r.last.readableState|trans}) }}</span>{% endif %}
                             </span>
                             {% if r.failed %}<span class="g-help u-color--error">{{ 'Last attempt:'|trans }} {{ r.failed|trans }}</span>{% endif %}
                             <span class="g-help">{{ r.text }}</span>

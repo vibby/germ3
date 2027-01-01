@@ -4,7 +4,7 @@
 
 {% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Your availability'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Hello %prenom%. For the %trimestre% schedule, tell us for each Saturday whether you are available. “I don’t know yet”: we will avoid putting you on that day. Without a reply from you, you are counted as available for the whole quarter.'|trans({'%prenom%': first_name, '%trimestre%': period.labelIn(app.request.locale)}) }}</p>
+    <p class="u-font--primary--m">{{ 'Hello %first_name%. For the %quarter% schedule, tell us for each Saturday whether you are available. “I don’t know yet”: we will avoid putting you on that day. Without a reply from you, you are counted as available for the whole quarter.'|trans({'%first_name%': first_name, '%quarter%': period.labelIn(app.request.locale)}) }}</p>
 {% endblock %}
 
 {% block content %}
@@ -31,6 +31,6 @@
         </form>
 
         {% set policy %}{% if contact.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
-        <p class="g-help">{{ 'This link is personal: do not share it. Your answers are used only to draw up the schedule (see the %politique%).'|trans({'%politique%': policy})|raw }}</p>
+        <p class="g-help">{{ 'This link is personal: do not share it. Your answers are used only to draw up the schedule (see the %policy%).'|trans({'%policy%': policy})|raw }}</p>
     </div>
 {% endblock %}

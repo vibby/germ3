@@ -78,7 +78,7 @@ final class IgnTowns implements Towns
         try {
             $response = $this->http->request('GET', self::URL, ['query' => $query + ['index' => 'address'], 'timeout' => 8])->toArray();
         } catch (\Throwable $e) {
-            throw Failure::translatable('The geocoding service does not respond: %erreur%', ['%erreur%' => $e->getMessage()], $e);
+            throw Failure::translatable('The geocoding service does not respond: %error%', ['%error%' => $e->getMessage()], $e);
         }
 
         return array_values(array_filter(array_map(fn ($f) => $f['properties'] ?? null, $response['features'] ?? []), 'is_array'));

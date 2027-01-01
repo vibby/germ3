@@ -123,7 +123,7 @@ final class Templates
         $variables = $foundOnes[1];
         sort($variables);
         $list = array_map(static fn (string $v) => '{{'.$v.'}}', $expectedOnes);
-        $inWords = \count($list) > 1 ? t('%liste% and %dernier%', ['%liste%' => implode(', ', \array_slice($list, 0, -1)), '%dernier%' => end($list)]) : ($list[0] ?? '');
+        $inWords = \count($list) > 1 ? t('%list% and %last%', ['%list%' => implode(', ', \array_slice($list, 0, -1)), '%last%' => end($list)]) : ($list[0] ?? '');
 
         return match (true) {
             '' === trim($text) => 'Write the text of the message.',

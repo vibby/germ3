@@ -80,7 +80,7 @@
                 </form>
             {% endif %}
             {% set policy %}{% if contact.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
-            <p class="g-help">{{ 'Your first name, surname and e-mail are used only to tell you about your services. Without confirmation, the request is deleted after 90 days (see the %politique%).'|trans({'%politique%': policy})|raw }}</p>
+            <p class="g-help">{{ 'Your first name, surname and e-mail are used only to tell you about your services. Without confirmation, the request is deleted after 90 days (see the %policy%).'|trans({'%policy%': policy})|raw }}</p>
         </div>
     </section>
 
@@ -121,7 +121,7 @@
     <section class="g-narrow u-spacing--half u-space--double--bottom">
         <h2 class="u-font--primary--l u-theme--color--darker">{{ 'Access to Google'|trans }}</h2>
         {% set google_policy %}{% if contact.isComplete %}<a href="{{ path('privacy') }}#google">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
-        <p>{{ 'germ connects to the church’s Google account with only the permission to access the Google Sheets it is pointed to and those it creates. It uses them only for the schedule spreadsheets: it reads neither e-mails nor other files, and shares them only with the providers needed for the service (see the %politique%).'|trans({'%politique%': google_policy})|raw }}</p>
+        <p>{{ 'germ connects to the church’s Google account with only the permission to access the Google Sheets it is pointed to and those it creates. It uses them only for the schedule spreadsheets: it reads neither e-mails nor other files, and shares them only with the providers needed for the service (see the %policy%).'|trans({'%policy%': google_policy})|raw }}</p>
     </section>
 
     <section class="g-narrow u-spacing--half u-space--double--bottom">

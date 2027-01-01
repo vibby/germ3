@@ -4,9 +4,9 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader :title="'Availability for %trimestre%'|trans({'%trimestre%': period.labelIn(app.request.locale)})" :back="{text: 'Quarters', href: path('quarters')}"
+    <twig:PageHeader :title="'Availability for %quarter%'|trans({'%quarter%': period.labelIn(app.request.locale)})" :back="{text: 'Quarters', href: path('quarters')}"
         intro="Each person replies through a personal link, valid until the end of the quarter. Without a reply, they are counted as available every Saturday.">
-        <twig:block name="actions"><twig:Badge :tone="replied == total ? 'ok' : 'neutral'">{{ '%repondu% of %total% have replied'|trans({'%repondu%': replied, '%total%': total}) }}</twig:Badge></twig:block>
+        <twig:block name="actions"><twig:Badge :tone="replied == total ? 'ok' : 'neutral'">{{ '%replied% of %total% have replied'|trans({'%replied%': replied, '%total%': total}) }}</twig:Badge></twig:block>
     </twig:PageHeader>
 
     <twig:Section id="par-personne" title="By person" width="full">
@@ -17,14 +17,14 @@
                 {% for row in people %}
                     <tr data-person="{{ row.person.id }}">
                         <th scope="row">{{ row.person.fullName }}</th>
-                        <td data-sending data-label="{{ 'Link by WhatsApp'|trans }}">{% if row.sending %}{{ '%etat%, on %date%'|trans({'%etat%': (row.sending.error ? 'refused' : row.sending.readableState)|trans, '%date%': row.sending.createdAt|date('d/m/Y', 'Europe/Paris')}) }}{% elseif row.person.roles is empty %}—{% elseif not row.person.phone or not row.person.whatsappConsentAt %}{{ 'no number or consent'|trans }}{% else %}{{ 'not yet'|trans }}{% endif %}</td>
+                        <td data-sending data-label="{{ 'Link by WhatsApp'|trans }}">{% if row.sending %}{{ '%state%, on %date%'|trans({'%state%': (row.sending.error ? 'refused' : row.sending.readableState)|trans, '%date%': row.sending.createdAt|date('d/m/Y', 'Europe/Paris')}) }}{% elseif row.person.roles is empty %}—{% elseif not row.person.phone or not row.person.whatsappConsentAt %}{{ 'no number or consent'|trans }}{% else %}{{ 'not yet'|trans }}{% endif %}</td>
                         <td data-label="{{ 'Reply'|trans }}">{% if row.response %}<twig:Badge tone="ok">le {{ row.response.answeredAt|date('d/m/Y', 'Europe/Paris') }}</twig:Badge>{% else %}<span class="u-color--gray">{{ 'no reply'|trans }}</span>{% endif %}</td>
                         <td data-label="{{ 'Not available'|trans }}">{{ row.response ? (row.unavailable is empty ? (row.uncertain is empty ? 'available throughout'|trans : '—') : row.unavailable|join(', ')) : '—' }}</td>
                         <td data-label="{{ 'Doesn’t know yet'|trans }}">{{ row.uncertain is empty ? '—' : row.uncertain|join(', ') }}</td>
                         <td class="u-text-align--right">
                             <span class="g-row g-row--tight u-flex--justify-end">
                                 <twig:Form :action="path('availability_tracking_link', {period: period.code, id: row.person.id})" token="disponibilites"><twig:Alps:Button variant="secondary" small>{{ 'Create a link'|trans }}</twig:Alps:Button></twig:Form>
-                                <twig:Form :action="path('availability_tracking_revoke', {period: period.code, id: row.person.id})" token="disponibilites"><twig:Alps:Button variant="subtle" :aria-label="'Revoke %nom%’s links'|trans({'%nom%': row.person.fullName})">{{ 'Revoke'|trans }}</twig:Alps:Button></twig:Form>
+                                <twig:Form :action="path('availability_tracking_revoke', {period: period.code, id: row.person.id})" token="disponibilites"><twig:Alps:Button variant="subtle" :aria-label="'Revoke %name%’s links'|trans({'%name%': row.person.fullName})">{{ 'Revoke'|trans }}</twig:Alps:Button></twig:Form>
                             </span>
                         </td>
                     </tr>

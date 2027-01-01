@@ -4,7 +4,7 @@
 
 {% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Your upcoming services'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Hello %prenom%. If you cannot carry out a service, say so here: your place is freed, your coordinator is told and a replacement is sought.'|trans({'%prenom%': first_name}) }}</p>
+    <p class="u-font--primary--m">{{ 'Hello %first_name%. If you cannot carry out a service, say so here: your place is freed, your coordinator is told and a replacement is sought.'|trans({'%first_name%': first_name}) }}</p>
 {% endblock %}
 
 {% block content %}

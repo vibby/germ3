@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ language|default('fr') }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
-    <p>{{ 'Hello %prenom%,'|trans({'%prenom%': first_name}) }}</p>
+    <p>{{ 'Hello %first_name%,'|trans({'%first_name%': first_name}) }}</p>
     <p>{{ 'To choose a new password for germ, click here:'|trans }}</p>
     <p><a href="{{ link }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">{{ 'Choose a new password'|trans }}</a></p>
     <p style="color:#555;font-size:14px">{{ 'The link works only once, for one hour. If you did not ask for anything, ignore this e-mail: your password does not change.'|trans }}</p>

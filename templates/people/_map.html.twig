@@ -21,7 +21,7 @@
         <div class="g-map__canvas" data-map-target="canvas" role="region" aria-label="{{ 'Map of people'|trans }}"></div>
         <p class="g-help g-row">
             <span><span class="g-map__pill" aria-hidden="true"></span> {{ 'a person'|trans }}</span>
-            {% if map.church %}<span id="carte-eglise"><svg class="g-map__cross" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'the church, %adresse%'|trans({'%adresse%': map.church.address|replace({"\n": ', '})}) }}</span>
+            {% if map.church %}<span id="carte-eglise"><svg class="g-map__cross" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'the church, %address%'|trans({'%address%': map.church.address|replace({"\n": ', '})}) }}</span>
             {% else %}<span id="carte-sans-eglise">{{ 'To place the church, enter its postal address in the'|trans }} <a href="{{ path('settings') }}#confidentialite">{{ 'Settings'|trans }}</a> {{ '(Privacy policy).'|trans }}</span>{% endif %}
         </p>
     {% endif %}

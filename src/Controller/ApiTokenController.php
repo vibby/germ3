@@ -78,7 +78,7 @@ final class ApiTokenController extends AbstractController
         if ($token->getPerson() !== $this->owner() || !$this->isCsrfTokenValid('revoquer_jeton_'.$token->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $this->addFlash('success', t('The token “%nom%” is revoked: it no longer gives access to the API.', ['%nom%' => $token->getName()]));
+        $this->addFlash('success', t('The token “%name%” is revoked: it no longer gives access to the API.', ['%name%' => $token->getName()]));
         $this->em->remove($token);
         $this->em->flush();
 

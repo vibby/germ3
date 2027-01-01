@@ -82,7 +82,7 @@ final class GoogleController extends AbstractController
             return $this->redirectToRoute($to);
         }
         if ($request->query->has('error')) {
-            $this->addFlash('error', t('Google refused the authorisation: %erreur%', ['%erreur%' => (string) $request->query->get('error')]));
+            $this->addFlash('error', t('Google refused the authorisation: %error%', ['%error%' => (string) $request->query->get('error')]));
 
             return $this->redirectToRoute($to);
         }
@@ -91,7 +91,7 @@ final class GoogleController extends AbstractController
             $this->authorization->saveCode((string) $request->query->get('code'), $this->callbackUrl());
             $this->addFlash('success', 'The Google account is connected.');
         } catch (\Throwable $e) {
-            $this->addFlash('error', t('Google refused the code exchange: %erreur%', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('Google refused the code exchange: %error%', ['%error%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute($to);
@@ -107,7 +107,7 @@ final class GoogleController extends AbstractController
         try {
             $token = $this->authorization->accessToken();
         } catch (\Throwable $e) {
-            return $this->noCache(new JsonResponse(['error' => $translator->trans('Google refused the token: %erreur%', ['%erreur%' => Translatable::of($e)->trans($translator)])], 502));
+            return $this->noCache(new JsonResponse(['error' => $translator->trans('Google refused the token: %error%', ['%error%' => Translatable::of($e)->trans($translator)])], 502));
         }
 
         return $this->noCache(new JsonResponse([

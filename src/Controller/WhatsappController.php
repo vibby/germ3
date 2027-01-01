@@ -100,13 +100,13 @@ final class WhatsappController extends AbstractController
         try {
             if ('creer' === $request->request->get('action')) {
                 $person = $unknown->create($message, trim((string) $request->request->get('name')), $request->request->getBoolean('whatsapp_consent'));
-                $this->addFlash('success', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $person->getName()]));
+                $this->addFlash('success', t('%name% is now in the list of people. Complete their roles and place in their record.', ['%name%' => $person->getName()]));
             } else {
                 $person = $people->find($request->request->getInt('person')) ?? throw new \DomainException('Choose the person to link.');
                 $old = $unknown->associate($message, $person);
                 $this->addFlash('success', new Phrases(
-                    t('This sender is now recognised as %nom%.', ['%nom%' => $person->getName()]),
-                    null === $old ? null : t('Their number replaces %numero% in their record.', ['%numero%' => $old]),
+                    t('This sender is now recognised as %name%.', ['%name%' => $person->getName()]),
+                    null === $old ? null : t('Their number replaces %phone_number% in their record.', ['%phone_number%' => $old]),
                 ));
             }
         } catch (\DomainException $e) {

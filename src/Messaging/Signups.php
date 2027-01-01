@@ -66,7 +66,7 @@ final class Signups
                 ->text($this->twig->render('signup/email.txt.twig', $variables))
                 ->html($this->twig->render('signup/email.html.twig', $variables))));
         } catch (TransportExceptionInterface $e) {
-            throw SendRefused::translatable('E-mail refused: %erreur%', ['%erreur%' => $e->getMessage()], $e);
+            throw SendRefused::translatable('E-mail refused: %error%', ['%error%' => $e->getMessage()], $e);
         }
     }
 

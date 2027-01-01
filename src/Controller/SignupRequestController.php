@@ -33,11 +33,11 @@ final class SignupRequestController extends AbstractController
         $user = $this->getUser();
         try {
             $person = $this->signupRequests->approve($signupRequest, $record, $user instanceof AdminUser ? mb_convert_case($user->getName(), \MB_CASE_TITLE) : 'Un responsable du planning');
-            $this->addFlash('success', t('Request approved: %nom% has received the e-mail to choose how to receive the messages.', ['%nom%' => $person->getFullName()]));
+            $this->addFlash('success', t('Request approved: %name% has received the e-mail to choose how to receive the messages.', ['%name%' => $person->getFullName()]));
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', Translatable::of($e));
         } catch (SendRefused $e) {
-            $this->addFlash('error', t('The record is saved, but the e-mail was not sent: %erreur% Resend the invitation from the record.', ['%erreur%' => Translatable::of($e)]));
+            $this->addFlash('error', t('The record is saved, but the e-mail was not sent: %error% Resend the invitation from the record.', ['%error%' => Translatable::of($e)]));
         }
 
         return $this->redirectToRoute('people', ['_fragment' => 'demandes']);
@@ -50,7 +50,7 @@ final class SignupRequestController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $this->signupRequests->reject($signupRequest);
-        $this->addFlash('success', t('The request from %nom% is refused and deleted. No e-mail is sent.', ['%nom%' => $signupRequest->getName()]));
+        $this->addFlash('success', t('The request from %name% is refused and deleted. No e-mail is sent.', ['%name%' => $signupRequest->getName()]));
 
         return $this->redirectToRoute('people', ['_fragment' => 'demandes']);
     }

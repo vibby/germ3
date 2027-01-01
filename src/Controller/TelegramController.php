@@ -68,7 +68,7 @@ final class TelegramController extends AbstractController
             $secret = bin2hex(random_bytes(24));
             $client->enableReception($token, $this->generateUrl('webhook_telegram', [], UrlGeneratorInterface::ABSOLUTE_URL), $secret);
             $this->settings->save($token, $name, $secret);
-            $this->addFlash('success', t('Telegram bot @%nom% linked to germ.', ['%nom%' => $name]));
+            $this->addFlash('success', t('Telegram bot @%name% linked to germ.', ['%name%' => $name]));
         } catch (SendRefused $e) {
             $this->addFlash('error', Translatable::of($e));
         }
@@ -88,11 +88,11 @@ final class TelegramController extends AbstractController
         } elseif ($request->request->getBoolean('unlink')) {
             $person->unlinkTelegram();
             $em->flush();
-            $this->addFlash('success', t('Telegram is no longer linked to %nom%.', ['%nom%' => $person->getFullName()]));
+            $this->addFlash('success', t('Telegram is no longer linked to %name%.', ['%name%' => $person->getFullName()]));
         } else {
             $token = $person->createTelegramToken($clock->now());
             $em->flush();
-            $this->addFlash('info', t('Telegram link for %nom%, to pass on (valid 30 days): %lien%', ['%nom%' => $person->getFullName(), '%lien%' => $this->settings->startLink($token)]));
+            $this->addFlash('info', t('Telegram link for %name%, to pass on (valid 30 days): %link%', ['%name%' => $person->getFullName(), '%link%' => $this->settings->startLink($token)]));
         }
 
         return $this->redirectToRoute('person_edit', ['id' => $person->getId()]);

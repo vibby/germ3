@@ -64,9 +64,9 @@ final class AvailabilityTrackingController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $token = $this->availabilities->createLink($person, self::period($period));
-        $this->addFlash('success', t('Personal link for %nom%, to send them (it won’t be shown again): %lien%', [
-            '%nom%' => $person->getFullName(),
-            '%lien%' => $this->generateUrl('availability', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
+        $this->addFlash('success', t('Personal link for %name%, to send them (it won’t be shown again): %link%', [
+            '%name%' => $person->getFullName(),
+            '%link%' => $this->generateUrl('availability', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
         ]));
 
         return $this->redirectToRoute('availability_tracking', ['period' => $period]);
@@ -79,7 +79,7 @@ final class AvailabilityTrackingController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $n = $this->availabilities->revoke($person, self::period($period));
-        $this->addFlash('success', t('%n% link(s) of %nom% revoked.', ['%n%' => $n, '%nom%' => $person->getFullName()]));
+        $this->addFlash('success', t('%n% link(s) of %name% revoked.', ['%n%' => $n, '%name%' => $person->getFullName()]));
 
         return $this->redirectToRoute('availability_tracking', ['period' => $period]);
     }
