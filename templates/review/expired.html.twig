@@ -1,0 +1,8 @@
+{% extends 'password/_frame.html.twig' %}
+{% block title %}{{ 'Link expired'|trans }} · germ{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+    <h1 class="u-font--primary--xl u-theme--color--darker u-space--top">{{ 'This link has stopped working'|trans }}</h1>
+    <p class="u-color--gray">{{ 'It is more than two weeks old, or it was withdrawn. Ask the person who sent it to you for a new one.'|trans }}</p>
+{% endblock %}
+{% block footer %}{% endblock %}

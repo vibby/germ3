@@ -106,7 +106,7 @@ final class ScheduleController extends AbstractController
             'missing' => null === $quarter || !$super ? [] : $missing->of($quarter),
             'to_fill' => null !== $quarter && self::remainingToFill($proposal->freeSlots($quarter, $today), $dutyList),
             'people' => $super ? $people->findBy([], ['name' => 'ASC']) : [],
-            'alerts' => null === $quarter ? [] : $scope->alerts($alerts->findBy(['quarter' => $quarter, 'handledAt' => null], ['id' => 'DESC'])),
+            'alerts' => null === $quarter ? [] : $scope->alerts($alerts->toHandle($quarter)),
             'super' => $super,
             'department' => $scope->department(),
         ]);

@@ -88,7 +88,7 @@
                 <twig:Actions><twig:Alps:Button variant="secondary">{{ 'Save reception'|trans }}</twig:Alps:Button></twig:Actions>
             </form>
             {% if whatsapp.canReceive %}
-                <p>{{ 'At Meta, in WhatsApp › Configuration, paste these two values, then subscribe to the <code>messages</code> field:'|trans|raw }}</p>
+                <p>{{ 'At Meta, in WhatsApp › Configuration, paste these two values, then subscribe to the <code>messages</code> and <code>message_template_status_update</code> fields:'|trans|raw }}</p>
                 <div class="g-field">
                     <span class="g-field__label">{{ 'Callback URL'|trans }}</span>
                     <div class="g-copy" data-controller="copy"><input type="text" readonly value="{{ whatsapp_webhook }}" aria-label="{{ 'Callback URL'|trans }}" data-copy-target="source"><twig:Alps:Button variant="secondary" small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button></div>

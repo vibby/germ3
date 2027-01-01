@@ -8,6 +8,9 @@
         <twig:block name="actions"><twig:Alps:Button variant="secondary" :href="path('settings_messages_review')">{{ 'Review the translations'|trans }}</twig:Alps:Button></twig:block>
     </twig:PageHeader>
     <div class="g-stack g-narrow">
+        {% if readers is not empty %}
+            <p class="g-help" id="readers">{{ 'People who receive the messages, by language: %languages%.'|trans({'%languages%': readers|map(r => '%language%: %count%'|trans({'%language%': r.name, '%count%': r.count}))|join(', ')}) }}</p>
+        {% endif %}
         {% for m in messages %}
             <twig:Card :title="m.template.title" :id="'message-' ~ m.template.code" class="g-message" data-code="{{ m.template.code }}">
                 <p class="g-help">{{ m.template.when|trans }}</p>

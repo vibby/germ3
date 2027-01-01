@@ -669,3 +669,12 @@ body .g-theme-toggle svg [stroke]{fill:none;stroke:currentColor}
 /* On a phone, the items of the secondary navigation squeeze together to fit on one line. */
 @media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link,body .c-header__nav-secondary button.g-theme-toggle{padding-left:.3rem;padding-right:.3rem}}
 .g-review__text{white-space:pre-line}
+
+/* Online review: one French text, then its translation to correct. */
+.g-review-row{display:grid;gap:.35rem;padding:.75rem 0;border-top:1px solid var(--g-border,#e5ddd5)}
+.g-review-row__french{color:#5c4a3d;margin:0}
+.g-review-row textarea{width:100%;font:inherit}
+.g-proposal del{color:#8a3b12}
+.g-proposal ins{text-decoration:none;background:#e9f5e1}
+.g-inline{display:inline-flex;gap:.5rem;margin-left:.5rem;vertical-align:middle}
+.g-inline-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem}

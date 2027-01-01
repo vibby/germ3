@@ -4,13 +4,56 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader title="Review of the translations" intro="Each French text and its translation, side by side, for a person who speaks the language to check them. Download the file, send it, then copy the corrections of the messages into their language tab, and send the others to the developer for the translation files." :back="{text: 'Assistant messages', href: path('settings_messages')}" />
+    <twig:PageHeader title="Review of the translations" intro="Each French text and its translation, side by side, for a person who speaks the language to check them: online with a personal link, or in a file to download." :back="{text: 'Assistant messages', href: path('settings_messages')}" />
     <nav class="g-views" aria-label="{{ 'Language to review'|trans }}" id="languages">
         {% for code, name in languages %}
-            <a href="{{ path('settings_messages_review', {language: code}) }}" lang="{{ code }}"{% if code == language %} aria-current="page"{% endif %}>{{ name }}</a>
+            <a href="{{ path('settings_messages_review', {language: code}) }}" lang="{{ code }}"{% if code == language %} aria-current="page"{% endif %}>{{ name }} <span class="g-help">·&nbsp;{{ '{0}nobody|{1}1 person|]1,Inf[%count% people'|trans({'%count%': readers[code] ?? 0}) }}</span></a>
         {% endfor %}
     </nav>
-    <p><twig:Alps:Button variant="secondary" :href="path('settings_messages_review', {language: language, format: 'csv'})" download>{{ 'Download the file to review (CSV)'|trans }}</twig:Alps:Button></p>
+    {% if proposals is not empty %}
+        <twig:Section id="review-proposals" title="Proposed corrections" width="full">
+            {% for item in proposals %}
+                {% set p = item.proposal %}
+                <div class="g-review-row g-proposal">
+                    <p class="g-help">{{ item.subject|trans }} · {{ p.link.label ?: 'Without a name'|trans }} · {{ p.createdAt|date('d/m/Y H:i', 'Europe/Paris') }}</p>
+                    <p lang="{{ language }}" class="g-review__text g-review-row__french"><del>{{ p.previous }}</del></p>
+                    <p lang="{{ language }}" class="g-review__text"><ins>{{ p.proposed }}</ins></p>
+                    {% if p.comment %}<p class="g-help">{{ 'Comment: %comment%'|trans({'%comment%': p.comment}) }}</p>{% endif %}
+                    <form method="post" action="{{ path('settings_review_proposal', {id: p.id}) }}" class="g-inline">
+                        <input type="hidden" name="_token" value="{{ csrf_token('review_proposal_' ~ p.id) }}">
+                        <twig:Alps:Button name="decision" value="accept" small>{{ 'Accept'|trans }}</twig:Alps:Button>
+                        <twig:Alps:Button name="decision" value="refuse" variant="secondary" small>{{ 'Refuse'|trans }}</twig:Alps:Button>
+                    </form>
+                </div>
+            {% endfor %}
+        </twig:Section>
+    {% endif %}
+
+    <twig:Section id="review-links" title="Have it reviewed online" intro="Give a personal link to a person who speaks the language: for two weeks, without an account, they correct the texts on a page in their language. Their corrections then wait at the top of this page for you to accept or refuse them.">
+        {% if new_link %}
+            <twig:Alert type="success">{{ 'Here is the link to give. It is shown only this once: copy it now.'|trans }}</twig:Alert>
+            <div class="g-copy" data-controller="copy"><input type="text" readonly value="{{ new_link }}" aria-label="{{ 'Review link'|trans }}" data-copy-target="source" id="new-review-link"><twig:Alps:Button variant="secondary" small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button></div>
+        {% endif %}
+        <form method="post" action="{{ path('settings_messages_review', {language: language}) }}" class="g-inline-form">
+            <input type="hidden" name="_token" value="{{ csrf_token('review_link') }}">
+            <twig:Field label="For whom" name="label" maxlength="100" :help="'Only to find your way in the list below.'|trans" />
+            <twig:Alps:Button>{{ 'Create a review link in %language%'|trans({'%language%': language_in_page}) }}</twig:Alps:Button>
+        </form>
+        {% if links is not empty %}
+            <ul class="g-list" aria-label="{{ 'Links that still work'|trans }}">
+                {% for l in links %}
+                    <li>{{ l.label ?: 'Without a name'|trans }} · {{ 'until %date%'|trans({'%date%': l.expiresAt|date('d/m/Y', 'Europe/Paris')}) }}
+                        <form method="post" action="{{ path('settings_review_link_revoke', {id: l.id}) }}" class="g-inline">
+                            <input type="hidden" name="_token" value="{{ csrf_token('review_link_revoke_' ~ l.id) }}">
+                            <twig:Alps:Button variant="secondary" small>{{ 'Withdraw'|trans }}</twig:Alps:Button>
+                        </form>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        <p><twig:Alps:Button variant="secondary" :href="path('settings_messages_review', {language: language, format: 'csv'})" download>{{ 'Download the file to review (CSV)'|trans }}</twig:Alps:Button></p>
+    </twig:Section>
+
 
     {% for m in messages %}
         <twig:Section :id="'review-' ~ m.code" :title="m.title" width="full">
@@ -18,7 +61,7 @@
             <p><a href="{{ path('settings_message', {code: m.code, language: language}) }}">{{ 'Correct this text'|trans }}</a></p>
         </twig:Section>
     {% endfor %}
-    <twig:Section id="review-sentences" title="Short sentences sent to people" width="full" intro="Thanks, confirmations, e-mail subjects and links. They are in the translation files of the application.">
+    <twig:Section id="review-sentences" title="Short sentences sent to people" width="full" intro="Thanks, confirmations, e-mail subjects and links.">
         {{ include('settings/messages/_review_table.html.twig', {rows: sentences, language: language, languages: languages}) }}
     </twig:Section>
 </div>

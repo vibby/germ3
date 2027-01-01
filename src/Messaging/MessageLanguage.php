@@ -12,7 +12,7 @@ use App\Planning\Sync\Synchronizer;
 final class MessageLanguage
 {
     /** germ's language => the code Meta gives the template's version (European Portuguese, as translated). */
-    private const META = ['fr' => 'fr', 'en' => 'en', 'de' => 'de', 'es' => 'es', 'pt' => 'pt_PT'];
+    public const META = ['fr' => 'fr', 'en' => 'en', 'de' => 'de', 'es' => 'es', 'pt' => 'pt_PT'];
 
     private const AND = ['fr' => 'et', 'en' => 'and', 'de' => 'und', 'es' => 'y', 'pt' => 'e'];
 

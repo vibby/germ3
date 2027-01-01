@@ -189,10 +189,15 @@ final class LinkSendingTest extends WebTestCase
             $cycle->launch('disponibilites', $this->period);
             self::fail('L’étape aurait dû échouer.');
         } catch (\RuntimeException $e) {
-            self::assertStringStartsWith('aucun lien envoyé', $e->getMessage());
+            self::assertStringStartsWith('Aucun lien envoyé', $e->getMessage());
         }
         $step = $cycle->schedule($this->period, new \DateTimeImmutable('2026-12-02'))[1];
         self::assertSame('error', $step['state']);
+        self::assertStringStartsWith('Aucun lien envoyé (', (string) $step['detail']);
+        // In the page's language, around Meta's own words.
+        static::getContainer()->get('translator')->setLocale('de');
+        self::assertStringStartsWith('Kein Link gesendet (', (string) $cycle->schedule($this->period, new \DateTimeImmutable('2026-12-02'))[1]['detail']);
+        static::getContainer()->get('translator')->setLocale('fr');
     }
 
     public function testAReplyToTheLinkIsNotAReplyToAReminder(): void

@@ -217,7 +217,10 @@ over HTTPS):
    secret key. The application creates a verification token.
 2. At Meta, **WhatsApp › Configuration**: paste the callback URL
    (`/webhook/whatsapp`) and the token, confirm, then subscribe to the
-   `messages` field.
+   `messages` and `message_template_status_update` fields. The second one
+   tells germ when Meta approves, refuses, pauses or disables a language of
+   a message: an alert then appears in "To check" on the schedule, for the
+   super admins, in their language.
 3. In **Settings › Legal information**, enter the data controller's contact
    details: the public privacy page (`/en/privacy`) opens. Give its address
    to Meta (App settings › Basic). In the same place, the publication director
@@ -268,15 +271,25 @@ with the application; a language whose text was changed is marked
 The list of messages shows, for each WhatsApp message, where each language's
 version stands at Meta (approved, under review, refused, not submitted, old
 text at Meta), and a button that submits every missing language at once;
-the languages Meta already has are left alone.
+the languages Meta already has are left alone. It also counts the people
+who receive the messages in each language (those with a role; no language
+chosen counts as French), to know which languages to check first.
 
 **Review the translations** (button on the list) shows, language by language,
 each French text beside its translation: the messages (text and buttons) and
 the short sentences sent to people (`Outgoing::SENTENCES`, kept whole by a
 test). It downloads as a CSV file with an empty "Correction" column, to send
-to a person who speaks the language. Corrections of the messages are entered
-in their language tab; those of the short sentences go into
-`translations/messages.<language>.yaml`.
+to a person who speaks the language.
+
+Or **online**: the same page creates a personal link for one language, valid
+two weeks (only its fingerprint is kept; it is shown once and can be
+withdrawn). Without an account, the person sees each French text and its
+translation on a page in their language, corrects them and adds a comment.
+Their corrections wait on the review page: **Accept** saves a message's text
+in its language tab and submits it to Meta, like a text typed there; a short
+sentence is then saved in germ (`Outgoing`, setting `sentence_<language>_…`)
+and replaces the one of `translations/messages.<language>.yaml`, provided it
+keeps the same `%…%` values. **Refuse** drops it.
 
 Until Meta has approved the version of a person's language (not submitted
 yet, under review, paused), their WhatsApp message goes **in English, or
@@ -617,7 +630,9 @@ dates counted from its first day (1 January, April, July or October):
 - A missed step (hourly task stopped) is caught up for 7 days; beyond that, it
   waits for a coordinator to run it.
 - A step in error stops the following ones and is run again on each pass; the
-  error is also shown in Settings › Hourly task.
+  error is also shown in Settings › Hourly task. On the Quarters page, it is
+  written in the reader's language (only the words of Meta or Google stay
+  as they came).
 - The automation is **suspended by default**: turn it on on the Quarters
   page. It also controls the automatic reminders.
 - A single Google Sheet per period: a Sheet whose dates are already those of

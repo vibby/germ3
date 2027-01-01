@@ -56,7 +56,7 @@ final class SabbathMessages implements CycleStep
     public function run(QuarterPeriod $period): Summary
     {
         $quarter = $this->generator->quarterOf($period)
-            ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
+            ?? throw new \App\Language\Failure('No Google Sheet is linked to this quarter.');
         $start = $period->start();
         $already = 0;
         $byChannel = [];
@@ -95,7 +95,7 @@ final class SabbathMessages implements CycleStep
         }
         // Everything failed: the template is probably not approved. The step will run again.
         if (0 === $reached && [] !== $failures) {
-            throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($failures)));
+            throw \App\Language\Failure::translatable('No message sent (%error%).', ['%error%' => (string) reset($failures)]);
         }
 
         $summary = 0 === $reached ? (new Summary())->with('Nobody received their services.') : (new Summary())->with('%count% person(s) received their services: %channels%.', ['%count%' => (string) $reached, '%channels%' => Summary::byChannel($byChannel)]);

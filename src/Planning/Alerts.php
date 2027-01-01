@@ -63,6 +63,12 @@ final class Alerts
         return ['list' => $items, 'separator' => $separator];
     }
 
+    /** A language's name in the reader's language: "allemand", "German". */
+    public static function language(string $code): array
+    {
+        return ['language' => $code];
+    }
+
     /** "janvier – mars 2027". */
     public static function quarter(QuarterPeriod $period): array
     {
@@ -86,6 +92,9 @@ final class Alerts
         }
         if (isset($value['day'])) {
             return MessageLanguage::day((string) $value['day'], $language);
+        }
+        if (isset($value['language'])) {
+            return \Locale::getDisplayLanguage((string) $value['language'], $language);
         }
         if (isset($value['quarter'])) {
             return MessageLanguage::quarter(new QuarterPeriod((int) $value['quarter'][0], (int) $value['quarter'][1]), $language);

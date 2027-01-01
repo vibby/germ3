@@ -84,7 +84,7 @@ final class MessagesTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
         self::assertResponseIsSuccessful();
-        self::assertSame('Deutsch', $crawler->filter('#languages [aria-current="page"]')->text());
+        self::assertStringStartsWith('Deutsch', $crawler->filter('#languages [aria-current="page"]')->text());
         self::assertSame(['Texte', 'Bouton', 'Bouton'], $crawler->filter('[aria-labelledby="review-rappel"] tbody th')->each(fn ($n) => $n->text()));
         self::assertStringContainsString('Hallo {{1}}, kurze Erinnerung', $crawler->filter('[aria-labelledby="review-rappel"] tbody td[lang="de"]')->first()->text());
         self::assertSame('Ich bestätige', $crawler->filter('[aria-labelledby="review-rappel"] tbody td[lang="de"]')->eq(1)->text());
@@ -96,6 +96,74 @@ final class MessagesTest extends WebTestCase
         self::assertSame(['Message', 'Élément', 'Français', 'Deutsch', 'Correction'], $rows[0]);
         self::assertSame(['Rappel avant un service', 'Bouton', 'Je confirme', 'Ich bestätige', ''], $rows[2]);
         self::assertContains(['Phrases courtes envoyées aux personnes', 'Phrase', 'Merci, c’est confirmé !', 'Danke, es ist bestätigt!', ''], $rows);
+    }
+
+    public function testAPersonReviewsALanguageOnlineThroughALink(): void
+    {
+        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $crawler = $this->client->submit($crawler->filter('[aria-labelledby="review-links"] form')->form(['label' => 'Carla']));
+        $link = (string) $crawler->filter('#new-review-link')->attr('value');
+        self::assertMatchesRegularExpression('#^http://localhost/de/pruefung/[A-Za-z0-9_-]{32}$#', $link);
+        self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
+        // Shown once: the list gives only who it is for.
+        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        self::assertCount(0, $crawler->filter('#new-review-link'));
+        self::assertStringContainsString('Carla', $crawler->filter('[aria-labelledby="review-links"] ul')->text());
+
+        // The reviewer has no account: the page is in their language.
+        $this->client->getCookieJar()->clear();
+        $this->client->restart();
+        $crawler = $this->client->request('GET', $link);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Prüfung der Übersetzungen');
+        $sentence = \App\Messaging\TranslationReview::field(\App\Entity\TranslationProposal::SENTENCE, 'Thank you, it’s confirmed!');
+        $form = $crawler->filter('#review-form')->form();
+        $form['text[m_rappel]'] = 'Hallo {{1}}, nur eine Erinnerung an den {{2}} für {{3}}. Danke!';
+        $form['text['.$sentence.']'] = 'Danke, ist bestätigt!';
+        $form['comment['.$sentence.']'] = 'kürzer';
+        // Unchanged texts are not proposals.
+        $crawler = $this->client->submit($form);
+        self::assertSelectorTextContains('#sent', 'Danke: 2 Korrekturen gesendet.');
+        // Nothing is changed before a coordinator accepts.
+        self::assertStringNotContainsString('nur eine Erinnerung', $this->templates->text('rappel', 'de'));
+
+        self::connect($this->client);
+        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $proposals = $crawler->filter('[aria-labelledby="review-proposals"] .g-proposal');
+        self::assertCount(2, $proposals);
+        self::assertStringContainsString('Commentaire : kürzer', $proposals->eq(1)->text());
+        $this->client->submit($proposals->eq(0)->selectButton('Accepter')->form());
+        self::assertSame('Hallo {{1}}, nur eine Erinnerung an den {{2}} für {{3}}. Danke!', $this->templates->text('rappel', 'de'));
+        // Accepting publishes it, like a text typed in its language tab: Meta reviews it.
+        self::assertSame('de', $this->whatsapp->submitted[array_key_last($this->whatsapp->submitted)][2] ?? null);
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash, [role="status"], .alert, body', 'Proposition acceptée.');
+        $this->client->submit($crawler->filter('[aria-labelledby="review-proposals"] .g-proposal')->eq(0)->selectButton('Accepter')->form());
+        self::assertSame('Danke, ist bestätigt!', static::getContainer()->get(\App\Messaging\Outgoing::class)->text('Thank you, it’s confirmed!', 'de'));
+        $crawler = $this->client->followRedirect();
+        self::assertCount(0, $crawler->filter('[aria-labelledby="review-proposals"]'));
+
+        // Withdrawn, the link no longer opens anything.
+        $this->client->submit($crawler->filter('[aria-labelledby="review-links"] ul')->selectButton('Retirer')->form());
+        $this->client->getCookieJar()->clear();
+        $this->client->request('GET', $link);
+        self::assertResponseStatusCodeSame(410);
+    }
+
+    public function testAProposalThatBreaksTheValuesIsNotAccepted(): void
+    {
+        $review = static::getContainer()->get(\App\Messaging\TranslationReview::class);
+        [$link] = $review->createLink('es', 'Elsa');
+        $key = 'Your answer for %date% is saved.';
+        if (!\in_array($key, \App\Messaging\Outgoing::SENTENCES, true)) {
+            $key = current(array_filter(\App\Messaging\Outgoing::SENTENCES, static fn (string $k) => str_contains($k, '%')));
+        }
+        self::assertSame(1, $review->propose($link, [\App\Messaging\TranslationReview::field(\App\Entity\TranslationProposal::SENTENCE, $key) => 'Sin valores'], []));
+        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=es');
+        $this->client->submit($crawler->filter('[aria-labelledby="review-proposals"]')->selectButton('Accepter')->form());
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('body', 'Cette proposition ne peut pas être acceptée telle quelle : Gardez les mêmes valeurs %…% que la phrase d’origine.');
+        self::assertFalse(static::getContainer()->get(\App\Messaging\Outgoing::class)->isModified($key, 'es'));
     }
 
     /** Every sentence sent through Outgoing is on the review page. */
@@ -110,6 +178,27 @@ final class MessagesTest extends WebTestCase
         }
         self::assertNotEmpty($found);
         self::assertSame([], array_values(array_diff(array_unique($found), \App\Messaging\Outgoing::SENTENCES)));
+    }
+
+    public function testTheLanguagesOfThePeopleAreCounted(): void
+    {
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $role = new \App\Entity\Role('Son');
+        $em->persist($role);
+        foreach (['Ana' => null, 'Basile' => 'fr', 'Carla' => 'de', 'Dieter' => 'de', 'Elsa' => 'es', 'Sans rôle' => 'pt'] as $name => $language) {
+            $person = new Person($name);
+            $person->setLanguage($language);
+            if ('Sans rôle' !== $name) {
+                $person->addRole($role);
+            }
+            $em->persist($person);
+        }
+        $em->flush();
+
+        $this->client->request('GET', '/parametres/messages');
+        self::assertSelectorTextSame('#readers', 'Personnes qui reçoivent les messages, par langue : français : 2, allemand : 2, espagnol : 1.');
+        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        self::assertSame(["English ·\u{a0}aucune personne", "Deutsch ·\u{a0}2 personnes", "Español ·\u{a0}1 personne", "Português ·\u{a0}aucune personne"], $crawler->filter('#languages a')->each(fn ($n) => $n->text()));
     }
 
     public function testTheListShowsEachMessageAndItsChannels(): void

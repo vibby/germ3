@@ -184,7 +184,7 @@ final class Messenger
     {
         // At the foot of every e-mail: with no way to answer the bot, it is the only path to their services and settings.
         $language = InLanguage::of($person);
-        $variables = ['text' => $text, 'links' => $links, 'footer' => null === $person->getId() ? [] : $this->personalLinks->create($person), 'language' => $language];
+        $variables = ['text' => $text, 'links' => $links, 'footer' => null === $person->getId() ? [] : $this->personalLinks->create($person), 'language' => $language, 'note' => $this->outgoing->to($person, 'These links are personal: do not forward this e-mail.')];
         // The e-mail's own words (the note on personal links) in the person's language.
         [$plain, $html] = $this->inLanguage->run($language, fn (): array => [
             $this->twig->render('messaging/email.txt.twig', $variables),

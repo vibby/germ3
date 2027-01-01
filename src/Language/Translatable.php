@@ -24,7 +24,8 @@ final class Translatable
      */
     public static function of(\Throwable $error): TranslatableMessage
     {
-        return method_exists($error, 'translatableText') ? $error->translatableText() : new TranslatableMessage($error->getMessage());
+        // Errors made with HasMessage keep their English key and values.
+        return method_exists($error, 'text') && ($text = $error->text()) instanceof TranslatableMessage ? $text : new TranslatableMessage($error->getMessage());
     }
 
     /** The French text of a translatable text, for a log or an error (getMessage). */

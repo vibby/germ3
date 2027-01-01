@@ -1,0 +1,39 @@
+{% extends 'password/_frame.html.twig' %}
+{% block title %}{{ 'Review of the translations'|trans }} · germ{% endblock %}
+{% block meta %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+    <twig:PageHeader title="Review of the translations" :intro="'Thank you for checking the %language% texts that germ sends. Each French text is followed by its translation: correct what sounds wrong, then send your corrections at the bottom of the page. Someone from the team checks them before using them.'|trans({'%language%': language_name})" />
+    {% if sent is not null %}
+        <twig:Alert :type="sent > 0 ? 'success' : 'info'" id="sent">{{ (sent > 0 ? '{1}Thank you: 1 correction sent.|]1,Inf[Thank you: %count% corrections sent.' : 'Nothing was sent: no text was changed.')|trans({'%count%': sent}) }}</twig:Alert>
+    {% endif %}
+    <form method="post" class="g-stack" id="review-form">
+        <input type="hidden" name="_token" value="{{ csrf_token('review') }}">
+        {% for section in sections %}
+            <section class="g-section g-stack" aria-labelledby="r-{{ section.code }}">
+                <h2 id="r-{{ section.code }}" class="u-font--secondary--m">{{ section.title|trans }}</h2>
+                {% for row in section.rows %}
+                    <div class="g-review-row">
+                        <p class="g-help">{{ row.part|trans }}{% if row.field is null %} · {{ 'fixed with the text, to be corrected in its comment'|trans }}{% endif %}</p>
+                        <p lang="fr" class="g-review__text g-review-row__french">{{ row.fr }}</p>
+                        {% if row.field %}
+                            <label class="g-field">
+                                <span class="g-field__label">{{ 'In %language%'|trans({'%language%': language_name}) }}</span>
+                                <textarea name="text[{{ row.field }}]" lang="{{ language }}" rows="{{ row.other|length > 120 ? 6 : 2 }}" maxlength="{{ max }}">{{ row.other }}</textarea>
+                            </label>
+                            <label class="g-field">
+                                <span class="g-field__label">{{ 'Comment (facultative)'|trans }}</span>
+                                <input type="text" name="comment[{{ row.field }}]" maxlength="{{ max }}">
+                            </label>
+                        {% else %}
+                            <p lang="{{ language }}" class="g-review__text">{{ row.other }}</p>
+                        {% endif %}
+                    </div>
+                {% endfor %}
+            </section>
+        {% endfor %}
+        <p class="g-help">{{ 'Keep the words between % signs (%name%, %date%…) as they are: germ replaces them.'|trans }}</p>
+        <twig:Actions><twig:Alps:Button>{{ 'Send my corrections'|trans }}</twig:Alps:Button></twig:Actions>
+    </form>
+    <p class="g-help">{{ 'This link works until %date%.'|trans({'%date%': until}) }}</p>
+{% endblock %}
+{% block footer %}{% endblock %}

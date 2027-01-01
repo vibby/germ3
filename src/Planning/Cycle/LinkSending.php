@@ -91,7 +91,7 @@ final class LinkSending implements CycleStep
         }
         // Everything failed: the template is probably not approved. The step will run again.
         if (0 === $reached && [] !== $failures) {
-            throw new \RuntimeException(sprintf('aucun lien envoyé (%s).', reset($failures)));
+            throw \App\Language\Failure::translatable('No link sent (%error%).', ['%error%' => (string) reset($failures)]);
         }
 
         $summary = 0 === $reached ? (new Summary())->with('No link sent.') : (new Summary())->with('%count% link(s) sent: %channels%.', ['%count%' => (string) $reached, '%channels%' => Summary::byChannel($byChannel)]);

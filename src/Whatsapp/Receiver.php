@@ -33,6 +33,7 @@ final class Receiver
         private readonly LoggerInterface $logger,
         private readonly Replacements $replacements,
         private readonly PersonalSpace $personalSpace,
+        private readonly TemplateEvents $templateEvents,
     ) {
     }
 
@@ -45,6 +46,10 @@ final class Receiver
         foreach (self::listReply($notification, 'entry') as $entry) {
             foreach (self::listReply($entry, 'changes') as $change) {
                 $value = $change['value'] ?? null;
+                if ('message_template_status_update' === ($change['field'] ?? null) && \is_array($value)) {
+                    $this->templateEvents->record($value);
+                    continue;
+                }
                 if ('messages' !== ($change['field'] ?? null) || !\is_array($value)) {
                     continue;
                 }

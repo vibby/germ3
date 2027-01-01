@@ -25,6 +25,28 @@ class PersonRepository extends ServiceEntityRepository
      *
      * @return array{people: list<\App\Entity\Person>, total: int}
      */
+    /**
+     * How many people receive the assistant's messages (those with a role) in each language, most first.
+     *
+     * @return array<string, int> by language code, French for those who chose none
+     */
+    public function countByLanguage(): array
+    {
+        $rows = $this->createQueryBuilder('p')
+            ->select('p.language AS language, COUNT(DISTINCT p.id) AS n')
+            ->innerJoin('p.roles', 'r')
+            ->groupBy('p.language')
+            ->getQuery()->getArrayResult();
+        $count = [];
+        foreach ($rows as $row) {
+            $language = $row['language'] ?? 'fr';
+            $count[$language] = ($count[$language] ?? 0) + (int) $row['n'];
+        }
+        arsort($count);
+
+        return $count;
+    }
+
     public function search(string $name, ?int $roleId, int $page, int $perPage): array
     {
         $query = $this->filtered($name, $roleId);

@@ -56,9 +56,9 @@ final class WhatsappWebhookTest extends WebTestCase
     }
 
     /** @param array<mixed> $value */
-    private function notifier(array $value, ?string $secret = self::SECRET): int
+    private function notifier(array $value, ?string $secret = self::SECRET, string $field = 'messages'): int
     {
-        $body = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => 'messages', 'value' => $value]]]]]);
+        $body = json_encode(['object' => 'whatsapp_business_account', 'entry' => [['id' => '1', 'changes' => [['field' => $field, 'value' => $value]]]]]);
         $headers = null === $secret ? [] : ['HTTP_X_HUB_SIGNATURE_256' => 'sha256='.hash_hmac('sha256', $body, $secret)];
         $this->client->request('POST', '/webhook/whatsapp', server: ['CONTENT_TYPE' => 'application/json'] + $headers, content: $body);
 
@@ -80,6 +80,30 @@ final class WhatsappWebhookTest extends WebTestCase
         $this->em->clear();
 
         return $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findBy([], ['id' => 'ASC']);
+    }
+
+    public function testMetasAnswerOnALanguageIsAnAlert(): void
+    {
+        $this->configure();
+        $event = fn (string $event, string $language, string $name = \App\Planning\Cycle\LinkSending::TEMPLATE, string $reason = 'NONE') => $this->notifier(
+            ['event' => $event, 'message_template_id' => 12, 'message_template_name' => $name, 'message_template_language' => $language, 'reason' => $reason],
+            field: 'message_template_status_update',
+        );
+
+        self::assertSame(200, $event('APPROVED', 'de'));
+        self::assertSame(200, $event('REJECTED', 'pt_PT', reason: 'INCORRECT_CATEGORY'));
+        // Under review, another template of the account, a language germ does not send: nothing to say.
+        $event('PENDING', 'es');
+        $event('APPROVED', 'en', 'un_autre_modele');
+        $event('APPROVED', 'it');
+
+        $alerts = $this->em->getRepository(\App\Entity\Alert::class)->findBy([], ['id' => 'ASC']);
+        self::assertSame([
+            '« Lien des disponibilités », version en allemand : approuvée par Meta. WhatsApp l’envoie désormais dans cette langue.',
+            '« Lien des disponibilités », version en portugais : refusée par Meta (raison : INCORRECT_CATEGORY). Corrigez le texte dans son onglet de langue et enregistrez-le à nouveau.',
+        ], array_map(fn (\App\Entity\Alert $a) => $a->getMessage(), $alerts));
+        self::assertNull($alerts[0]->getQuarter());
+        self::assertSame('“Availability link”, German version: approved by Meta. WhatsApp now sends it in this language.', static::getContainer()->get(\App\Planning\Alerts::class)->of($alerts[0], 'en'));
     }
 
     public function testAddressVerification(): void

@@ -37,7 +37,7 @@ final class AutoFill implements CycleStep
     public function run(QuarterPeriod $period): Summary
     {
         $quarter = $this->generator->quarterOf($period)
-            ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
+            ?? throw new \App\Language\Failure('No Google Sheet is linked to this quarter.');
         // The last entries made by hand in the Sheet count.
         $this->synchronizer->pull($quarter);
 

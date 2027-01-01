@@ -13,4 +13,19 @@ class AlertRepository extends ServiceEntityRepository
     {
         parent::__construct($registry, \App\Entity\Alert::class);
     }
+
+    /**
+     * Alerts not handled yet: the quarter's, and those of no quarter (Meta's answers on the templates).
+     *
+     * @return list<Alert>
+     */
+    public function toHandle(\App\Entity\Quarter $quarter): array
+    {
+        return $this->createQueryBuilder('a')
+            ->where('a.handledAt IS NULL')
+            ->andWhere('a.quarter = :quarter OR a.quarter IS NULL')
+            ->setParameter('quarter', $quarter)
+            ->orderBy('a.id', 'DESC')
+            ->getQuery()->getResult();
+    }
 }

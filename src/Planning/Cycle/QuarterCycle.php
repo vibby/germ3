@@ -88,7 +88,11 @@ final class QuarterCycle
                 'state' => $state,
                 'on' => isset($note['le']) ? new \DateTimeImmutable($note['le']) : null,
                 // In the page's language when the step kept its sentences, otherwise the French text of before.
-                'detail' => isset($note['sentences']) ? $this->alerts->summary(new Summary($note['sentences'])) : ($note['faite'] ?? $note['erreur'] ?? null),
+                'detail' => match (true) {
+                    isset($note['faite']) => isset($note['sentences']) ? $this->alerts->summary(new Summary($note['sentences'])) : $note['faite'],
+                    isset($note['failure']) => $this->alerts->summary(new Summary([$note['failure']])),
+                    default => $note['erreur'] ?? null,
+                },
             ];
         }
 
@@ -119,7 +123,7 @@ final class QuarterCycle
             try {
                 $result['done'][] = $period->label().' : '.$this->alerts->summary($this->run($step['code'], $period), 'fr');
             } catch (\Throwable $e) {
-                $result['errors'][] = $period->label().', '.mb_strtolower(\App\Language\Translatable::french($step['label'])).' : '.$e->getMessage();
+                $result['errors'][] = $period->label().', '.mb_strtolower(\App\Language\Translatable::french($step['label'])).' : '.\App\Language\Translatable::inFrench(\App\Language\Translatable::of($e));
                 break;
             }
         }
@@ -136,11 +140,12 @@ final class QuarterCycle
     /** Runs a step, by hand or through the hourly task, and notes the result. */
     private function run(string $code, QuarterPeriod $period): Summary
     {
-        $action = $this->actions[$code] ?? throw new \InvalidArgumentException('Cette étape n’est pas encore programmée dans germ.');
+        $action = $this->actions[$code] ?? throw new \InvalidArgumentException('This step is not programmed in germ yet.');
         try {
             $summary = $action->run($period);
         } catch (\Throwable $e) {
-            $this->record($period, $code, ['erreur' => $e->getMessage()]);
+            $failure = self::sentence(\App\Language\Translatable::of($e));
+            $this->record($period, $code, ['erreur' => $this->alerts->summary(new Summary([$failure]), 'fr'), 'failure' => $failure]);
             throw $e;
         }
         $this->record($period, $code, ['faite' => $this->alerts->summary($summary, 'fr'), 'sentences' => $summary->sentences]);
@@ -148,7 +153,21 @@ final class QuarterCycle
         return $summary;
     }
 
-    /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>}>> stored as is (French keys of before) */
+    /**
+     * An error's text as a sentence to keep (key and values), its values translatable too; an error from
+     * elsewhere (Meta, Google…) has no key and stays as it is.
+     *
+     * @return array{trans: string, values: array<string, mixed>}
+     */
+    private static function sentence(\Symfony\Component\Translation\TranslatableMessage $text): array
+    {
+        return \App\Planning\Alerts::trans($text->getMessage(), array_map(
+            static fn (mixed $v): mixed => $v instanceof \Symfony\Component\Translation\TranslatableMessage ? self::sentence($v) : (\is_scalar($v) || $v instanceof \Stringable ? (string) $v : ''),
+            $text->getParameters(),
+        ));
+    }
+
+    /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>, failure?: array{trans: string, values: array<string, mixed>}}>> stored as is (French keys of before) */
     private function state(): array
     {
         $state = json_decode((string) $this->settings->read(self::SETTING_STATE), true);
@@ -156,7 +175,7 @@ final class QuarterCycle
         return \is_array($state) ? $state : [];
     }
 
-    /** @param array{faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>} $note */
+    /** @param array{faite?: string, erreur?: string, sentences?: list<array{trans: string, values: array<string, mixed>}>, failure?: array{trans: string, values: array<string, mixed>}} $note */
     private function record(QuarterPeriod $period, string $code, array $note): void
     {
         $state = $this->state();

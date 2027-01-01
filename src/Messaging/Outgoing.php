@@ -39,13 +39,49 @@ final class Outgoing
         "%duty%: not confirmed yet.\nCan’t come? Tell the schedule assistant, or use your services page.",
     ];
 
-    public function __construct(private readonly TranslatorInterface $translator)
-    {
+    public function __construct(
+        private readonly TranslatorInterface $translator,
+        private readonly \App\Settings\Settings $settings,
+    ) {
     }
 
     /** @param array<string, string|int> $values */
     public function to(\App\Entity\Person $person, string $text, array $values = []): string
     {
-        return $this->translator->trans($text, $values, null, InLanguage::of($person));
+        $language = InLanguage::of($person);
+        $own = $this->own($text, $language);
+
+        return null === $own
+            ? $this->translator->trans($text, $values, null, $language)
+            : strtr($own, array_map(static fn (string|int $v): string => (string) $v, $values));
+    }
+
+    /** The sentence in a language, with its %values% still in it: the one saved in germ, or the translation shipped. */
+    public function text(string $key, string $language): string
+    {
+        return $this->own($key, $language) ?? $this->translator->trans($key, [], null, $language);
+    }
+
+    public function isModified(string $key, string $language): bool
+    {
+        return null !== $this->own($key, $language);
+    }
+
+    /** Keeps a corrected sentence; the shipped translation again if it is the same. */
+    public function save(string $key, string $language, string $text): void
+    {
+        $this->settings->write(self::setting($key, $language), $text === $this->translator->trans($key, [], null, $language) ? '' : $text);
+    }
+
+    private function own(string $key, string $language): ?string
+    {
+        $text = $this->settings->read(self::setting($key, $language));
+
+        return null === $text || '' === $text ? null : $text;
+    }
+
+    private static function setting(string $key, string $language): string
+    {
+        return 'sentence_'.$language.'_'.sha1($key);
     }
 }
