@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** "Forgotten password" link: single-use, valid for an hour. Only its fingerprint is kept. */
 #[ORM\Entity(repositoryClass: \App\Repository\PasswordResetTokenRepository::class)]
-#[ORM\Table(name: 'jeton_mot_de_passe')]
+#[ORM\Table(name: 'password_reset_token')]
 class PasswordResetToken
 {
     #[ORM\Id]
@@ -16,19 +16,19 @@ class PasswordResetToken
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
-    #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
+    #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
     private string $fingerprint;
 
-    #[ORM\Column(name: 'cree_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(name: 'expire_le')]
+    #[ORM\Column(name: 'expires_at')]
     private \DateTimeImmutable $expiresAt;
 
-    #[ORM\Column(name: 'utilise_le', nullable: true)]
+    #[ORM\Column(name: 'used_at', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
     public function __construct(\App\Entity\Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)

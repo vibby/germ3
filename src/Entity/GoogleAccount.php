@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** The Google authorization given by the Sheets' owner (only one). */
 #[ORM\Entity(repositoryClass: \App\Repository\GoogleAccountRepository::class)]
-#[ORM\Table(name: 'compte_google')]
+#[ORM\Table(name: 'google_account')]
 class GoogleAccount
 {
     #[ORM\Id]
@@ -16,10 +16,10 @@ class GoogleAccount
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'jeton_de_renouvellement', type: Types::TEXT)]
+    #[ORM\Column(name: 'refresh_token', type: Types::TEXT)]
     private string $refreshToken;
 
-    #[ORM\Column(name: 'connecte_le')]
+    #[ORM\Column(name: 'connected_at')]
     private \DateTimeImmutable $connectedAt;
 
     public function __construct(string $renewalToken)

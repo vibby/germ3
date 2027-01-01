@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  * fingerprint is kept: a copy of the database does not give the links.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\AvailabilityLinkRepository::class)]
-#[ORM\Table(name: 'lien_disponibilites')]
+#[ORM\Table(name: 'availability_link')]
 class AvailabilityLink
 {
     #[ORM\Id]
@@ -19,24 +19,24 @@ class AvailabilityLink
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
     /** « 2027-T2 » */
-    #[ORM\Column(name: 'periode', length: 7)]
+    #[ORM\Column(name: 'period', length: 7)]
     private string $period;
 
     /** SHA-256 of the token. */
-    #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
+    #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
     private string $fingerprint;
 
-    #[ORM\Column(name: 'cree_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(name: 'expire_le')]
+    #[ORM\Column(name: 'expires_at')]
     private \DateTimeImmutable $expiresAt;
 
-    #[ORM\Column(name: 'revoque_le', nullable: true)]
+    #[ORM\Column(name: 'revoked_at', nullable: true)]
     private ?\DateTimeImmutable $revokedAt = null;
 
     public function __construct(\App\Entity\Person $person, string $period, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)

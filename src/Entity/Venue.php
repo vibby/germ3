@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** A place of worship: Nantes, Nord Loire, Les Brouzils. Each person has one. */
 #[ORM\Entity(repositoryClass: \App\Repository\VenueRepository::class)]
-#[ORM\Table(name: 'lieu')]
+#[ORM\Table(name: 'venue')]
 class Venue
 {
     #[ORM\Id]
@@ -15,14 +15,14 @@ class Venue
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'nom', length: 100, unique: true)]
+    #[ORM\Column(name: 'name', length: 100, unique: true)]
     private string $name;
 
     /** The venue of a person who has not been given one yet. */
-    #[ORM\Column(name: 'par_defaut', options: ['default' => false])]
+    #[ORM\Column(name: 'is_default', options: ['default' => false])]
     private bool $isDefault;
 
-    #[ORM\Column(name: 'ordre')]
+    #[ORM\Column(name: 'sort_order')]
     private int $rank;
 
     public function __construct(string $name, int $order = 0, bool $byDefault = false)

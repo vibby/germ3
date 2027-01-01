@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** Log of the messages sent, or refused, to a person for a Saturday, by WhatsApp, e-mail or Telegram. */
 #[ORM\Entity(repositoryClass: \App\Repository\SentMessageRepository::class)]
-#[ORM\Table(name: 'message_whatsapp')]
+#[ORM\Table(name: 'sent_message')]
 class SentMessage
 {
     /** States announced by Meta, from the least to the most advanced. */
@@ -20,44 +20,44 @@ class SentMessage
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
     #[ORM\Column(name: 'date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
 
-    #[ORM\Column(name: 'texte', type: Types::TEXT)]
+    #[ORM\Column(name: 'text', type: Types::TEXT)]
     private string $text;
 
     /** Id at Meta, to follow the message's delivery. */
-    #[ORM\Column(name: 'identifiant', length: 255, nullable: true)]
+    #[ORM\Column(name: 'external_id', length: 255, nullable: true)]
     private ?string $externalId = null;
 
-    #[ORM\Column(name: 'erreur', type: Types::TEXT, nullable: true)]
+    #[ORM\Column(name: 'error', type: Types::TEXT, nullable: true)]
     private ?string $error = null;
 
     /** Last known state; null as long as Meta has announced nothing. */
-    #[ORM\Column(name: 'etat', length: 16, nullable: true)]
+    #[ORM\Column(name: 'state', length: 16, nullable: true)]
     private ?string $state = null;
 
-    #[ORM\Column(name: 'cree_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
     /** The replacement request this message carries, if it carries one. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'demande_id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'request_id', nullable: true, onDelete: 'SET NULL')]
     private ?\App\Entity\ReplacementRequest $request = null;
 
     /** Something other than a service reminder, for instance SUBJECT_AVAILABILITY. */
-    #[ORM\Column(name: 'sujet', length: 20, nullable: true)]
+    #[ORM\Column(name: 'subject', length: 20, nullable: true)]
     private ?string $subject = null;
 
     /** Person::CHANNEL_WHATSAPP, CHANNEL_EMAIL or CHANNEL_TELEGRAM. */
-    #[ORM\Column(name: 'canal', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
+    #[ORM\Column(name: 'channel', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
     private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
 
     /** SHA-256 fingerprint of the token for the answers of an e-mail or a Telegram message (the token is not kept). */
-    #[ORM\Column(name: 'jeton_reponse', length: 64, unique: true, nullable: true)]
+    #[ORM\Column(name: 'reply_token', length: 64, unique: true, nullable: true)]
     private ?string $replyToken = null;
 
     public const SUBJECT_AVAILABILITY = 'disponibilites';

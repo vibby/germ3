@@ -9,8 +9,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** A slot of a position, on a Saturday. */
 #[ORM\Entity(repositoryClass: \App\Repository\AssignmentRepository::class)]
-#[ORM\Table(name: 'affectation')]
-#[ORM\UniqueConstraint(name: 'affectation_place', columns: ['trimestre_id', 'date', 'poste_id', 'position'])]
+#[ORM\Table(name: 'assignment')]
+#[ORM\UniqueConstraint(name: 'assignment_slot', columns: ['quarter_id', 'date', 'duty_id', 'position'])]
 class Assignment
 {
     public const BY_SHEET = 'sheet';
@@ -22,14 +22,14 @@ class Assignment
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'trimestre_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'quarter_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Quarter $quarter;
 
     #[ORM\Column(name: 'date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'poste_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'duty_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Duty $duty;
 
     /** 0 for the position's first slot, 1 for the second… */
@@ -38,11 +38,11 @@ class Assignment
 
     /** Null if the name written in the Sheet matches nobody known. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'person_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Person $person = null;
 
     /** The name as written in the Sheet (or the text of a note). */
-    #[ORM\Column(name: 'nom_dans_le_sheet', length: 255)]
+    #[ORM\Column(name: 'name_in_sheet', length: 255)]
     private string $nameInSheet;
 
     /**
@@ -52,17 +52,17 @@ class Assignment
     #[ORM\Column(name: 'note', options: ['default' => false])]
     private bool $note = false;
 
-    #[ORM\Column(name: 'statut', length: 20, enumType: Status::class)]
+    #[ORM\Column(name: 'status', length: 20, enumType: Status::class)]
     private Status $status = Status::Planned;
 
-    #[ORM\Column(name: 'modifiee_par', length: 20)]
+    #[ORM\Column(name: 'modified_by', length: 20)]
     private string $modifiedBy = self::BY_SHEET;
 
     /** A coordinator keeps the person in this slot although they do not hold the position. */
-    #[ORM\Column(name: 'sans_poste_accepte', options: ['default' => false])]
+    #[ORM\Column(name: 'accepted_without_duty', options: ['default' => false])]
     private bool $acceptedWithoutDuty = false;
 
-    #[ORM\Column(name: 'modifiee_le')]
+    #[ORM\Column(name: 'modified_at')]
     private \DateTimeImmutable $modifiedAt;
 
     public function __construct(\App\Entity\Quarter $quarter, \DateTimeImmutable $date, \App\Entity\Duty $duty, int $position)

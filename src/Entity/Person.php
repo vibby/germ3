@@ -11,7 +11,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 #[ORM\Entity(repositoryClass: \App\Repository\PersonRepository::class)]
-#[ORM\Table(name: 'personne')]
+#[ORM\Table(name: 'person')]
 class Person
 {
     #[ORM\Id]
@@ -20,7 +20,7 @@ class Person
     private ?int $id = null;
 
     /** Name as written in the Sheet, normalised (capitals). */
-    #[ORM\Column(name: 'nom', length: 100, unique: true)]
+    #[ORM\Column(name: 'name', length: 100, unique: true)]
     private string $name;
 
     /**
@@ -29,10 +29,10 @@ class Person
      * message, to complete. The schedule name ($name) is taken from them (see
      * App\People\ScheduleName).
      */
-    #[ORM\Column(name: 'prenom', length: 100, nullable: true)]
+    #[ORM\Column(name: 'first_name', length: 100, nullable: true)]
     private ?string $firstName = null;
 
-    #[ORM\Column(name: 'nom_de_famille', length: 100, nullable: true)]
+    #[ORM\Column(name: 'last_name', length: 100, nullable: true)]
     private ?string $lastName = null;
 
     /** Other spellings met in the Sheet. @var list<string> */
@@ -41,23 +41,23 @@ class Person
 
     /** Place of worship; without a venue, the person belongs to the default venue. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'lieu_id', onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'venue_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Venue $venue = null;
 
     /** Roles the person can hold. @var Collection<int, Role> */
     #[ORM\ManyToMany(targetEntity: Role::class)]
     #[ORM\OrderBy(['label' => 'ASC'])]
-    #[ORM\JoinTable(name: 'personne_role', joinColumns: [new ORM\JoinColumn(name: 'personne_id', referencedColumnName: 'id', onDelete: 'CASCADE')], inverseJoinColumns: [new ORM\InverseJoinColumn(name: 'role_id', referencedColumnName: 'id', onDelete: 'CASCADE')])]
+    #[ORM\JoinTable(name: 'person_role', joinColumns: [new ORM\JoinColumn(name: 'person_id', referencedColumnName: 'id', onDelete: 'CASCADE')], inverseJoinColumns: [new ORM\InverseJoinColumn(name: 'role_id', referencedColumnName: 'id', onDelete: 'CASCADE')])]
     private Collection $roles;
 
     /** Postal address: number and street, postcode, town. */
-    #[ORM\Column(name: 'rue', length: 200, nullable: true)]
+    #[ORM\Column(name: 'street', length: 200, nullable: true)]
     private ?string $street = null;
 
-    #[ORM\Column(name: 'code_postal', length: 10, nullable: true)]
+    #[ORM\Column(name: 'postcode', length: 10, nullable: true)]
     private ?string $postcode = null;
 
-    #[ORM\Column(name: 'commune', length: 100, nullable: true)]
+    #[ORM\Column(name: 'town', length: 100, nullable: true)]
     private ?string $town = null;
 
     /** GPS coordinates (WGS 84), found from the address or entered; both, or neither. */
@@ -68,15 +68,15 @@ class Person
     private ?float $longitude = null;
 
     /** In international format ("+33…"), for WhatsApp. */
-    #[ORM\Column(name: 'telephone', length: 16, nullable: true)]
+    #[ORM\Column(name: 'phone', length: 16, nullable: true)]
     private ?string $phone = null;
 
     /** Date on which the person agreed to receive WhatsApp messages. */
-    #[ORM\Column(name: 'accord_whatsapp_le', nullable: true)]
+    #[ORM\Column(name: 'whatsapp_consent_at', nullable: true)]
     private ?\DateTimeImmutable $whatsappConsentAt = null;
 
     /** How the person receives the schedule's messages: CHANNEL_WHATSAPP, CHANNEL_EMAIL or CHANNEL_TELEGRAM. */
-    #[ORM\Column(name: 'canal', length: 10, options: ['default' => self::CHANNEL_WHATSAPP])]
+    #[ORM\Column(name: 'channel', length: 10, options: ['default' => self::CHANNEL_WHATSAPP])]
     private string $channel = self::CHANNEL_WHATSAPP;
 
     public const CHANNEL_WHATSAPP = 'whatsapp';
@@ -85,39 +85,39 @@ class Person
     public const CHANNELS = [self::CHANNEL_WHATSAPP => 'WhatsApp', self::CHANNEL_EMAIL => 'E-mail', self::CHANNEL_TELEGRAM => 'Telegram'];
 
     /** SHA-256 fingerprint of the token of the link where the person chooses how to receive messages. */
-    #[ORM\Column(name: 'inscription_jeton', length: 64, unique: true, nullable: true)]
+    #[ORM\Column(name: 'signup_token', length: 64, unique: true, nullable: true)]
     private ?string $signupToken = null;
 
-    #[ORM\Column(name: 'inscription_expire_le', nullable: true)]
+    #[ORM\Column(name: 'signup_expires_at', nullable: true)]
     private ?\DateTimeImmutable $signupExpiresAt = null;
 
     /** Last invitation sent to choose their messages. */
-    #[ORM\Column(name: 'invitee_le', nullable: true)]
+    #[ORM\Column(name: 'invited_at', nullable: true)]
     private ?\DateTimeImmutable $invitedAt = null;
 
     /** Last time the person made their choices themselves. */
-    #[ORM\Column(name: 'inscrite_le', nullable: true)]
+    #[ORM\Column(name: 'signed_up_at', nullable: true)]
     private ?\DateTimeImmutable $signedUpAt = null;
 
     /** Conversation with the Telegram bot, known when the person opened it through their link. */
     #[ORM\Column(name: 'telegram_chat', length: 32, nullable: true)]
     private ?string $telegramChat = null;
 
-    #[ORM\Column(name: 'telegram_reli_le', nullable: true)]
+    #[ORM\Column(name: 'telegram_linked_at', nullable: true)]
     private ?\DateTimeImmutable $telegramLinkedAt = null;
 
     /** SHA-256 fingerprint of the token of the link to sign up to the bot (the token is not kept). */
-    #[ORM\Column(name: 'telegram_jeton', length: 64, unique: true, nullable: true)]
+    #[ORM\Column(name: 'telegram_token', length: 64, unique: true, nullable: true)]
     private ?string $telegramToken = null;
 
-    #[ORM\Column(name: 'telegram_jeton_expire_le', nullable: true)]
+    #[ORM\Column(name: 'telegram_token_expires_at', nullable: true)]
     private ?\DateTimeImmutable $telegramTokenExpiresAt = null;
 
     /** Version of the calendar link: changing it makes the old link unusable (see App\Calendar\Calendar). */
-    #[ORM\Column(name: 'agenda_version', options: ['default' => 1])]
+    #[ORM\Column(name: 'calendar_version', options: ['default' => 1])]
     private int $calendarVersion = 1;
 
-    #[ORM\Column(name: 'creee_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
     /**
@@ -125,7 +125,7 @@ class Person
      * No "SET NULL": deleting a department must not make anyone a super admin.
      */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'departement_id', onDelete: 'RESTRICT')]
+    #[ORM\JoinColumn(name: 'department_id', onDelete: 'RESTRICT')]
     private ?\App\Entity\Department $department = null;
 
     /** Member of the admin group: can log in to germ. */
@@ -140,11 +140,11 @@ class Person
      * Language of their e-mails (fr, en, de, es, pt), kept when the person uses
      * their personal pages or chosen on their record; null: French.
      */
-    #[ORM\Column(name: 'langue', length: 5, nullable: true)]
+    #[ORM\Column(name: 'language', length: 5, nullable: true)]
     private ?string $language = null;
 
     /** Password hash (never the password itself). */
-    #[ORM\Column(name: 'mot_de_passe', nullable: true)]
+    #[ORM\Column(name: 'password', nullable: true)]
     private ?string $password = null;
 
     public function __construct(string $name)

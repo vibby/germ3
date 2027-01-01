@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
  * deleted in both cases.
  */
 #[ORM\Entity]
-#[ORM\Table(name: 'demande_inscription')]
+#[ORM\Table(name: 'signup_request')]
 class SignupRequest
 {
     #[ORM\Id]
@@ -19,23 +19,23 @@ class SignupRequest
     private ?int $id = null;
 
     /** "First name Surname", as the person wrote it. */
-    #[ORM\Column(name: 'nom', length: 201)]
+    #[ORM\Column(name: 'name', length: 201)]
     private string $name;
 
-    #[ORM\Column(name: 'prenom', length: 100, nullable: true)]
+    #[ORM\Column(name: 'first_name', length: 100, nullable: true)]
     private ?string $firstName = null;
 
-    #[ORM\Column(name: 'nom_de_famille', length: 100, nullable: true)]
+    #[ORM\Column(name: 'last_name', length: 100, nullable: true)]
     private ?string $lastName = null;
 
     #[ORM\Column(name: 'email', length: 180)]
     private string $email;
 
-    #[ORM\Column(name: 'cree_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
     /** Language of the page where the person made their request. */
-    #[ORM\Column(name: 'langue', length: 5, nullable: true)]
+    #[ORM\Column(name: 'language', length: 5, nullable: true)]
     private ?string $language = null;
 
     public function __construct(string $firstName, string $lastName, string $email, \DateTimeImmutable $createdAt, ?string $language = null)

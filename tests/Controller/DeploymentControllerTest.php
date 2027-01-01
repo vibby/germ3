@@ -28,6 +28,6 @@ final class DeploymentControllerTest extends WebTestCase
         $client->request('POST', '/_deploiement/migrations', server: ['HTTP_X_DEPLOIEMENT_JETON' => 'jeton-de-test-0123456789abcdef0123456789']);
 
         self::assertResponseIsSuccessful();
-        self::assertContains('affectation', $login->createSchemaManager()->listTableNames());
+        self::assertContains('assignment', $login->createSchemaManager()->listTableNames());
     }
 }

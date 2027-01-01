@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * week by one or more people of the event's venue.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\DutyRepository::class)]
-#[ORM\Table(name: 'poste')]
+#[ORM\Table(name: 'duty')]
 class Duty
 {
     #[ORM\Id]
@@ -20,11 +20,11 @@ class Duty
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'evenement_id', nullable: false)]
+    #[ORM\JoinColumn(name: 'event_id', nullable: false)]
     private \App\Entity\Event $event;
 
     /** Stable id, which does not change when the position is renamed. */
-    #[ORM\Column(name: 'cle', length: 60, unique: true)]
+    #[ORM\Column(name: 'duty_key', length: 60, unique: true)]
     private string $key;
 
     /** What one must be able to do; the position takes its name. */
@@ -33,20 +33,20 @@ class Duty
     private Role $role;
 
     /** Label of the row in column B of the Sheet; "*" at the end accepts any continuation. */
-    #[ORM\Column(name: 'libelle_sheet', length: 100)]
+    #[ORM\Column(name: 'sheet_label', length: 100)]
     private string $sheetLabel;
 
     /** Nombre de personnes attendues chaque samedi. */
-    #[ORM\Column(name: 'places')]
+    #[ORM\Column(name: 'slots')]
     private int $slots;
 
     /** The department that fills this position; null: super admins only. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'departement_id', onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'department_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Department $department = null;
 
     /** Display order in the schedule. */
-    #[ORM\Column(name: 'ordre')]
+    #[ORM\Column(name: 'sort_order')]
     private int $rank;
 
     /** @param Role|string $role a name creates a new role */

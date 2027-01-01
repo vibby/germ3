@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
  * opens their settings and their next services. Only the fingerprint is kept.
  */
 #[ORM\Entity]
-#[ORM\Table(name: 'lien_personnel')]
+#[ORM\Table(name: 'personal_link')]
 class PersonalLink
 {
     #[ORM\Id]
@@ -18,17 +18,17 @@ class PersonalLink
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
     /** SHA-256 of the token. */
-    #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
+    #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
     private string $fingerprint;
 
-    #[ORM\Column(name: 'cree_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(name: 'expire_le')]
+    #[ORM\Column(name: 'expires_at')]
     private \DateTimeImmutable $expiresAt;
 
     public function __construct(\App\Entity\Person $person, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)

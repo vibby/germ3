@@ -23,27 +23,27 @@ class Invitation
 
     /** The record to attach the account to; otherwise, a record is created. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', nullable: true, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', nullable: true, onDelete: 'CASCADE')]
     private ?\App\Entity\Person $person;
 
-    #[ORM\Column(name: 'invite_par', length: 100)]
+    #[ORM\Column(name: 'invited_by', length: 100)]
     private string $invitedBy;
 
     /** The future coordinator's department; null: super admin. Deleting the department cancels the invitation. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'departement_id', onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'department_id', onDelete: 'CASCADE')]
     private ?\App\Entity\Department $department = null;
 
-    #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
+    #[ORM\Column(name: 'fingerprint', length: 64, unique: true)]
     private string $fingerprint;
 
-    #[ORM\Column(name: 'cree_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(name: 'expire_le')]
+    #[ORM\Column(name: 'expires_at')]
     private \DateTimeImmutable $expiresAt;
 
-    #[ORM\Column(name: 'utilise_le', nullable: true)]
+    #[ORM\Column(name: 'used_at', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
     public function __construct(string $email, ?\App\Entity\Person $person, string $invitedBy, string $fingerprint, \DateTimeImmutable $createdAt, \DateTimeImmutable $expiresAt)

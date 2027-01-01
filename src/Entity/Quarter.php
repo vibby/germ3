@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** A quarter = a Google Sheet file. */
 #[ORM\Entity(repositoryClass: \App\Repository\QuarterRepository::class)]
-#[ORM\Table(name: 'trimestre')]
+#[ORM\Table(name: 'quarter')]
 class Quarter
 {
     #[ORM\Id]
@@ -16,7 +16,7 @@ class Quarter
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'libelle', length: 100)]
+    #[ORM\Column(name: 'label', length: 100)]
     private string $label;
 
     /** Null once the quarter is unlinked from its Google Sheet: the schedule then lives only in germ. */
@@ -24,14 +24,14 @@ class Quarter
     private ?string $spreadsheetId;
 
     /** date (Y-m-d) => programmes particuliers. @var array<string, list<string>> */
-    #[ORM\Column(name: 'programmes', type: Types::JSON)]
+    #[ORM\Column(name: 'programs', type: Types::JSON)]
     private array $programs = [];
 
     /** Saturdays read in the Sheet. @var list<string> */
-    #[ORM\Column(name: 'samedis', type: Types::JSON)]
+    #[ORM\Column(name: 'saturdays', type: Types::JSON)]
     private array $saturdays = [];
 
-    #[ORM\Column(name: 'derniere_synchro', nullable: true)]
+    #[ORM\Column(name: 'last_sync', nullable: true)]
     private ?\DateTimeImmutable $lastSync = null;
 
     public function __construct(string $label, string $spreadsheetId)

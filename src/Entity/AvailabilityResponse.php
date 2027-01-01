@@ -12,8 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
  * on every Saturday without an answer, they are available.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\AvailabilityResponseRepository::class)]
-#[ORM\Table(name: 'reponse_disponibilites')]
-#[ORM\UniqueConstraint(name: 'reponse_unique', columns: ['personne_id', 'periode'])]
+#[ORM\Table(name: 'availability_response')]
+#[ORM\UniqueConstraint(name: 'availability_response_unique', columns: ['person_id', 'period'])]
 class AvailabilityResponse
 {
     #[ORM\Id]
@@ -22,26 +22,26 @@ class AvailabilityResponse
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
     /** « 2027-T2 » */
-    #[ORM\Column(name: 'periode', length: 7)]
+    #[ORM\Column(name: 'period', length: 7)]
     private string $period;
 
     /** @var list<string> Y-m-d */
-    #[ORM\Column(name: 'indisponible', type: Types::JSON)]
+    #[ORM\Column(name: 'unavailable', type: Types::JSON)]
     private array $unavailable = [];
 
     /** "I don't know yet" Saturdays. @var ?list<string> Y-m-d */
-    #[ORM\Column(name: 'incertain', type: Types::JSON, nullable: true)]
+    #[ORM\Column(name: 'uncertain', type: Types::JSON, nullable: true)]
     private ?array $uncertain = null;
 
     public const AVAILABLE = 'oui';
     public const UNAVAILABLE = 'non';
     public const UNCERTAIN = 'peut_etre';
 
-    #[ORM\Column(name: 'repondu_le')]
+    #[ORM\Column(name: 'answered_at')]
     private \DateTimeImmutable $answeredAt;
 
     public function __construct(\App\Entity\Person $person, string $period)

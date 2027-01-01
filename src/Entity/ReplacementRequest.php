@@ -7,7 +7,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** After a withdrawal: the slot offered by WhatsApp to the available people. */
 #[ORM\Entity(repositoryClass: \App\Repository\ReplacementRequestRepository::class)]
-#[ORM\Table(name: 'demande_remplacement')]
+#[ORM\Table(name: 'replacement_request')]
 class ReplacementRequest
 {
     public const OPEN = 'en_cours';
@@ -21,29 +21,29 @@ class ReplacementRequest
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'place_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'assignment_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Assignment $assignment;
 
     /** Who withdrew. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'absent_id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'absentee_id', nullable: true, onDelete: 'SET NULL')]
     private ?\App\Entity\Person $absentee;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'remplacant_id', nullable: true, onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'replacement_id', nullable: true, onDelete: 'SET NULL')]
     private ?\App\Entity\Person $replacement = null;
 
-    #[ORM\Column(name: 'etat', length: 16)]
+    #[ORM\Column(name: 'state', length: 16)]
     private string $state = self::OPEN;
 
-    #[ORM\Column(name: 'creee_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
     /** With no volunteer by that time, the coordinator is told. */
-    #[ORM\Column(name: 'echeance')]
+    #[ORM\Column(name: 'deadline')]
     private \DateTimeImmutable $deadline;
 
-    #[ORM\Column(name: 'terminee_le', nullable: true)]
+    #[ORM\Column(name: 'ended_at', nullable: true)]
     private ?\DateTimeImmutable $endedAt = null;
 
     public function __construct(\App\Entity\Assignment $slot, ?\App\Entity\Person $absent, \DateTimeImmutable $createdOn, \DateTimeImmutable $dueDate)

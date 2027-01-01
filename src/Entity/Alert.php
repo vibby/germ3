@@ -8,7 +8,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** A point the coordinator must look at. */
 #[ORM\Entity(repositoryClass: \App\Repository\AlertRepository::class)]
-#[ORM\Table(name: 'alerte')]
+#[ORM\Table(name: 'alert')]
 class Alert
 {
     #[ORM\Id]
@@ -17,7 +17,7 @@ class Alert
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'trimestre_id', onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'quarter_id', onDelete: 'CASCADE')]
     private ?\App\Entity\Quarter $quarter;
 
     #[ORM\Column(name: 'message', type: Types::TEXT)]
@@ -25,13 +25,13 @@ class Alert
 
     /** The position concerned: the alert also goes to its department's coordinators. */
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'poste_id', onDelete: 'SET NULL')]
+    #[ORM\JoinColumn(name: 'duty_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Duty $duty;
 
-    #[ORM\Column(name: 'creee_le')]
+    #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
-    #[ORM\Column(name: 'traitee_le', nullable: true)]
+    #[ORM\Column(name: 'handled_at', nullable: true)]
     private ?\DateTimeImmutable $handledAt = null;
 
     public function __construct(?\App\Entity\Quarter $quarter, string $message, ?\App\Entity\Duty $duty = null)

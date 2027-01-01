@@ -19,7 +19,7 @@ class Role
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'libelle', length: 100, unique: true)]
+    #[ORM\Column(name: 'label', length: 100, unique: true)]
     private string $label;
 
     public function __construct(string $label)

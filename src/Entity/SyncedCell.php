@@ -12,8 +12,8 @@ use Doctrine\ORM\Mapping as ORM;
  * has not changed.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\SyncedCellRepository::class)]
-#[ORM\Table(name: 'cellule_synchronisee')]
-#[ORM\UniqueConstraint(name: 'cellule_place', columns: ['trimestre_id', 'poste_id', 'date'])]
+#[ORM\Table(name: 'synced_cell')]
+#[ORM\UniqueConstraint(name: 'synced_cell_slot', columns: ['quarter_id', 'duty_id', 'date'])]
 class SyncedCell
 {
     #[ORM\Id]
@@ -22,20 +22,20 @@ class SyncedCell
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'trimestre_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'quarter_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Quarter $quarter;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'poste_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'duty_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Duty $duty;
 
     #[ORM\Column(name: 'date', type: Types::DATE_IMMUTABLE)]
     private \DateTimeImmutable $date;
 
-    #[ORM\Column(name: 'valeur', type: Types::TEXT)]
+    #[ORM\Column(name: 'value', type: Types::TEXT)]
     private string $value = '';
 
-    #[ORM\Column(name: 'maj_le')]
+    #[ORM\Column(name: 'updated_at')]
     private \DateTimeImmutable $updatedAt;
 
     public function __construct(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, \DateTimeImmutable $date)

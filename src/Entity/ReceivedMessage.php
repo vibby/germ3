@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** Message received by WhatsApp, from a known person or not, or by Telegram, from a person linked to the bot. */
 #[ORM\Entity(repositoryClass: \App\Repository\ReceivedMessageRepository::class)]
-#[ORM\Table(name: 'message_recu')]
+#[ORM\Table(name: 'received_message')]
 class ReceivedMessage
 {
     #[ORM\Id]
@@ -18,41 +18,41 @@ class ReceivedMessage
     private ?int $id = null;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'personne_id', onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'person_id', onDelete: 'CASCADE')]
     private ?\App\Entity\Person $person;
 
     /** Id at Meta, which may send the same message twice. */
-    #[ORM\Column(name: 'identifiant', length: 255, unique: true)]
+    #[ORM\Column(name: 'external_id', length: 255, unique: true)]
     private string $externalId;
 
     /** International format; missing if the sender chose a username. */
-    #[ORM\Column(name: 'numero', length: 16, nullable: true)]
+    #[ORM\Column(name: 'phone', length: 16, nullable: true)]
     private ?string $phone;
 
     /** The sender's id at Meta, which stays when the number is missing. */
-    #[ORM\Column(name: 'expediteur', length: 255, nullable: true)]
+    #[ORM\Column(name: 'sender', length: 255, nullable: true)]
     private ?string $sender;
 
     /** Name shown by WhatsApp, chosen by the sender. */
-    #[ORM\Column(name: 'nom_profil', length: 255)]
+    #[ORM\Column(name: 'profile_name', length: 255)]
     private string $profileName;
 
-    #[ORM\Column(name: 'texte', type: Types::TEXT)]
+    #[ORM\Column(name: 'text', type: Types::TEXT)]
     private string $text;
 
-    #[ORM\Column(name: 'envoye_le')]
+    #[ORM\Column(name: 'sent_at')]
     private \DateTimeImmutable $sentAt;
 
     /** Person::CHANNEL_WHATSAPP, CHANNEL_TELEGRAM, or CHANNEL_EMAIL for an answer given through an e-mail's link. */
-    #[ORM\Column(name: 'canal', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
+    #[ORM\Column(name: 'channel', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
     private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
 
     /** Confirmation or withdrawal; null if the message was not understood. */
-    #[ORM\Column(name: 'reponse', length: 20, nullable: true, enumType: Status::class)]
+    #[ORM\Column(name: 'reply', length: 20, nullable: true, enumType: Status::class)]
     private ?Status $reply = null;
 
     /** The Saturday the answer is about. */
-    #[ORM\Column(name: 'jour', type: Types::DATE_IMMUTABLE, nullable: true)]
+    #[ORM\Column(name: 'day', type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $day = null;
 
     public function __construct(string $identifier, ?\App\Entity\Person $person, ?string $number, ?string $sender, string $profileName, string $text, \DateTimeImmutable $sentAt)

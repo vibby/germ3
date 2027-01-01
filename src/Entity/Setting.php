@@ -7,17 +7,17 @@ use Doctrine\ORM\Mapping as ORM;
 
 /** A setting that can be changed from the application. */
 #[ORM\Entity]
-#[ORM\Table(name: 'reglage')]
+#[ORM\Table(name: 'setting')]
 class Setting
 {
     #[ORM\Id]
-    #[ORM\Column(name: 'nom', length: 100)]
+    #[ORM\Column(name: 'name', length: 100)]
     private string $name;
 
-    #[ORM\Column(name: 'valeur', type: Types::TEXT)]
+    #[ORM\Column(name: 'value', type: Types::TEXT)]
     private string $value;
 
-    #[ORM\Column(name: 'modifie_le')]
+    #[ORM\Column(name: 'modified_at')]
     private \DateTimeImmutable $modifiedAt;
 
     public function __construct(string $name, string $value)

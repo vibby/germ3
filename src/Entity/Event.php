@@ -18,7 +18,7 @@ use Doctrine\ORM\Mapping as ORM;
  * Saturday morning service.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\EventRepository::class)]
-#[ORM\Table(name: 'evenement')]
+#[ORM\Table(name: 'event')]
 class Event
 {
     #[ORM\Id]
@@ -26,22 +26,22 @@ class Event
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'libelle', length: 100)]
+    #[ORM\Column(name: 'label', length: 100)]
     private string $label;
 
     #[ORM\ManyToOne]
-    #[ORM\JoinColumn(name: 'lieu_id', nullable: false)]
+    #[ORM\JoinColumn(name: 'venue_id', nullable: false)]
     private \App\Entity\Venue $venue;
 
     /** Days after the Saturday: 0 on Saturday, 1 on Sunday, 4 on Wednesday. */
-    #[ORM\Column(name: 'decalage')]
+    #[ORM\Column(name: 'day_offset')]
     private int $dayOffset;
 
     /** "19:30", or null if the time is not set. */
-    #[ORM\Column(name: 'heure', length: 5, nullable: true)]
+    #[ORM\Column(name: 'time', length: 5, nullable: true)]
     private ?string $time;
 
-    #[ORM\Column(name: 'ordre')]
+    #[ORM\Column(name: 'sort_order')]
     private int $rank;
 
     /** Label of the row that opens its section of the Sheet ("EN SEMAINE", "MERCREDI*"); null: the top of the Sheet. */

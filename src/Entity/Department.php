@@ -11,7 +11,7 @@ use Doctrine\ORM\Mapping as ORM;
  * without a department is a super admin.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\DepartmentRepository::class)]
-#[ORM\Table(name: 'departement')]
+#[ORM\Table(name: 'department')]
 class Department
 {
     public const MAX_LENGTH = 60;
@@ -21,7 +21,7 @@ class Department
     #[ORM\Column]
     private ?int $id = null;
 
-    #[ORM\Column(name: 'nom', length: 60, unique: true)]
+    #[ORM\Column(name: 'name', length: 60, unique: true)]
     private string $name;
 
     public function __construct(string $name)
