@@ -50,12 +50,12 @@ final class WhatsappTest extends WebTestCase
             $person->giveWhatsappConsent('GASPARD' !== $name);
         }
         $this->em->flush();
-        $this->address = '/rappels/'.$quarter->getId().'/2027-01-16';
+        $this->address = '/fr/rappels/'.$quarter->getId().'/2027-01-16';
     }
 
     private function configure(): void
     {
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
         $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['number_id' => '123456789', 'token' => 'jeton-secret']));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Réglages WhatsApp enregistrés');
@@ -172,7 +172,7 @@ final class WhatsappTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Envoyer aux personnes cochées')->form());
 
         self::assertSame([], $this->whatsapp->messages);
-        $this->client->request('GET', '/rappels/1/2027-01-17');
+        $this->client->request('GET', '/fr/rappels/1/2027-01-17');
         self::assertResponseStatusCodeSame(404);
     }
 }

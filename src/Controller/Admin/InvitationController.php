@@ -22,7 +22,7 @@ final class InvitationController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/personnes/inviter', 'en' => '/en/people/invite', 'de' => '/de/personen/einladen', 'es' => '/es/personas/invitar', 'pt' => '/pt/pessoas/convidar'], name: 'invitation_send', methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/inviter', 'en' => '/en/people/invite', 'de' => '/de/personen/einladen', 'es' => '/es/personas/invitar', 'pt' => '/pt/pessoas/convidar'], name: 'invitation_send', methods: ['POST'])]
     public function send(Request $request, \App\Repository\PersonRepository $people, LoggerInterface $logger, \App\Repository\DepartmentRepository $departments): Response
     {
         if (!$this->isCsrfTokenValid('invitation', (string) $request->request->get('_token'))) {
@@ -58,7 +58,7 @@ final class InvitationController extends AbstractController
     }
 
     /** The coordinators' page: those of the admin group, inviting a new one, the pending invitations. */
-    #[Route(['fr' => '/personnes/responsables', 'en' => '/en/people/coordinators', 'de' => '/de/personen/koordinatoren', 'es' => '/es/personas/coordinadores', 'pt' => '/pt/pessoas/coordenadores'], name: 'admins', methods: ['GET'])]
+    #[Route(['fr' => '/fr/personnes/responsables', 'en' => '/en/people/coordinators', 'de' => '/de/personen/koordinatoren', 'es' => '/es/personas/coordinadores', 'pt' => '/pt/pessoas/coordenadores'], name: 'admins', methods: ['GET'])]
     public function admins(\App\Repository\PersonRepository $people, \App\Repository\DepartmentRepository $departments): Response
     {
         $everyOne = $people->findBy([], ['name' => 'ASC']);
@@ -77,7 +77,7 @@ final class InvitationController extends AbstractController
      * nothing any more), their pending invitations are cancelled. Their record
      * stays.
      */
-    #[Route(['fr' => '/personnes/{id}/declasser', 'en' => '/en/people/{id}/demote', 'de' => '/de/personen/{id}/herabstufen', 'es' => '/es/personas/{id}/degradar', 'pt' => '/pt/pessoas/{id}/rebaixar'], name: 'person_demote', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/{id}/declasser', 'en' => '/en/people/{id}/demote', 'de' => '/de/personen/{id}/herabstufen', 'es' => '/es/personas/{id}/degradar', 'pt' => '/pt/pessoas/{id}/rebaixar'], name: 'person_demote', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function demote(\App\Entity\Person $person, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         // Garde-fou d'abord : il ne fait que refuser.
@@ -110,7 +110,7 @@ final class InvitationController extends AbstractController
             : $this->redirectToRoute('admins', ['_fragment' => 'invite']);
     }
 
-    #[Route(['fr' => '/personnes/invitations/{id}/annuler', 'en' => '/en/people/invitations/{id}/cancel', 'de' => '/de/personen/einladungen/{id}/abbrechen', 'es' => '/es/personas/invitaciones/{id}/cancelar', 'pt' => '/pt/pessoas/convites/{id}/cancelar'], name: 'invitation_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/invitations/{id}/annuler', 'en' => '/en/people/invitations/{id}/cancel', 'de' => '/de/personen/einladungen/{id}/abbrechen', 'es' => '/es/personas/invitaciones/{id}/cancelar', 'pt' => '/pt/pessoas/convites/{id}/cancelar'], name: 'invitation_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function cancel(Invitation $invitation, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('invitation_cancel_'.$invitation->getId(), (string) $request->request->get('_token'))) {

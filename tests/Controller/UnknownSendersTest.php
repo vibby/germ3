@@ -64,7 +64,7 @@ final class UnknownSendersTest extends WebTestCase
         $this->receive('2', '+33639980009', 'Zoé Martin', 'FR.9', '2027-01-11');
         $this->receive('3', null, 'Zoé Martin', 'FR.9', '2027-01-09');
 
-        $crawler = $this->client->request('GET', '/messages');
+        $crawler = $this->client->request('GET', '/fr/messages');
         self::assertSame('Zoé Martin', $crawler->filter('[data-unknown] input[name=name]')->first()->attr('value'));
         $form = $crawler->selectButton('Créer')->form(['name' => 'Zoé']);
         $this->client->submit($form);
@@ -88,7 +88,7 @@ final class UnknownSendersTest extends WebTestCase
     public function testConsentAndNameAlreadyTaken(): void
     {
         $this->receive('1', '+33639980009', '', 'FR.9');
-        $this->client->request('GET', '/messages');
+        $this->client->request('GET', '/fr/messages');
         $this->client->submitForm('Créer', ['name' => 'Hugo']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'désigne déjà HUGO');
@@ -102,7 +102,7 @@ final class UnknownSendersTest extends WebTestCase
     {
         $this->receive('1', '+33639980008', 'Hugo Martin', 'FR.8');
         $this->receive('2', '+33639980007', 'Quelqu’un', 'FR.7', '2027-01-09');
-        $crawler = $this->client->request('GET', '/messages');
+        $crawler = $this->client->request('GET', '/fr/messages');
         self::assertCount(2, $crawler->selectButton('Associer'));
         self::assertSame('Hugo', $crawler->filter('select[name=person] option[selected]')->text(), 'Reconnu par son prénom.');
         $this->client->submit($crawler->selectButton('Associer')->eq(0)->form());
@@ -124,7 +124,7 @@ final class UnknownSendersTest extends WebTestCase
     {
         $this->receive('1', null, 'iris_44', 'FR.1');
         $iris = (string) $this->person('IRIS')->getId();
-        $this->client->request('GET', '/messages');
+        $this->client->request('GET', '/fr/messages');
         $this->client->submitForm('Associer', ['person' => $iris]);
 
         self::assertSame('+33639980001', $this->person('IRIS')->getPhone());

@@ -30,7 +30,7 @@ final class InsightController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/planning/repartition', 'en' => '/en/schedule/balance', 'de' => '/de/dienstplan/verteilung', 'es' => '/es/planificacion/reparto', 'pt' => '/pt/escala/distribuicao'], name: 'schedule_balance', methods: ['GET'])]
+    #[Route(['fr' => '/fr/planning/repartition', 'en' => '/en/schedule/balance', 'de' => '/de/dienstplan/verteilung', 'es' => '/es/planificacion/reparto', 'pt' => '/pt/escala/distribuicao'], name: 'schedule_balance', methods: ['GET'])]
     public function balance(Request $request, Balance $balance): Response
     {
         $quarter = $this->quarter($request);
@@ -44,7 +44,7 @@ final class InsightController extends AbstractController
         ]);
     }
 
-    #[Route(['fr' => '/planning/reponses', 'en' => '/en/schedule/responses', 'de' => '/de/dienstplan/antworten', 'es' => '/es/planificacion/respuestas', 'pt' => '/pt/escala/respostas'], name: 'schedule_responses', methods: ['GET'])]
+    #[Route(['fr' => '/fr/planning/reponses', 'en' => '/en/schedule/responses', 'de' => '/de/dienstplan/antworten', 'es' => '/es/planificacion/respuestas', 'pt' => '/pt/escala/respostas'], name: 'schedule_responses', methods: ['GET'])]
     public function responses(Responsiveness $responsiveness): Response
     {
         return $this->render('schedule/responses.html.twig', [
@@ -55,7 +55,7 @@ final class InsightController extends AbstractController
     }
 
     /** One page per month or the whole quarter, landscape A4; the link to share is managed here too. */
-    #[Route(['fr' => '/planning/imprimer', 'en' => '/en/schedule/print', 'de' => '/de/dienstplan/drucken', 'es' => '/es/planificacion/imprimir', 'pt' => '/pt/escala/imprimir'], name: 'schedule_print', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/planning/imprimer', 'en' => '/en/schedule/print', 'de' => '/de/dienstplan/drucken', 'es' => '/es/planificacion/imprimir', 'pt' => '/pt/escala/imprimir'], name: 'schedule_print', methods: ['GET', 'POST'])]
     public function print(Request $request, ScheduleTable $table, PublicSchedule $public): Response
     {
         $quarter = $this->quarter($request);

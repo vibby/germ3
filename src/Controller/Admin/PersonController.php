@@ -51,7 +51,7 @@ final class PersonController extends AbstractController
     /** Minimum length of a password. */
     public const MIN_PASSWORD_LENGTH = 10;
 
-    #[Route(['fr' => '/personnes', 'en' => '/en/people', 'de' => '/de/personen', 'es' => '/es/personas', 'pt' => '/pt/pessoas'], name: 'people', methods: ['GET'])]
+    #[Route(['fr' => '/fr/personnes', 'en' => '/en/people', 'de' => '/de/personen', 'es' => '/es/personas', 'pt' => '/pt/pessoas'], name: 'people', methods: ['GET'])]
     public function list(\App\Security\Invitations $invitations, Request $request, \App\Map\MapView $plan): Response
     {
         // Two views of the same results: the list, by pages, and the map, whole.
@@ -92,14 +92,14 @@ final class PersonController extends AbstractController
         return $map ? \App\Map\MapView::escape($response) : $response;
     }
 
-    #[Route(['fr' => '/personnes/nouvelle', 'en' => '/en/people/new', 'de' => '/de/personen/neu', 'es' => '/es/personas/nueva', 'pt' => '/pt/pessoas/nova'], name: 'person_new', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/personnes/nouvelle', 'en' => '/en/people/new', 'de' => '/de/personen/neu', 'es' => '/es/personas/nueva', 'pt' => '/pt/pessoas/nova'], name: 'person_new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
         return $this->form($request, null);
     }
 
     /** From "To check": who does this Sheet name belong to? */
-    #[Route(['fr' => '/personnes/identifier', 'en' => '/en/people/identify', 'de' => '/de/personen/zuordnen', 'es' => '/es/personas/identificar', 'pt' => '/pt/pessoas/identificar'], name: 'person_identify', methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/identifier', 'en' => '/en/people/identify', 'de' => '/de/personen/zuordnen', 'es' => '/es/personas/identificar', 'pt' => '/pt/pessoas/identificar'], name: 'person_identify', methods: ['POST'])]
     public function identify(Request $request, UnknownNames $unknown): Response
     {
         if (!$this->isCsrfTokenValid('person_identify', (string) $request->request->get('_token'))) {
@@ -125,7 +125,7 @@ final class PersonController extends AbstractController
     }
 
     /** From "To check": a person placed on a position whose role they do not have. */
-    #[Route(['fr' => '/personnes/{id}/poste-manquant', 'en' => '/en/people/{id}/missing-position', 'de' => '/de/personen/{id}/fehlende-aufgabe', 'es' => '/es/personas/{id}/puesto-faltante', 'pt' => '/pt/pessoas/{id}/funcao-em-falta'], name: 'person_missing_duty', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/{id}/poste-manquant', 'en' => '/en/people/{id}/missing-position', 'de' => '/de/personen/{id}/fehlende-aufgabe', 'es' => '/es/personas/{id}/puesto-faltante', 'pt' => '/pt/pessoas/{id}/funcao-em-falta'], name: 'person_missing_duty', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function missingDuty(Person $person, Request $request, MissingDuties $missing, QuarterRepository $quarters): Response
     {
         if (!$this->isCsrfTokenValid('missing_duty', (string) $request->request->get('_token'))) {
@@ -144,13 +144,13 @@ final class PersonController extends AbstractController
         return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
     }
 
-    #[Route(['fr' => '/personnes/{id}', 'en' => '/en/people/{id}', 'de' => '/de/personen/{id}', 'es' => '/es/personas/{id}', 'pt' => '/pt/pessoas/{id}'], name: 'person_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/personnes/{id}', 'en' => '/en/people/{id}', 'de' => '/de/personen/{id}', 'es' => '/es/personas/{id}', 'pt' => '/pt/pessoas/{id}'], name: 'person_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function edit(Person $person, Request $request): Response
     {
         return $this->form($request, $person);
     }
 
-    #[Route(['fr' => '/personnes/{id}/supprimer', 'en' => '/en/people/{id}/delete', 'de' => '/de/personen/{id}/loeschen', 'es' => '/es/personas/{id}/eliminar', 'pt' => '/pt/pessoas/{id}/excluir'], name: 'person_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/{id}/supprimer', 'en' => '/en/people/{id}/delete', 'de' => '/de/personen/{id}/loeschen', 'es' => '/es/personas/{id}/eliminar', 'pt' => '/pt/pessoas/{id}/excluir'], name: 'person_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function delete(Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('person_delete', (string) $request->request->get('_token'))) {

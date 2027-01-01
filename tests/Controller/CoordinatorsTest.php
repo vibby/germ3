@@ -51,7 +51,7 @@ final class CoordinatorsTest extends WebTestCase
         $this->em->persist(new Person('ZOÉ'));
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/personnes');
+        $crawler = $this->client->request('GET', '/fr/personnes');
         self::assertSelectorNotExists('section[aria-labelledby="invite"]');
         $this->client->click($crawler->selectLink('Responsables')->link());
         self::assertResponseIsSuccessful();
@@ -71,9 +71,9 @@ final class CoordinatorsTest extends WebTestCase
         $this->em->flush();
         static::getContainer()->get(Invitations::class)->invite('pauline@example.org', $pauline, 'Marc', $sound);
 
-        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $crawler = $this->client->request('GET', '/fr/personnes/responsables');
         $this->client->submit($crawler->filter('[data-coordinator]')->selectButton('Déclasser en simple membre')->form());
-        self::assertResponseRedirects('/personnes/responsables#invite');
+        self::assertResponseRedirects('/fr/personnes/responsables#invite');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Pauline n’est plus responsable');
         self::assertSelectorNotExists('[data-coordinator]');
@@ -95,14 +95,14 @@ final class CoordinatorsTest extends WebTestCase
         $pauline = $this->coordinator('PAULINE', $sound);
         $marc = $this->coordinator('MARC', $sound);
 
-        $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser', ['_token' => 'faux']);
+        $this->client->request('POST', '/fr/personnes/'.$marc->getId().'/declasser', ['_token' => 'faux']);
         self::assertResponseStatusCodeSame(403);
 
         // A department coordinator demotes nobody.
         $this->client->loginUser(AdminUser::of($pauline), 'main');
-        $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
+        $this->client->request('POST', '/fr/personnes/'.$marc->getId().'/declasser');
         self::assertResponseStatusCodeSame(403);
-        $this->client->request('GET', '/personnes/responsables');
+        $this->client->request('GET', '/fr/personnes/responsables');
         self::assertResponseStatusCodeSame(403);
         $this->em->clear();
         self::assertTrue($this->em->find(Person::class, $marc->getId())->isAdmin());
@@ -120,20 +120,20 @@ final class CoordinatorsTest extends WebTestCase
         $this->client->loginUser(AdminUser::of($marc), 'main');
 
         // The coordinators page does not offer her to demote herself.
-        $crawler = $this->client->request('GET', '/personnes/responsables');
+        $crawler = $this->client->request('GET', '/fr/personnes/responsables');
         $rows = $crawler->filter('[data-coordinator]');
         self::assertCount(1, $rows->filter('[data-self]'));
         self::assertCount(1, $rows->filter('button'), 'Seule Pauline peut être déclassée.');
-        $invitationToken = $crawler->filter('form[action="/personnes/inviter"] input[name="_token"]')->attr('value');
+        $invitationToken = $crawler->filter('form[action="/fr/personnes/inviter"] input[name="_token"]')->attr('value');
 
         // Neither through "Demote"…
-        $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
-        self::assertResponseRedirects('/personnes/responsables#invite');
+        $this->client->request('POST', '/fr/personnes/'.$marc->getId().'/declasser');
+        self::assertResponseRedirects('/fr/personnes/responsables#invite');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous déclasser vous-même');
 
         // … nor by putting herself in a department from her record…
-        $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$marc->getId());
         self::assertSelectorExists('[data-self]');
         self::assertSelectorNotExists('select[name="department"]');
         self::assertSelectorNotExists('button[form="demote"]');
@@ -145,14 +145,14 @@ final class CoordinatorsTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas changer votre propre département');
 
         // … nor by deleting her record (the token comes from Zoé's record)…
-        $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
-        $this->client->request('POST', '/personnes/'.$marc->getId().'/supprimer', ['_token' => $crawler->filter('form[action$="/supprimer"] input[name="_token"]')->attr('value')]);
-        self::assertResponseRedirects('/personnes/'.$marc->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$zoe->getId());
+        $this->client->request('POST', '/fr/personnes/'.$marc->getId().'/supprimer', ['_token' => $crawler->filter('form[action$="/supprimer"] input[name="_token"]')->attr('value')]);
+        self::assertResponseRedirects('/fr/personnes/'.$marc->getId());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas supprimer votre propre fiche');
 
         // … nor by inviting herself with a department.
-        $this->client->request('POST', '/personnes/inviter', ['_token' => $invitationToken, 'email' => 'marc@example.org', 'department' => (string) $sound->getId()]);
+        $this->client->request('POST', '/fr/personnes/inviter', ['_token' => $invitationToken, 'email' => 'marc@example.org', 'department' => (string) $sound->getId()]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous inviter vous-même');
 

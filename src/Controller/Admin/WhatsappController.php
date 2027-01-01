@@ -33,7 +33,7 @@ final class WhatsappController extends AbstractController
     }
 
     /** Preview of a Saturday's reminders, then sending to those ticked. */
-    #[Route(['fr' => '/rappels/{id}/{date}', 'en' => '/en/reminders/{id}/{date}', 'de' => '/de/erinnerungen/{id}/{date}', 'es' => '/es/recordatorios/{id}/{date}', 'pt' => '/pt/lembretes/{id}/{date}'], name: 'reminders', requirements: ['id' => '\d+', 'date' => '\d{4}-\d{2}-\d{2}'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/rappels/{id}/{date}', 'en' => '/en/reminders/{id}/{date}', 'de' => '/de/erinnerungen/{id}/{date}', 'es' => '/es/recordatorios/{id}/{date}', 'pt' => '/pt/lembretes/{id}/{date}'], name: 'reminders', requirements: ['id' => '\d+', 'date' => '\d{4}-\d{2}-\d{2}'], methods: ['GET', 'POST'])]
     public function reminders(Quarter $quarter, string $date, Request $request, Reminders $reminders, ClockInterface $clock): Response
     {
         if (!\in_array($date, $quarter->getSaturdays(), true)) {
@@ -78,7 +78,7 @@ final class WhatsappController extends AbstractController
     }
 
     /** The last messages received. */
-    #[Route(['fr' => '/messages', 'en' => '/en/messages', 'de' => '/de/nachrichten', 'es' => '/es/mensajes', 'pt' => '/pt/mensagens'], name: 'messages', methods: ['GET'])]
+    #[Route(['fr' => '/fr/messages', 'en' => '/en/messages', 'de' => '/de/nachrichten', 'es' => '/es/mensajes', 'pt' => '/pt/mensagens'], name: 'messages', methods: ['GET'])]
     public function messages(ReceivedMessageRepository $receivedOnes, UnknownSenders $unknown, PersonRepository $people): Response
     {
         $messages = $receivedOnes->findBy([], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX_MESSAGES);
@@ -93,7 +93,7 @@ final class WhatsappController extends AbstractController
     }
 
     /** Who wrote this message? A new person, or someone already known. */
-    #[Route(['fr' => '/messages/{id}/identifier', 'en' => '/en/messages/{id}/identify', 'de' => '/de/nachrichten/{id}/zuordnen', 'es' => '/es/mensajes/{id}/identificar', 'pt' => '/pt/mensagens/{id}/identificar'], name: 'message_identify', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/messages/{id}/identifier', 'en' => '/en/messages/{id}/identify', 'de' => '/de/nachrichten/{id}/zuordnen', 'es' => '/es/mensajes/{id}/identificar', 'pt' => '/pt/mensagens/{id}/identificar'], name: 'message_identify', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function identify(ReceivedMessage $message, Request $request, UnknownSenders $unknown, PersonRepository $people): Response
     {
         if (!$this->isCsrfTokenValid('message_identify', (string) $request->request->get('_token'))) {
@@ -118,7 +118,7 @@ final class WhatsappController extends AbstractController
         return $this->redirectToRoute('messages');
     }
 
-    #[Route(['fr' => '/parametres/whatsapp/reception', 'en' => '/en/settings/whatsapp/reception', 'de' => '/de/einstellungen/whatsapp/empfang', 'es' => '/es/ajustes/whatsapp/recepcion', 'pt' => '/pt/definicoes/whatsapp/rececao'], name: 'settings_whatsapp_reception', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp/reception', 'en' => '/en/settings/whatsapp/reception', 'de' => '/de/einstellungen/whatsapp/empfang', 'es' => '/es/ajustes/whatsapp/recepcion', 'pt' => '/pt/definicoes/whatsapp/rececao'], name: 'settings_whatsapp_reception', methods: ['POST'])]
     public function receiving(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('whatsapp_receiving', (string) $request->request->get('_token'))) {
@@ -135,7 +135,7 @@ final class WhatsappController extends AbstractController
         return $this->redirectToRoute('settings');
     }
 
-    #[Route(['fr' => '/parametres/whatsapp', 'en' => '/en/settings/whatsapp', 'de' => '/de/einstellungen/whatsapp', 'es' => '/es/ajustes/whatsapp', 'pt' => '/pt/definicoes/whatsapp'], name: 'settings_whatsapp', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp', 'en' => '/en/settings/whatsapp', 'de' => '/de/einstellungen/whatsapp', 'es' => '/es/ajustes/whatsapp', 'pt' => '/pt/definicoes/whatsapp'], name: 'settings_whatsapp', methods: ['POST'])]
     public function save(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('whatsapp', (string) $request->request->get('_token'))) {
@@ -159,7 +159,7 @@ final class WhatsappController extends AbstractController
     }
 
     /** Asks Meta for the state of the sending number and of its display name. */
-    #[Route(['fr' => '/parametres/whatsapp/numero', 'en' => '/en/settings/whatsapp/number', 'de' => '/de/einstellungen/whatsapp/nummer', 'es' => '/es/ajustes/whatsapp/numero', 'pt' => '/pt/definicoes/whatsapp/numero'], name: 'settings_whatsapp_number', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp/numero', 'en' => '/en/settings/whatsapp/number', 'de' => '/de/einstellungen/whatsapp/nummer', 'es' => '/es/ajustes/whatsapp/numero', 'pt' => '/pt/definicoes/whatsapp/numero'], name: 'settings_whatsapp_number', methods: ['POST'])]
     public function checkNumber(Request $request, WhatsappClient $client): Response
     {
         if (!$this->isCsrfTokenValid('whatsapp_number', (string) $request->request->get('_token'))) {
@@ -179,7 +179,7 @@ final class WhatsappController extends AbstractController
         return $this->redirect($this->generateUrl('settings').'#whatsapp');
     }
 
-    #[Route(['fr' => '/parametres/whatsapp/nom', 'en' => '/en/settings/whatsapp/name', 'de' => '/de/einstellungen/whatsapp/name', 'es' => '/es/ajustes/whatsapp/nombre', 'pt' => '/pt/definicoes/whatsapp/nome'], name: 'settings_whatsapp_name', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp/nom', 'en' => '/en/settings/whatsapp/name', 'de' => '/de/einstellungen/whatsapp/name', 'es' => '/es/ajustes/whatsapp/nombre', 'pt' => '/pt/definicoes/whatsapp/nome'], name: 'settings_whatsapp_name', methods: ['POST'])]
     public function templateName(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('whatsapp_name', (string) $request->request->get('_token'))) {
@@ -196,7 +196,7 @@ final class WhatsappController extends AbstractController
         return $this->redirectToRoute('settings');
     }
 
-    #[Route(['fr' => '/parametres/whatsapp/essai', 'en' => '/en/settings/whatsapp/test', 'de' => '/de/einstellungen/whatsapp/test', 'es' => '/es/ajustes/whatsapp/prueba', 'pt' => '/pt/definicoes/whatsapp/teste'], name: 'settings_whatsapp_test', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp/essai', 'en' => '/en/settings/whatsapp/test', 'de' => '/de/einstellungen/whatsapp/test', 'es' => '/es/ajustes/whatsapp/prueba', 'pt' => '/pt/definicoes/whatsapp/teste'], name: 'settings_whatsapp_test', methods: ['POST'])]
     public function test(Request $request, WhatsappClient $client): Response
     {
         if (!$this->isCsrfTokenValid('whatsapp_test', (string) $request->request->get('_token'))) {

@@ -27,7 +27,7 @@ final class DepartmentController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/postes/departements', 'en' => '/en/positions/departments', 'de' => '/de/aufgaben/abteilungen', 'es' => '/es/puestos/departamentos', 'pt' => '/pt/funcoes/departamentos'], name: 'department_add', methods: ['POST'])]
+    #[Route(['fr' => '/fr/postes/departements', 'en' => '/en/positions/departments', 'de' => '/de/aufgaben/abteilungen', 'es' => '/es/puestos/departamentos', 'pt' => '/pt/funcoes/departamentos'], name: 'department_add', methods: ['POST'])]
     public function add(Request $request): Response
     {
         $this->check($request);
@@ -41,7 +41,7 @@ final class DepartmentController extends AbstractController
         return $this->back('success', t('The department “%name%” is created. Attach positions to it, then coordinators from their record.', ['%name%' => $name]));
     }
 
-    #[Route(['fr' => '/postes/departements/{id}', 'en' => '/en/positions/departments/{id}', 'de' => '/de/aufgaben/abteilungen/{id}', 'es' => '/es/puestos/departamentos/{id}', 'pt' => '/pt/funcoes/departamentos/{id}'], name: 'department_rename', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/postes/departements/{id}', 'en' => '/en/positions/departments/{id}', 'de' => '/de/aufgaben/abteilungen/{id}', 'es' => '/es/puestos/departamentos/{id}', 'pt' => '/pt/funcoes/departamentos/{id}'], name: 'department_rename', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function rename(Department $department, Request $request): Response
     {
         $this->check($request);
@@ -55,7 +55,7 @@ final class DepartmentController extends AbstractController
         return $this->back('success', t('The department is now called “%name%”.', ['%name%' => $name]));
     }
 
-    #[Route(['fr' => '/postes/departements/{id}/supprimer', 'en' => '/en/positions/departments/{id}/delete', 'de' => '/de/aufgaben/abteilungen/{id}/loeschen', 'es' => '/es/puestos/departamentos/{id}/eliminar', 'pt' => '/pt/funcoes/departamentos/{id}/excluir'], name: 'department_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/postes/departements/{id}/supprimer', 'en' => '/en/positions/departments/{id}/delete', 'de' => '/de/aufgaben/abteilungen/{id}/loeschen', 'es' => '/es/puestos/departamentos/{id}/eliminar', 'pt' => '/pt/funcoes/departamentos/{id}/excluir'], name: 'department_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function delete(Department $department, Request $request): Response
     {
         $this->check($request);

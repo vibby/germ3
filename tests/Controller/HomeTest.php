@@ -18,21 +18,21 @@ final class HomeTest extends WebTestCase
         $client->disableReboot();
         $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
 
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/fr');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'planning des services de l’église');
         self::assertSelectorNotExists('.c-primary-nav');
         self::assertSelectorTextNotContains('footer', 'Édité par');
         self::assertSame('fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q', $crawler->filter('head meta[name="google-site-verification"]')->attr('content'));
-        self::assertSame('/planning', $crawler->selectLink('Admin')->attr('href'));
-        self::assertCount(1, $crawler->filter('a[href="/planning"]'), 'Un seul lien vers l’administration.');
+        self::assertSame('/fr/planning', $crawler->selectLink('Admin')->attr('href'));
+        self::assertCount(1, $crawler->filter('a[href="/fr/planning"]'), 'Un seul lien vers l’administration.');
         self::assertCount(0, $crawler->selectLink('Politique de confidentialité'), 'Pas de lien vers une page encore vide.');
 
         static::getContainer()->get(ContactDetails::class)->save('Église de test', 'contact@example.org', '1 rue de l’Exemple, 44000 Nantes');
-        $crawler = $client->request('GET', '/');
-        self::assertSame('/confidentialite', $crawler->selectLink('Politique de confidentialité')->attr('href'));
+        $crawler = $client->request('GET', '/fr');
+        self::assertSame('/fr/confidentialite', $crawler->selectLink('Politique de confidentialité')->attr('href'));
         self::assertStringNotContainsString('à personne', $crawler->filter('main, body')->first()->text(), 'Les données Google vont aux prestataires cités dans la politique.');
-        self::assertCount(1, $crawler->filter('a[href="/confidentialite#google"]'));
+        self::assertCount(1, $crawler->filter('a[href="/fr/confidentialite#google"]'));
 
         // The demo journey: six steps, the real texts, screenshots present.
         self::assertCount(6, $crawler->filter('#journey .g-steps li'));
@@ -51,18 +51,18 @@ final class HomeTest extends WebTestCase
         }
         self::assertStringNotContainsString('bénévole', $crawler->filter('body')->text());
 
-        $client->request('GET', '/planning');
-        self::assertResponseRedirects('/connexion', null, 'Se connecter demande le mot de passe.');
+        $client->request('GET', '/fr/planning');
+        self::assertResponseRedirects('/fr/connexion', null, 'Se connecter demande le mot de passe.');
     }
 
     public function testTheMenuLeadsBackToThePublicPage(): void
     {
         $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
-        $crawler = $client->request('GET', '/personnes');
-        self::assertSame('/', $crawler->filter('#public-page-link')->attr('href'));
+        $crawler = $client->request('GET', '/fr/personnes');
+        self::assertSame('/fr', $crawler->filter('#public-page-link')->attr('href'));
         // The "germ" logo at the top left; no longer in the menu.
         self::assertCount(1, $crawler->filter('.c-header__logo a#public-page-link'));
-        self::assertCount(0, $crawler->filter('#main-menu a[href="/"]'));
+        self::assertCount(0, $crawler->filter('#main-menu a[href="/fr"]'));
     }
 
     public function testTheCoordinatorsNameLeadsToTheirRecord(): void
@@ -78,8 +78,8 @@ final class HomeTest extends WebTestCase
         $em->flush();
         $client->loginUser(\App\Security\AdminUser::of($person), 'main');
 
-        $link = $client->request('GET', '/personnes')->filter('#my-account-link');
-        self::assertSame('/personnes/'.$person->getId(), $link->attr('href'));
+        $link = $client->request('GET', '/fr/personnes')->filter('#my-account-link');
+        self::assertSame('/fr/personnes/'.$person->getId(), $link->attr('href'));
         self::assertSame('Camille', trim($link->text()));
         self::assertCount(1, $link->filter('svg'));
     }
@@ -87,7 +87,7 @@ final class HomeTest extends WebTestCase
     public function testTheFallbackAccountHasNoLink(): void
     {
         $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
-        $client->request('GET', '/personnes');
+        $client->request('GET', '/fr/personnes');
         self::assertSelectorNotExists('#my-account-link');
         self::assertSelectorTextContains('.c-secondary-nav', 'admin');
     }

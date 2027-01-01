@@ -42,7 +42,7 @@ final class ForgottenPasswordTest extends WebTestCase
 
     private function ask(string $email): void
     {
-        $crawler = $this->client->request('GET', '/mot-de-passe-oublie');
+        $crawler = $this->client->request('GET', '/fr/mot-de-passe-oublie');
         $this->client->submit($crawler->selectButton('Recevoir le lien')->form(['email' => $email]));
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('[role=status]', 'Si cette adresse est celle d’un responsable');
@@ -52,20 +52,20 @@ final class ForgottenPasswordTest extends WebTestCase
     {
         $email = self::getMailerMessage();
         self::assertInstanceOf(Email::class, $email);
-        preg_match('#http://localhost(/mot-de-passe/[A-Za-z0-9_-]+)#', (string) $email->getTextBody(), $m);
+        preg_match('#http://localhost(/fr/mot-de-passe/[A-Za-z0-9_-]+)#', (string) $email->getTextBody(), $m);
 
         return $m[1];
     }
 
     private function logIn(string $password): void
     {
-        $crawler = $this->client->request('GET', '/connexion');
+        $crawler = $this->client->request('GET', '/fr/connexion');
         $this->client->submit($crawler->selectButton('Se connecter')->form(['username' => 'iris@example.org', 'password' => $password]));
     }
 
     public function testChooseANewPassword(): void
     {
-        $crawler = $this->client->request('GET', '/connexion');
+        $crawler = $this->client->request('GET', '/fr/connexion');
         $this->client->click($crawler->selectLink('Mot de passe oublié ?')->link());
         self::assertResponseIsSuccessful();
         self::assertResponseHeaderSame('X-Robots-Tag', 'noindex, nofollow');
@@ -86,7 +86,7 @@ final class ForgottenPasswordTest extends WebTestCase
         self::assertSelectorTextContains('[role=alert]', 'au moins 10 caractères');
 
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['password' => self::NOUVEAU, 'confirmation' => self::NOUVEAU]));
-        self::assertResponseRedirects('/connexion?username=iris@example.org');
+        self::assertResponseRedirects('/fr/connexion?username=iris@example.org');
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role=status]', 'Mot de passe changé');
         self::assertInputValueSame('username', 'iris@example.org');
@@ -97,9 +97,9 @@ final class ForgottenPasswordTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Ce lien ne marche plus');
 
         $this->logIn('ancien mot de passe');
-        self::assertResponseRedirects('/connexion');
+        self::assertResponseRedirects('/fr/connexion');
         $this->logIn(self::NOUVEAU);
-        self::assertResponseRedirects('/planning');
+        self::assertResponseRedirects('/fr/planning');
     }
 
     public function testTheLinkExpiresAfterAnHour(): void

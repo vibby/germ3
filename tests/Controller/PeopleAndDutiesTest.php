@@ -35,7 +35,7 @@ final class PeopleAndDutiesTest extends WebTestCase
     /** "name" is the first name; with no surname given, the record is called "Test". */
     private function save(string $address, array $fields): void
     {
-        if (str_starts_with($address, '/personnes/')) {
+        if (str_starts_with($address, '/fr/personnes/')) {
             if (isset($fields['name'])) {
                 $fields['first_name'] = $fields['name'];
                 unset($fields['name']);
@@ -73,74 +73,74 @@ final class PeopleAndDutiesTest extends WebTestCase
     public function testLifecycleOfAPerson(): void
     {
         $soundDuty = (string) $this->duty('sonorisation')->getRole()->getId();
-        $this->save('/personnes/nouvelle', ['name' => 'zoé', 'alias' => 'Zozo, zo', 'roles' => [1 => $soundDuty]]); // Slides, Sound, Video
-        self::assertResponseRedirects('/personnes');
+        $this->save('/fr/personnes/nouvelle', ['name' => 'zoé', 'alias' => 'Zozo, zo', 'roles' => [1 => $soundDuty]]); // Slides, Sound, Video
+        self::assertResponseRedirects('/fr/personnes');
         $this->client->followRedirect();
         self::assertSelectorTextContains('tbody', 'Zoé');
         self::assertSelectorTextContains('tbody', 'Sonorisation');
 
         $zoe = $this->person('ZOÉ');
         self::assertSame(['ZOZO', 'ZO'], $zoe->getAlias());
-        $form = $this->client->request('GET', '/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['first_name' => 'Zélie', 'last_name' => 'Test', 'alias' => '']);
+        $form = $this->client->request('GET', '/fr/personnes/'.$zoe->getId())->selectButton('Enregistrer')->form(['first_name' => 'Zélie', 'last_name' => 'Test', 'alias' => '']);
         self::assertTrue($form['roles'][1]->hasValue());
         $form['roles'][1]->untick();
         $this->client->submit($form);
-        self::assertResponseRedirects('/personnes');
+        self::assertResponseRedirects('/fr/personnes');
         $zoe = $this->person('ZÉLIE');
         self::assertSame(['ZOÉ'], $zoe->getAlias());
         self::assertSame([], $zoe->getRoles());
 
-        $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$zoe->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
-        self::assertResponseRedirects('/personnes');
+        self::assertResponseRedirects('/fr/personnes');
         self::assertSame(0, $this->em->getRepository(Person::class)->count([]));
     }
 
     public function testPhoneAndWhatsappLink(): void
     {
-        $this->save('/personnes/nouvelle', ['name' => 'Zoé', 'phone' => '06 39 98']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé', 'phone' => '06 39 98']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'numéro de téléphone');
         self::assertInputValueSame('phone', '06 39 98');
 
-        $this->save('/personnes/nouvelle', ['name' => 'Zoé', 'phone' => '06.39.98.00.01']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé', 'phone' => '06.39.98.00.01']);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('tbody', '06 39 98 00 01');
         self::assertSame('https://wa.me/33639980001', $crawler->filter('tbody a[href*="wa.me"]')->attr('href'));
 
         $zoe = $this->person('ZOÉ');
         self::assertSame('+33639980001', $zoe->getPhone());
-        $this->save('/personnes/'.$zoe->getId(), ['phone' => '']);
+        $this->save('/fr/personnes/'.$zoe->getId(), ['phone' => '']);
         self::assertNull($this->person('ZOÉ')->getPhone());
     }
 
     public function testReceiveMessagesByEmail(): void
     {
-        $this->save('/personnes/nouvelle', ['name' => 'Zoé', 'channel' => 'email']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé', 'channel' => 'email']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'adresse e-mail pour que cette personne reçoive les messages');
 
-        $this->save('/personnes/nouvelle', ['name' => 'Zoé', 'channel' => 'email', 'email' => 'zoe@example.org']);
-        self::assertResponseRedirects('/personnes');
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé', 'channel' => 'email', 'email' => 'zoe@example.org']);
+        self::assertResponseRedirects('/fr/personnes');
         $zoe = $this->person('ZOÉ');
         self::assertTrue($zoe->receivesByEmail());
         self::assertFalse($zoe->isAdmin(), 'une adresse e-mail ne donne pas accès à germ');
-        $crawler = $this->client->request('GET', '/personnes/'.$zoe->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$zoe->getId());
         self::assertSame('email', $crawler->filter('input[name=channel][checked]')->attr('value'));
     }
 
     public function testTwoPeopleCannotHaveTheSameName(): void
     {
-        $this->save('/personnes/nouvelle', ['name' => 'Félix', 'last_name' => 'Morel', 'alias' => 'Féfé, Félix M., Félix Morel']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Félix', 'last_name' => 'Morel', 'alias' => 'Féfé, Félix M., Félix Morel']);
         // The first name is taken: the schedule name takes the surname's initial.
-        $this->save('/personnes/nouvelle', ['name' => 'fefe', 'last_name' => 'Durand']);
-        self::assertResponseRedirects('/personnes');
+        $this->save('/fr/personnes/nouvelle', ['name' => 'fefe', 'last_name' => 'Durand']);
+        self::assertResponseRedirects('/fr/personnes');
         self::assertSame('Fefe Durand', $this->person('FEFE D.')->getFullName());
         // The initial too: the full name.
-        $this->save('/personnes/nouvelle', ['name' => 'Fefe', 'last_name' => 'Dupuis']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Fefe', 'last_name' => 'Dupuis']);
         self::assertNotNull($this->person('FEFE DUPUIS'));
         // Everything is taken: refused.
-        $this->save('/personnes/nouvelle', ['name' => 'Félix', 'last_name' => 'Morel']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Félix', 'last_name' => 'Morel']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'désigne déjà FÉLIX');
         self::assertSame(3, $this->em->getRepository(Person::class)->count([]));
@@ -148,28 +148,28 @@ final class PeopleAndDutiesTest extends WebTestCase
 
     public function testFirstNameAndSurnameAreRequired(): void
     {
-        $this->save('/personnes/nouvelle', ['name' => 'Zoé', 'last_name' => ' ']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé', 'last_name' => ' ']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'Indiquez le nom de famille.');
-        $this->save('/personnes/nouvelle', ['name' => '', 'last_name' => 'Garnier']);
+        $this->save('/fr/personnes/nouvelle', ['name' => '', 'last_name' => 'Garnier']);
         self::assertSelectorTextContains('.is-error', 'Indiquez le prénom.');
 
         // A record that came from the Google Sheet is to be completed: its name suggests the first name.
         $this->em->persist(new Person('ROSE'));
         $this->em->flush();
         $rose = $this->person('ROSE');
-        $crawler = $this->client->request('GET', '/personnes');
+        $crawler = $this->client->request('GET', '/fr/personnes');
         self::assertSelectorTextContains('tbody', 'à compléter');
-        $crawler = $this->client->request('GET', '/personnes/'.$rose->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$rose->getId());
         self::assertInputValueSame('first_name', 'Rose');
         self::assertInputValueSame('last_name', '');
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['last_name' => 'Leclerc']));
-        self::assertResponseRedirects('/personnes');
+        self::assertResponseRedirects('/fr/personnes');
         $this->em->clear();
         $rose = $this->person('ROSE');
         self::assertSame('Rose Leclerc', $rose->getFullName());
         self::assertSame([], $rose->getAlias(), 'le nom du planning ne change pas');
-        $this->client->request('GET', '/personnes?name=lecl');
+        $this->client->request('GET', '/fr/personnes?name=lecl');
         self::assertSelectorTextContains('tbody', 'Rose Leclerc');
     }
 
@@ -180,7 +180,7 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->sync();
         self::assertSame(1, $this->em->getRepository(Assignment::class)->count(['person' => null]));
 
-        $this->save('/personnes/nouvelle', ['name' => 'Zoé']);
+        $this->save('/fr/personnes/nouvelle', ['name' => 'Zoé']);
 
         self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['person' => null]));
     }
@@ -190,14 +190,14 @@ final class PeopleAndDutiesTest extends WebTestCase
         $this->sync();
         self::assertSame([], $this->person('ALINE')->getRoles());
 
-        $this->save('/postes/nouveau', ['label' => 'Entretien', 'sheet_label' => 'Entretien', 'slots' => '3']);
-        self::assertResponseRedirects('/postes');
+        $this->save('/fr/postes/nouveau', ['label' => 'Entretien', 'sheet_label' => 'Entretien', 'slots' => '3']);
+        self::assertResponseRedirects('/fr/postes');
         $report = $this->sync();
 
         self::assertSame([], $report->alerts);
         self::assertSame([], $report->changes);
         self::assertTrue($this->person('ALINE')->canTakeDuty($this->duty('entretien')));
-        $crawler = $this->client->request('GET', '/planning');
+        $crawler = $this->client->request('GET', '/fr/planning');
         // Three slots for cleaning in the first week.
         $maintenance = $crawler->filter('.g-week')->first()->filter('.g-duties > div')->reduce(fn ($d) => 'Entretien' === $d->filter('dt')->text());
         self::assertCount(3, $maintenance->filter('.g-chip'));
@@ -208,33 +208,33 @@ final class PeopleAndDutiesTest extends WebTestCase
     {
         $this->sync();
         $soundDuty = $this->duty('sonorisation');
-        $this->save('/postes/'.$soundDuty->getId(), ['label' => 'Son', 'slots' => '3']);
-        self::assertResponseRedirects('/postes');
+        $this->save('/fr/postes/'.$soundDuty->getId(), ['label' => 'Son', 'slots' => '3']);
+        self::assertResponseRedirects('/fr/postes');
         self::assertSame('Son', $this->duty('sonorisation')->getLabel());
         self::assertSame('Son', $this->person('IRIS')->getRoles()[0]->getLabel(), 'Le rôle est renommé, Iris le garde.');
         // The row is read again without changing anything in the schedule.
         self::assertSame([], $this->sync()->changes);
 
         $id = $soundDuty->getId();
-        $crawler = $this->client->request('GET', '/postes/'.$id);
+        $crawler = $this->client->request('GET', '/fr/postes/'.$id);
         $this->client->submit($crawler->selectButton('Supprimer')->form());
-        self::assertResponseRedirects('/postes');
+        self::assertResponseRedirects('/fr/postes');
         $this->em->clear();
         self::assertNull($this->duty('sonorisation'));
         self::assertSame(0, $this->em->getRepository(Assignment::class)->count(['duty' => $id]));
         self::assertNotNull($this->person('IRIS'));
         $this->sync();
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         self::assertResponseIsSuccessful();
     }
 
     public function testJoiningTwoDutiesRereadsTheSharedCell(): void
     {
         $this->sync();
-        $crawler = $this->client->request('GET', '/postes/'.$this->duty('video')->getId());
+        $crawler = $this->client->request('GET', '/fr/postes/'.$this->duty('video')->getId());
         $this->client->submit($crawler->selectButton('Supprimer')->form());
-        $this->save('/postes/'.$this->duty('diaporama')->getId(), ['slots' => '2']);
-        self::assertResponseRedirects('/postes');
+        $this->save('/fr/postes/'.$this->duty('diaporama')->getId(), ['slots' => '2']);
+        self::assertResponseRedirects('/fr/postes');
         $this->sync();
 
         // Félix and Gaspard, Hugo, Gaspard and Félix.
@@ -243,7 +243,7 @@ final class PeopleAndDutiesTest extends WebTestCase
 
     public function testTwoDutiesCannotReadTheSameRow(): void
     {
-        $this->save('/postes/nouveau', ['label' => 'Vidéo', 'sheet_label' => 'DIAPORAMAS PROD. VIDÉO', 'slots' => '1']);
+        $this->save('/fr/postes/nouveau', ['label' => 'Vidéo', 'sheet_label' => 'DIAPORAMAS PROD. VIDÉO', 'slots' => '1']);
 
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'déjà celle du poste « Diaporama »');

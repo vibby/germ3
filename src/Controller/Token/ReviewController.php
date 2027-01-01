@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class ReviewController extends AbstractController
 {
-    #[Route(['fr' => '/relecture/{token}', 'en' => '/en/review/{token}', 'de' => '/de/pruefung/{token}', 'es' => '/es/revision/{token}', 'pt' => '/pt/revisao/{token}'], name: 'review', requirements: ['token' => '[A-Za-z0-9_-]{20,64}'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/relecture/{token}', 'en' => '/en/review/{token}', 'de' => '/de/pruefung/{token}', 'es' => '/es/revision/{token}', 'pt' => '/pt/revisao/{token}'], name: 'review', requirements: ['token' => '[A-Za-z0-9_-]{20,64}'], methods: ['GET', 'POST'])]
     public function review(string $token, Request $request, TranslationReview $review): Response
     {
         $link = $review->link($token);

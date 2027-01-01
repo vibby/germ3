@@ -22,7 +22,7 @@ final class SignupRequestController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/personnes/demandes/{id}/valider', 'en' => '/en/people/requests/{id}/approve', 'de' => '/de/personen/anfragen/{id}/annehmen', 'es' => '/es/personas/solicitudes/{id}/aprobar', 'pt' => '/pt/pessoas/pedidos/{id}/aprovar'], name: 'signup_request_approve', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/demandes/{id}/valider', 'en' => '/en/people/requests/{id}/approve', 'de' => '/de/personen/anfragen/{id}/annehmen', 'es' => '/es/personas/solicitudes/{id}/aprobar', 'pt' => '/pt/pessoas/pedidos/{id}/aprovar'], name: 'signup_request_approve', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function approve(SignupRequest $signupRequest, Request $request, PersonRepository $people): Response
     {
         if (!$this->isCsrfTokenValid('signup_request', (string) $request->request->get('_token'))) {
@@ -43,7 +43,7 @@ final class SignupRequestController extends AbstractController
         return $this->redirectToRoute('people', ['_fragment' => 'requests']);
     }
 
-    #[Route(['fr' => '/personnes/demandes/{id}/refuser', 'en' => '/en/people/requests/{id}/reject', 'de' => '/de/personen/anfragen/{id}/ablehnen', 'es' => '/es/personas/solicitudes/{id}/rechazar', 'pt' => '/pt/pessoas/pedidos/{id}/recusar'], name: 'signup_request_reject', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/demandes/{id}/refuser', 'en' => '/en/people/requests/{id}/reject', 'de' => '/de/personen/anfragen/{id}/ablehnen', 'es' => '/es/personas/solicitudes/{id}/rechazar', 'pt' => '/pt/pessoas/pedidos/{id}/recusar'], name: 'signup_request_reject', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function reject(SignupRequest $signupRequest, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('signup_request', (string) $request->request->get('_token'))) {

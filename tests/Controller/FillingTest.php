@@ -84,7 +84,7 @@ final class FillingTest extends WebTestCase
         $this->sheets->type($id, 'D9', 'IRIS');
         $this->sync();
 
-        $crawler = $this->client->request('GET', '/planning');
+        $crawler = $this->client->request('GET', '/fr/planning');
         $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
         self::assertResponseIsSuccessful();
         self::assertCount(51, $crawler->filter('select'));
@@ -119,7 +119,7 @@ final class FillingTest extends WebTestCase
         $sheet = $this->sheets->read($id);
         $this->client->submit($form);
         self::assertSame($sheet, $this->sheets->read($id));
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         self::assertSelectorTextNotContains('main', 'Proposer un remplissage');
     }
 
@@ -129,7 +129,7 @@ final class FillingTest extends WebTestCase
         $this->sheets->type($id, 'D9', 'IRIS');
         $this->sync();
 
-        $crawler = $this->client->request('GET', '/planning');
+        $crawler = $this->client->request('GET', '/fr/planning');
         $this->client->submit($crawler->selectButton('Délier janvier – mars 2027')->form());
         self::assertResponseRedirects();
         $crawler = $this->client->followRedirect();
@@ -148,7 +148,7 @@ final class FillingTest extends WebTestCase
 
         // The filling is saved in germ only.
         $sheet = $this->sheets->read($id);
-        $crawler = $this->client->request('GET', '/planning');
+        $crawler = $this->client->request('GET', '/fr/planning');
         $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
         $this->client->submit($crawler->selectButton('Enregistrer le planning')->form());
         $this->client->followRedirect();
@@ -164,7 +164,7 @@ final class FillingTest extends WebTestCase
         // Linking another file: it becomes the schedule's source.
         $this->sheets->files['autre-sheet-00000000000'] = $sheet;
         $link = function (string $address) {
-            $crawler = $this->client->request('GET', '/planning');
+            $crawler = $this->client->request('GET', '/fr/planning');
             $this->client->request('POST', $crawler->filter('#link-sheet form')->attr('action'), [
                 '_token' => $crawler->filter('#link-sheet input[name="_token"]')->attr('value'),
                 'address' => $address,
@@ -188,7 +188,7 @@ final class FillingTest extends WebTestCase
     public function testRespectsWhatACoordinatorJustWrote(): void
     {
         $id = $this->quarter->getSpreadsheetId();
-        $form = $this->client->request('GET', '/remplissage/'.$this->quarter->getId())->selectButton('Écrire dans le Google Sheet')->form();
+        $form = $this->client->request('GET', '/fr/remplissage/'.$this->quarter->getId())->selectButton('Écrire dans le Google Sheet')->form();
         // During the preview, someone fills the cell of 2 January.
         $this->sheets->type($id, 'C9', "KARL\nLÉA");
         $this->client->submit($form);
@@ -203,7 +203,7 @@ final class FillingTest extends WebTestCase
         $id = $this->quarter->getSpreadsheetId();
         $find = fn (string $className, array $criteriaList) => (string) $this->em->getRepository($className)->findOneBy($criteriaList)->getId();
         [$slideshow, $video] = [$find(Duty::class, ['key' => 'diaporama']), $find(Duty::class, ['key' => 'video'])];
-        $form = $this->client->request('GET', '/remplissage/'.$this->quarter->getId())->selectButton('Écrire dans le Google Sheet')->form();
+        $form = $this->client->request('GET', '/fr/remplissage/'.$this->quarter->getId())->selectButton('Écrire dans le Google Sheet')->form();
         // On the 2nd: nobody on slides. On the 9th: a compound first name, alone in the cell.
         foreach (['2027-01-02' => 'OLGA', '2027-01-09' => 'JEAN PAUL'] as $date => $name) {
             $form["choice[$date][$slideshow][0]"]->setValue('');
@@ -224,7 +224,7 @@ final class FillingTest extends WebTestCase
         $this->sheets->type($this->quarter->getSpreadsheetId(), 'E10', "RETRAITE\nSPIRITUELLE");
         $this->sync();
 
-        $rows = $this->client->request('GET', '/remplissage/'.$this->quarter->getId())->filter('.g-proposal h2')->each(fn ($h) => $h->text());
+        $rows = $this->client->request('GET', '/fr/remplissage/'.$this->quarter->getId())->filter('.g-proposal h2')->each(fn ($h) => $h->text());
 
         self::assertCount(10, $rows);
         self::assertSame('Samedi 23 janv.', $rows[0]);
@@ -400,7 +400,7 @@ final class FillingTest extends WebTestCase
         // On the schedule, each coordinator reads it in the page's language, with the date in it.
         $this->client->request('GET', '/en/schedule');
         self::assertSelectorTextContains('[aria-labelledby="to-handle"]', 'Automatic filling: nobody is available for Saturday 16 Jan (sonorisation)');
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         self::assertSelectorTextContains('[aria-labelledby="to-handle"]', 'Remplissage automatique : personne n’est disponible pour samedi 16 janv.');
     }
 }

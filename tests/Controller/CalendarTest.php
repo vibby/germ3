@@ -66,7 +66,7 @@ final class CalendarTest extends WebTestCase
     public function testTheFeedContainsTheirUpcomingServices(): void
     {
         $address = $this->calendar()->url($this->iris);
-        self::assertMatchesRegularExpression('#^http://localhost/agenda/\d+/[A-Za-z0-9_-]{43}\.ics$#', $address);
+        self::assertMatchesRegularExpression('#^http://localhost/fr/agenda/\d+/[A-Za-z0-9_-]{43}\.ics$#', $address);
         $this->client->request('GET', $address);
         self::assertResponseIsSuccessful();
         self::assertSame('text/calendar; charset=utf-8', $this->client->getResponse()->headers->get('Content-Type'));
@@ -99,7 +99,7 @@ final class CalendarTest extends WebTestCase
         $other = new Person('JULES');
         $this->em->persist($other);
         $this->em->flush();
-        $this->client->request('GET', str_replace('/agenda/'.$this->iris->getId().'/', '/agenda/'.$other->getId().'/', $address));
+        $this->client->request('GET', str_replace('/fr/agenda/'.$this->iris->getId().'/', '/fr/agenda/'.$other->getId().'/', $address));
         self::assertResponseStatusCodeSame(404);
 
         // After a request, Doctrine starts from a fresh manager: the person is read again.
@@ -133,7 +133,7 @@ final class CalendarTest extends WebTestCase
     public function testTheSettingsPageAlsoGivesTheLink(): void
     {
         $tally = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['links'][1]['address'];
-        self::assertStringContainsString('/mon-compte/', $tally);
+        self::assertStringContainsString('/fr/mon-compte/', $tally);
         $crawler = $this->client->request('GET', $tally);
         self::assertResponseIsSuccessful();
         self::assertSame($this->calendar()->url($this->iris), $crawler->filter('#calendar input[readonly]')->attr('value'));
@@ -149,7 +149,7 @@ final class CalendarTest extends WebTestCase
     public function testTheRecordGivesTheLinkToTheCoordinator(): void
     {
         self::connect($this->client);
-        $this->client->request('GET', '/personnes/'.$this->iris->getId());
+        $this->client->request('GET', '/fr/personnes/'.$this->iris->getId());
         self::assertSelectorTextContains('#calendar', 'Agenda');
         self::assertSame($this->calendar()->url($this->iris), $this->client->getCrawler()->filter('section[aria-labelledby="calendar"] input')->attr('value'));
     }

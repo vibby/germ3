@@ -27,7 +27,7 @@ final class HomeController extends AbstractController
      * schedule's messages. The answer is the same whether the address is known
      * or not.
      */
-    #[Route(['fr' => '/', 'en' => '/en', 'de' => '/de', 'es' => '/es', 'pt' => '/pt'], name: 'home', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr', 'en' => '/en', 'de' => '/de', 'es' => '/es', 'pt' => '/pt'], name: 'home', methods: ['GET', 'POST'])]
     public function page(Request $request, ContactDetails $coordinates, Templates $templates, SignupRequests $requests, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $translator): Response
     {
         $input = ['first_name' => '', 'last_name' => '', 'email' => ''];
@@ -66,7 +66,7 @@ final class HomeController extends AbstractController
     }
 
     /** The old sign-up page, whose link may have been shared. */
-    #[Route(['fr' => '/rejoindre', 'en' => '/en/join', 'de' => '/de/beitreten', 'es' => '/es/unirse', 'pt' => '/pt/aderir'], name: 'join', methods: ['GET'])]
+    #[Route(['fr' => '/fr/rejoindre', 'en' => '/en/join', 'de' => '/de/beitreten', 'es' => '/es/unirse', 'pt' => '/pt/aderir'], name: 'join', methods: ['GET'])]
     public function join(): Response
     {
         return $this->redirectToRoute('home', ['_fragment' => 'rejoindre'], Response::HTTP_MOVED_PERMANENTLY);

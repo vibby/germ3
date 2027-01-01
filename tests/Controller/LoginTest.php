@@ -36,7 +36,7 @@ final class LoginTest extends WebTestCase
 
     private function logIn(string $identifier, string $password): void
     {
-        $crawler = $this->client->request('GET', '/connexion');
+        $crawler = $this->client->request('GET', '/fr/connexion');
         $this->client->submit($crawler->selectButton('Se connecter')->form(['username' => $identifier, 'password' => $password]));
     }
 
@@ -44,7 +44,7 @@ final class LoginTest extends WebTestCase
     private function record(array $fields): void
     {
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         $form = $crawler->selectButton('Enregistrer')->form();
         $this->client->submit($form, $fields);
     }
@@ -64,34 +64,34 @@ final class LoginTest extends WebTestCase
         self::connect($this->client);
         // The record does not bring into the admin group, and gives no password: that is the invitation.
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="password"], input[name="admin"]'));
         self::assertSelectorTextContains('section[aria-labelledby="access"]', 'Inviter comme responsable');
-        $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'first_name' => 'Iris', 'last_name' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'password' => self::MOT_DE_PASSE]);
+        $this->client->request('POST', '/fr/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'first_name' => 'Iris', 'last_name' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'password' => self::MOT_DE_PASSE]);
         $this->em->clear();
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertFalse($iris->isAdmin(), 'Une saisie forgée ne fait pas entrer au groupe.');
         self::assertNull($iris->getPassword());
 
         $this->irisAdmin();
-        $this->client->request('GET', '/personnes');
+        $this->client->request('GET', '/fr/personnes');
         self::assertSelectorTextContains('tbody', 'admin');
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertNotSame(self::MOT_DE_PASSE, $iris->getPassword(), 'Seule l’empreinte est gardée.');
         // Her record no longer offers the invitation, but allows demoting her.
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="admin"]'));
         self::assertSelectorExists('section[aria-labelledby="access"] button[form="demote"]');
         self::assertSelectorTextNotContains('main', 'Inviter comme responsable');
         // Saving the record does not take her out of the group.
         $this->record([]);
-        self::assertResponseRedirects('/personnes');
+        self::assertResponseRedirects('/fr/personnes');
         $this->em->clear();
         self::assertTrue($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])->isAdmin());
 
-        $this->client->request('GET', '/deconnexion');
-        $this->client->request('GET', '/planning');
-        self::assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr/deconnexion');
+        $this->client->request('GET', '/fr/planning');
+        self::assertResponseRedirects('/fr/connexion');
 
         $this->logIn('iris@example.org', 'pas le bon');
         $this->client->followRedirect();
@@ -100,23 +100,23 @@ final class LoginTest extends WebTestCase
         self::assertInputValueSame('username', 'iris@example.org');
 
         $this->logIn('IRIS@example.org', self::MOT_DE_PASSE);
-        self::assertResponseRedirects('/planning');
+        self::assertResponseRedirects('/fr/planning');
         $this->client->followRedirect();
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('header', 'Iris');
-        self::assertSelectorExists('header a[href="/deconnexion"]');
+        self::assertSelectorExists('header a[href="/fr/deconnexion"]');
     }
 
     public function testLeavingTheAdminGroupLogsOut(): void
     {
         $this->irisAdmin();
         $this->logIn('iris@example.org', self::MOT_DE_PASSE);
-        $this->client->request('GET', '/personnes');
+        $this->client->request('GET', '/fr/personnes');
         self::assertResponseIsSuccessful();
 
         // Iris cannot demote herself (safeguard): her record does not offer it.
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
-        $this->client->request('GET', '/personnes/'.$iris->getId());
+        $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         self::assertSelectorNotExists('form#demote');
         // Another super admin demotes her: her own session is no longer worth anything.
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
@@ -124,8 +124,8 @@ final class LoginTest extends WebTestCase
         $iris->setDepartment(null);
         $this->em->flush();
         $this->em->clear();
-        $this->client->request('GET', '/personnes');
-        self::assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr/personnes');
+        self::assertResponseRedirects('/fr/connexion');
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertNull($iris->getPassword(), 'Le mot de passe est effacé.');
         self::assertSame('iris@example.org', $iris->getEmail());
@@ -139,8 +139,8 @@ final class LoginTest extends WebTestCase
         $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setPassword(password_hash('autre mot de passe', \PASSWORD_BCRYPT, ['cost' => 4]));
         $this->em->flush();
-        $this->client->request('GET', '/personnes');
-        self::assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr/personnes');
+        self::assertResponseRedirects('/fr/connexion');
     }
 
     public function testAPersonOutsideTheGroupCannotLogIn(): void
@@ -168,7 +168,7 @@ final class LoginTest extends WebTestCase
     public function testTheFallbackAccountAndLimitedAttempts(): void
     {
         $this->logIn('admin', 'germ');
-        self::assertResponseRedirects('/planning');
+        self::assertResponseRedirects('/fr/planning');
         $this->client->restart();
 
         for ($i = 0; $i < 5; ++$i) {

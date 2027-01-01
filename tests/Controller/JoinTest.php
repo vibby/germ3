@@ -33,7 +33,7 @@ final class JoinTest extends WebTestCase
 
     private function ask(string $firstName, string $email, string $website = '', string $lastName = 'Test'): void
     {
-        $crawler = $this->client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/fr');
         self::assertResponseIsSuccessful();
         $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email, 'website' => $website]));
     }
@@ -48,9 +48,9 @@ final class JoinTest extends WebTestCase
 
     public function testAVolunteerAsksThenAnAdminApproves(): void
     {
-        $this->client->request('GET', '/rejoindre');
-        self::assertResponseRedirects('/#rejoindre', 301);
-        $this->client->request('GET', '/');
+        $this->client->request('GET', '/fr/rejoindre');
+        self::assertResponseRedirects('/fr#rejoindre', 301);
+        $this->client->request('GET', '/fr');
         self::assertSelectorExists('a[href="#rejoindre"]');
         self::assertSelectorExists('#rejoindre form');
 
@@ -70,7 +70,7 @@ final class JoinTest extends WebTestCase
         self::assertCount(1, $this->requests());
 
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/personnes');
+        $crawler = $this->client->request('GET', '/fr/personnes');
         self::assertSelectorTextContains('[data-request]', 'zoe@example.org');
         self::assertSelectorTextContains('[data-request]', 'Zoé Garnier');
         $this->client->submit($crawler->selectButton('Valider')->form());
@@ -90,13 +90,13 @@ final class JoinTest extends WebTestCase
     {
         // Zoé makes her request on the English page; the coordinator approves in German.
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
-        $crawler = $this->client->request('GET', '/');
+        $crawler = $this->client->request('GET', '/en');
         $this->client->submit($crawler->selectButton('Send my request')->form(['first_name' => 'Zoé', 'last_name' => 'Garnier', 'email' => 'zoe@example.org']));
         self::assertSame('en', $this->requests()[0]->getLanguage());
 
         self::connect($this->client);
         $this->client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie('langue', 'de'));
-        $this->client->request('GET', '/personnes');
+        $this->client->request('GET', '/fr/personnes');
         self::assertResponseRedirects('/de/personen');
         $crawler = $this->client->followRedirect();
         $this->client->submit($crawler->selectButton('Bestätigen')->form());
@@ -132,7 +132,7 @@ final class JoinTest extends WebTestCase
         self::assertSame(['karl@example.org', 'inconnu@example.org'], array_map(fn ($d) => $d->getEmail(), $this->requests()), 'le robot ne laisse rien');
 
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/personnes');
+        $crawler = $this->client->request('GET', '/fr/personnes');
         // Karl's record is suggested straight away.
         $form = $crawler->filter('[data-request]')->eq(0)->selectButton('Valider')->form();
         self::assertSame((string) $karl->getId(), $form['person']->getValue());
@@ -144,7 +144,7 @@ final class JoinTest extends WebTestCase
         self::assertSame('Karl Test', $karl->getFullName(), 'la fiche à compléter prend le prénom et le nom de la demande');
         self::assertCount(1, $this->em->getRepository(Person::class)->findAll());
 
-        $crawler = $this->client->request('GET', '/personnes');
+        $crawler = $this->client->request('GET', '/fr/personnes');
         $this->client->submit($crawler->filter('[data-request]')->selectButton('Refuser')->form());
         self::assertSame([], $this->requests());
         self::assertCount(0, self::getMailerMessages(), 'un refus n’écrit pas');

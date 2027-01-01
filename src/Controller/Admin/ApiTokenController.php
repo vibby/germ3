@@ -31,7 +31,7 @@ final class ApiTokenController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/jetons-api', 'en' => '/en/api-tokens', 'de' => '/de/api-token', 'es' => '/es/tokens-api', 'pt' => '/pt/tokens-api'], name: 'api_tokens', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/jetons-api', 'en' => '/en/api-tokens', 'de' => '/de/api-token', 'es' => '/es/tokens-api', 'pt' => '/pt/tokens-api'], name: 'api_tokens', methods: ['GET', 'POST'])]
     public function list(Request $request): Response
     {
         $person = $this->owner();
@@ -72,7 +72,7 @@ final class ApiTokenController extends AbstractController
         return $response;
     }
 
-    #[Route(['fr' => '/jetons-api/{id}/revoquer', 'en' => '/en/api-tokens/{id}/revoke', 'de' => '/de/api-token/{id}/widerrufen', 'es' => '/es/tokens-api/{id}/revocar', 'pt' => '/pt/tokens-api/{id}/revogar'], name: 'api_token_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/jetons-api/{id}/revoquer', 'en' => '/en/api-tokens/{id}/revoke', 'de' => '/de/api-token/{id}/widerrufen', 'es' => '/es/tokens-api/{id}/revocar', 'pt' => '/pt/tokens-api/{id}/revogar'], name: 'api_token_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function revoke(ApiToken $token, Request $request): Response
     {
         if ($token->getPerson() !== $this->owner() || !$this->isCsrfTokenValid('api_token_revoke_'.$token->getId(), (string) $request->request->get('_token'))) {

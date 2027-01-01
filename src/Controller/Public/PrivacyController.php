@@ -15,7 +15,7 @@ final class PrivacyController extends AbstractController
     }
 
     /** Public page, required by Meta. Missing as long as it is not known who is responsible for the data. */
-    #[Route(['fr' => '/confidentialite', 'en' => '/en/privacy', 'de' => '/de/datenschutz', 'es' => '/es/privacidad', 'pt' => '/pt/privacidade'], name: 'privacy', methods: ['GET'])]
+    #[Route(['fr' => '/fr/confidentialite', 'en' => '/en/privacy', 'de' => '/de/datenschutz', 'es' => '/es/privacidad', 'pt' => '/pt/privacidade'], name: 'privacy', methods: ['GET'])]
     public function page(): Response
     {
         if (!$this->coordinates->isComplete()) {
@@ -26,7 +26,7 @@ final class PrivacyController extends AbstractController
     }
 
     /** Legal notice (publisher, publication director, host). Missing as long as it is not all entered. */
-    #[Route(['fr' => '/mentions-legales', 'en' => '/en/legal-notice', 'de' => '/de/impressum', 'es' => '/es/aviso-legal', 'pt' => '/pt/aviso-legal'], name: 'legal_notice', methods: ['GET'])]
+    #[Route(['fr' => '/fr/mentions-legales', 'en' => '/en/legal-notice', 'de' => '/de/impressum', 'es' => '/es/aviso-legal', 'pt' => '/pt/aviso-legal'], name: 'legal_notice', methods: ['GET'])]
     public function legalNotice(): Response
     {
         if (!$this->coordinates->legalNoticeComplete()) {

@@ -31,17 +31,17 @@ final class QuarterCycleControllerTest extends WebTestCase
     {
         $period = QuarterPeriod::nextAfter(static::getContainer()->get(QuarterCycle::class)->today());
 
-        $crawler = $this->client->request('GET', '/trimestres');
+        $crawler = $this->client->request('GET', '/fr/trimestres');
         self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($period->label()));
         self::assertCount(5, $crawler->filter('tr[data-step]'));
         self::assertNotSame('soon', $crawler->filter('tr[data-step="disponibilites"]')->attr('data-state'), 'Toutes les étapes sont programmées.');
         self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme suspendu');
 
         $this->client->submit($crawler->selectButton('Activer l’automatisme')->form());
-        self::assertResponseRedirects('/trimestres#cycle');
+        self::assertResponseRedirects('/fr/trimestres#cycle');
         self::assertTrue(static::getContainer()->get(QuarterCycle::class)->isActive());
 
-        $crawler = $this->client->request('GET', '/trimestres');
+        $crawler = $this->client->request('GET', '/fr/trimestres');
         self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme activé');
         $this->client->submit($crawler->filter('tr[data-step="sheet"]')->selectButton('Lancer')->form());
         $crawler = $this->client->followRedirect();
@@ -54,7 +54,7 @@ final class QuarterCycleControllerTest extends WebTestCase
     public function testRunningNeedsTheFormToken(): void
     {
         $period = QuarterPeriod::nextAfter(new \DateTimeImmutable())->code();
-        $this->client->request('POST', '/trimestres/cycle/'.$period.'/disponibilites', ['_token' => 'faux']);
+        $this->client->request('POST', '/fr/trimestres/cycle/'.$period.'/disponibilites', ['_token' => 'faux']);
         self::assertResponseStatusCodeSame(403);
     }
 }

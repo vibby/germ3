@@ -30,7 +30,7 @@ final class QuarterController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/trimestres', 'en' => '/en/quarters', 'de' => '/de/quartale', 'es' => '/es/trimestres', 'pt' => '/pt/trimestres'], name: 'quarters', methods: ['GET'])]
+    #[Route(['fr' => '/fr/trimestres', 'en' => '/en/quarters', 'de' => '/de/quartale', 'es' => '/es/trimestres', 'pt' => '/pt/trimestres'], name: 'quarters', methods: ['GET'])]
     public function list(GoogleAuthorization $google, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $devTools, QuarterGenerator $generator, QuarterCycle $cycle): Response
     {
         $cyclePeriod = QuarterPeriod::nextAfter($cycle->today());
@@ -55,7 +55,7 @@ final class QuarterController extends AbstractController
         ]);
     }
 
-    #[Route(['fr' => '/trimestres', 'en' => '/en/quarters', 'de' => '/de/quartale', 'es' => '/es/trimestres', 'pt' => '/pt/trimestres'], name: 'quarter_add', methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres', 'en' => '/en/quarters', 'de' => '/de/quartale', 'es' => '/es/trimestres', 'pt' => '/pt/trimestres'], name: 'quarter_add', methods: ['POST'])]
     public function add(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('quarter', (string) $request->request->get('_token'))) {
@@ -97,7 +97,7 @@ final class QuarterController extends AbstractController
         return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
     }
 
-    #[Route(['fr' => '/trimestres/vierge', 'en' => '/en/quarters/blank', 'de' => '/de/quartale/leer', 'es' => '/es/trimestres/en-blanco', 'pt' => '/pt/trimestres/em-branco'], name: 'quarter_blank', methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/vierge', 'en' => '/en/quarters/blank', 'de' => '/de/quartale/leer', 'es' => '/es/trimestres/en-blanco', 'pt' => '/pt/trimestres/em-branco'], name: 'quarter_blank', methods: ['POST'])]
     public function createBlank(Request $request, QuarterGenerator $generator): Response
     {
         if (!$this->isCsrfTokenValid('blank', (string) $request->request->get('_token'))) {
@@ -121,7 +121,7 @@ final class QuarterController extends AbstractController
         return $this->announceNew($new);
     }
 
-    #[Route(['fr' => '/trimestres/cycle/automatisme', 'en' => '/en/quarters/cycle/automation', 'de' => '/de/quartale/zyklus/automatik', 'es' => '/es/trimestres/ciclo/automatizacion', 'pt' => '/pt/trimestres/ciclo/automacao'], name: 'cycle_automation', methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/cycle/automatisme', 'en' => '/en/quarters/cycle/automation', 'de' => '/de/quartale/zyklus/automatik', 'es' => '/es/trimestres/ciclo/automatizacion', 'pt' => '/pt/trimestres/ciclo/automacao'], name: 'cycle_automation', methods: ['POST'])]
     public function automation(Request $request, QuarterCycle $cycle): Response
     {
         if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
@@ -136,7 +136,7 @@ final class QuarterController extends AbstractController
         return $this->redirect($this->generateUrl('quarters').'#cycle');
     }
 
-    #[Route(['fr' => '/trimestres/cycle/{period}/{step}', 'en' => '/en/quarters/cycle/{period}/{step}', 'de' => '/de/quartale/zyklus/{period}/{step}', 'es' => '/es/trimestres/ciclo/{period}/{step}', 'pt' => '/pt/trimestres/ciclo/{period}/{step}'], name: 'cycle_launch', methods: ['POST'], requirements: ['period' => '\\d{4}-T[1-4]', 'step' => '[a-z]+'])]
+    #[Route(['fr' => '/fr/trimestres/cycle/{period}/{step}', 'en' => '/en/quarters/cycle/{period}/{step}', 'de' => '/de/quartale/zyklus/{period}/{step}', 'es' => '/es/trimestres/ciclo/{period}/{step}', 'pt' => '/pt/trimestres/ciclo/{period}/{step}'], name: 'cycle_launch', methods: ['POST'], requirements: ['period' => '\\d{4}-T[1-4]', 'step' => '[a-z]+'])]
     public function launchStep(string $period, string $step, Request $request, QuarterCycle $cycle): Response
     {
         if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
@@ -152,7 +152,7 @@ final class QuarterController extends AbstractController
         return $this->redirect($this->generateUrl('quarters').'#cycle');
     }
 
-    #[Route(['fr' => '/trimestres/{id}/delier', 'en' => '/en/quarters/{id}/unlink', 'de' => '/de/quartale/{id}/trennen', 'es' => '/es/trimestres/{id}/desvincular', 'pt' => '/pt/trimestres/{id}/desvincular'], name: 'quarter_unlink', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/{id}/delier', 'en' => '/en/quarters/{id}/unlink', 'de' => '/de/quartale/{id}/trennen', 'es' => '/es/trimestres/{id}/desvincular', 'pt' => '/pt/trimestres/{id}/desvincular'], name: 'quarter_unlink', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function unlink(Quarter $quarter, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('unlink_'.$quarter->getId(), (string) $request->request->get('_token'))) {
@@ -173,7 +173,7 @@ final class QuarterController extends AbstractController
      * An unlinked quarter takes its dates again in another Google Sheet: the
      * file is read in full and becomes the schedule's source.
      */
-    #[Route(['fr' => '/trimestres/{id}/relier', 'en' => '/en/quarters/{id}/link', 'de' => '/de/quartale/{id}/verbinden', 'es' => '/es/trimestres/{id}/vincular', 'pt' => '/pt/trimestres/{id}/vincular'], name: 'quarter_link', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/{id}/relier', 'en' => '/en/quarters/{id}/link', 'de' => '/de/quartale/{id}/verbinden', 'es' => '/es/trimestres/{id}/vincular', 'pt' => '/pt/trimestres/{id}/vincular'], name: 'quarter_link', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function link(Quarter $quarter, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('link_'.$quarter->getId(), (string) $request->request->get('_token'))) {
@@ -218,7 +218,7 @@ final class QuarterController extends AbstractController
         return $back;
     }
 
-    #[Route(['fr' => '/trimestres/{id}/synchroniser', 'en' => '/en/quarters/{id}/sync', 'de' => '/de/quartale/{id}/synchronisieren', 'es' => '/es/trimestres/{id}/sincronizar', 'pt' => '/pt/trimestres/{id}/sincronizar'], name: 'quarter_sync', methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/{id}/synchroniser', 'en' => '/en/quarters/{id}/sync', 'de' => '/de/quartale/{id}/synchronisieren', 'es' => '/es/trimestres/{id}/sincronizar', 'pt' => '/pt/trimestres/{id}/sincronizar'], name: 'quarter_sync', methods: ['POST'])]
     public function sync(Quarter $quarter, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('sync', (string) $request->request->get('_token'))) {
@@ -228,7 +228,7 @@ final class QuarterController extends AbstractController
         return $this->syncAndReturn($quarter);
     }
 
-    #[Route(['fr' => '/trimestres/{id}/suivant', 'en' => '/en/quarters/{id}/next', 'de' => '/de/quartale/{id}/naechstes', 'es' => '/es/trimestres/{id}/siguiente', 'pt' => '/pt/trimestres/{id}/seguinte'], name: 'quarter_next', methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/{id}/suivant', 'en' => '/en/quarters/{id}/next', 'de' => '/de/quartale/{id}/naechstes', 'es' => '/es/trimestres/{id}/siguiente', 'pt' => '/pt/trimestres/{id}/seguinte'], name: 'quarter_next', methods: ['POST'])]
     public function generateNext(Quarter $quarter, Request $request, QuarterGenerator $generator): Response
     {
         if (!$this->isCsrfTokenValid('next', (string) $request->request->get('_token'))) {

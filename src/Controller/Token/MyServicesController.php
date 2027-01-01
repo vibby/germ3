@@ -39,7 +39,7 @@ final class MyServicesController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/mes-services/{token}', 'en' => '/en/my-services/{token}', 'de' => '/de/meine-dienste/{token}', 'es' => '/es/mis-servicios/{token}', 'pt' => '/pt/meus-servicos/{token}'], name: 'my_services', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
+    #[Route(['fr' => '/fr/mes-services/{token}', 'en' => '/en/my-services/{token}', 'de' => '/de/meine-dienste/{token}', 'es' => '/es/mis-servicios/{token}', 'pt' => '/pt/meus-servicos/{token}'], name: 'my_services', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
     public function page(string $token, Request $request): Response
     {
         $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));

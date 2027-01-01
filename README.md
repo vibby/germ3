@@ -503,7 +503,7 @@ map on them. The old `/map` address leads there.
 
 ### Login
 
-Only people of the **admin group** log in, on `/en/login` (`/connexion` in
+Only people of the **admin group** log in, on `/en/login` (`/fr/connexion` in
 French), with their e-mail and password. They only get in through an
 **invitation** (below), from the **Coordinators** page (button next to "Add
 a person") or from the person's record ("Invite as coordinator", their
@@ -716,7 +716,7 @@ have given their number and consent.
 
 ## Exchanges between volunteers
 
-On their services page (`/mes-services/<token>`), a volunteer can **offer an
+On their services page (`/fr/mes-services/<token>`), a volunteer can **offer an
 exchange** of one of their services against a colleague’s: same role both
 ways, each free and available on the other’s Saturday, the colleague
 reachable. The colleague receives the `proposition_echange` template (to
@@ -736,19 +736,19 @@ submit from **Settings › Assistant messages › Exchange of services**) whose
 
 From the Schedule page:
 
-- **Balance of the services** (`/planning/repartition`): per quarter, the
+- **Balance of the services** (`/fr/planning/repartition`): per quarter, the
   services of each person by position, the previous quarter and the
   Saturdays they said they were available. *A lot* marks who carries much
   more than the average, *never called* the available people with no
   service. The automatic filling already favours those who served the least
   over the previous 91 days.
-- **Who answers** (`/planning/reponses`): the answers to the availability
+- **Who answers** (`/fr/planning/reponses`): the answers to the availability
   requests of the last 4 quarters and to the reminders of the last 6 months;
   first the people who cannot be reached (no number, no consent, last
   message not delivered), then those silent on the last two requests.
-- **Print or share** (`/planning/imprimer`): the schedule of a month or a
+- **Print or share** (`/fr/planning/imprimer`): the schedule of a month or a
   quarter, A4 landscape, first names only. A super admin can create a
-  **shared link** (`/planning-partage/<token>`), read-only, first names
+  **shared link** (`/fr/planning-partage/<token>`), read-only, first names
   only, with the coming weeks, not indexed. Off by default; only its
   fingerprint is stored; a new link stops the old one, **Stop sharing**
   closes it (404). Whoever has the link can open it: share it only with the
@@ -844,23 +844,27 @@ The interface exists in French, English, German, Spanish and Portuguese
 the messages sent to people) is not translated.
 
 - **Language**: that of the `langue` cookie if the person has chosen it,
-  otherwise the browser's preferred language among the five, otherwise French
-  (`src/Language/`). The switcher (`<twig:Alps:LanguageChoice />`, the
+  otherwise the language of the address, otherwise the browser's preferred
+  language among the five, otherwise English (`src/Language/`). The switcher (`<twig:Alps:LanguageChoice />`, the
   "Language" entry with a submenu in ALPS's secondary navigation) is on the
-  public pages and the login pages; it goes through `/langue/{code}`, which
+  public pages and the login pages; it goes through `/fr/langue/{code}` (`/en/language/{code}`…), which
   sets the cookie (one year) and goes back to the page, at its address in that
   language. The administration pages follow the same choice.
-- **Addresses**: each page has one per language. In French, the earlier
-  addresses (`/mes-services/…`, `/personnes`); in the other languages, a
-  prefix and translated words (`/en/my-services/…`, `/de/personen`,
-  `/es/personas`). An `/en/…` address chooses English; a French address
-  follows the browser. When the cookie says another language, a page
-  requested with GET is redirected to its address in that language: links
-  already sent stay valid. Generated links follow the page's language; those
+- **Addresses**: each page has one per language, starting with it, with
+  translated words (`/fr/mes-services/…`, `/en/my-services/…`,
+  `/de/personen`, `/es/personas`); the address's language is a choice. `/`
+  goes to the home page in the visitor's language (cookie, otherwise browser,
+  otherwise English). The French addresses of before, without `/fr`, are
+  redirected permanently to the same page in the visitor's language (308 for
+  a form, which keeps its data): links already sent by WhatsApp, e-mail or
+  Telegram, and calendar subscriptions, keep working
+  (`src/Language/AddressWithoutLanguage.php`). When the cookie says another
+  language, a page requested with GET is redirected to its address in that
+  language. Generated links follow the page's language; those
   in e-mails and Telegram, the person's language. Keeping a single address:
   the webhooks (Meta, Telegram), the Google callback (`/google/retour`),
-  `/_deploiement/migrations`, the API, and the button of the availability
-  WhatsApp template, approved at Meta with the French address. Rights
+  `/_deploiement/migrations` and the API. The link buttons of WhatsApp
+  templates approved before `/fr` keep their address at Meta, redirected. Rights
   (`access_control`) are given by route name, for the five addresses at once.
 - **Keys**: the English text. In a template, `{{ 'Save'|trans }}`; with a
   variable, `{{ 'Hello %name%.'|trans({'%name%': name}) }}`; a plural,

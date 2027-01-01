@@ -20,7 +20,7 @@ final class ForgottenPasswordController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/mot-de-passe-oublie', 'en' => '/en/forgot-password', 'de' => '/de/passwort-vergessen', 'es' => '/es/olvide-contrasena', 'pt' => '/pt/esqueci-senha'], name: 'forgot_password', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/mot-de-passe-oublie', 'en' => '/en/forgot-password', 'de' => '/de/passwort-vergessen', 'es' => '/es/olvide-contrasena', 'pt' => '/pt/esqueci-senha'], name: 'forgot_password', methods: ['GET', 'POST'])]
     public function forgot(Request $request, LoggerInterface $logger): Response
     {
         $sent = false;

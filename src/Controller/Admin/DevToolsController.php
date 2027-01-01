@@ -37,7 +37,7 @@ final class DevToolsController extends AbstractController
     }
 
     /** Empties the database, then loads the demo data (that of germ:demo). */
-    #[Route(['fr' => '/dev/reinitialiser', 'en' => '/en/dev/reset', 'de' => '/de/dev/zuruecksetzen', 'es' => '/es/dev/restablecer', 'pt' => '/pt/dev/redefinir'], name: 'dev_reset', methods: ['POST'])]
+    #[Route(['fr' => '/fr/dev/reinitialiser', 'en' => '/en/dev/reset', 'de' => '/de/dev/zuruecksetzen', 'es' => '/es/dev/restablecer', 'pt' => '/pt/dev/redefinir'], name: 'dev_reset', methods: ['POST'])]
     public function reset(Request $request, EntityManagerInterface $em, DemoData $demo): Response
     {
         if (!$this->enabled) {

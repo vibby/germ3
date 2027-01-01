@@ -79,7 +79,7 @@ final class TelegramTest extends WebTestCase
 
     private function linkBot(): void
     {
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
         $this->client->submit($crawler->selectButton('Relier le bot Telegram')->form(['token' => '123:abc']));
         $this->client->followRedirect();
     }
@@ -109,7 +109,7 @@ final class TelegramTest extends WebTestCase
     private function signUpIris(): void
     {
         $this->linkBot();
-        $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$this->person('IRIS')->getId());
         $this->client->submit($crawler->selectButton('Créer le lien Telegram')->form());
         $crawler = $this->client->followRedirect();
         $link = $crawler->filter('.g-flash input')->attr('value');
@@ -119,7 +119,7 @@ final class TelegramTest extends WebTestCase
 
     public function testLinkTheBot(): void
     {
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
         $this->client->submit($crawler->selectButton('Relier le bot Telegram')->form(['token' => 'mauvais']));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Telegram refuse ce jeton');
@@ -157,7 +157,7 @@ final class TelegramTest extends WebTestCase
         self::assertSame(\App\Messaging\PersonalSpace::TEXT, $text);
         self::assertSame(['Tes prochains services', 'Modifier tes paramètres'], array_column($buttons, 'text'));
         self::assertMatchesRegularExpression('#/mes-services/[A-Za-z0-9_-]{40,}$#', $buttons[0]['address']);
-        $crawler = $this->client->request('GET', '/messages');
+        $crawler = $this->client->request('GET', '/fr/messages');
         self::assertCount(1, $crawler->filter('.g-message'));
         self::assertSelectorTextContains('.g-message', 'Iris');
         self::assertSelectorTextContains('.g-message', 'Telegram');
@@ -166,9 +166,9 @@ final class TelegramTest extends WebTestCase
         // From an unknown conversation, nothing is kept.
         $this->write('700002', 'Bonjour');
         self::assertSame(TelegramReceiver::UNKNOWN, end($this->telegram->messages)[1]);
-        self::assertCount(1, $this->client->request('GET', '/messages')->filter('.g-message'));
+        self::assertCount(1, $this->client->request('GET', '/fr/messages')->filter('.g-message'));
 
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         self::assertSelectorTextContains('[aria-labelledby="telegram"]', 'a ouvert le bot');
         self::assertSame('telegram', $crawler->filter('input[name=channel][checked]')->attr('value'));
 
@@ -206,7 +206,7 @@ final class TelegramTest extends WebTestCase
 
         // Iris's record shows her message and her answer by the button.
         $this->write(self::CHAT_IRIS, 'Désolée, je serai absente');
-        $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$this->person('IRIS')->getId());
         $history = $crawler->filter('[data-history]')->each(fn ($n) => $n->text());
         self::assertCount(2, $history);
         self::assertStringContainsString('Désolée, je serai absente', $history[0]);
@@ -215,7 +215,7 @@ final class TelegramTest extends WebTestCase
         self::assertStringContainsString('pour le 16/01/2027', $history[1]);
 
         // The reminders page says which way the message went.
-        $this->client->request('GET', '/rappels/'.$this->quarter->getId().'/'.self::SAMEDI);
+        $this->client->request('GET', '/fr/rappels/'.$this->quarter->getId().'/'.self::SAMEDI);
         self::assertSelectorTextContains('.g-reminder', 'par Telegram');
         self::assertSelectorTextContains('.g-reminder', 'envoyé par Telegram');
     }
@@ -223,11 +223,11 @@ final class TelegramTest extends WebTestCase
     /** The admin fills in the e-mail and ticks the invitation; the person receives their link. */
     private function invite(string $name, string $email): string
     {
-        $crawler = $this->client->request('GET', '/personnes/'.$this->person($name)->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$this->person($name)->getId());
         $form = $crawler->selectButton('Enregistrer')->form(['email' => $email]);
         $form['invite']->tick();
         $this->client->submit($form);
-        self::assertResponseRedirects('/personnes');
+        self::assertResponseRedirects('/fr/personnes');
         $mail = self::getMailerMessages()[0];
         self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $mail->getSubject());
         self::assertSame('Onésime, assistant eADN', $mail->getFrom()[0]->getName());
@@ -268,11 +268,11 @@ final class TelegramTest extends WebTestCase
         self::assertNotNull($karl->getWhatsappConsentAt());
         self::assertNotNull($karl->getSignedUpAt());
 
-        $this->client->request('GET', '/personnes/'.$karl->getId());
+        $this->client->request('GET', '/fr/personnes/'.$karl->getId());
         self::assertSelectorTextContains('#signup-state', 'A fait ses choix le');
 
         // An invented link leads nowhere.
-        $this->client->request('GET', '/inscription/inconnu');
+        $this->client->request('GET', '/fr/inscription/inconnu');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -296,7 +296,7 @@ final class TelegramTest extends WebTestCase
 
     public function testInvitingNeedsAnAddress(): void
     {
-        $crawler = $this->client->request('GET', '/personnes/'.$this->person('KARL')->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$this->person('KARL')->getId());
         $form = $crawler->selectButton('Enregistrer')->form();
         $form['invite']->tick();
         $this->client->submit($form);

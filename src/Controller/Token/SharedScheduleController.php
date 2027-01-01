@@ -26,7 +26,7 @@ final class SharedScheduleController extends AbstractController
     }
 
     /** The schedule of the coming weeks, first names only, for whoever has the link. */
-    #[Route(['fr' => '/planning-partage/{token}', 'en' => '/en/shared-schedule/{token}', 'de' => '/de/geteilter-dienstplan/{token}', 'es' => '/es/planificacion-compartida/{token}', 'pt' => '/pt/escala-partilhada/{token}'], name: 'schedule_public', requirements: ['token' => '[A-Za-z0-9_-]{20,64}'], methods: ['GET'])]
+    #[Route(['fr' => '/fr/planning-partage/{token}', 'en' => '/en/shared-schedule/{token}', 'de' => '/de/geteilter-dienstplan/{token}', 'es' => '/es/planificacion-compartida/{token}', 'pt' => '/pt/escala-partilhada/{token}'], name: 'schedule_public', requirements: ['token' => '[A-Za-z0-9_-]{20,64}'], methods: ['GET'])]
     public function shared(string $token, Request $request, PublicSchedule $public, ScheduleTable $table): Response
     {
         if (!$public->opens($token)) {

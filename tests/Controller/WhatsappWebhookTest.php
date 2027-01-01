@@ -144,10 +144,10 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSame('Je ne peux pas samedi 😕', $receivedOnes[0]->getText());
         self::assertSame(1798131600, $receivedOnes[0]->getSentAt()->getTimestamp());
 
-        $this->client->request('GET', '/messages');
-        self::assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr/messages');
+        self::assertResponseRedirects('/fr/connexion');
         self::connect($this->client);
-        $this->client->request('GET', '/messages');
+        $this->client->request('GET', '/fr/messages');
         self::assertSelectorTextContains('article', 'Je ne peux pas samedi');
         self::assertSelectorTextContains('article', 'Iris');
     }
@@ -165,9 +165,9 @@ final class WhatsappWebhookTest extends WebTestCase
 
         // No more test "Oui" reply in the settings.
         self::connect($this->client);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         self::assertSelectorNotExists('form[action$="reponse-automatique"]');
-        $this->client->request('POST', '/parametres/whatsapp/reponse-automatique');
+        $this->client->request('POST', '/fr/parametres/whatsapp/reponse-automatique');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -185,7 +185,7 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSame('IRIS', $withoutNumber->getPerson()->getName());
 
         self::connect($this->client);
-        $this->client->request('GET', '/messages');
+        $this->client->request('GET', '/fr/messages');
         self::assertStringContainsString('&lt;b&gt;Bonjour', $this->client->getResponse()->getContent());
         self::assertSelectorTextContains('main', 'pas dans Personnes');
     }
@@ -292,13 +292,13 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertStringContainsString('Iris ne peut pas venir', $this->alerts()[0]);
 
         self::connect($this->client);
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         self::assertSelectorTextContains('.g-weeks', 'Iris (désisté)');
         self::assertSelectorTextContains('main', 'Iris ne peut pas venir');
-        $this->client->request('GET', '/messages');
+        $this->client->request('GET', '/fr/messages');
         self::assertSelectorTextContains('main', 'Désisté pour le 23/01/2027');
         $quarter = $this->em->getRepository(Quarter::class)->findOneBy([]);
-        $this->client->request('GET', '/rappels/'.$quarter->getId().'/2027-01-23');
+        $this->client->request('GET', '/fr/rappels/'.$quarter->getId().'/2027-01-23');
         self::assertSelectorTextContains('form', 'Désisté');
     }
 
@@ -363,8 +363,8 @@ final class WhatsappWebhookTest extends WebTestCase
         [$number, $text] = $whatsapp->texts[0];
         self::assertSame('+33639980001', $number);
         self::assertStringStartsWith(\App\Messaging\PersonalSpace::TEXT, $text);
-        self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/mes-services/[A-Za-z0-9_-]+)#', $text, $services));
-        self::assertSame(1, preg_match('#Modifier tes paramètres : http://localhost(/mon-compte/[A-Za-z0-9_-]+)#', $text, $tally));
+        self::assertSame(1, preg_match('#Tes prochains services : http://localhost(/fr/mes-services/[A-Za-z0-9_-]+)#', $text, $services));
+        self::assertSame(1, preg_match('#Modifier tes paramètres : http://localhost(/fr/mon-compte/[A-Za-z0-9_-]+)#', $text, $tally));
         // A second message within the hour: no second reply.
         $this->reply('wamid.libre2', 'Et je ramène le câble');
         self::assertCount(1, $whatsapp->texts);
@@ -407,7 +407,7 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSame('+33639980005', $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])->getPhone());
 
         // An invented link, or one too old, does not work.
-        $this->client->request('GET', '/mes-services/'.str_repeat('a', 43));
+        $this->client->request('GET', '/fr/mes-services/'.str_repeat('a', 43));
         self::assertResponseStatusCodeSame(404);
         self::mockTime('2027-02-20 12:00');
         $this->client->request('GET', $services[1]);
@@ -420,14 +420,14 @@ final class WhatsappWebhookTest extends WebTestCase
     public function testReceptionSettings(): void
     {
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
         $form = $crawler->selectButton('Enregistrer la réception')->form();
         $this->client->submit($form, ['secret' => 'trop court']);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         self::assertSelectorTextContains('.is-error', 'clé secrète');
 
         $this->client->submit($form, ['secret' => self::SECRET]);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         $page = $this->client->getResponse()->getContent();
         $token = static::getContainer()->get(WhatsappSettings::class)->verifyToken();
         self::assertSame(40, \strlen($token));

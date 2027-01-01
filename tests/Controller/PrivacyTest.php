@@ -34,24 +34,24 @@ final class PrivacyTest extends WebTestCase
 
     public function testPublicPageOnceTheContactDetailsAreFilledIn(): void
     {
-        $this->client->request('GET', '/confidentialite');
+        $this->client->request('GET', '/fr/confidentialite');
         self::assertResponseStatusCodeSame(404);
-        $this->client->request('GET', '/');
-        self::assertSelectorNotExists('footer a[href="/confidentialite"]');
+        $this->client->request('GET', '/fr');
+        self::assertSelectorNotExists('footer a[href="/fr/confidentialite"]');
 
         self::connect($this->client);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
-        self::assertResponseRedirects('/parametres');
+        self::assertResponseRedirects('/fr/parametres');
 
         $this->client->restart();
         // The home page's footer leads to the policy.
-        $this->client->request('GET', '/');
-        self::assertSelectorTextContains('footer a[href="/confidentialite"]', 'Politique de confidentialité');
+        $this->client->request('GET', '/fr');
+        self::assertSelectorTextContains('footer a[href="/fr/confidentialite"]', 'Politique de confidentialité');
         // The organisation's name, as saved, under the title and in the footer.
         self::assertAnySelectorTextContains('.o-kicker', 'Association Exemple');
         self::assertSelectorTextContains('footer .g-org', 'Association Exemple');
-        $this->client->request('GET', '/confidentialite');
+        $this->client->request('GET', '/fr/confidentialite');
         self::assertResponseIsSuccessful();
         foreach (self::SAISIE as $value) {
             self::assertSelectorTextContains('article', $value);
@@ -62,9 +62,9 @@ final class PrivacyTest extends WebTestCase
         self::assertSelectorTextContains('article', 'including the Limited Use requirements');
         // The rest still asks for the password.
         $this->client->getCookieJar()->clear();
-        foreach (['/planning', '/parametres', '/personnes'] as $address) {
+        foreach (['/fr/planning', '/fr/parametres', '/fr/personnes'] as $address) {
             $this->client->request('GET', $address);
-            self::assertResponseRedirects('/connexion');
+            self::assertResponseRedirects('/fr/connexion');
         }
     }
 
@@ -72,47 +72,47 @@ final class PrivacyTest extends WebTestCase
     {
         $notices = ['director' => 'Dominique Exemple', 'host' => 'Hébergeur Exemple', 'host_address' => '2 rue de l’Hébergeur, 75000 Paris', 'host_phone' => '01 00 00 00 00'];
         self::connect($this->client);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         self::assertSelectorTextContains('#privacy', 'Informations légales');
 
         // The legal notices alone are not enough: the publisher is the coordinator.
         $this->client->submitForm('Enregistrer les mentions légales', $notices);
-        self::assertResponseRedirects('/parametres#privacy');
-        $this->client->request('GET', '/mentions-legales');
+        self::assertResponseRedirects('/fr/parametres#privacy');
+        $this->client->request('GET', '/fr/mentions-legales');
         self::assertResponseStatusCodeSame(404);
 
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
         $this->client->restart();
-        $this->client->request('GET', '/');
-        self::assertSelectorTextContains('footer a[href="/mentions-legales"]', 'Mentions légales');
-        $this->client->request('GET', '/mentions-legales');
+        $this->client->request('GET', '/fr');
+        self::assertSelectorTextContains('footer a[href="/fr/mentions-legales"]', 'Mentions légales');
+        $this->client->request('GET', '/fr/mentions-legales');
         self::assertResponseIsSuccessful();
         foreach ([...array_values($notices), ...array_values(self::SAISIE)] as $value) {
             self::assertSelectorTextContains('article', $value);
         }
-        self::assertSelectorExists('article a[href="/confidentialite"]');
+        self::assertSelectorExists('article a[href="/fr/confidentialite"]');
     }
 
     public function testRefusesIncompleteNotices(): void
     {
         self::connect($this->client);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         $this->client->submitForm('Enregistrer les mentions légales', ['director' => 'Dominique Exemple', 'host' => '', 'host_address' => 'x', 'host_phone' => 'x']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('body', 'Indiquez le directeur de la publication');
-        $this->client->request('GET', '/mentions-legales');
+        $this->client->request('GET', '/fr/mentions-legales');
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testRefusesAnInvalidEmail(): void
     {
         self::connect($this->client);
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', ['email' => 'pas-un-email'] + self::SAISIE);
-        $this->client->request('GET', '/confidentialite');
+        $this->client->request('GET', '/fr/confidentialite');
         self::assertResponseStatusCodeSame(404);
     }
 

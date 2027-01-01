@@ -82,7 +82,7 @@ final class LinkSendingTest extends WebTestCase
 
         // The button opens Iris's personal page.
         $this->client->restart();
-        $this->client->request('GET', '/disponibilites/'.$this->whatsapp->links[0]);
+        $this->client->request('GET', '/fr/disponibilites/'.$this->whatsapp->links[0]);
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#banner', 'Bonjour Iris');
 
@@ -97,7 +97,7 @@ final class LinkSendingTest extends WebTestCase
 
         // Follow-up: where everyone stands.
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/trimestres/2027-T1/disponibilites');
+        $crawler = $this->client->request('GET', '/fr/trimestres/2027-T1/disponibilites');
         $sending = fn (string $name) => $crawler->filter('tr[data-person]')->reduce(fn ($tr) => str_contains($tr->text(), $name))->filter('[data-sending]')->text();
         self::assertStringContainsString('envoyé', $sending('Iris'));
         self::assertStringContainsString('refusé', $sending('Jules'));
@@ -211,19 +211,19 @@ final class LinkSendingTest extends WebTestCase
 
     public function testSubmitTheTemplateWithItsLinkButton(): void
     {
-        $crawler = $this->client->request('GET', '/parametres/messages/disponibilites');
+        $crawler = $this->client->request('GET', '/fr/parametres/messages/disponibilites');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('#preview-whatsapp', 'Mes disponibilités');
         $crawler = $this->client->request('GET', $crawler->filter('#state-whatsapp [data-url]')->attr('data-url'));
         self::assertSelectorTextContains('body', 'n’existe pas encore');
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
-        self::assertResponseRedirects('/parametres/messages/disponibilites');
+        self::assertResponseRedirects('/fr/parametres/messages/disponibilites');
 
         self::assertSame(LinkSending::TEMPLATE, $this->whatsapp->submitted[0][1]);
         self::assertSame([], $this->whatsapp->submitted[0][5]);
-        self::assertSame(['text' => 'Mes disponibilités', 'address' => 'http://localhost/disponibilites/{{1}}', 'example' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->submittedLinks[0]);
+        self::assertSame(['text' => 'Mes disponibilités', 'address' => 'http://localhost/fr/disponibilites/{{1}}', 'example' => 'http://localhost/fr/disponibilites/exemple'], $this->whatsapp->submittedLinks[0]);
 
-        $this->client->request('GET', '/parametres/messages/inconnu');
+        $this->client->request('GET', '/fr/parametres/messages/inconnu');
         self::assertResponseStatusCodeSame(404);
     }
 }

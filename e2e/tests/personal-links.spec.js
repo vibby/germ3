@@ -9,7 +9,7 @@ test.beforeEach(() => {
 });
 
 test('settings: choose WhatsApp', async ({ page }) => {
-  await page.goto('/inscription/' + tokens.signup);
+  await page.goto('/fr/inscription/' + tokens.signup);
   await expect(page.locator('h1')).toHaveText('Tes messages du planning');
 
   await page.locator('input[value=whatsapp]').check();
@@ -21,7 +21,7 @@ test('settings: choose WhatsApp', async ({ page }) => {
 });
 
 test('settings: WhatsApp without consent is refused', async ({ page }) => {
-  await page.goto('/inscription/' + tokens.signup);
+  await page.goto('/fr/inscription/' + tokens.signup);
   await page.locator('input[value=whatsapp]').check();
   await page.getByLabel('Numéro de téléphone').fill('06 00 00 00 01');
   await page.getByRole('button', { name: 'Enregistrer mes choix' }).click();
@@ -29,7 +29,7 @@ test('settings: WhatsApp without consent is refused', async ({ page }) => {
 });
 
 test('availability: tell one’s Saturdays', async ({ page }) => {
-  await page.goto('/disponibilites/' + tokens.availability);
+  await page.goto('/fr/disponibilites/' + tokens.availability);
   await expect(page.locator('h1')).toHaveText('Tes disponibilités');
   const saturdays = page.locator('[data-saturday]');
   expect(await saturdays.count()).toBeGreaterThan(10);
@@ -44,7 +44,7 @@ test('availability: tell one’s Saturdays', async ({ page }) => {
 });
 
 test('my services: say one is unavailable', async ({ page }) => {
-  await page.goto('/mes-services/' + tokens.services);
+  await page.goto('/fr/mes-services/' + tokens.services);
   await expect(page.locator('h1')).toHaveText('Tes prochains services');
   const services = page.locator('[data-service]');
   await expect(services).toHaveCount(2);
@@ -54,13 +54,13 @@ test('my services: say one is unavailable', async ({ page }) => {
 });
 
 test('an unknown personal link leads to an error page', async ({ page }) => {
-  const response = await page.goto('/mes-services/lien-qui-n-existe-pas');
+  const response = await page.goto('/fr/mes-services/lien-qui-n-existe-pas');
   expect(response?.status()).toBe(404);
 });
 
 test('personal pages follow the chosen language', async ({ page }) => {
-  await page.goto('/langue/es');
-  await page.goto('/disponibilites/' + tokens.availability);
+  await page.goto('/fr/langue/es');
+  await page.goto('/fr/disponibilites/' + tokens.availability);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('h1')).not.toHaveText('Tes disponibilités');
   // The quarter is written in Spanish.

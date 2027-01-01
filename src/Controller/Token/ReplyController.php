@@ -40,7 +40,7 @@ final class ReplyController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/reponse/{token}/{response}', 'en' => '/en/reply/{token}/{response}', 'de' => '/de/antwort/{token}/{response}', 'es' => '/es/respuesta/{token}/{response}', 'pt' => '/pt/resposta/{token}/{response}'], name: 'reply', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+', 'response' => '[a-z-]+'])]
+    #[Route(['fr' => '/fr/reponse/{token}/{response}', 'en' => '/en/reply/{token}/{response}', 'de' => '/de/antwort/{token}/{response}', 'es' => '/es/respuesta/{token}/{response}', 'pt' => '/pt/resposta/{token}/{response}'], name: 'reply', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+', 'response' => '[a-z-]+'])]
     public function answer(string $token, string $response, Request $request): Response
     {
         $attempts = $this->cache->getItem('reponse_essais_'.hash('sha256', (string) $request->getClientIp()));

@@ -23,7 +23,7 @@ final class GoogleController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/google/connexion', 'en' => '/en/google/login', 'de' => '/de/google/anmelden', 'es' => '/es/google/iniciar-sesion', 'pt' => '/pt/google/entrar'], name: 'google_connect', methods: ['POST'])]
+    #[Route(['fr' => '/fr/google/connexion', 'en' => '/en/google/login', 'de' => '/de/google/anmelden', 'es' => '/es/google/iniciar-sesion', 'pt' => '/pt/google/entrar'], name: 'google_connect', methods: ['POST'])]
     public function connect(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('google', (string) $request->request->get('_token'))) {
@@ -42,7 +42,7 @@ final class GoogleController extends AbstractController
         return $this->redirect($this->authorization->consentUrl($this->callbackUrl(), $state));
     }
 
-    #[Route(['fr' => '/google/identifiants', 'en' => '/en/google/credentials', 'de' => '/de/google/zugangsdaten', 'es' => '/es/google/credenciales', 'pt' => '/pt/google/credenciais'], name: 'google_credentials', methods: ['POST'])]
+    #[Route(['fr' => '/fr/google/identifiants', 'en' => '/en/google/credentials', 'de' => '/de/google/zugangsdaten', 'es' => '/es/google/credenciales', 'pt' => '/pt/google/credenciais'], name: 'google_credentials', methods: ['POST'])]
     public function credentials(Request $request): Response
     {
         if (!$this->isCsrfTokenValid('google_credentials', (string) $request->request->get('_token'))) {
@@ -98,7 +98,7 @@ final class GoogleController extends AbstractController
     }
 
     /** What the Google picker needs in the browser. */
-    #[Route(['fr' => '/google/selecteur', 'en' => '/en/google/picker', 'de' => '/de/google/auswahl', 'es' => '/es/google/selector', 'pt' => '/pt/google/seletor'], name: 'google_picker', methods: ['GET'])]
+    #[Route(['fr' => '/fr/google/selecteur', 'en' => '/en/google/picker', 'de' => '/de/google/auswahl', 'es' => '/es/google/selector', 'pt' => '/pt/google/seletor'], name: 'google_picker', methods: ['GET'])]
     public function picker(TranslatorInterface $translator): JsonResponse
     {
         if (!$this->authorization->pickerReady()) {

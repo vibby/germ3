@@ -29,7 +29,7 @@ final class GoogleCredentialsTest extends WebTestCase
 
     private function save(string $id, string $secret): void
     {
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
         $this->client->submit($crawler->selectButton('Enregistrer les identifiants')->form([
             'client_id' => $id,
             'client_secret' => $secret,
@@ -39,7 +39,7 @@ final class GoogleCredentialsTest extends WebTestCase
 
     public function testWithoutCredentialsTheFormIsOpenAndGivesTheCallbackAddress(): void
     {
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
 
         self::assertNotNull($crawler->filter('details')->attr('open'));
         self::assertSelectorTextContains('details', 'http://localhost/google/retour');
@@ -48,24 +48,24 @@ final class GoogleCredentialsTest extends WebTestCase
 
     public function testQuartersPageSendsToSettingsWithoutCredentials(): void
     {
-        $this->client->request('GET', '/trimestres');
-        self::assertSelectorExists('main a[href="/parametres"]');
+        $this->client->request('GET', '/fr/trimestres');
+        self::assertSelectorExists('main a[href="/fr/parametres"]');
         self::assertSelectorNotExists('input[name="client_id"]');
         self::assertSelectorNotExists('button:contains("Connecter le compte Google")');
 
         $this->save(self::ID, 'GOCSPX-secret-de-test');
-        $crawler = $this->client->request('GET', '/trimestres');
-        self::assertSelectorNotExists('main a[href="/parametres"]');
+        $crawler = $this->client->request('GET', '/fr/trimestres');
+        self::assertSelectorNotExists('main a[href="/fr/parametres"]');
         self::assertSelectorExists('button:contains("Connecter le compte Google")');
         self::assertNotNull($crawler->filter('#choose-sheet')->attr('disabled'), 'Pas de sélecteur sans compte connecté.');
     }
 
     public function testPickerNeedsTheApiKeyAndTheAccount(): void
     {
-        $this->client->request('GET', '/google/selecteur');
+        $this->client->request('GET', '/fr/google/selecteur');
         self::assertResponseStatusCodeSame(409);
 
-        $crawler = $this->client->request('GET', '/parametres');
+        $crawler = $this->client->request('GET', '/fr/parametres');
         $this->client->submit($crawler->selectButton('Enregistrer les identifiants')->form([
             'client_id' => self::ID,
             'client_secret' => 'GOCSPX-secret-de-test',
@@ -77,11 +77,11 @@ final class GoogleCredentialsTest extends WebTestCase
         static::getContainer()->get('cache.app')->delete('google_jeton_acces');
         static::getContainer()->get('cache.app')->get('google_jeton_acces', fn () => 'jeton-d-acces-de-test');
 
-        $crawler = $this->client->request('GET', '/trimestres');
+        $crawler = $this->client->request('GET', '/fr/trimestres');
         self::assertNull($crawler->filter('#choose-sheet')->attr('disabled'));
         self::assertSelectorTextContains('[aria-labelledby="google-account"]', 'Connecté');
 
-        $this->client->request('GET', '/google/selecteur');
+        $this->client->request('GET', '/fr/google/selecteur');
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         self::assertSame(
@@ -95,7 +95,7 @@ final class GoogleCredentialsTest extends WebTestCase
         $this->save(self::ID, 'GOCSPX-secret-de-test');
 
         self::assertSelectorTextContains('.g-flash', 'Identifiants Google enregistrés.');
-        self::assertSelectorExists('main a[href="/trimestres"]');
+        self::assertSelectorExists('main a[href="/fr/trimestres"]');
         $settings = static::getContainer()->get(Settings::class);
         self::assertSame(self::ID, $settings->read(GoogleAuthorization::SETTING_ID));
         self::assertSame('GOCSPX-secret-de-test', $settings->read(GoogleAuthorization::SETTING_SECRET));
@@ -128,7 +128,7 @@ final class GoogleCredentialsTest extends WebTestCase
     public function testConnectingLetsChooseTheAccount(): void
     {
         $this->save(self::ID, 'GOCSPX-secret-de-test');
-        $crawler = $this->client->request('GET', '/trimestres');
+        $crawler = $this->client->request('GET', '/fr/trimestres');
         $this->client->submit($crawler->selectButton('Connecter le compte Google')->form());
 
         $address = $this->client->getResponse()->headers->get('Location');
@@ -140,7 +140,7 @@ final class GoogleCredentialsTest extends WebTestCase
 
         // On return, even when refused, we come back to the Quarters page.
         $this->client->request('GET', '/google/retour?state='.$parameters['state'].'&error=access_denied');
-        self::assertResponseRedirects('/trimestres');
+        self::assertResponseRedirects('/fr/trimestres');
     }
 
     public function testInvalidClientIdRefused(): void

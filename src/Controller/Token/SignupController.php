@@ -42,7 +42,7 @@ final class SignupController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/inscription/{token}', 'en' => '/en/signup/{token}', 'de' => '/de/anmeldung/{token}', 'es' => '/es/inscripcion/{token}', 'pt' => '/pt/inscricao/{token}'], name: 'signup', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
+    #[Route(['fr' => '/fr/inscription/{token}', 'en' => '/en/signup/{token}', 'de' => '/de/anmeldung/{token}', 'es' => '/es/inscripcion/{token}', 'pt' => '/pt/inscricao/{token}'], name: 'signup', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
     public function page(string $token, Request $request): Response
     {
         $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
@@ -60,7 +60,7 @@ final class SignupController extends AbstractController
     }
 
     /** The same settings, opened by the link the bot sends to whoever writes to it. */
-    #[Route(['fr' => '/mon-compte/{token}', 'en' => '/en/my-account/{token}', 'de' => '/de/mein-konto/{token}', 'es' => '/es/mi-cuenta/{token}', 'pt' => '/pt/minha-conta/{token}'], name: 'my_account', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
+    #[Route(['fr' => '/fr/mon-compte/{token}', 'en' => '/en/my-account/{token}', 'de' => '/de/mein-konto/{token}', 'es' => '/es/mi-cuenta/{token}', 'pt' => '/pt/minha-conta/{token}'], name: 'my_account', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
     public function myAccount(string $token, Request $request, PersonalSpace $space): Response
     {
         $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));

@@ -12,6 +12,8 @@ final class Languages
 {
     public const COOKIE = 'langue';
     public const DEFAULT = 'fr';
+    /** For a visitor whose browser asks for none of the five languages. */
+    public const VISITOR_DEFAULT = 'en';
 
     /** Code => name of the language in that language. */
     public const NAMES = [
@@ -37,19 +39,27 @@ final class Languages
     }
 
     /**
-     * The cookie first; then the address's language (/en/…, /de/…), which is a choice; French addresses, without a
-     * prefix, are also those from before the translations: for them, the browser's language.
+     * The cookie first; then the address's language (/fr/…, /en/…), which is a choice; without either (an address
+     * without a language), the browser's language if it is one of the five, otherwise English.
      */
     public static function for(Request $request, ?string $fromUrl = null): string
     {
         if (null !== $picked = self::chosen($request)) {
             return $picked;
         }
-        if (self::isOffered($fromUrl) && self::DEFAULT !== $fromUrl) {
+        if (self::isOffered($fromUrl)) {
             return $fromUrl;
         }
 
-        // getPreferredLanguage returns the first offered one when the browser says nothing: French.
-        return $request->getPreferredLanguage(array_keys(self::NAMES)) ?? self::DEFAULT;
+        return self::ofBrowser($request);
+    }
+
+    /** The browser's language if it is one of the five, otherwise English. */
+    public static function ofBrowser(Request $request): string
+    {
+        // getPreferredLanguage gives the first one of the list when the browser asks for none of them.
+        $language = $request->getPreferredLanguage([self::VISITOR_DEFAULT, ...array_keys(array_diff_key(self::NAMES, [self::VISITOR_DEFAULT => true]))]);
+
+        return self::isOffered($language) ? $language : self::VISITOR_DEFAULT;
     }
 }

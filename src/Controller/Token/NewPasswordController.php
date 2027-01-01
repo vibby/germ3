@@ -21,7 +21,7 @@ final class NewPasswordController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/mot-de-passe/{token}', 'en' => '/en/password/{token}', 'de' => '/de/passwort/{token}', 'es' => '/es/contrasena/{token}', 'pt' => '/pt/senha/{token}'], name: 'new_password', requirements: ['token' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/mot-de-passe/{token}', 'en' => '/en/password/{token}', 'de' => '/de/passwort/{token}', 'es' => '/es/contrasena/{token}', 'pt' => '/pt/senha/{token}'], name: 'new_password', requirements: ['token' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
     public function new(string $token, Request $request): Response
     {
         $found = $this->forgotten->find($token);

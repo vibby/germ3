@@ -49,7 +49,7 @@ final class HourlyTaskTest extends WebTestCase
 
     public function testSettingsWithoutARun(): void
     {
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="task"]', 'Jamais lancée');
     }
@@ -57,7 +57,7 @@ final class HourlyTaskTest extends WebTestCase
     public function testRunWithoutError(): void
     {
         $this->launch();
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="task"]', 'sans erreur');
     }
@@ -69,7 +69,7 @@ final class HourlyTaskTest extends WebTestCase
         $this->em->flush();
 
         $this->launch();
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="task"] ul', 'Janvier – mars 2027 :');
     }
@@ -80,7 +80,7 @@ final class HourlyTaskTest extends WebTestCase
         $this->em->flush();
 
         $this->launch();
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="task"] ul', 'compte Google n’est pas connecté');
     }
@@ -90,7 +90,7 @@ final class HourlyTaskTest extends WebTestCase
         self::mockTime('2027-01-02 10:00');
         $this->launch();
         self::mockTime('2027-01-02 14:00');
-        $this->client->request('GET', '/parametres');
+        $this->client->request('GET', '/fr/parametres');
 
         self::assertSelectorTextContains('[aria-labelledby="task"] .g-help', 'peut-être désactivée');
     }

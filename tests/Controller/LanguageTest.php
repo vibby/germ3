@@ -19,7 +19,10 @@ final class LanguageTest extends WebTestCase
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'de-DE,de;q=0.9,en;q=0.5']);
         $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
 
-        $crawler = $client->request('GET', '/connexion');
+        // An address without a language (that of before, in French) follows the browser.
+        $client->request('GET', '/connexion');
+        self::assertResponseRedirects('/de/anmelden', 301);
+        $crawler = $client->followRedirect();
         self::assertSame('de', $crawler->filter('html')->attr('lang'));
         self::assertSelectorTextContains('h1', 'Anmeldung');
 
@@ -35,7 +38,7 @@ final class LanguageTest extends WebTestCase
         self::assertSelectorExists('.g-languages a[hreflang="es"][aria-current]');
 
         // An unknown language does not exist.
-        $client->request('GET', '/langue/it');
+        $client->request('GET', '/fr/langue/it');
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -53,15 +56,25 @@ final class LanguageTest extends WebTestCase
         $client->request('GET', '/pt/aderir');
         self::assertResponseRedirects('/pt#rejoindre', 301);
 
-        // The French addresses, the earlier ones, still follow the browser.
+        // /fr is a choice too; the French addresses of before, without /fr, follow the browser, permanently; a form
+        // sent to one keeps its method (308).
+        $crawler = $client->request('GET', '/fr/connexion');
+        self::assertSame('fr', $crawler->filter('html')->attr('lang'));
         $client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
-        $crawler = $client->request('GET', '/connexion');
-        self::assertSame('en', $crawler->filter('html')->attr('lang'));
-        self::assertSame('/en/login', $crawler->filter('form[method="post"]')->attr('action'));
+        $crawler = $client->request('GET', '/fr/connexion');
+        self::assertSame('fr', $crawler->filter('html')->attr('lang'));
+        $client->request('GET', '/connexion?back=1');
+        self::assertResponseRedirects('/en/login?back=1', 301);
+        $client->request('POST', '/connexion');
+        self::assertResponseRedirects('/en/login', 308);
+        $client->request('GET', '/');
+        self::assertResponseRedirects('/en', 302);
+        $client->request('GET', '/adresse-inconnue');
+        self::assertResponseStatusCodeSame(404);
 
         // The chosen language (cookie) wins: a page in another language redirects to its own, query included.
         $client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie(Languages::COOKIE, 'es'));
-        $client->request('GET', '/connexion?back=1');
+        $client->request('GET', '/fr/connexion?back=1');
         self::assertResponseRedirects('/es/iniciar-sesion?back=1');
         $client->request('GET', '/en/login');
         self::assertResponseRedirects('/es/iniciar-sesion');
@@ -73,10 +86,14 @@ final class LanguageTest extends WebTestCase
         self::assertResponseRedirects('/es/iniciar-sesion');
     }
 
-    public function testABrowserWithoutAnOfferedLanguageIsInFrench(): void
+    public function testABrowserWithoutAnOfferedLanguageIsInEnglish(): void
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'ja']);
+        $client->request('GET', '/');
+        self::assertResponseRedirects('/en', 302);
         $client->request('GET', '/connexion');
+        self::assertResponseRedirects('/en/login', 301);
+        $client->request('GET', '/fr/connexion');
         self::assertSelectorTextContains('h1', 'Connexion');
     }
 

@@ -24,7 +24,7 @@ final class AvailabilityTrackingController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/trimestres/{period}/disponibilites', 'en' => '/en/quarters/{period}/availability', 'de' => '/de/quartale/{period}/verfuegbarkeit', 'es' => '/es/trimestres/{period}/disponibilidad', 'pt' => '/pt/trimestres/{period}/disponibilidade'], name: 'availability_tracking', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['GET'])]
+    #[Route(['fr' => '/fr/trimestres/{period}/disponibilites', 'en' => '/en/quarters/{period}/availability', 'de' => '/de/quartale/{period}/verfuegbarkeit', 'es' => '/es/trimestres/{period}/disponibilidad', 'pt' => '/pt/trimestres/{period}/disponibilidade'], name: 'availability_tracking', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['GET'])]
     public function tracking(string $period, PersonRepository $people, SentMessageRepository $messages, Request $request): Response
     {
         $period = self::period($period);
@@ -57,7 +57,7 @@ final class AvailabilityTrackingController extends AbstractController
         ]);
     }
 
-    #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/lien', 'en' => '/en/quarters/{period}/availability/{id}/link', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/{period}/disponibilites/{id}/lien', 'en' => '/en/quarters/{period}/availability/{id}/link', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
     public function createLink(string $period, Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('availability', (string) $request->request->get('_token'))) {
@@ -72,7 +72,7 @@ final class AvailabilityTrackingController extends AbstractController
         return $this->redirectToRoute('availability_tracking', ['period' => $period]);
     }
 
-    #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{period}/availability/{id}/revoke', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/trimestres/{period}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{period}/availability/{id}/revoke', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
     public function revoke(string $period, Person $person, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('availability', (string) $request->request->get('_token'))) {

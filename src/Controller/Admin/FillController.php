@@ -22,7 +22,7 @@ use function Symfony\Component\Translation\t;
 /** Editable preview of a filling, then writing into the Google Sheet. */
 final class FillController extends AbstractController
 {
-    #[Route(['fr' => '/remplissage/{id}', 'en' => '/en/fill/{id}', 'de' => '/de/ausfuellen/{id}', 'es' => '/es/rellenar/{id}', 'pt' => '/pt/preencher/{id}'], name: 'fill', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/remplissage/{id}', 'en' => '/en/fill/{id}', 'de' => '/de/ausfuellen/{id}', 'es' => '/es/rellenar/{id}', 'pt' => '/pt/preencher/{id}'], name: 'fill', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function fill(Quarter $quarter, Request $request, Proposal $proposal, Synchronizer $synchronizer, DutyRepository $duties, PersonRepository $people, AssignmentRepository $assignments, ClockInterface $clock, \App\Security\Scope $scope): Response
     {
         $today = $clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));

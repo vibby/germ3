@@ -34,7 +34,7 @@ final class DutyController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/postes', 'en' => '/en/positions', 'de' => '/de/aufgaben', 'es' => '/es/puestos', 'pt' => '/pt/funcoes'], name: 'duties', methods: ['GET'])]
+    #[Route(['fr' => '/fr/postes', 'en' => '/en/positions', 'de' => '/de/aufgaben', 'es' => '/es/puestos', 'pt' => '/pt/funcoes'], name: 'duties', methods: ['GET'])]
     public function list(PersonRepository $people): Response
     {
         $count = [];
@@ -61,19 +61,19 @@ final class DutyController extends AbstractController
         ]);
     }
 
-    #[Route(['fr' => '/postes/nouveau', 'en' => '/en/positions/new', 'de' => '/de/aufgaben/neu', 'es' => '/es/puestos/nuevo', 'pt' => '/pt/funcoes/novo'], name: 'duty_new', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/postes/nouveau', 'en' => '/en/positions/new', 'de' => '/de/aufgaben/neu', 'es' => '/es/puestos/nuevo', 'pt' => '/pt/funcoes/novo'], name: 'duty_new', methods: ['GET', 'POST'])]
     public function new(Request $request): Response
     {
         return $this->form($request, null);
     }
 
-    #[Route(['fr' => '/postes/{id}', 'en' => '/en/positions/{id}', 'de' => '/de/aufgaben/{id}', 'es' => '/es/puestos/{id}', 'pt' => '/pt/funcoes/{id}'], name: 'duty_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/postes/{id}', 'en' => '/en/positions/{id}', 'de' => '/de/aufgaben/{id}', 'es' => '/es/puestos/{id}', 'pt' => '/pt/funcoes/{id}'], name: 'duty_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function edit(Duty $duty, Request $request): Response
     {
         return $this->form($request, $duty);
     }
 
-    #[Route(['fr' => '/postes/{id}/supprimer', 'en' => '/en/positions/{id}/delete', 'de' => '/de/aufgaben/{id}/loeschen', 'es' => '/es/puestos/{id}/eliminar', 'pt' => '/pt/funcoes/{id}/excluir'], name: 'duty_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/postes/{id}/supprimer', 'en' => '/en/positions/{id}/delete', 'de' => '/de/aufgaben/{id}/loeschen', 'es' => '/es/puestos/{id}/eliminar', 'pt' => '/pt/funcoes/{id}/excluir'], name: 'duty_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function delete(Duty $duty, Request $request): Response
     {
         if (!$this->isCsrfTokenValid('duty_delete', (string) $request->request->get('_token'))) {

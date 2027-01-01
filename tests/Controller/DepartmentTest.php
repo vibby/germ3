@@ -78,7 +78,7 @@ final class DepartmentTest extends WebTestCase
     public function testASuperAdminManagesDepartments(): void
     {
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/postes');
+        $crawler = $this->client->request('GET', '/fr/postes');
         self::assertSelectorTextContains('section[aria-labelledby="departments"]', 'Un responsable rattaché à un département');
         $this->client->submit($crawler->selectButton('Ajouter un département')->form(['name' => '  Son   et vidéo ']));
         $crawler = $this->client->followRedirect();
@@ -95,7 +95,7 @@ final class DepartmentTest extends WebTestCase
 
         // The sound duty joins the department.
         $soundDuty = $this->duties['sonorisation'];
-        $crawler = $this->client->request('GET', '/postes/'.$soundDuty->getId());
+        $crawler = $this->client->request('GET', '/fr/postes/'.$soundDuty->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => (string) $sound->getId()]));
         $crawler = $this->client->followRedirect();
         self::assertSame($sound->getId(), $this->em->find(Duty::class, $soundDuty->getId())->getDepartment()?->getId());
@@ -107,7 +107,7 @@ final class DepartmentTest extends WebTestCase
         $iris->setEmail('iris@example.org');
         $iris->setPassword('empreinte-de-test');
         $this->em->flush();
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => (string) $sound->getId()]));
         $this->client->followRedirect();
         $this->em->clear();
@@ -116,7 +116,7 @@ final class DepartmentTest extends WebTestCase
         self::assertFalse($iris->isSuperAdmin());
 
         // Deleting the department would make Iris a super admin: refused.
-        $crawler = $this->client->request('GET', '/postes');
+        $crawler = $this->client->request('GET', '/fr/postes');
         self::assertSelectorTextContains('[data-department="'.$sound->getId().'"]', 'Iris');
         $this->client->submit($crawler->filter('[data-department="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
@@ -124,11 +124,11 @@ final class DepartmentTest extends WebTestCase
         self::assertSame(1, $this->em->getRepository(Department::class)->count([]));
 
         // Without a coordinator, it can be deleted; its duties no longer have a department.
-        $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => '0']));
         $this->em->clear();
         self::assertTrue($this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])->isSuperAdmin());
-        $crawler = $this->client->request('GET', '/postes');
+        $crawler = $this->client->request('GET', '/fr/postes');
         $this->client->submit($crawler->filter('[data-department="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'est supprimé');
@@ -140,24 +140,24 @@ final class DepartmentTest extends WebTestCase
     public function testADepartmentCoordinatorOnlyFillsTheirDuties(): void
     {
         $this->logInAs($this->soundCoordinator());
-        $crawler = $this->client->request('GET', '/planning');
+        $crawler = $this->client->request('GET', '/fr/planning');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Département Son');
         self::assertSame(['Planning'], $crawler->filter('#main-menu a')->each(fn ($a) => trim($a->text())));
         // No record to edit: her name leads to her API tokens.
-        self::assertSelectorExists('#my-account-link[href="/jetons-api"]');
+        self::assertSelectorExists('#my-account-link[href="/fr/jetons-api"]');
         self::assertSelectorTextContains('header', 'Pauline');
         $weeks = $crawler->filter('.g-weeks')->text();
         self::assertStringContainsString('Sonorisation', $weeks);
         self::assertStringNotContainsString('Diaporama', $weeks);
         self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));
         self::assertSelectorNotExists('#unlink');
-        self::assertSelectorNotExists('a[href^="/rappels/"]');
+        self::assertSelectorNotExists('a[href^="/fr/rappels/"]');
 
         // Filling only offers sound.
         $crawler = $this->client->click($crawler->selectLink('Proposer un remplissage')->link());
         self::assertResponseIsSuccessful();
-        self::assertSelectorNotExists('main a[href="/personnes"]');
+        self::assertSelectorNotExists('main a[href="/fr/personnes"]');
         $soundDuty = $this->duties['sonorisation']->getId();
         $selects = $crawler->filter('select');
         self::assertGreaterThan(0, $selects->count());
@@ -179,19 +179,19 @@ final class DepartmentTest extends WebTestCase
     public function testADepartmentCoordinatorSeesOnlyTheirPeopleInTheViews(): void
     {
         $this->logInAs($this->soundCoordinator());
-        foreach (['/planning/repartition' => '#balance tbody th', '/planning/reponses' => '#responses tbody th'] as $address => $names) {
+        foreach (['/fr/planning/repartition' => '#balance tbody th', '/fr/planning/reponses' => '#responses tbody th'] as $address => $names) {
             $crawler = $this->client->request('GET', $address);
             self::assertResponseIsSuccessful();
             $people = implode(' ', $crawler->filter($names)->each(fn ($n) => $n->text()));
             self::assertStringContainsString('Iris', $people, $address);
             self::assertStringNotContainsString('Félix', $people, $address);
         }
-        $crawler = $this->client->request('GET', '/planning/imprimer');
+        $crawler = $this->client->request('GET', '/fr/planning/imprimer');
         self::assertResponseIsSuccessful();
         self::assertStringNotContainsString('Diaporama', $crawler->filter('.g-print-table thead')->text());
         // Sharing the whole schedule is for the super admins.
         self::assertSelectorNotExists('#share');
-        $this->client->request('POST', '/planning/imprimer', ['action' => 'create']);
+        $this->client->request('POST', '/fr/planning/imprimer', ['action' => 'create']);
         self::assertResponseStatusCodeSame(403);
     }
 
@@ -199,11 +199,11 @@ final class DepartmentTest extends WebTestCase
     {
         $pauline = $this->soundCoordinator();
         $this->logInAs($pauline);
-        foreach (['/personnes', '/personnes/'.$pauline->getId(), '/personnes/nouvelle', '/postes', '/postes/nouveau', '/trimestres', '/parametres', '/parametres/messages', '/messages', '/trimestres/'.(new QuarterPeriod(2027, 1))->code().'/disponibilites', '/rappels/'.$this->quarter->getId().'/2027-01-02'] as $address) {
+        foreach (['/fr/personnes', '/fr/personnes/'.$pauline->getId(), '/fr/personnes/nouvelle', '/fr/postes', '/fr/postes/nouveau', '/fr/trimestres', '/fr/parametres', '/fr/parametres/messages', '/fr/messages', '/fr/trimestres/'.(new QuarterPeriod(2027, 1))->code().'/disponibilites', '/fr/rappels/'.$this->quarter->getId().'/2027-01-02'] as $address) {
             $this->client->request('GET', $address);
             self::assertResponseStatusCodeSame(403, $address);
         }
-        foreach (['/postes/departements', '/trimestres/'.$this->quarter->getId().'/synchroniser', '/personnes/identifier'] as $address) {
+        foreach (['/fr/postes/departements', '/fr/trimestres/'.$this->quarter->getId().'/synchroniser', '/fr/personnes/identifier'] as $address) {
             $this->client->request('POST', $address);
             self::assertResponseStatusCodeSame(403, $address);
         }
@@ -219,18 +219,18 @@ final class DepartmentTest extends WebTestCase
         $this->em->flush();
 
         $this->logInAs($pauline);
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         self::assertSelectorTextContains('section[aria-labelledby="to-handle"]', 'Alerte de la sonorisation');
         self::assertSelectorTextNotContains('section[aria-labelledby="to-handle"]', 'Alerte du diaporama');
         self::assertSelectorTextNotContains('section[aria-labelledby="to-handle"]', 'Alerte générale');
         $token = $this->client->getCrawler()->filter('section[aria-labelledby="to-handle"] input[name="_token"]')->attr('value');
         foreach ([$slides, $general] as $alert) {
-            $this->client->request('POST', '/alertes/'.$alert->getId().'/traiter', ['_token' => $token]);
+            $this->client->request('POST', '/fr/alertes/'.$alert->getId().'/traiter', ['_token' => $token]);
             self::assertResponseStatusCodeSame(403);
         }
 
         self::connect($this->client);
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         foreach (['Alerte de la sonorisation', 'Alerte du diaporama', 'Alerte générale'] as $text) {
             self::assertSelectorTextContains('section[aria-labelledby="to-handle"]', $text);
         }
@@ -240,13 +240,13 @@ final class DepartmentTest extends WebTestCase
     {
         $pauline = $this->soundCoordinator();
         $this->logInAs($pauline);
-        $this->client->request('GET', '/planning');
+        $this->client->request('GET', '/fr/planning');
         self::assertResponseIsSuccessful();
 
         // Now a super admin: her rights change, she logs in again.
         $this->em->find(Person::class, $pauline->getId())->setDepartment(null);
         $this->em->flush();
-        $this->client->request('GET', '/planning');
-        self::assertResponseRedirects('/connexion');
+        $this->client->request('GET', '/fr/planning');
+        self::assertResponseRedirects('/fr/connexion');
     }
 }

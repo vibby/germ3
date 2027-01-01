@@ -10,7 +10,7 @@ use Symfony\Component\Security\Http\Authentication\AuthenticationUtils;
 
 final class LoginController extends AbstractController
 {
-    #[Route(['fr' => '/connexion', 'en' => '/en/login', 'de' => '/de/anmelden', 'es' => '/es/iniciar-sesion', 'pt' => '/pt/entrar'], name: 'login', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/connexion', 'en' => '/en/login', 'de' => '/de/anmelden', 'es' => '/es/iniciar-sesion', 'pt' => '/pt/entrar'], name: 'login', methods: ['GET', 'POST'])]
     public function login(AuthenticationUtils $authentication, \Symfony\Component\HttpFoundation\Request $request): Response
     {
         if (null !== $this->getUser()) {
@@ -32,7 +32,7 @@ final class LoginController extends AbstractController
     }
 
     /** Intercepted by the firewall. */
-    #[Route(['fr' => '/deconnexion', 'en' => '/en/logout', 'de' => '/de/abmelden', 'es' => '/es/cerrar-sesion', 'pt' => '/pt/sair'], name: 'logout', methods: ['GET'])]
+    #[Route(['fr' => '/fr/deconnexion', 'en' => '/en/logout', 'de' => '/de/abmelden', 'es' => '/es/cerrar-sesion', 'pt' => '/pt/sair'], name: 'logout', methods: ['GET'])]
     public function logout(): never
     {
         throw new \LogicException('Interceptée par le pare-feu.');

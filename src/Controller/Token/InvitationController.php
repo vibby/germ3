@@ -21,7 +21,7 @@ final class InvitationController extends AbstractController
     {
     }
 
-    #[Route(['fr' => '/invitation/{token}', 'en' => '/en/invitation/{token}', 'de' => '/de/einladung/{token}', 'es' => '/es/invitacion/{token}', 'pt' => '/pt/convite/{token}'], name: 'invitation', requirements: ['token' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/invitation/{token}', 'en' => '/en/invitation/{token}', 'de' => '/de/einladung/{token}', 'es' => '/es/invitacion/{token}', 'pt' => '/pt/convite/{token}'], name: 'invitation', requirements: ['token' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
     public function createAccount(string $token, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
     {
         $invitation = $this->invitations->find($token);

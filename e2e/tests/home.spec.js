@@ -3,18 +3,18 @@ const { test, expect } = require('@playwright/test');
 
 test.describe('Home page', () => {
   test('presents germ and leads to the administration', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/fr');
     await expect(page.locator('h1')).toHaveText('Le planning des services de l’église');
     // The organisation's name comes from the privacy settings.
     await expect(page.locator('.o-kicker', { hasText: 'Association Exemple' })).toBeVisible();
     const admin = page.getByRole('link', { name: 'Admin' });
-    await expect(admin).toHaveAttribute('href', '/planning');
+    await expect(admin).toHaveAttribute('href', '/fr/planning');
     await expect(admin.locator('svg')).toBeVisible();
     await expect(page.locator('footer')).toContainText('Édité par Association Exemple');
   });
 
   test('the language choice opens, closes and changes the language', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/fr');
     const entry = page.locator('.g-languages');
     // ALPS's "Language" link, which opens its submenu.
     const button = entry.getByRole('link', { name: 'Langue', exact: true });
@@ -39,7 +39,7 @@ test.describe('Home page', () => {
     await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 
     // The choice is kept from one page to the next; an old French address leads to the English page.
-    await page.goto('/confidentialite');
+    await page.goto('/fr/confidentialite');
     await expect(page).toHaveURL('/en/privacy');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
@@ -47,7 +47,7 @@ test.describe('Home page', () => {
   test('the demo plays the steps, in the page language', async ({ page }) => {
     // The demo takes reading time: the message arrives in a few seconds, the page opens at around 20 s.
     test.setTimeout(90_000);
-    await page.goto('/langue/de');
+    await page.goto('/fr/langue/de');
     await page.goto('/#journey');
     const steps = page.locator('#journey .g-steps__button');
     await expect(steps).toHaveCount(6);
@@ -70,7 +70,7 @@ test.describe('Home page', () => {
 
   test('a person asks to receive the messages', async ({ page }) => {
     require('../data').prepare();
-    await page.goto('/');
+    await page.goto('/fr');
     await page.getByRole('link', { name: 'Recevoir les messages du planning' }).first().click();
     await expect(page).toHaveURL(/#rejoindre$/);
 
@@ -98,9 +98,9 @@ test.describe('Home page', () => {
 });
 
 test('the privacy policy gives the coordinator’s contact details', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/fr');
   await page.locator('footer').getByRole('link', { name: 'Politique de confidentialité' }).click();
-  await expect(page).toHaveURL('/confidentialite');
+  await expect(page).toHaveURL('/fr/confidentialite');
   const article = page.locator('article');
   await expect(article).toContainText('Association Exemple');
   await expect(article).toContainText('contact@example.org');
@@ -108,13 +108,13 @@ test('the privacy policy gives the coordinator’s contact details', async ({ pa
 });
 
 test('the legal notice gives the publisher, the publication and the host', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/fr');
   await page.locator('footer').getByRole('link', { name: 'Mentions légales' }).click();
-  await expect(page).toHaveURL('/mentions-legales');
+  await expect(page).toHaveURL('/fr/mentions-legales');
   const article = page.locator('article');
   await expect(article).toContainText('Association Exemple');
   await expect(article).toContainText('Dominique Exemple');
   await expect(article).toContainText('Hébergeur Exemple');
   await article.getByRole('link', { name: 'politique de confidentialité' }).click();
-  await expect(page).toHaveURL('/confidentialite');
+  await expect(page).toHaveURL('/fr/confidentialite');
 });

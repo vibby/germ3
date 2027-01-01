@@ -19,7 +19,7 @@ use Symfony\Component\Routing\RouterInterface;
  */
 final class LanguageController extends AbstractController
 {
-    #[Route(['fr' => '/langue/{code}', 'en' => '/en/language/{code}', 'de' => '/de/sprache/{code}', 'es' => '/es/idioma/{code}', 'pt' => '/pt/idioma/{code}'], name: 'language', requirements: ['code' => 'fr|en|de|es|pt'], methods: ['GET'])]
+    #[Route(['fr' => '/fr/langue/{code}', 'en' => '/en/language/{code}', 'de' => '/de/sprache/{code}', 'es' => '/es/idioma/{code}', 'pt' => '/pt/idioma/{code}'], name: 'language', requirements: ['code' => 'fr|en|de|es|pt'], methods: ['GET'])]
     public function choose(string $code, Request $request, RouterInterface $router): RedirectResponse
     {
         $back = $this->generateUrl('home', ['_locale' => $code]);

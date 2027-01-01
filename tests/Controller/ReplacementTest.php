@@ -139,11 +139,11 @@ final class ReplacementTest extends WebTestCase
         self::assertSelectorTextContains('#thanks', 'ta place est libérée');
         self::assertSame(Status::Refused, $this->slot()->getStatus());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->receivedRequests()));
-        $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$this->person('IRIS')->getId());
         self::assertStringContainsString('lien d’un e-mail', $crawler->filter('[data-history]')->text());
 
         // An invented link, or an answer this message does not offer.
-        $this->client->request('GET', '/reponse/inconnu/confirme');
+        $this->client->request('GET', '/fr/reponse/inconnu/confirme');
         self::assertResponseStatusCodeSame(404);
         $this->client->request('GET', str_replace('/indisponible', '/remplace', $link));
         self::assertResponseStatusCodeSame(404);
@@ -199,7 +199,7 @@ final class ReplacementTest extends WebTestCase
         $this->byEmail('IRIS', 'iris@example.org');
         $summary = static::getContainer()->get(\App\Planning\Alerts::class)->summary(static::getContainer()->get(\App\Planning\Cycle\SabbathMessages::class)->run(new QuarterPeriod(2027, 1)), 'fr');
         self::assertStringStartsWith('1 personne(s) ont reçu leurs services : 1 par e-mail.', $summary);
-        self::assertStringStartsWith('/disponibilites/', $this->emailLink('iris@example.org', 'Mes disponibilités'));
+        self::assertStringStartsWith('/fr/disponibilites/', $this->emailLink('iris@example.org', 'Mes disponibilités'));
 
         $crawler = $this->client->request('GET', $this->emailLink('iris@example.org', 'Tout est bon'));
         $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
@@ -229,9 +229,9 @@ final class ReplacementTest extends WebTestCase
     public function testNoLongerAvailableOnTheirPageStartsAReplacement(): void
     {
         $token = static::getContainer()->get(Availabilities::class)->createLink($this->person('IRIS'), new QuarterPeriod(2027, 1));
-        $this->client->request('POST', '/disponibilites/'.$token, ['response' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
+        $this->client->request('POST', '/fr/disponibilites/'.$token, ['response' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
         self::assertResponseRedirects();
-        $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$this->person('IRIS')->getId());
         self::assertSame('page des disponibilités Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv.', trim(preg_replace('/\s+\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/', '', $crawler->filter('[data-history]')->text())));
 
         $this->em->clear();
@@ -241,7 +241,7 @@ final class ReplacementTest extends WebTestCase
         self::assertStringContainsString('Iris ne peut pas venir', $this->alerts()[0]);
 
         // A second identical answer starts nothing again.
-        $this->client->request('POST', '/disponibilites/'.$token, ['response' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
+        $this->client->request('POST', '/fr/disponibilites/'.$token, ['response' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
         self::assertCount(2, $this->receivedRequests());
     }
 

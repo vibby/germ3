@@ -19,7 +19,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class SettingsController extends AbstractController
 {
-    #[Route(['fr' => '/parametres', 'en' => '/en/settings', 'de' => '/de/einstellungen', 'es' => '/es/ajustes', 'pt' => '/pt/definicoes'], name: 'settings', methods: ['GET'])]
+    #[Route(['fr' => '/fr/parametres', 'en' => '/en/settings', 'de' => '/de/einstellungen', 'es' => '/es/ajustes', 'pt' => '/pt/definicoes'], name: 'settings', methods: ['GET'])]
     public function index(\App\Repository\DepartmentRepository $departmentList, GoogleAuthorization $google, Departments $departments, WhatsappSettings $whatsapp, ContactDetails $coordinates, HourlyTask $task, KnownNotes $notes, \App\Telegram\TelegramSettings $telegram, #[Autowire('%env(bool:GERM_OUTILS_DEV)%')] bool $devTools): Response
     {
         return $this->render('settings/index.html.twig', [
@@ -46,7 +46,7 @@ final class SettingsController extends AbstractController
         ]);
     }
 
-    #[Route(['fr' => '/parametres/departements', 'en' => '/en/settings/departments', 'de' => '/de/einstellungen/abteilungen', 'es' => '/es/ajustes/departamentos', 'pt' => '/pt/definicoes/departamentos'], name: 'settings_departments', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/departements', 'en' => '/en/settings/departments', 'de' => '/de/einstellungen/abteilungen', 'es' => '/es/ajustes/departamentos', 'pt' => '/pt/definicoes/departamentos'], name: 'settings_departments', methods: ['POST'])]
     public function departments(Request $request, Departments $departments): Response
     {
         if (!$this->isCsrfTokenValid('departments', (string) $request->request->get('_token'))) {
@@ -58,7 +58,7 @@ final class SettingsController extends AbstractController
         return $this->redirectToRoute('settings');
     }
 
-    #[Route(['fr' => '/parametres/textes', 'en' => '/en/settings/texts', 'de' => '/de/einstellungen/texte', 'es' => '/es/ajustes/textos', 'pt' => '/pt/definicoes/textos'], name: 'settings_texts', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/textes', 'en' => '/en/settings/texts', 'de' => '/de/einstellungen/texte', 'es' => '/es/ajustes/textos', 'pt' => '/pt/definicoes/textos'], name: 'settings_texts', methods: ['POST'])]
     public function texts(Request $request, KnownNotes $notes): Response
     {
         if (!$this->isCsrfTokenValid('texts', (string) $request->request->get('_token'))) {

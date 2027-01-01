@@ -43,7 +43,7 @@ final class MapTest extends WebTestCase
 
     private function save(Person $person, array $fields): void
     {
-        $crawler = $this->client->request('GET', '/personnes/'.$person->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$person->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $fields);
     }
 
@@ -58,7 +58,7 @@ final class MapTest extends WebTestCase
     {
         $zoe = $this->record();
         $this->save($zoe, ['street' => ' 2  place Royale ', 'postcode' => '44000', 'town' => 'Nantes']);
-        self::assertResponseRedirects('/personnes');
+        self::assertResponseRedirects('/fr/personnes');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flashes, main', 'Coordonnées GPS trouvées');
 
@@ -129,7 +129,7 @@ final class MapTest extends WebTestCase
         self::assertSame('2 place Royale, 44000 Nantes', $this->reread($zoe)->getAddress());
 
         // The map points out the address without a position.
-        $this->client->request('GET', '/personnes?view=map');
+        $this->client->request('GET', '/fr/personnes?view=map');
         self::assertSelectorTextContains('section[aria-labelledby="without-position"]', 'Zoé');
     }
 
@@ -141,23 +141,23 @@ final class MapTest extends WebTestCase
         $this->record('NOAH');
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/personnes?view=map');
+        $crawler = $this->client->request('GET', '/fr/personnes?view=map');
         self::assertResponseIsSuccessful();
         // A view of the People page, no longer a menu entry.
         self::assertSelectorTextContains('#views [aria-current="page"]', 'Carte');
         self::assertSelectorTextNotContains('#main-menu', 'Carte');
         self::assertSelectorExists('#filters input[name="view"][value="map"]');
         $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
-        self::assertSame([['id' => $zoe->getId(), 'name' => 'Zoé Test', 'address' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'record' => '/personnes/'.$zoe->getId()]], $points);
+        self::assertSame([['id' => $zoe->getId(), 'name' => 'Zoé Test', 'address' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'record' => '/fr/personnes/'.$zoe->getId()]], $points);
         self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertSelectorTextContains('#map-without-address', '1 personne n’a pas d’adresse postale');
         // From the record, a link shows the person on the map.
-        $this->client->request('GET', '/personnes/'.$zoe->getId());
-        self::assertSelectorExists('#gps a[href="/personnes?view=map&person='.$zoe->getId().'"]');
+        $this->client->request('GET', '/fr/personnes/'.$zoe->getId());
+        self::assertSelectorExists('#gps a[href="/fr/personnes?view=map&person='.$zoe->getId().'"]');
         // The old address leads to the same map.
-        $this->client->request('GET', '/carte?person='.$zoe->getId());
-        self::assertResponseRedirects('/personnes?view=map&person='.$zoe->getId(), 301);
+        $this->client->request('GET', '/fr/carte?person='.$zoe->getId());
+        self::assertResponseRedirects('/fr/personnes?view=map&person='.$zoe->getId(), 301);
     }
 
     public function testTheMapFollowsThePageFilters(): void
@@ -170,12 +170,12 @@ final class MapTest extends WebTestCase
         $noah->locate(47.22, -1.55);
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/personnes?view=map&role='.$soundDuty->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes?view=map&role='.$soundDuty->getId());
         $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
         self::assertSame(['Zoé Test'], array_column($points, 'name'));
         // Switching to the list keeps the filter.
-        self::assertSelectorExists('#views a[href="/personnes?role='.$soundDuty->getId().'"]');
-        $crawler = $this->client->request('GET', '/personnes?view=map&name=noah');
+        self::assertSelectorExists('#views a[href="/fr/personnes?role='.$soundDuty->getId().'"]');
+        $crawler = $this->client->request('GET', '/fr/personnes?view=map&name=noah');
         self::assertSame(['Noah Test'], array_column(json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true), 'name'));
     }
 
@@ -184,18 +184,18 @@ final class MapTest extends WebTestCase
         $zoe = $this->record();
         $zoe->locate(47.22, -1.55);
         $this->em->flush();
-        $this->client->request('GET', '/personnes?view=map');
-        self::assertSelectorExists('#map-without-church a[href="/parametres#privacy"]');
+        $this->client->request('GET', '/fr/personnes?view=map');
+        self::assertSelectorExists('#map-without-church a[href="/fr/parametres#privacy"]');
 
         // The Settings address starts with the association's name: only the lines with numbers find the church.
         static::getContainer()->get(\App\Privacy\ContactDetails::class)->save('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
-        $crawler = $this->client->request('GET', '/personnes?view=map');
+        $crawler = $this->client->request('GET', '/fr/personnes?view=map');
         $church = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-church-value'), true);
         self::assertSame([47.214, -1.559], [$church['lat'], $church['lon']]);
         self::assertSelectorTextContains('#map-church', '2 place Royale');
         // Found once: kept as long as the address does not change.
         $requests = \count($this->geocoder->requests);
-        $this->client->request('GET', '/personnes?view=map');
+        $this->client->request('GET', '/fr/personnes?view=map');
         self::assertCount($requests, $this->geocoder->requests);
         self::assertSelectorExists('#map-church');
     }
@@ -207,7 +207,7 @@ final class MapTest extends WebTestCase
         $now = new \DateTimeImmutable();
         $this->em->persist(new \App\Entity\PersonalLink($zoe, hash('sha256', 'jeton-de-test-adresse'), $now, $now->modify('+1 day')));
         $this->em->flush();
-        $token = '/mon-compte/jeton-de-test-adresse';
+        $token = '/fr/mon-compte/jeton-de-test-adresse';
         $crawler = $this->client->request('GET', $token);
         self::assertSelectorExists('#address input[name="street"][autocomplete="address-line1"]');
         $form = $crawler->selectButton('Enregistrer mes choix')->form();
@@ -227,9 +227,9 @@ final class MapTest extends WebTestCase
         static::getContainer()->get(\App\Security\Invitations::class)->invite('zoe@example.org', null, 'Marc');
         $link = null;
         foreach (self::getMailerMessages() as $message) {
-            preg_match('#/invitation/[A-Za-z0-9_-]{20,}#', $message->getTextBody(), $found) && $link = $found[0];
+            preg_match('#/fr/invitation/[A-Za-z0-9_-]{20,}#', $message->getTextBody(), $found) && $link = $found[0];
         }
-        $this->client->request('GET', '/deconnexion');
+        $this->client->request('GET', '/fr/deconnexion');
         $crawler = $this->client->request('GET', $link);
         self::assertSelectorExists('#address input[name="postcode"]');
         $this->client->submit($crawler->selectButton('Créer mon compte')->form([
@@ -246,7 +246,7 @@ final class MapTest extends WebTestCase
     public function testTheMapIsEmptyWithoutCoordinates(): void
     {
         $this->record();
-        $this->client->request('GET', '/personnes?view=map');
+        $this->client->request('GET', '/fr/personnes?view=map');
         self::assertSelectorExists('#map-empty');
     }
 
@@ -264,7 +264,7 @@ final class MapTest extends WebTestCase
         $this->em->flush();
         $this->client->loginUser(AdminUser::of($pauline), 'main');
 
-        $this->client->request('GET', '/personnes?view=map');
+        $this->client->request('GET', '/fr/personnes?view=map');
         self::assertResponseStatusCodeSame(403);
     }
 }

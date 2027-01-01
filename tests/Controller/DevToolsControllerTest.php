@@ -37,9 +37,9 @@ final class DevToolsControllerTest extends WebTestCase
         $c->get(Synchronizer::class)->pull($quarter);
         self::assertGreaterThan(0, $em->getRepository(Assignment::class)->count([]));
 
-        $crawler = $client->request('GET', '/parametres');
+        $crawler = $client->request('GET', '/fr/parametres');
         $client->submit($crawler->selectButton('Réinitialiser les données de test')->form());
-        self::assertResponseRedirects('/parametres');
+        self::assertResponseRedirects('/fr/parametres');
         $client->followRedirect();
 
         self::assertSelectorTextContains('.g-flash', 'Données de test réinitialisées');
@@ -58,7 +58,7 @@ final class DevToolsControllerTest extends WebTestCase
         self::assertSame(1, $em->getRepository(GoogleAccount::class)->count([]));
         self::assertSame([], $sheets->writes);
         // Run again, it starts from the same data.
-        $client->submit($client->request('GET', '/parametres')->selectButton('Réinitialiser les données de test')->form());
+        $client->submit($client->request('GET', '/fr/parametres')->selectButton('Réinitialiser les données de test')->form());
         $em->clear();
         self::assertSame(15, $em->getRepository(Person::class)->count([]));
     }

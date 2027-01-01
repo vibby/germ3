@@ -23,7 +23,7 @@ final class MessagesTest extends WebTestCase
     use EmptyDatabase;
     use Login;
 
-    private const PAGE = '/parametres/messages/rappel';
+    private const PAGE = '/fr/parametres/messages/rappel';
     private const NOUVEAU = "Salut {{1}} !\nTu es prévu le {{2}} pour {{3}}, merci.";
     private const BOUTONS = ['Je confirme', 'Je ne suis plus disponible'];
 
@@ -55,7 +55,7 @@ final class MessagesTest extends WebTestCase
         $french = $this->templates->template('rappel');
         $this->whatsapp->templates = ['fr' => new WhatsappTemplate('1', 'APPROVED', 'UTILITY', $french->default, null, $french->buttons)];
 
-        $url = $this->client->request('GET', '/parametres/messages')->filter('.g-message[data-code="rappel"] [data-url]')->attr('data-url');
+        $url = $this->client->request('GET', '/fr/parametres/messages')->filter('.g-message[data-code="rappel"] [data-url]')->attr('data-url');
         $this->whatsapp->reads = 0;
         $crawler = $this->client->request('GET', $url);
         self::assertResponseIsSuccessful();
@@ -67,7 +67,7 @@ final class MessagesTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Soumettre à Meta les langues manquantes')->form());
         self::assertSame(['en', 'de', 'es', 'pt_PT'], array_column($this->whatsapp->submitted, 2));
         self::assertSame('Ich bestätige', $this->whatsapp->submitted[1][5][0]);
-        self::assertResponseRedirects('/parametres/messages#message-rappel');
+        self::assertResponseRedirects('/fr/parametres/messages#message-rappel');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash, [role="status"], .alert, body', 'Deutsch : WhatsApp : soumis à Meta');
 
@@ -80,7 +80,7 @@ final class MessagesTest extends WebTestCase
     {
         $this->templates->save('rappel', 'Hallo {{1}}, kurze Erinnerung an den {{2}} für {{3}}. Danke!', 'de');
 
-        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de');
         self::assertResponseIsSuccessful();
         self::assertStringStartsWith('Deutsch', $crawler->filter('#languages [aria-current="page"]')->text());
         self::assertSame(['Texte', 'Bouton', 'Bouton'], $crawler->filter('[aria-labelledby="review-rappel"] tbody th')->each(fn ($n) => $n->text()));
@@ -88,7 +88,7 @@ final class MessagesTest extends WebTestCase
         self::assertSame('Ich bestätige', $crawler->filter('[aria-labelledby="review-rappel"] tbody td[lang="de"]')->eq(1)->text());
         self::assertStringContainsString('Danke, es ist bestätigt!', $crawler->filter('[aria-labelledby="review-sentences"]')->text());
 
-        $this->client->request('GET', '/parametres/relecture-des-messages?language=de&format=csv');
+        $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de&format=csv');
         self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=utf-8');
         $rows = array_map(str_getcsv(...), array_filter(preg_split('/\R(?=(?:[^"]*"[^"]*")*[^"]*$)/', ltrim((string) $this->client->getResponse()->getContent(), "\u{FEFF}"))));
         self::assertSame(['Message', 'Élément', 'Français', 'Deutsch', 'Correction'], $rows[0]);
@@ -98,13 +98,13 @@ final class MessagesTest extends WebTestCase
 
     public function testAPersonReviewsALanguageOnlineThroughALink(): void
     {
-        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de');
         $crawler = $this->client->submit($crawler->filter('[aria-labelledby="review-links"] form')->form(['label' => 'Carla']));
         $link = (string) $crawler->filter('#new-review-link')->attr('value');
         self::assertMatchesRegularExpression('#^http://localhost/de/pruefung/[A-Za-z0-9_-]{32}$#', $link);
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         // Shown once: the list gives only who it is for.
-        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de');
         self::assertCount(0, $crawler->filter('#new-review-link'));
         self::assertStringContainsString('Carla', $crawler->filter('[aria-labelledby="review-links"] ul')->text());
 
@@ -126,7 +126,7 @@ final class MessagesTest extends WebTestCase
         self::assertStringNotContainsString('nur eine Erinnerung', $this->templates->text('rappel', 'de'));
 
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de');
         $proposals = $crawler->filter('[aria-labelledby="review-proposals"] .g-proposal');
         self::assertCount(2, $proposals);
         self::assertStringContainsString('Commentaire : kürzer', $proposals->eq(1)->text());
@@ -157,7 +157,7 @@ final class MessagesTest extends WebTestCase
             $key = current(array_filter(\App\Messaging\Outgoing::SENTENCES, static fn (string $k) => str_contains($k, '%')));
         }
         self::assertSame(1, $review->propose($link, [\App\Messaging\TranslationReview::field(\App\Entity\TranslationProposal::SENTENCE, $key) => 'Sin valores'], []));
-        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=es');
+        $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=es');
         $this->client->submit($crawler->filter('[aria-labelledby="review-proposals"]')->selectButton('Accepter')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('body', 'Cette proposition ne peut pas être acceptée telle quelle : Gardez les mêmes valeurs %…% que la phrase d’origine.');
@@ -193,15 +193,15 @@ final class MessagesTest extends WebTestCase
         }
         $em->flush();
 
-        $this->client->request('GET', '/parametres/messages');
+        $this->client->request('GET', '/fr/parametres/messages');
         self::assertSelectorTextSame('#readers', 'Personnes qui reçoivent les messages, par langue : français : 2, allemand : 2, espagnol : 1.');
-        $crawler = $this->client->request('GET', '/parametres/relecture-des-messages?language=de');
+        $crawler = $this->client->request('GET', '/fr/parametres/relecture-des-messages?language=de');
         self::assertSame(["English ·\u{a0}aucune personne", "Deutsch ·\u{a0}2 personnes", "Español ·\u{a0}1 personne", "Português ·\u{a0}aucune personne"], $crawler->filter('#languages a')->each(fn ($n) => $n->text()));
     }
 
     public function testTheListShowsEachMessageAndItsChannels(): void
     {
-        $crawler = $this->client->request('GET', '/parametres/messages');
+        $crawler = $this->client->request('GET', '/fr/parametres/messages');
         self::assertResponseIsSuccessful();
         self::assertSame(['Rappel avant un service', 'Lien des disponibilités', 'Services du trimestre', 'Demande de remplacement', 'Échange de services', 'Merci du trimestre', 'Réponse à un message écrit'],
             $crawler->filter('.g-message .g-card__title')->each(fn ($t) => $t->text()));
@@ -210,8 +210,8 @@ final class MessagesTest extends WebTestCase
         // The reply to written messages does not go out by e-mail: nobody writes to the assistant by e-mail.
         self::assertSame(['WhatsApp', 'Telegram'], $crawler->filter('.g-message[data-code="reponse_libre"] .g-pill')->each(fn ($p) => $p->text()));
 
-        $this->client->request('GET', '/parametres');
-        self::assertSelectorExists('#messages + * a[href="/parametres/messages"], a[href="/parametres/messages"]');
+        $this->client->request('GET', '/fr/parametres');
+        self::assertSelectorExists('#messages + * a[href="/fr/parametres/messages"], a[href="/fr/parametres/messages"]');
     }
 
     public function testAnEditedTextServesAllChannelsAndIsSubmittedToMeta(): void
@@ -261,7 +261,7 @@ final class MessagesTest extends WebTestCase
         self::assertSame(Reminders::TEXT, $this->templates->text('rappel'));
         self::assertFalse($this->templates->isModified('rappel'));
 
-        $this->client->request('GET', '/parametres/messages');
+        $this->client->request('GET', '/fr/parametres/messages');
         self::assertSelectorTextContains('[data-code="rappel"]', 'texte modifié : allemand');
     }
 
@@ -333,16 +333,16 @@ final class MessagesTest extends WebTestCase
         $this->whatsappState();
         self::assertSelectorTextContains('body', 'n’existe pas encore');
 
-        $this->client->request('GET', '/parametres/messages/rappel/etat/inconnu');
+        $this->client->request('GET', '/fr/parametres/messages/rappel/etat/inconnu');
         self::assertResponseStatusCodeSame(404);
-        $this->client->request('GET', '/parametres/messages/reponse_libre/etat/email');
+        $this->client->request('GET', '/fr/parametres/messages/reponse_libre/etat/email');
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testWithoutAWhatsappAccountTheTextCanStillBeEdited(): void
     {
         static::getContainer()->get(WhatsappSettings::class)->save('123456789', 'jeton-secret', 'rappel_planning', '');
-        $this->client->request('GET', '/parametres/messages/remplacement');
+        $this->client->request('GET', '/fr/parametres/messages/remplacement');
         self::assertSelectorNotExists('#state-whatsapp [data-url]');
         self::assertSelectorTextContains('#state-whatsapp', 'renseignez l’identifiant du compte WhatsApp');
 
@@ -356,7 +356,7 @@ final class MessagesTest extends WebTestCase
     public function testTheReplyToWrittenMessagesHasNoMetaTemplate(): void
     {
         static::getContainer()->get(TelegramSettings::class)->save('1:abc', 'germ_test_bot', 'secret');
-        $this->client->request('GET', '/parametres/messages/reponse_libre');
+        $this->client->request('GET', '/fr/parametres/messages/reponse_libre');
         self::assertSelectorNotExists('#preview-email');
         self::assertSelectorTextContains('#preview-telegram', 'Tes prochains services');
         self::assertSelectorTextContains('#state-whatsapp', 'sans modèle à faire approuver');
@@ -374,10 +374,10 @@ final class MessagesTest extends WebTestCase
         // Before shared messages, the reminder's text was kept for WhatsApp only.
         static::getContainer()->get(Settings::class)->write('whatsapp_texte', self::NOUVEAU);
         self::assertSame(self::NOUVEAU, $this->templates->text('rappel'));
-        $this->client->request('GET', '/parametres/whatsapp/modele');
+        $this->client->request('GET', '/fr/parametres/whatsapp/modele');
         self::assertResponseRedirects(self::PAGE, 301);
-        $this->client->request('GET', '/parametres/whatsapp/modeles/remplacement');
-        self::assertResponseRedirects('/parametres/messages/remplacement', 301);
+        $this->client->request('GET', '/fr/parametres/whatsapp/modeles/remplacement');
+        self::assertResponseRedirects('/fr/parametres/messages/remplacement', 301);
     }
 
     public function testTheSharedRules(): void

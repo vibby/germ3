@@ -29,7 +29,7 @@ final class AddressCompletionTest extends WebTestCase
 
     private function save(Person $person, array $fields): void
     {
-        $crawler = $this->client->request('GET', '/personnes/'.$person->getId());
+        $crawler = $this->client->request('GET', '/fr/personnes/'.$person->getId());
         $this->client->submit($crawler->selectButton('Enregistrer')->form(), $fields);
     }
 
@@ -100,7 +100,7 @@ final class AddressCompletionTest extends WebTestCase
         $now = new \DateTimeImmutable();
         $this->em->persist(new \App\Entity\PersonalLink($zoe, hash('sha256', 'jeton-de-test-commune'), $now, $now->modify('+1 day')));
         $this->em->flush();
-        $token = '/mon-compte/jeton-de-test-commune';
+        $token = '/fr/mon-compte/jeton-de-test-commune';
         $form = $this->client->request('GET', $token)->selectButton('Enregistrer mes choix')->form();
         $form['channel']->select('email');
         $this->client->submit($form, ['postcode' => '', 'town' => 'Nantes']);

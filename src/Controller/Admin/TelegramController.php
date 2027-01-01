@@ -24,7 +24,7 @@ final class TelegramController extends AbstractController
     }
 
     /** The @BotFather token: germ reads the bot's name and turns reception on. */
-    #[Route(['fr' => '/parametres/telegram', 'en' => '/en/settings/telegram', 'de' => '/de/einstellungen/telegram', 'es' => '/es/ajustes/telegram', 'pt' => '/pt/definicoes/telegram'], name: 'settings_telegram', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/telegram', 'en' => '/en/settings/telegram', 'de' => '/de/einstellungen/telegram', 'es' => '/es/ajustes/telegram', 'pt' => '/pt/definicoes/telegram'], name: 'settings_telegram', methods: ['POST'])]
     public function save(Request $request, TelegramClient $client): Response
     {
         if (!$this->isCsrfTokenValid('telegram', (string) $request->request->get('_token'))) {
@@ -56,7 +56,7 @@ final class TelegramController extends AbstractController
     }
 
     /** New link to sign up to the bot, to pass on to the person. */
-    #[Route(['fr' => '/personnes/{id}/telegram', 'en' => '/en/people/{id}/telegram', 'de' => '/de/personen/{id}/telegram', 'es' => '/es/personas/{id}/telegram', 'pt' => '/pt/pessoas/{id}/telegram'], name: 'person_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/personnes/{id}/telegram', 'en' => '/en/people/{id}/telegram', 'de' => '/de/personen/{id}/telegram', 'es' => '/es/personas/{id}/telegram', 'pt' => '/pt/pessoas/{id}/telegram'], name: 'person_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function link(\App\Entity\Person $person, Request $request, EntityManagerInterface $em, ClockInterface $clock): Response
     {
         if (!$this->isCsrfTokenValid('person_telegram', (string) $request->request->get('_token'))) {

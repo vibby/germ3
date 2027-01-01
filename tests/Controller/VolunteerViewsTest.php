@@ -88,7 +88,7 @@ final class VolunteerViewsTest extends WebTestCase
 
     public function testTheBalanceShowsWhoCarriesTooMuchAndWhoIsNeverCalled(): void
     {
-        $crawler = $this->client->request('GET', '/planning/repartition');
+        $crawler = $this->client->request('GET', '/fr/planning/repartition');
         self::assertResponseIsSuccessful();
         self::assertSame(['Iris beaucoup', 'Jules', 'Karl jamais appelé', 'Olga jamais appelé'], $crawler->filter('#balance tbody th')->each(fn ($n) => trim(preg_replace('/\s+/', ' ', $n->text()))));
         self::assertSame('4', $crawler->filter('#balance tbody tr')->first()->filter('td')->first()->text());
@@ -100,7 +100,7 @@ final class VolunteerViewsTest extends WebTestCase
         $iris = $this->slot('2027-01-09');
         $iris->assign($iris->getPerson(), 'IRIS', Assignment::BY_AGENT, Status::Refused);
         $this->em->flush();
-        $crawler = $this->client->request('GET', '/planning/repartition');
+        $crawler = $this->client->request('GET', '/fr/planning/repartition');
         self::assertSame('3', $crawler->filter('#balance tbody tr')->first()->filter('td')->first()->text());
     }
 
@@ -117,7 +117,7 @@ final class VolunteerViewsTest extends WebTestCase
         $this->em->persist($failed);
         $this->em->flush();
 
-        $crawler = $this->client->request('GET', '/planning/reponses');
+        $crawler = $this->client->request('GET', '/fr/planning/reponses');
         self::assertResponseIsSuccessful();
         $rows = $crawler->filter('#responses tbody tr');
         // First those who cannot be reached, then the silent ones.
@@ -132,7 +132,7 @@ final class VolunteerViewsTest extends WebTestCase
 
     public function testTheScheduleCanBePrintedAndSharedWithFirstNamesOnly(): void
     {
-        $crawler = $this->client->request('GET', '/planning/imprimer?quarter='.$this->quarter->getId().'&month=2027-01');
+        $crawler = $this->client->request('GET', '/fr/planning/imprimer?quarter='.$this->quarter->getId().'&month=2027-01');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextSame('h1', 'Janvier 2027');
         self::assertCount(5, $crawler->filter('.g-print-table tbody tr'));
@@ -142,7 +142,7 @@ final class VolunteerViewsTest extends WebTestCase
         // The link to share, shown once.
         $crawler = $this->client->submit($crawler->selectButton('Créer le lien')->form());
         $link = (string) $crawler->filter('#new-public-link')->attr('value');
-        self::assertMatchesRegularExpression('#^http://localhost/planning-partage/[A-Za-z0-9_-]{32}$#', $link);
+        self::assertMatchesRegularExpression('#^http://localhost/fr/planning-partage/[A-Za-z0-9_-]{32}$#', $link);
 
         $this->client->getCookieJar()->clear();
         $this->client->restart();
@@ -153,12 +153,12 @@ final class VolunteerViewsTest extends WebTestCase
         self::assertStringContainsString('Jules', $crawler->filter('.g-print-table')->text());
         // Nothing else than first names: no phone, no link to the rest of the site.
         self::assertStringNotContainsString('+336', (string) $this->client->getResponse()->getContent());
-        $this->client->request('GET', str_replace('/planning-partage/', '/en/shared-schedule/', $link));
+        $this->client->request('GET', str_replace('/fr/planning-partage/', '/en/shared-schedule/', $link));
         self::assertSelectorTextContains('.g-print-table thead', 'Week of');
 
         // Stopped, the link no longer opens anything.
         self::connect($this->client);
-        $crawler = $this->client->request('GET', '/planning/imprimer');
+        $crawler = $this->client->request('GET', '/fr/planning/imprimer');
         $this->client->submit($crawler->selectButton('Arrêter le partage')->form());
         $this->client->getCookieJar()->clear();
         $this->client->request('GET', $link);
@@ -172,7 +172,7 @@ final class VolunteerViewsTest extends WebTestCase
         $this->client->restart();
 
         // Iris offers Jules to exchange her 9 January against his 16 January.
-        $crawler = $this->client->request('GET', '/mes-services/'.$links->token($this->person('IRIS')));
+        $crawler = $this->client->request('GET', '/fr/mes-services/'.$links->token($this->person('IRIS')));
         self::assertResponseIsSuccessful();
         $first = $crawler->filter('[data-service]')->first();
         self::assertSame(['Jules : samedi 16 janv. (sonorisation)'], $first->filter('.g-choice')->each(fn ($n) => trim($n->text())));
@@ -185,7 +185,7 @@ final class VolunteerViewsTest extends WebTestCase
         self::assertSame(['Jules', 'Iris', 'samedi 9 janv. (sonorisation)', 'samedi 16 janv. (sonorisation)'], $values);
 
         // The button of the message opens Jules's page, where the offer waits.
-        $crawler = $this->client->request('GET', '/mes-services/'.end($this->whatsapp->links));
+        $crawler = $this->client->request('GET', '/fr/mes-services/'.end($this->whatsapp->links));
         self::assertStringContainsString('Iris te propose son service du samedi 9 janv. (sonorisation) contre le tien, samedi 16 janv. (sonorisation).', $crawler->filter('#swaps')->text());
         $this->client->submit($crawler->filter('#swaps')->selectButton('Accepter l’échange')->form());
         $this->client->followRedirect();
@@ -207,11 +207,11 @@ final class VolunteerViewsTest extends WebTestCase
         $links = static::getContainer()->get(PersonalLinks::class);
         $this->client->getCookieJar()->clear();
         $this->client->restart();
-        $irisPage = '/mes-services/'.$links->token($this->person('IRIS'));
+        $irisPage = '/fr/mes-services/'.$links->token($this->person('IRIS'));
         $crawler = $this->client->request('GET', $irisPage);
         $this->client->submit($crawler->filter('[data-service]')->first()->selectButton('Proposer l’échange')->form());
 
-        $crawler = $this->client->request('GET', '/mes-services/'.$links->token($this->person('JULES')));
+        $crawler = $this->client->request('GET', '/fr/mes-services/'.$links->token($this->person('JULES')));
         $this->client->submit($crawler->filter('#swaps')->selectButton('Pas cette fois')->form());
         self::assertSame('IRIS', $this->slot('2027-01-09')->getPerson()?->getName());
         self::assertSame(['+33639980001', 'Jules ne peut pas échanger cette fois. Ton service du samedi 9 janv. (sonorisation) reste le tien.'], end($this->whatsapp->texts));
@@ -221,7 +221,7 @@ final class VolunteerViewsTest extends WebTestCase
         $this->client->submit($crawler->filter('[data-service]')->first()->selectButton('Proposer l’échange')->form());
         $crawler = $this->client->request('GET', $irisPage);
         $this->client->submit($crawler->filter('[data-service]')->first()->selectButton('Annuler l’échange')->form());
-        $crawler = $this->client->request('GET', '/mes-services/'.$links->token($this->person('JULES')));
+        $crawler = $this->client->request('GET', '/fr/mes-services/'.$links->token($this->person('JULES')));
         self::assertCount(0, $crawler->filter('#swaps'));
     }
 

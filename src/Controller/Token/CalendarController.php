@@ -16,7 +16,7 @@ final class CalendarController extends AbstractController
 {
     private const ATTEMPTS = 30;
 
-    #[Route(['fr' => '/agenda/{id}/{token}.ics', 'en' => '/en/calendar/{id}/{token}.ics', 'de' => '/de/kalender/{id}/{token}.ics', 'es' => '/es/calendario/{id}/{token}.ics', 'pt' => '/pt/calendario/{id}/{token}.ics'], name: 'calendar_feed', methods: ['GET'], requirements: ['id' => '\d+', 'token' => '[A-Za-z0-9_-]{43}'])]
+    #[Route(['fr' => '/fr/agenda/{id}/{token}.ics', 'en' => '/en/calendar/{id}/{token}.ics', 'de' => '/de/kalender/{id}/{token}.ics', 'es' => '/es/calendario/{id}/{token}.ics', 'pt' => '/pt/calendario/{id}/{token}.ics'], name: 'calendar_feed', methods: ['GET'], requirements: ['id' => '\d+', 'token' => '[A-Za-z0-9_-]{43}'])]
     public function feed(int $id, string $token, Request $request, Calendar $calendar, #[Autowire(service: 'cache.app')] CacheItemPoolInterface $cache): Response
     {
         $attempts = $cache->getItem('agenda_essais_'.hash('sha256', (string) $request->getClientIp()));

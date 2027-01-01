@@ -31,7 +31,7 @@ final class MessagesController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/parametres/messages', 'en' => '/en/settings/messages', 'de' => '/de/einstellungen/nachrichten', 'es' => '/es/ajustes/mensajes', 'pt' => '/pt/definicoes/mensagens'], name: 'settings_messages', methods: ['GET'])]
+    #[Route(['fr' => '/fr/parametres/messages', 'en' => '/en/settings/messages', 'de' => '/de/einstellungen/nachrichten', 'es' => '/es/ajustes/mensajes', 'pt' => '/pt/definicoes/mensagens'], name: 'settings_messages', methods: ['GET'])]
     public function list(Request $request, \App\Repository\PersonRepository $people): Response
     {
         $messages = [];
@@ -49,7 +49,7 @@ final class MessagesController extends AbstractController
         return $this->render('settings/messages/list.html.twig', ['messages' => $messages, 'readers' => $readers]);
     }
 
-    #[Route(['fr' => '/parametres/messages/{code}', 'en' => '/en/settings/messages/{code}', 'de' => '/de/einstellungen/nachrichten/{code}', 'es' => '/es/ajustes/mensajes/{code}', 'pt' => '/pt/definicoes/mensagens/{code}'], name: 'settings_message', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/parametres/messages/{code}', 'en' => '/en/settings/messages/{code}', 'de' => '/de/einstellungen/nachrichten/{code}', 'es' => '/es/ajustes/mensajes/{code}', 'pt' => '/pt/definicoes/mensagens/{code}'], name: 'settings_message', methods: ['GET', 'POST'])]
     public function edit(string $code, Request $request): Response
     {
         $language = self::language($request);
@@ -88,7 +88,7 @@ final class MessagesController extends AbstractController
     }
 
     /** Piece of page loaded afterwards: Meta can be slow to answer. */
-    #[Route(['fr' => '/parametres/messages/{code}/etat/{channel}', 'en' => '/en/settings/messages/{code}/status/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/status/{channel}', 'es' => '/es/ajustes/mensajes/{code}/estado/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/estado/{channel}'], name: 'settings_message_status', methods: ['GET'])]
+    #[Route(['fr' => '/fr/parametres/messages/{code}/etat/{channel}', 'en' => '/en/settings/messages/{code}/status/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/status/{channel}', 'es' => '/es/ajustes/mensajes/{code}/estado/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/estado/{channel}'], name: 'settings_message_status', methods: ['GET'])]
     public function status(string $code, string $channel, Request $request): Response
     {
         $language = self::language($request);
@@ -103,7 +103,7 @@ final class MessagesController extends AbstractController
     }
 
     /** Publishes the saved text again on a channel (a submission to Meta refused or put off). */
-    #[Route(['fr' => '/parametres/messages/{code}/publier/{channel}', 'en' => '/en/settings/messages/{code}/publish/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/veroeffentlichen/{channel}', 'es' => '/es/ajustes/mensajes/{code}/publicar/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/publicar/{channel}'], name: 'settings_message_publish', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/messages/{code}/publier/{channel}', 'en' => '/en/settings/messages/{code}/publish/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/veroeffentlichen/{channel}', 'es' => '/es/ajustes/mensajes/{code}/publicar/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/publicar/{channel}'], name: 'settings_message_publish', methods: ['POST'])]
     public function publish(string $code, string $channel, Request $request): Response
     {
         $language = self::language($request);
@@ -130,7 +130,7 @@ final class MessagesController extends AbstractController
      * The French text and its translation side by side, for a person who speaks the language: each
      * message (text and buttons) and the short sentences sent to people. As a page or a CSV file.
      */
-    #[Route(['fr' => '/parametres/relecture-des-messages', 'en' => '/en/settings/message-review', 'de' => '/de/einstellungen/nachrichten-pruefung', 'es' => '/es/ajustes/revision-de-mensajes', 'pt' => '/pt/definicoes/revisao-de-mensagens'], name: 'settings_messages_review', methods: ['GET', 'POST'])]
+    #[Route(['fr' => '/fr/parametres/relecture-des-messages', 'en' => '/en/settings/message-review', 'de' => '/de/einstellungen/nachrichten-pruefung', 'es' => '/es/ajustes/revision-de-mensajes', 'pt' => '/pt/definicoes/revisao-de-mensagens'], name: 'settings_messages_review', methods: ['GET', 'POST'])]
     public function review(Request $request, \Symfony\Contracts\Translation\TranslatorInterface $translator, \App\Repository\PersonRepository $people, \App\Messaging\TranslationReview $review): Response
     {
         $language = (string) $request->query->get('language', 'en');
@@ -202,7 +202,7 @@ final class MessagesController extends AbstractController
         }
     }
 
-    #[Route(['fr' => '/parametres/relecture-des-messages/liens/{id}/retirer', 'en' => '/en/settings/message-review/links/{id}/revoke', 'de' => '/de/einstellungen/nachrichten-pruefung/links/{id}/widerrufen', 'es' => '/es/ajustes/revision-de-mensajes/enlaces/{id}/revocar', 'pt' => '/pt/definicoes/revisao-de-mensagens/ligacoes/{id}/revogar'], name: 'settings_review_link_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/relecture-des-messages/liens/{id}/retirer', 'en' => '/en/settings/message-review/links/{id}/revoke', 'de' => '/de/einstellungen/nachrichten-pruefung/links/{id}/widerrufen', 'es' => '/es/ajustes/revision-de-mensajes/enlaces/{id}/revocar', 'pt' => '/pt/definicoes/revisao-de-mensagens/ligacoes/{id}/revogar'], name: 'settings_review_link_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function revokeReviewLink(\App\Entity\ReviewLink $link, Request $request, \Doctrine\ORM\EntityManagerInterface $em, \Psr\Clock\ClockInterface $clock): Response
     {
         if (!$this->isCsrfTokenValid('review_link_revoke_'.$link->getId(), (string) $request->request->get('_token'))) {
@@ -216,7 +216,7 @@ final class MessagesController extends AbstractController
     }
 
     /** Accepts a proposed correction, which is then saved and published like a text typed here, or refuses it. */
-    #[Route(['fr' => '/parametres/relecture-des-messages/propositions/{id}', 'en' => '/en/settings/message-review/proposals/{id}', 'de' => '/de/einstellungen/nachrichten-pruefung/vorschlaege/{id}', 'es' => '/es/ajustes/revision-de-mensajes/propuestas/{id}', 'pt' => '/pt/definicoes/revisao-de-mensagens/propostas/{id}'], name: 'settings_review_proposal', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/relecture-des-messages/propositions/{id}', 'en' => '/en/settings/message-review/proposals/{id}', 'de' => '/de/einstellungen/nachrichten-pruefung/vorschlaege/{id}', 'es' => '/es/ajustes/revision-de-mensajes/propuestas/{id}', 'pt' => '/pt/definicoes/revisao-de-mensagens/propostas/{id}'], name: 'settings_review_proposal', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function decideProposal(\App\Entity\TranslationProposal $proposal, Request $request, \Doctrine\ORM\EntityManagerInterface $em, \Psr\Clock\ClockInterface $clock, \App\Messaging\Outgoing $outgoing): Response
     {
         if (!$this->isCsrfTokenValid('review_proposal_'.$proposal->getId(), (string) $request->request->get('_token'))) {
@@ -264,7 +264,7 @@ final class MessagesController extends AbstractController
     }
 
     /** Piece of the list loaded afterwards: where each language's version stands at Meta. */
-    #[Route(['fr' => '/parametres/messages/{code}/langues', 'en' => '/en/settings/messages/{code}/languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen', 'es' => '/es/ajustes/mensajes/{code}/idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/idiomas'], name: 'settings_message_languages', methods: ['GET'])]
+    #[Route(['fr' => '/fr/parametres/messages/{code}/langues', 'en' => '/en/settings/messages/{code}/languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen', 'es' => '/es/ajustes/mensajes/{code}/idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/idiomas'], name: 'settings_message_languages', methods: ['GET'])]
     public function languages(string $code): Response
     {
         $whatsapp = $this->whatsapp($this->template($code));
@@ -283,7 +283,7 @@ final class MessagesController extends AbstractController
     }
 
     /** Submits to Meta every language whose text it lacks; the others are left as they are. */
-    #[Route(['fr' => '/parametres/messages/{code}/publier-les-langues', 'en' => '/en/settings/messages/{code}/publish-languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen-veroeffentlichen', 'es' => '/es/ajustes/mensajes/{code}/publicar-idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/publicar-idiomas'], name: 'settings_message_publish_languages', methods: ['POST'])]
+    #[Route(['fr' => '/fr/parametres/messages/{code}/publier-les-langues', 'en' => '/en/settings/messages/{code}/publish-languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen-veroeffentlichen', 'es' => '/es/ajustes/mensajes/{code}/publicar-idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/publicar-idiomas'], name: 'settings_message_publish_languages', methods: ['POST'])]
     public function publishLanguages(string $code, Request $request): Response
     {
         $whatsapp = $this->whatsapp($this->template($code));
@@ -314,8 +314,8 @@ final class MessagesController extends AbstractController
     }
 
     /** The old pages, under WhatsApp. */
-    #[Route(['fr' => '/parametres/whatsapp/modele', 'en' => '/en/settings/whatsapp/template', 'de' => '/de/einstellungen/whatsapp/vorlage', 'es' => '/es/ajustes/whatsapp/plantilla', 'pt' => '/pt/definicoes/whatsapp/modelo'], name: 'legacy_whatsapp_template', methods: ['GET'])]
-    #[Route(['fr' => '/parametres/whatsapp/modeles/{code}', 'en' => '/en/settings/whatsapp/templates/{code}', 'de' => '/de/einstellungen/whatsapp/vorlagen/{code}', 'es' => '/es/ajustes/whatsapp/plantillas/{code}', 'pt' => '/pt/definicoes/whatsapp/modelos/{code}'], name: 'legacy_whatsapp_fixed_template', methods: ['GET'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp/modele', 'en' => '/en/settings/whatsapp/template', 'de' => '/de/einstellungen/whatsapp/vorlage', 'es' => '/es/ajustes/whatsapp/plantilla', 'pt' => '/pt/definicoes/whatsapp/modelo'], name: 'legacy_whatsapp_template', methods: ['GET'])]
+    #[Route(['fr' => '/fr/parametres/whatsapp/modeles/{code}', 'en' => '/en/settings/whatsapp/templates/{code}', 'de' => '/de/einstellungen/whatsapp/vorlagen/{code}', 'es' => '/es/ajustes/whatsapp/plantillas/{code}', 'pt' => '/pt/definicoes/whatsapp/modelos/{code}'], name: 'legacy_whatsapp_fixed_template', methods: ['GET'])]
     public function oldPage(string $code = 'rappel'): Response
     {
         return $this->redirectToRoute('settings_message', ['code' => $this->template($code)->code], Response::HTTP_MOVED_PERMANENTLY);

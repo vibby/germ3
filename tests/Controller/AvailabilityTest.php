@@ -39,7 +39,7 @@ final class AvailabilityTest extends WebTestCase
 
     private function tracking(): string
     {
-        return '/trimestres/'.$this->period->code().'/disponibilites';
+        return '/fr/trimestres/'.$this->period->code().'/disponibilites';
     }
 
     /** Creates a link from the follow-up page and returns its relative address. */
@@ -50,7 +50,7 @@ final class AvailabilityTest extends WebTestCase
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Lien personnel de Iris');
-        preg_match('#http://localhost(/disponibilites/[A-Za-z0-9_-]{43})#', $crawler->filter('.g-flash input')->attr('value'), $m);
+        preg_match('#http://localhost(/fr/disponibilites/[A-Za-z0-9_-]{43})#', $crawler->filter('.g-flash input')->attr('value'), $m);
         self::assertNotEmpty($m, 'L’adresse du lien est affichée une fois.');
 
         return $m[1];
@@ -117,14 +117,14 @@ final class AvailabilityTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
         self::assertSelectorTextContains('h1', 'Ce lien ne fonctionne plus');
 
-        $this->client->request('GET', '/disponibilites/pas-un-jeton');
+        $this->client->request('GET', '/fr/disponibilites/pas-un-jeton');
         self::assertResponseStatusCodeSame(404);
     }
 
     public function testAnExpiredLinkDoesNotWork(): void
     {
         $token = static::getContainer()->get(Availabilities::class)->createLink($this->iris, new QuarterPeriod(2020, 1));
-        $this->client->request('GET', '/disponibilites/'.$token);
+        $this->client->request('GET', '/fr/disponibilites/'.$token);
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -132,9 +132,9 @@ final class AvailabilityTest extends WebTestCase
     {
         $token = static::getContainer()->get(Availabilities::class)->createLink($this->iris, $this->period);
         for ($i = 0; $i < 30; ++$i) {
-            $this->client->request('GET', '/disponibilites/'.str_repeat('a', 43));
+            $this->client->request('GET', '/fr/disponibilites/'.str_repeat('a', 43));
         }
-        $this->client->request('GET', '/disponibilites/'.$token);
+        $this->client->request('GET', '/fr/disponibilites/'.$token);
         self::assertResponseStatusCodeSame(429);
     }
 

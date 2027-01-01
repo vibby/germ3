@@ -25,7 +25,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 
 final class ScheduleController extends AbstractController
 {
-    #[Route(['fr' => '/planning', 'en' => '/en/schedule', 'de' => '/de/dienstplan', 'es' => '/es/planificacion', 'pt' => '/pt/escala'], name: 'schedule', methods: ['GET'])]
+    #[Route(['fr' => '/fr/planning', 'en' => '/en/schedule', 'de' => '/de/dienstplan', 'es' => '/es/planificacion', 'pt' => '/pt/escala'], name: 'schedule', methods: ['GET'])]
     public function home(Request $request, QuarterRepository $quarters, AssignmentRepository $assignments, AlertRepository $alerts, DutyRepository $duties, QuarterGenerator $generator, ClockInterface $clock, UnknownNames $unknown, MissingDuties $missing, Proposal $proposal, PersonRepository $people, \App\Google\GoogleAuthorization $google, Scope $scope, TranslatorInterface $translator): Response
     {
         $super = $scope->isSuperAdmin();
@@ -111,7 +111,7 @@ final class ScheduleController extends AbstractController
         ]);
     }
 
-    #[Route(['fr' => '/alertes/{id}/traiter', 'en' => '/en/alerts/{id}/resolve', 'de' => '/de/warnungen/{id}/erledigen', 'es' => '/es/alertas/{id}/resolver', 'pt' => '/pt/alertas/{id}/resolver'], name: 'alert_resolve', methods: ['POST'])]
+    #[Route(['fr' => '/fr/alertes/{id}/traiter', 'en' => '/en/alerts/{id}/resolve', 'de' => '/de/warnungen/{id}/erledigen', 'es' => '/es/alertas/{id}/resolver', 'pt' => '/pt/alertas/{id}/resolver'], name: 'alert_resolve', methods: ['POST'])]
     public function resolveAlert(Alert $alert, Request $request, EntityManagerInterface $em, Scope $scope): Response
     {
         if (!$this->isCsrfTokenValid('alert', (string) $request->request->get('_token')) || [] === $scope->alerts([$alert])) {

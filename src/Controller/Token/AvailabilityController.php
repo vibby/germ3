@@ -36,7 +36,7 @@ final class AvailabilityController extends AbstractController
     ) {
     }
 
-    #[Route(['fr' => '/disponibilites/{token}', 'en' => '/en/availability/{token}', 'de' => '/de/verfuegbarkeit/{token}', 'es' => '/es/disponibilidad/{token}', 'pt' => '/pt/disponibilidade/{token}'], name: 'availability', methods: ['GET', 'POST'], requirements: ['token' => '[^/]+'])]
+    #[Route(['fr' => '/fr/disponibilites/{token}', 'en' => '/en/availability/{token}', 'de' => '/de/verfuegbarkeit/{token}', 'es' => '/es/disponibilidad/{token}', 'pt' => '/pt/disponibilidade/{token}'], name: 'availability', methods: ['GET', 'POST'], requirements: ['token' => '[^/]+'])]
     public function page(string $token, Request $request): Response
     {
         $attempts = $this->cache->getItem('dispo_essais_'.hash('sha256', (string) $request->getClientIp()));

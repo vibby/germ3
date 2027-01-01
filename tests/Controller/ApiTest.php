@@ -43,7 +43,7 @@ final class ApiTest extends WebTestCase
     private function token(string $email, string $name = 'Script de test'): string
     {
         $this->client->loginUser(AdminUser::of($this->person($email)), 'main');
-        $crawler = $this->client->request('GET', '/jetons-api');
+        $crawler = $this->client->request('GET', '/fr/jetons-api');
         self::assertResponseIsSuccessful();
         $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => $name, 'duration' => '30']));
         self::assertResponseIsSuccessful();
@@ -116,7 +116,7 @@ final class ApiTest extends WebTestCase
 
         // Usage is noted on the tokens page.
         $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
-        $this->client->request('GET', '/jetons-api');
+        $this->client->request('GET', '/fr/jetons-api');
         self::assertSelectorTextContains('[data-token]', 'utilisé le');
     }
 
@@ -190,9 +190,9 @@ final class ApiTest extends WebTestCase
         $this->read('/me', $new);
         self::assertResponseIsSuccessful();
         $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
-        $crawler = $this->client->request('GET', '/jetons-api');
+        $crawler = $this->client->request('GET', '/fr/jetons-api');
         $this->client->submit($crawler->filter('[data-token]')->eq(0)->selectButton('Révoquer')->form());
-        self::assertResponseRedirects('/jetons-api');
+        self::assertResponseRedirects('/fr/jetons-api');
         $this->client->getCookieJar()->clear();
         self::assertSame(401, $this->read('/me', $new)['error']['code']);
     }
@@ -217,7 +217,7 @@ final class ApiTest extends WebTestCase
     public function testATokenWithoutANameIsRefused(): void
     {
         $this->client->loginUser(AdminUser::of($this->person(DemoData::DEPARTMENT_ADMIN)), 'main');
-        $crawler = $this->client->request('GET', '/jetons-api');
+        $crawler = $this->client->request('GET', '/fr/jetons-api');
         $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => ' ']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'Donnez un nom au jeton');
@@ -229,6 +229,6 @@ final class ApiTest extends WebTestCase
         self::assertTrue($this->em->getRepository(ApiToken::class)->findOneBy([])->canWrite());
         self::assertSelectorTextContains('[data-token]', 'lecture et écriture');
         // Their account link leads to their tokens.
-        self::assertSelectorExists('#my-account-link[href="/jetons-api"]');
+        self::assertSelectorExists('#my-account-link[href="/fr/jetons-api"]');
     }
 }

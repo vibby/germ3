@@ -35,15 +35,15 @@ final class ScheduleControllerTest extends WebTestCase
     public function testHomeRequiresLogin(): void
     {
         $client = static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']);
-        $client->request('GET', '/planning');
+        $client->request('GET', '/fr/planning');
 
-        self::assertResponseRedirects('/connexion');
+        self::assertResponseRedirects('/fr/connexion');
     }
 
     public function testWithoutAQuarterLinkingASheetIsOffered(): void
     {
         $client = $this->connected();
-        $client->request('GET', '/planning');
+        $client->request('GET', '/fr/planning');
 
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Planning');
@@ -53,7 +53,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testLinkingASheetImportsAndShowsTheSchedule(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form([
             'label' => 'Janvier – mars 2027',
             'address' => self::ADRESSE,
@@ -80,7 +80,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testSyncPicksUpTheSheetChanges(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
 
@@ -101,7 +101,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testCreatingWithoutTheRoleKeepsTheSlotWithoutFlaggingIt(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         static::getContainer()->get(FakeSheets::class)->type('sheet-de-test-0000000000', 'D8', "HUGO\nZOÉ");
@@ -122,7 +122,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testLinkAnUnknownNameToAnExistingPerson(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FakeSheets::class);
@@ -150,18 +150,18 @@ final class ScheduleControllerTest extends WebTestCase
 
         // The next synchronisation recognises him elsewhere.
         $sheets->type('sheet-de-test-0000000000', 'C9', "IRIS\nKARLL");
-        $client->submit($client->request('GET', '/planning')->selectButton('Synchroniser')->form());
+        $client->submit($client->request('GET', '/fr/planning')->selectButton('Synchroniser')->form());
         self::assertCount(0, $client->followRedirect()->filter('#to-handle'));
     }
 
     public function testTwoSheetsOnTheSameDatesAreRefused(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         static::getContainer()->get(FakeSheets::class)->files['copie-du-sheet-00000000'] = FakeSheets::schedule();
 
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'Copie', 'address' => 'https://docs.google.com/spreadsheets/d/copie-du-sheet-00000000/edit']));
         $client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'Ce Google Sheet n’est pas relié : ses dates (dont le samedi 2 janv.) sont déjà celles du trimestre « T1 »');
@@ -171,7 +171,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testKeepAsTextWhatIsNotAPerson(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FakeSheets::class);
@@ -195,7 +195,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSame(['Réunion'], $crawler->filter('.g-chip.is-note > span:first-child')->each(fn ($c) => $c->text()));
 
         // It is listed in the settings, where it can be removed.
-        $crawler = $client->request('GET', '/parametres');
+        $crawler = $client->request('GET', '/fr/parametres');
         self::assertSelectorTextContains('[aria-labelledby=texts] textarea', 'REUNION');
         $client->submit($crawler->selectButton('Enregistrer les textes')->form(['texts' => "Baptême\n\n"]));
         $client->followRedirect();
@@ -205,13 +205,13 @@ final class ScheduleControllerTest extends WebTestCase
     public function testAPersonWithoutTheDuty(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FakeSheets::class);
         $gaspard = fn () => static::getContainer()->get(EntityManagerInterface::class)->getRepository(Person::class)->findOneBy(['name' => 'GASPARD']);
         $sync = function () use ($client) {
-            $client->submit($client->request('GET', '/planning')->selectButton('Synchroniser')->form());
+            $client->submit($client->request('GET', '/fr/planning')->selectButton('Synchroniser')->form());
 
             return $client->followRedirect();
         };
@@ -246,7 +246,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testPrepareTheNextQuarter(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         // Too early: the April quarter starts in more than two months.
         self::mockTime('2027-01-31 12:00');
@@ -256,12 +256,12 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorNotExists('.g-week');
         self::assertSelectorTextContains('main', '3 semaines passées, non affichées.');
         self::mockTime('2027-01-10 12:00');
-        $crawler = $client->request('GET', '/planning');
+        $crawler = $client->request('GET', '/fr/planning');
         self::assertSame(['Semaine du 9 janvier 2027', 'Semaine du 16 janvier 2027'], $crawler->filter('.g-week__date')->each(fn ($d) => $d->text()));
         self::mockTime('2027-01-31 12:00');
 
         self::mockTime('2027-02-01 12:00');
-        $crawler = $client->request('GET', '/planning');
+        $crawler = $client->request('GET', '/fr/planning');
         $client->submit($crawler->selectButton('Préparer avril – juin 2027')->form());
         $crawler = $client->followRedirect();
 
@@ -270,20 +270,20 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString('Semaine du 3 avril 2027', $crawler->filter('.g-week')->first()->text());
         self::assertSelectorTextNotContains('main', 'Préparer juillet');
         // The link to an already created quarter stays shown.
-        $client->request('GET', '/planning?quarter=1');
+        $client->request('GET', '/fr/planning?quarter=1');
         self::assertSelectorTextContains('main', 'Trimestre suivant : Avril – juin 2027');
     }
 
     public function testTakeOverThePreviousQuarterFromTheQuartersPage(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         self::assertSelectorNotExists('button:contains("Reprendre")');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
 
         $generator = static::getContainer()->get(QuarterGenerator::class);
         $next = $generator->upcomingPeriod();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         self::assertSelectorTextNotContains('main', '« Préparer »');
         if (null === $generator->quarterOf($next->previous())) {
             self::assertSelectorNotExists('button:contains("Reprendre")');
@@ -301,7 +301,7 @@ final class ScheduleControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $next = static::getContainer()->get(QuarterGenerator::class)->upcomingPeriod();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $form = $crawler->selectButton('Créer un Google Sheet vierge')->form();
         $client->submit($form);
         $crawler = $client->followRedirect();
@@ -328,7 +328,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testChosenDepartmentsAreWrittenInTheBlankSheet(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/parametres');
+        $crawler = $client->request('GET', '/fr/parametres');
         $form = $crawler->selectButton('Enregistrer les départements')->form();
         self::assertSame('LITURGIE', $form['departments[LECTURE BIBLIQUE]']->getValue());
         $client->submit($form, [
@@ -340,7 +340,7 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', 'Départements enregistrés');
         self::assertSame('MULTIMÉDIA', $crawler->selectButton('Enregistrer les départements')->form()['departments[SONORISATION]']->getValue());
 
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $next = static::getContainer()->get(QuarterGenerator::class)->upcomingPeriod();
         $client->submit($crawler->selectButton('Créer un Google Sheet vierge')->form());
 
@@ -355,7 +355,7 @@ final class ScheduleControllerTest extends WebTestCase
     public function testInvalidAddressRefused(): void
     {
         $client = $this->connected();
-        $crawler = $client->request('GET', '/trimestres');
+        $crawler = $client->request('GET', '/fr/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => 'n’importe quoi']));
         $client->followRedirect();
 
