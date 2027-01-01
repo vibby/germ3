@@ -3,7 +3,7 @@
 namespace App\Command;
 
 use App\Privacy\Purge;
-use App\Controller\QuarterController;
+use App\Controller\Admin\QuarterController;
 use App\Google\GoogleAuthorization;
 use App\Planning\Cycle\QuarterCycle;
 use App\Whatsapp\Reminders;

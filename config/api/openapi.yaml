@@ -1,5 +1,5 @@
 # germ API documentation, served as JSON on /api/v1/doc.
-# Keep it in step with src/Controller/ApiController.php, ApiWriteController.php and src/Api/Output.php.
+# Keep it in step with src/Controller/Api/ (one controller per entity) and src/Api/Output.php.
 openapi: 3.1.0
 info:
   title: germ API

@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Controller\Token;
+
+use App\Privacy\ContactDetails;
+use App\Entity\Person;
+use App\Messaging\PersonalSpace;
+use App\Messaging\Signups;
+use App\Planning\Phone;
+use App\Telegram\TelegramSettings;
+use Doctrine\ORM\EntityManagerInterface;
+use Psr\Cache\CacheItemPoolInterface;
+use Psr\Clock\ClockInterface;
+use App\Controller\PrivatePage;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+/**
+ * Public page where a person invited by e-mail chooses how to receive the
+ * schedule's messages. The address's token is the secret.
+ */
+final class SignupController extends AbstractController
+{
+    use PrivatePage;
+
+    private const ATTEMPTS = 30;
+
+    public function __construct(
+        private readonly Signups $signups,
+        private readonly TelegramSettings $telegram,
+        private readonly ContactDetails $coordinates,
+        private readonly EntityManagerInterface $em,
+        private readonly ClockInterface $clock,
+        private readonly \App\Calendar\Calendar $calendar,
+        private readonly \App\Map\Locator $locator,
+        #[Autowire(service: 'cache.app')] private readonly CacheItemPoolInterface $cache,
+        private readonly \App\Language\PersonLanguage $language,
+    ) {
+    }
+
+    #[Route(['fr' => '/inscription/{token}', 'en' => '/en/signup/{token}', 'de' => '/de/anmeldung/{token}', 'es' => '/es/inscripcion/{token}', 'pt' => '/pt/inscricao/{token}'], name: 'signup', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
+    public function page(string $token, Request $request): Response
+    {
+        $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
+        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
+            return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
+        }
+        $person = $this->signups->find($token);
+        if (null === $person) {
+            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+
+            return self::protect($this->render('signup/expired.html.twig', ['contact' => $this->coordinates], new Response('', 404)));
+        }
+
+        return $this->settings($person, $request, 'signup', $token, $person->getSignupExpiresAt(), false);
+    }
+
+    /** The same settings, opened by the link the bot sends to whoever writes to it. */
+    #[Route(['fr' => '/mon-compte/{token}', 'en' => '/en/my-account/{token}', 'de' => '/de/mein-konto/{token}', 'es' => '/es/mi-cuenta/{token}', 'pt' => '/pt/minha-conta/{token}'], name: 'my_account', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
+    public function myAccount(string $token, Request $request, PersonalSpace $space): Response
+    {
+        $attempts = $this->cache->getItem('inscription_essais_'.hash('sha256', (string) $request->getClientIp()));
+        if ($attempts->isHit() && $attempts->get() >= self::ATTEMPTS) {
+            return self::protect(new Response('Too many attempts. Try again in ten minutes.', 429));
+        }
+        $link = $space->find($token);
+        if (null === $link) {
+            $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
+
+            return self::protect($this->render('signup/expired.html.twig', ['contact' => $this->coordinates, 'account' => true], new Response('', 404)));
+        }
+
+        return $this->settings($link->getPerson(), $request, 'my_account', $token, $link->getExpiresAt(), true);
+    }
+
+    private function settings(\App\Entity\Person $person, Request $request, string $route, string $token, ?\DateTimeImmutable $expiresAt, bool $tally): Response
+    {
+        $this->language->follow($request, $person);
+        $channels = $this->signups->channels();
+        $input = [
+            'channel' => isset($channels[$person->getChannel()]) ? $person->getChannel() : array_key_first($channels),
+            'phone' => $person->getReadablePhone() ?? '',
+            'whatsapp_consent' => null !== $person->getWhatsappConsentAt(),
+            ...\App\Map\Locator::fromPerson($person),
+        ];
+        $error = null;
+        if ($request->isMethod('POST')) {
+            $input = [
+                'channel' => (string) $request->request->get('channel'),
+                'phone' => trim((string) $request->request->get('phone')),
+                'whatsapp_consent' => $request->request->getBoolean('whatsapp_consent'),
+                ...\App\Map\Locator::input($request),
+            ];
+            $phone = Phone::normalize($input['phone']);
+            $whatsapp = \App\Entity\Person::CHANNEL_WHATSAPP === $input['channel'];
+            $error = match (true) {
+                !isset($channels[$input['channel']]) => 'Choose how to receive the messages.',
+                $whatsapp && '' === $input['phone'] => 'For WhatsApp, enter your phone number.',
+                '' !== $input['phone'] && null === $phone => 'This phone number is not valid. For a foreign number, start with + and the country code.',
+                $whatsapp && !$input['whatsapp_consent'] => 'For WhatsApp, tick the box that accepts the messages.',
+                default => null,
+            };
+            $problem = null === $error ? $this->locator->complete($input, true) : null;
+            $error ??= $problem['message'] ?? \App\Map\Locator::error($input, true);
+            if (null === $error) {
+                $person->chooseChannel($input['channel']);
+                $person->setPhone($phone);
+                // Without WhatsApp offered, the box is not shown: consent already given stays.
+                if (isset($channels[\App\Entity\Person::CHANNEL_WHATSAPP])) {
+                    $person->giveWhatsappConsent($input['whatsapp_consent'] && null !== $phone);
+                }
+                // An address that cannot be found does not prevent saving: coordinators will see it on the map.
+                $this->locator->locate($person, $input);
+                $person->recordSignup($this->clock->now());
+                $this->em->flush();
+
+                return self::protect($this->redirectToRoute($route, ['token' => $token, 'saved' => 1], Response::HTTP_SEE_OTHER));
+            }
+        }
+
+        // The link to the bot is remade on each display: only the last one works.
+        $telegramLink = null;
+        if (\App\Entity\Person::CHANNEL_TELEGRAM === $person->getChannel() && null === $person->getTelegramChat() && $this->telegram->isConfigured()) {
+            $telegramLink = $this->telegram->startLink($person->createTelegramToken($this->clock->now()));
+            $this->em->flush();
+        }
+
+        return self::protect($this->render('signup/page.html.twig', [
+            'contact' => $this->coordinates,
+            'first_name' => $person->getFirstName(),
+            'person' => $person,
+            'channels' => $channels,
+            'input' => $input,
+            'error' => $error,
+            'address_problem' => $problem ?? null,
+            'saved' => $request->query->has('saved') && null === $error,
+            'telegram_link' => $telegramLink,
+            'bot' => $this->telegram->botName(),
+            'expires_at' => $expiresAt,
+            'account' => $tally,
+            'calendar' => $tally ? $this->calendar->links($person) : null,
+            'token' => $token,
+        ], new Response('', null === $error ? 200 : 422)));
+    }
+}

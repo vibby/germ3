@@ -2,7 +2,7 @@
 
 namespace App\Tests\Controller;
 
-use App\Controller\PersonController;
+use App\Controller\Admin\PersonController;
 use App\Entity\Person;
 use App\Entity\Role;
 use App\Tests\Support\EmptyDatabase;

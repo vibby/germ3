@@ -807,6 +807,24 @@ token with the write right can also fill the schedule.
   field in `src/Api/Output.php`: no entity is serialised as it is.
   A test checks that every route is documented.
 
+## Controllers
+
+`src/Controller` is split by who can reach a page:
+
+- `Public/`: pages open without an account (home, sign-up request, login,
+  language, legal pages, forgotten password) and the addresses called by
+  other services (WhatsApp and Telegram webhooks, deployment migrations,
+  each with its own secret).
+- `Token/`: pages whose address holds a personal token (services,
+  availability, replies, sign-up, invitation, new password, calendar feed,
+  translation review, shared schedule). They use the `PrivatePage` trait: no
+  indexing, no cache, no referrer.
+- `Admin/`: pages behind the login (coordinators and super admins).
+- `Api/`: the JSON API, one controller per entity, on the abstract
+  `ApiController` (JSON body, write right, filters, scope).
+
+Logout stays with login in `Public/LoginController`: the firewall handles it.
+
 ## Interface
 
 The interface relies on [ALPS](https://alps.adventist.io), the Adventist Church's design system (campfire theme, copied into `public/alps`, not to be modified).

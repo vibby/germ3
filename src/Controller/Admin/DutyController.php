@@ -1,0 +1,235 @@
+<?php
+
+namespace App\Controller\Admin;
+
+use Symfony\Component\Translation\TranslatableMessage;
+use App\Entity\SyncedCell;
+use App\Entity\Event;
+use App\Entity\Duty;
+use App\Language\Phrases;
+use App\Planning\Grid\Text;
+use App\Repository\EventRepository;
+use App\Entity\Role;
+use App\Repository\PersonRepository;
+use App\Repository\RoleRepository;
+use App\Repository\DutyRepository;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+use function Symfony\Component\Translation\t;
+
+final class DutyController extends AbstractController
+{
+    private const MAX_SLOTS = 20;
+
+    public function __construct(
+        private readonly \App\Repository\DutyRepository $duties,
+        private readonly \App\Repository\EventRepository $events,
+        private readonly RoleRepository $roles,
+        private readonly \App\Repository\DepartmentRepository $departments,
+        private readonly EntityManagerInterface $em,
+    ) {
+    }
+
+    #[Route(['fr' => '/postes', 'en' => '/en/positions', 'de' => '/de/aufgaben', 'es' => '/es/puestos', 'pt' => '/pt/funcoes'], name: 'duties', methods: ['GET'])]
+    public function list(\App\Repository\PersonRepository $people): Response
+    {
+        $count = [];
+        foreach ($people->findAll() as $person) {
+            foreach ($person->getRoles() as $role) {
+                $count[$role->getId()] = ($count[$role->getId()] ?? 0) + 1;
+            }
+        }
+
+        $coordinators = [];
+        foreach ($people->findBy(['admin' => true]) as $person) {
+            if (null !== $person->getDepartment()) {
+                $coordinators[$person->getDepartment()->getId()][] = $person;
+            }
+        }
+
+        return $this->render('duties/list.html.twig', [
+            'duties' => $this->duties->inOrder(),
+            'events' => $this->events->inOrder(),
+            'count' => $count,
+            'departments' => $this->departments->inOrder(),
+            'coordinators' => $coordinators,
+            'department_max' => \App\Entity\Department::MAX_LENGTH,
+        ]);
+    }
+
+    #[Route(['fr' => '/postes/nouveau', 'en' => '/en/positions/new', 'de' => '/de/aufgaben/neu', 'es' => '/es/puestos/nuevo', 'pt' => '/pt/funcoes/novo'], name: 'duty_new', methods: ['GET', 'POST'])]
+    public function new(Request $request): Response
+    {
+        return $this->form($request, null);
+    }
+
+    #[Route(['fr' => '/postes/{id}', 'en' => '/en/positions/{id}', 'de' => '/de/aufgaben/{id}', 'es' => '/es/puestos/{id}', 'pt' => '/pt/funcoes/{id}'], name: 'duty_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
+    public function edit(\App\Entity\Duty $duty, Request $request): Response
+    {
+        return $this->form($request, $duty);
+    }
+
+    #[Route(['fr' => '/postes/{id}/supprimer', 'en' => '/en/positions/{id}/delete', 'de' => '/de/aufgaben/{id}/loeschen', 'es' => '/es/puestos/{id}/eliminar', 'pt' => '/pt/funcoes/{id}/excluir'], name: 'duty_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function delete(\App\Entity\Duty $duty, Request $request): Response
+    {
+        if (!$this->isCsrfTokenValid('duty_delete', (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        $label = $duty->getLabel();
+        $this->rereadRow($duty);
+        $this->em->remove($duty);
+        $this->em->flush();
+        $this->forgetRolesWithoutDuty();
+        $this->addFlash('success', t('The position “%duty%” has been deleted. The Google Sheet was not touched.', ['%duty%' => $label]));
+
+        return $this->redirectToRoute('duties');
+    }
+
+    private function form(Request $request, ?\App\Entity\Duty $duty): Response
+    {
+        $existing = $this->duties->inOrder();
+        $events = $this->events->inOrder();
+        $input = [
+            'event' => $duty?->getEvent()->getId() ?? $request->query->getInt('event', $events[0]?->getId() ?? 0),
+            'label' => $duty?->getLabel() ?? '',
+            'sheet_label' => $duty?->getSheetLabel() ?? '',
+            'slots' => $duty?->getSlots() ?? 1,
+            'order' => $duty?->getRank() ?? ([] === $existing ? 1 : end($existing)->getRank() + 1),
+            'department' => $duty?->getDepartment()?->getId() ?? $request->query->getInt('department'),
+        ];
+        $error = null;
+        if ($request->isMethod('POST')) {
+            if (!$this->isCsrfTokenValid('duty', (string) $request->request->get('_token'))) {
+                throw $this->createAccessDeniedException();
+            }
+            $input = [
+                'event' => (int) $request->request->get('event'),
+                'label' => trim((string) $request->request->get('label')),
+                'sheet_label' => trim((string) $request->request->get('sheet_label')),
+                'slots' => (int) $request->request->get('slots'),
+                'order' => (int) $request->request->get('order'),
+                'department' => (int) $request->request->get('department'),
+            ];
+            $event = $this->events->find($input['event']);
+            $error = null === $event ? 'Choose the position’s event.' : $this->error($duty, $event, $input, $existing);
+            if (null === $error) {
+                return $this->save($duty, $event, $input, $existing);
+            }
+        }
+
+        return $this->render('duties/form.html.twig', [
+            'duty' => $duty,
+            'input' => $input,
+            'events' => $events,
+            'error' => $error,
+            'roles' => $this->roles->inOrder(),
+            'departments' => $this->departments->inOrder(),
+            'slots_max' => self::MAX_SLOTS,
+        ], new Response(status: null === $error ? 200 : 422));
+    }
+
+    /**
+     * @param array{event: int, label: string, sheet_label: string, slots: int, order: int, department: int} $input
+     * @param list<\App\Entity\Duty>                                                                              $existing
+     */
+    private function error(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): string|TranslatableMessage|null
+    {
+        if ('' === $input['label'] || '' === rtrim($input['sheet_label'], '* ')) {
+            return 'Enter the position’s role and the label of its row in the Sheet.';
+        }
+        if (mb_strlen($input['label']) > 100 || mb_strlen($input['sheet_label']) > 100) {
+            return 'A label cannot exceed 100 characters.';
+        }
+        if ($input['slots'] < 1 || $input['slots'] > self::MAX_SLOTS) {
+            return t('The number of people goes from 1 to %n%.', ['%n%' => self::MAX_SLOTS]);
+        }
+        if ($input['order'] < 0 || $input['order'] > 1000) {
+            return 'The order goes from 0 to 1000.';
+        }
+        // Same label: the positions share the cell. Different labels that
+        // recognise the same row would be ambiguous.
+        $candidate = new \App\Entity\Duty($event, '', $input['label'], $input['sheet_label']);
+        $normalized = fn (\App\Entity\Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
+        foreach ($existing as $other) {
+            if ($other !== $duty && !$other->sharesItsRowWith($candidate) && ($other->matches($normalized($candidate)) || $candidate->matches($normalized($other)))) {
+                return t('This Sheet row already belongs to the position “%duty%”. To share its cells, write the same label: %label%', ['%duty%' => $other->getLabel(), '%label%' => $other->getSheetLabel()]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param array{event: int, label: string, sheet_label: string, slots: int, order: int, department: int} $input
+     * @param list<\App\Entity\Duty>                                                                              $existing
+     */
+    private function save(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): Response
+    {
+        $reread = null === $duty || $duty->getEvent() !== $event || $duty->getSheetLabel() !== $input['sheet_label'] || $duty->getSlots() !== $input['slots'] || $duty->getRank() !== $input['order'];
+        $role = $this->roles->named($input['label']);
+        if (null === $role && null !== $duty && 1 === $this->duties->count(['role' => $duty->getRole()])) {
+            // A new name for a role only this position uses: it is renamed, people keep it.
+            $role = $duty->getRole();
+            $role->rename($input['label']);
+        }
+        $role ??= new Role($input['label']);
+        if (null === $duty) {
+            $duty = new \App\Entity\Duty($event, $this->key($input['label'], $existing), $role, $input['sheet_label'], $input['slots'], $input['order']);
+            $this->em->persist($duty);
+        } else {
+            if ($reread) {
+                $this->rereadRow($duty);
+            }
+            if ($duty->getEvent() !== $event) {
+                // The dates change with the event: the position's schedule is reread from the Sheet.
+                $this->em->createQuery('DELETE FROM '.\App\Entity\Assignment::class.' a WHERE a.duty = :duty')->execute(['duty' => $duty]);
+                $duty->move($event);
+            }
+            $duty->update($role, $input['sheet_label'], $input['slots'], $input['order']);
+        }
+        // An unknown department (deleted in the meantime): none.
+        $duty->setDepartment(0 === $input['department'] ? null : $this->departments->find($input['department']));
+        if ($reread) {
+            $this->rereadRow($duty);
+        }
+        $this->em->flush();
+        $this->forgetRolesWithoutDuty();
+        $this->addFlash('success', new Phrases(t('The position “%duty%” is saved.', ['%duty%' => $duty->getLabel()]), $reread ? 'Synchronise the quarter to read its row in the Google Sheet.' : null));
+
+        return $this->redirectToRoute('duties');
+    }
+
+    /**
+     * Without a copy of its cells, a row is reread in full at the next sync,
+     * for all the positions that share it.
+     */
+    private function rereadRow(\App\Entity\Duty $duty): void
+    {
+        $group = array_filter($this->duties->findAll(), fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($duty));
+        if ([] !== $group) {
+            $this->em->createQuery('DELETE FROM '.\App\Entity\SyncedCell::class.' c WHERE c.duty IN (:duties)')->execute(['duties' => array_values($group)]);
+        }
+    }
+
+    /** A role no position uses any more disappears, from people's records too. */
+    private function forgetRolesWithoutDuty(): void
+    {
+        $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.\App\Entity\Duty::class.' p)')->execute();
+    }
+
+    /** @param list<\App\Entity\Duty> $existing */
+    private function key(string $label, array $existing): string
+    {
+        $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Text::withoutAccents($label))), 0, 50), '_') ?: 'duty';
+        $taken = array_map(fn (\App\Entity\Duty $r) => $r->getKey(), $existing);
+        for ($key = $base, $n = 2; \in_array($key, $taken, true); ++$n) {
+            $key = $base.'_'.$n;
+        }
+
+        return $key;
+    }
+}
