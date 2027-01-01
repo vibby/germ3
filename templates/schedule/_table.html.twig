@@ -1,0 +1,20 @@
+{# The schedule as a table: one row per week, positions grouped under their event; first names only. #}
+<table class="g-print-table">
+    <thead>
+        <tr>
+            <th scope="col" rowspan="2">{{ 'Week of'|trans }}</th>
+            {% for e in table.events %}<th scope="colgroup" colspan="{{ e.span }}">{{ e.label }}{% if e.time %} · {{ e.time }}{% endif %}</th>{% endfor %}
+        </tr>
+        <tr>{% for d in table.duties %}<th scope="col">{{ d.label }}</th>{% endfor %}</tr>
+    </thead>
+    <tbody>
+        {% for row in table.rows %}
+            <tr>
+                <th scope="row">{{ row.date|capitalize }}</th>
+                {% for names in row.cells %}<td>{{ names is empty ? '—' : names|join(', ') }}</td>{% endfor %}
+            </tr>
+        {% else %}
+            <tr><td colspan="{{ table.duties|length + 1 }}">{{ 'No week to show.'|trans }}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>

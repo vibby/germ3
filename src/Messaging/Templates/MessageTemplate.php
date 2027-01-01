@@ -17,7 +17,8 @@ final class MessageTemplate
      * @param ?list<string> $channels     the channels that send it; null: all
      * @param list<string>  $followUp     lines added after the text (personal links), for the preview
      * @param string        $language     the language of the texts above (default text, buttons, example…)
-     * @param string        $linkButton   the text of the button that opens the availability page
+     * @param string        $linkButton   the text of the link button
+     * @param string        $linkRoute    the page it opens, completed by the personal token: availability, my_services
      */
     public function __construct(
         public readonly string $code,
@@ -35,6 +36,7 @@ final class MessageTemplate
         public readonly array $followUp = [],
         public readonly string $language = 'fr',
         public readonly string $linkButton = \App\Planning\Cycle\LinkSending::BUTTON,
+        public readonly string $linkRoute = 'availability',
     ) {
     }
 

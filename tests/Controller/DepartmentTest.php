@@ -176,6 +176,25 @@ final class DepartmentTest extends WebTestCase
         self::assertSame(['sonorisation'], array_values($duties));
     }
 
+    public function testADepartmentCoordinatorSeesOnlyTheirPeopleInTheViews(): void
+    {
+        $this->logInAs($this->soundCoordinator());
+        foreach (['/planning/repartition' => '#balance tbody th', '/planning/reponses' => '#responses tbody th'] as $address => $names) {
+            $crawler = $this->client->request('GET', $address);
+            self::assertResponseIsSuccessful();
+            $people = implode(' ', $crawler->filter($names)->each(fn ($n) => $n->text()));
+            self::assertStringContainsString('Iris', $people, $address);
+            self::assertStringNotContainsString('Félix', $people, $address);
+        }
+        $crawler = $this->client->request('GET', '/planning/imprimer');
+        self::assertResponseIsSuccessful();
+        self::assertStringNotContainsString('Diaporama', $crawler->filter('.g-print-table thead')->text());
+        // Sharing the whole schedule is for the super admins.
+        self::assertSelectorNotExists('#share');
+        $this->client->request('POST', '/planning/imprimer', ['action' => 'create']);
+        self::assertResponseStatusCodeSame(403);
+    }
+
     public function testADepartmentCoordinatorDoesNotHaveTheRestOfTheTool(): void
     {
         $pauline = $this->soundCoordinator();

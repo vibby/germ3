@@ -50,9 +50,9 @@ final class QuarterCycleTest extends KernelTestCase
     {
         $steps = $this->cycle->schedule(new QuarterPeriod(2027, 2), self::day('2026-12-27'));
 
-        self::assertSame(['sheet', 'disponibilites', 'planning', 'sabbats'], array_column($steps, 'code'));
-        self::assertSame(['2027-01-01', '2027-03-02', '2027-03-17', '2027-03-17'], array_map(fn ($e) => $e['date']->format('Y-m-d'), $steps));
-        self::assertSame(['upcoming', 'upcoming', 'upcoming', 'upcoming'], array_column($steps, 'state'));
+        self::assertSame(['sheet', 'disponibilites', 'planning', 'sabbats', 'merci'], array_column($steps, 'code'));
+        self::assertSame(['2027-01-01', '2027-03-02', '2027-03-17', '2027-03-17', '2027-03-29'], array_map(fn ($e) => $e['date']->format('Y-m-d'), $steps));
+        self::assertSame(['upcoming', 'upcoming', 'upcoming', 'upcoming', 'upcoming'], array_column($steps, 'state'));
         self::assertSame('2027-T2', QuarterPeriod::nextAfter(self::day('2027-01-01'))->code());
         self::assertSame('2027-T1', QuarterPeriod::nextAfter(self::day('2026-12-31'))->code());
     }

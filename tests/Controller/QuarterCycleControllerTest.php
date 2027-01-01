@@ -33,7 +33,7 @@ final class QuarterCycleControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($period->label()));
-        self::assertCount(4, $crawler->filter('tr[data-step]'));
+        self::assertCount(5, $crawler->filter('tr[data-step]'));
         self::assertNotSame('soon', $crawler->filter('tr[data-step="disponibilites"]')->attr('data-state'), 'Toutes les étapes sont programmées.');
         self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme suspendu');
 

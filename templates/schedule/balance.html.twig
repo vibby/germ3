@@ -1,0 +1,54 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Balance of the services'|trans }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader title="Balance of the services" intro="How many services each person has this quarter, on which positions, against the Saturdays they said they were available. To spot who carries too much, and who is never called. The automatic filling already gives priority to those who served the least." :back="{text: 'Schedule', href: path('schedule', quarter ? {quarter: quarter.id} : {})}" />
+    {% if quarter is null %}
+        <twig:Empty>{{ 'No quarter is linked to a Google Sheet yet.'|trans }}</twig:Empty>
+    {% else %}
+        <nav class="g-views" aria-label="{{ 'Quarter'|trans }}" id="quarters">
+            {% for q in quarters|slice(0, 4) %}<a href="{{ path('schedule_balance', {quarter: q.id}) }}"{% if q.id == quarter.id %} aria-current="page"{% endif %}>{{ q.label }}</a>{% endfor %}
+        </nav>
+        {% set rows = balance.rows %}
+        {% set overloaded = rows|filter(r => r.flag == 'overloaded') %}
+        {% set idle = rows|filter(r => r.flag == 'never_called') %}
+        <p class="g-help" id="summary">{{ 'On average %average% services per person over %saturdays% Saturdays.'|trans({'%average%': balance.average|number_format(1, ',', ' '), '%saturdays%': balance.saturdays}) }}
+            {% if overloaded|length %}{{ '{1}1 person carries much more than the others.|]1,Inf[%count% people carry much more than the others.'|trans({'%count%': overloaded|length}) }}{% endif %}
+            {% if idle|length %}{{ '{1}1 available person has no service.|]1,Inf[%count% available people have no service.'|trans({'%count%': idle|length}) }}{% endif %}
+        </p>
+        {% if rows is empty %}
+            <twig:Empty>{{ 'Nobody holds these positions yet.'|trans }}</twig:Empty>
+        {% else %}
+            <div class="g-scroll">
+                <table class="g-table g-balance" id="balance">
+                    <thead>
+                        <tr>
+                            <th scope="col">{{ 'Person'|trans }}</th>
+                            <th scope="col" class="g-num">{{ 'Services'|trans }}</th>
+                            {% set labels = duties|map(d => d.label) %}
+                            {% for d in duties %}<th scope="col" class="g-num">{{ d.label }}{% if labels|filter(l => l == d.label)|length > 1 %}<br><span class="g-balance__event">{{ d.event.label }}</span>{% endif %}</th>{% endfor %}
+                            <th scope="col" class="g-num">{{ 'Available Saturdays'|trans }}</th>
+                            <th scope="col" class="g-num">{{ 'Previous quarter'|trans }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in rows %}
+                            <tr data-person="{{ r.person.id }}">
+                                <th scope="row">{{ r.person.firstName }}
+                                    {% if r.flag == 'overloaded' %} <twig:Badge tone="warning">{{ 'a lot'|trans }}</twig:Badge>{% elseif r.flag == 'never_called' %} <twig:Badge tone="accent">{{ 'never called'|trans }}</twig:Badge>{% endif %}
+                                </th>
+                                <td class="g-num"><strong>{{ r.total }}</strong></td>
+                                {% for d in duties %}<td class="g-num{{ r.byDuty[d.id] is not defined ? ' g-balance__zero' }}">{{ r.person.canHold(d) or r.byDuty[d.id] is defined ? (r.byDuty[d.id] ?? 0) : '' }}</td>{% endfor %}
+                                <td class="g-num">{{ r.available is null ? 'no answer'|trans : r.available }}</td>
+                                <td class="g-num">{{ r.before }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

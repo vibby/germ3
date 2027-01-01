@@ -24,13 +24,21 @@ final class PersonalLinks
     ) {
     }
 
-    /** @return list<array{text: string, address: string}> */
-    public function create(\App\Entity\Person $person): array
+    /** A new personal token (services page, settings), for a message's link button. */
+    public function token(\App\Entity\Person $person): string
     {
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $now = $this->clock->now();
         $this->em->persist(new \App\Entity\PersonalLink($person, hash('sha256', $token), $now, $now->modify(PersonalSpace::LIFETIME)));
         $this->em->flush();
+
+        return $token;
+    }
+
+    /** @return list<array{text: string, address: string}> */
+    public function create(\App\Entity\Person $person): array
+    {
+        $token = $this->token($person);
 
         return [
             ['text' => $this->outgoing->to($person, 'Your upcoming services'), 'address' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],

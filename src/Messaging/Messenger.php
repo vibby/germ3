@@ -94,14 +94,15 @@ final class Messenger
         if ($person->receivesByTelegram() || $person->receivesByEmail()) {
             $message->rewrite($this->templates->fill($code, $parameters($language), $language));
         }
-        $availabilityButton = $this->templates->template($code, $language)->linkButton;
+        $template = $this->templates->template($code, $language);
+        $availabilityButton = $template->linkButton;
         if ($person->receivesByTelegram()) {
             // Short: Telegram limits a button's data to 64 bytes.
             $token = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
             $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $token);
             $buttons = array_map(fn (string $r) => ['text' => $this->templates->inLanguage(Reply::label($r), $language), 'response' => Reply::buttonPayload($token, $r)], $replies);
             if (null !== $availabilityToken) {
-                $buttons[] = ['text' => $availabilityButton, 'address' => $this->urls->generate('availability', ['_locale' => $language, 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
+                $buttons[] = ['text' => $availabilityButton, 'address' => $this->urls->generate($template->linkRoute, ['_locale' => $language, 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
             }
             $message->sent($this->telegram->send((string) $person->getTelegramChat(), $message->getText(), $buttons));
 
@@ -120,7 +121,7 @@ final class Messenger
             $links[] = ['text' => $this->templates->inLanguage(Reply::label($response), $language), 'address' => $this->urls->generate('reply', ['_locale' => $language, 'token' => $token, 'response' => $response], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
         if (null !== $availabilityToken) {
-            $links[] = ['text' => $availabilityButton, 'address' => $this->urls->generate('availability', ['_locale' => $language, 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
+            $links[] = ['text' => $availabilityButton, 'address' => $this->urls->generate($template->linkRoute, ['_locale' => $language, 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
         $this->email($person, $this->subject($message), $message->getText(), $links);
         $message->sent('email');
@@ -210,6 +211,8 @@ final class Messenger
             null !== $message->getRequest() => $this->outgoing->to($person, 'Schedule: a place to take over on %date%', $date),
             \App\Entity\SentMessage::SUBJECT_AVAILABILITY === $message->getSubject() => $this->outgoing->to($person, 'Schedule: your availability'),
             \App\Entity\SentMessage::SUBJECT_SERVICES === $message->getSubject() => $this->outgoing->to($person, 'Schedule: your services for the quarter'),
+            \App\Entity\SentMessage::SUBJECT_SWAP === $message->getSubject() => $this->outgoing->to($person, 'Schedule: an exchange of services offered'),
+            \App\Entity\SentMessage::SUBJECT_THANKS === $message->getSubject() => $this->outgoing->to($person, 'Schedule: thank you for this quarter!'),
             default => $this->outgoing->to($person, 'Schedule: reminder for %date%', $date),
         };
     }

@@ -11,6 +11,22 @@
     <div class="g-narrow g-stack" id="services">
         {% for message in app.flashes('success') %}<twig:Alert id="thanks" type="success">{{ message|trans }}</twig:Alert>{% endfor %}
 
+        {% if swaps.received is not empty %}
+            <section class="g-section g-stack" aria-labelledby="swaps-received" id="swaps">
+                <h2 id="swaps-received" class="u-font--secondary--m">{{ 'Exchanges offered to you'|trans }}</h2>
+                {% for p in swaps.received %}
+                    <div class="g-swap" data-swap>
+                        <p>{{ '%name% offers you their service %their% in exchange for yours, %yours%.'|trans({'%name%': p.requester.firstName, '%their%': swap_text(p.given, locale), '%yours%': swap_text(p.taken, locale)}) }}</p>
+                        <form method="post" class="g-row">
+                            <input type="hidden" name="proposal" value="{{ p.id }}">
+                            <twig:Alps:Button name="swap" value="accept" small>{{ 'Accept the exchange'|trans }}</twig:Alps:Button>
+                            <twig:Alps:Button name="swap" value="refuse" variant="secondary" small>{{ 'Not this time'|trans }}</twig:Alps:Button>
+                        </form>
+                    </div>
+                {% endfor %}
+            </section>
+        {% endif %}
+
         {% if services is empty %}
             <twig:Empty>{{ 'You have no services planned for now.'|trans }}</twig:Empty>
         {% else %}
@@ -34,6 +50,27 @@
                                 {% if s.status.value == 'confirme' %}<span><twig:Badge tone="ok">{{ 'Confirmed'|trans }}</twig:Badge></span>{% endif %}
                             {% endif %}
                         </div>
+                        {% if row.offered %}
+                            <form method="post" class="g-row g-swap">
+                                <span class="g-help">{{ 'Exchange offered to %name% (%service%), waiting for the answer.'|trans({'%name%': row.offered.colleague.firstName, '%service%': swap_text(row.offered.taken, locale)}) }}</span>
+                                <input type="hidden" name="proposal" value="{{ row.offered.id }}">
+                                <twig:Alps:Button name="swap" value="cancel" variant="secondary" small>{{ 'Cancel the exchange'|trans }}</twig:Alps:Button>
+                            </form>
+                        {% elseif s.status.value != 'refuse' and row.options is not empty %}
+                            <details class="g-swap">
+                                <summary>{{ 'Offer an exchange'|trans }}</summary>
+                                <form method="post" class="g-stack">
+                                    <input type="hidden" name="service" value="{{ s.id }}">
+                                    <fieldset>
+                                        <legend class="g-help">{{ 'Take a colleague’s service in exchange for this one. They accept or refuse; your coordinator is told.'|trans }}</legend>
+                                        {% for o in row.options %}
+                                            <label class="g-choice"><input type="radio" name="with" value="{{ o.slot.id }}" required{{ loop.first ? ' checked' }}> {{ '%name%: %service%'|trans({'%name%': o.slot.person.firstName, '%service%': o.text}) }}</label>
+                                        {% endfor %}
+                                    </fieldset>
+                                    <p><twig:Alps:Button name="swap" value="offer" small>{{ 'Offer the exchange'|trans }}</twig:Alps:Button></p>
+                                </form>
+                            </details>
+                        {% endif %}
                     </li>
                 {% endfor %}
             </ul>

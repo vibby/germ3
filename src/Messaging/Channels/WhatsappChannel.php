@@ -187,7 +187,7 @@ final class WhatsappChannel implements MessageChannel
     /** The link button to the availability page, in the template's language; Meta wants an example address. */
     private function button(MessageTemplate $template): array
     {
-        $address = $this->urls->generate('availability', ['_locale' => $template->language, 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
+        $address = $this->urls->generate($template->linkRoute, ['_locale' => $template->language, 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
 
         return ['text' => $template->linkButton, 'address' => str_replace('JETON', '{{1}}', $address), 'example' => str_replace('JETON', 'exemple', $address)];
     }

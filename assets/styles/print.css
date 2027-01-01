@@ -1,0 +1,26 @@
+/* Printable schedule and shared page: black on white, landscape A4, no menus. */
+.g-print{font-family:'Noto Sans',Arial,sans-serif;color:#1d120b;background:#fff;margin:1.5rem}
+.g-print h1{font-family:'Noto Serif',Georgia,serif;font-weight:400;font-size:1.6rem;margin:.5rem 0 1rem}
+.g-print__tools{border-bottom:1px solid #ccc;margin-bottom:1rem;padding-bottom:.5rem}
+.g-print__tools a{color:#7b2d0b}
+.g-print__periods{display:flex;flex-wrap:wrap;gap:.75rem;margin:.5rem 0}
+.g-print__periods [aria-current]{font-weight:700;text-decoration:none}
+.g-print__help,.g-print__foot{color:#666;font-size:.85rem}
+.g-print__share{margin-top:1rem;max-width:46rem}
+.g-print__share h2{font-size:1.1rem;margin:.5rem 0}
+.g-print button{font:inherit;padding:.35rem .9rem;border:1px solid #cd4900;background:#cd4900;color:#fff;border-radius:2rem;cursor:pointer}
+.g-print button[value=revoke]{background:#fff;color:#cd4900}
+.g-print-table{border-collapse:collapse;width:100%;font-size:.85rem}
+.g-print-table th,.g-print-table td{border:1px solid #999;padding:.3rem .4rem;text-align:left;vertical-align:top}
+.g-print-table thead th{background:#f1ebe6}
+.g-print-table tbody th{white-space:nowrap;font-weight:600}
+.g-print-table tbody tr:nth-child(even) td{background:#faf7f4}
+.g-print-scroll{overflow-x:auto}
+@page{size:A4 landscape;margin:10mm}
+@media print{
+    .g-print{margin:0}
+    .g-print__tools{display:none}
+    .g-print-table{font-size:9pt}
+    .g-print-table tr{break-inside:avoid}
+    .g-print-table thead{display:table-header-group}
+}

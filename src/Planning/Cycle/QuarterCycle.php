@@ -20,6 +20,7 @@ final class QuarterCycle
         'disponibilites' => [30, 'Send everyone the link to their availability'],
         'planning' => [15, 'Fill the schedule with the availability'],
         'sabbats' => [15, 'Send everyone their services for the quarter'],
+        'merci' => [3, 'Thank everyone for the quarter ending'],
     ];
 
     /** Beyond this, a step not done is no longer run on its own: a coordinator decides. */

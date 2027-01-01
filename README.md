@@ -659,6 +659,15 @@ days**, then **3 days** before, between 9 am and 8 pm (Paris time), with the
 by hand, is enough; a refused send is tried again the next day. A person who
 withdrew is not reminded.
 
+### Thanks for the quarter (D-3 before the next one)
+
+Three days before a quarter ends, each person who served in it receives a word
+of thanks with their number of services, in their language and on their
+channel: `merci_trimestre` template, to submit from **Settings › Assistant
+messages › Thanks for the quarter**. Whoever did not serve receives nothing;
+run again, the step does not write twice to the same person. Meta may file
+this template as *Marketing* rather than *Utility*.
+
 ## Availability
 
 Each volunteer answers for each Saturday **Available**, **Not available** or
@@ -704,6 +713,48 @@ have given their number and consent.
 - Without a volunteer after 48 hours, or on the eve of the Saturday at 8 pm,
   the hourly task closes the request and notifies the coordinator (alert).
 - Each step leaves an alert on the Schedule page.
+
+## Exchanges between volunteers
+
+On their services page (`/mes-services/<token>`), a volunteer can **offer an
+exchange** of one of their services against a colleague’s: same role both
+ways, each free and available on the other’s Saturday, the colleague
+reachable. The colleague receives the `proposition_echange` template (to
+submit from **Settings › Assistant messages › Exchange of services**) whose
+"See the exchange" button opens their own services page, where they
+**accept** or say **Not this time**.
+
+- Accepted, both services change hands in germ and in the Google Sheet, as
+  confirmed; the coordinator gets an alert and the person who offered a
+  message. If the Sheet changed in the meantime, the alert asks to do it by
+  hand.
+- One offer at a time per service; the person who offered can cancel it. An
+  offer whose services have changed, or whose Saturday has passed, is
+  cancelled on its own.
+
+## Views for the coordinators
+
+From the Schedule page:
+
+- **Balance of the services** (`/planning/repartition`): per quarter, the
+  services of each person by position, the previous quarter and the
+  Saturdays they said they were available. *A lot* marks who carries much
+  more than the average, *never called* the available people with no
+  service. The automatic filling already favours those who served the least
+  over the previous 91 days.
+- **Who answers** (`/planning/reponses`): the answers to the availability
+  requests of the last 4 quarters and to the reminders of the last 6 months;
+  first the people who cannot be reached (no number, no consent, last
+  message not delivered), then those silent on the last two requests.
+- **Print or share** (`/planning/imprimer`): the schedule of a month or a
+  quarter, A4 landscape, first names only. A super admin can create a
+  **shared link** (`/planning-partage/<token>`), read-only, first names
+  only, with the coming weeks, not indexed. Off by default; only its
+  fingerprint is stored; a new link stops the old one, **Stop sharing**
+  closes it (404). Whoever has the link can open it: share it only with the
+  group.
+
+All three views keep to the department of a department coordinator.
 
 ## API
 

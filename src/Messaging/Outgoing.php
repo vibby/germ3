@@ -37,6 +37,19 @@ final class Outgoing
         'My services (germ)',
         "%duty%: confirmed.\nCan’t come? Tell the schedule assistant, or use your services page.",
         "%duty%: not confirmed yet.\nCan’t come? Tell the schedule assistant, or use your services page.",
+        'Schedule: an exchange of services offered',
+        'Schedule: thank you for this quarter!',
+        'This exchange is no longer possible: the services have changed in the meantime.',
+        'An exchange is already offered for this service: wait for the answer, or cancel it.',
+        '%name% could not be told: the exchange is not offered. Ask your coordinator.',
+        'Exchange offered to %name%: you will get their answer here and by message.',
+        'This exchange is no longer waiting for your answer.',
+        'Thank you! The schedule could not be changed automatically: a coordinator will take care of it.',
+        '%name% accepted the exchange: you are now on the schedule on %date%.',
+        'Thank you! Exchange done: you are now on the schedule on %date%.',
+        '%name% cannot exchange this time. Your service on %date% stays yours.',
+        'Noted, thank you for answering.',
+        'Exchange cancelled.',
     ];
 
     public function __construct(

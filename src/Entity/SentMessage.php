@@ -63,6 +63,10 @@ class SentMessage
     public const SUBJECT_AVAILABILITY = 'disponibilites';
     /** The quarter's services, sent 15 days ahead. */
     public const SUBJECT_SERVICES = 'services';
+    /** A colleague offers an exchange of services. */
+    public const SUBJECT_SWAP = 'echange';
+    /** The thanks at the end of a quarter. */
+    public const SUBJECT_THANKS = 'merci';
 
     public function __construct(\App\Entity\Person $person, \DateTimeImmutable $date, string $text, ?\DateTimeImmutable $createdAt = null)
     {

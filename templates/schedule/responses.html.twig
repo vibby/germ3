@@ -1,0 +1,40 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'Who answers'|trans }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader title="Who answers" :intro="'Answers to the availability requests of the last %quarters% quarters and to the service reminders of the last %months% months. First those who cannot be reached, then those who no longer answer: call them in person.'|trans({'%quarters%': quarters, '%months%': months})" :back="{text: 'Schedule', href: path('schedule')}" />
+    {% if rows is empty %}
+        <twig:Empty>{{ 'Nobody holds these positions yet.'|trans }}</twig:Empty>
+    {% else %}
+        <div class="g-scroll">
+            <table class="g-table g-cards" id="responses">
+                <thead>
+                    <tr>
+                        <th scope="col">{{ 'Person'|trans }}</th>
+                        <th scope="col">{{ 'Availability'|trans }}</th>
+                        <th scope="col">{{ 'Reminders'|trans }}</th>
+                        <th scope="col">{{ 'To check'|trans }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in rows %}
+                        <tr data-person="{{ r.person.id }}">
+                            <th scope="row">{{ r.person.firstName }}</th>
+                            <td data-label="{{ 'Availability'|trans }}">{{ r.asked ? '%answered% answered out of %asked%'|trans({'%answered%': r.answered, '%asked%': r.asked}) : 'not asked'|trans }}
+                                {% if r.silent %} <twig:Badge tone="warning">{{ 'no answer to the last two'|trans }}</twig:Badge>{% endif %}</td>
+                            <td data-label="{{ 'Reminders'|trans }}">{{ r.reminders ? '%replied% answered out of %reminders%'|trans({'%replied%': r.replied, '%reminders%': r.reminders}) : '—' }}</td>
+                            <td data-label="{{ 'To check'|trans }}">
+                                {% if r.obstacle %}<twig:Badge tone="warning">{{ 'cannot be reached: %reason%'|trans({'%reason%': r.obstacle|trans}) }}</twig:Badge>{% endif %}
+                                {% if r.undelivered %}<span class="g-help">{{ 'Last message not delivered on %date%: %error%'|trans({'%date%': r.undelivered.createdAt|date('d/m/Y', 'Europe/Paris'), '%error%': r.undelivered.error}) }}</span>{% endif %}
+                                {% if r.person.id and is_granted('ROLE_SUPER_ADMIN') and (r.obstacle or r.undelivered) %} <a href="{{ path('person_edit', {id: r.person.id}) }}">{{ 'Open the record'|trans }}</a>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -205,7 +205,7 @@ final class MessagesTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/parametres/messages');
         self::assertResponseIsSuccessful();
-        self::assertSame(['Rappel avant un service', 'Lien des disponibilités', 'Services du trimestre', 'Demande de remplacement', 'Réponse à un message écrit'],
+        self::assertSame(['Rappel avant un service', 'Lien des disponibilités', 'Services du trimestre', 'Demande de remplacement', 'Échange de services', 'Merci du trimestre', 'Réponse à un message écrit'],
             $crawler->filter('.g-message .g-card__title')->each(fn ($t) => $t->text()));
         self::assertSame(['WhatsApp', 'E-mail', 'Telegram'], $crawler->filter('#message-rappel ~ * .g-pill, .g-message[data-code="rappel"] .g-pill')->each(fn ($p) => $p->text()));
         self::assertSelectorTextContains('.g-message[data-code="rappel"] .g-quote', 'Petit rappel');

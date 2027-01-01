@@ -35,6 +35,7 @@
             <twig:block name="actions">
                 {% if quarter.isLinked %}<twig:Alps:Button variant="secondary" :href="quarter.url" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Button>{% endif %}
                 {% if to_fill %}<twig:Alps:Button variant="secondary" :href="path('fill', {id: quarter.id})">{{ 'Suggest a fill'|trans }}</twig:Alps:Button>{% endif %}
+                <twig:Alps:Button variant="secondary" :href="path('schedule_print', {quarter: quarter.id})">{{ 'Print or share'|trans }}</twig:Alps:Button>
                 {% if quarter.isLinked and super %}
                     <twig:Form :action="path('quarter_sync', {id: quarter.id})" token="sync"><twig:Alps:Button>{{ 'Synchronise'|trans }}</twig:Alps:Button></twig:Form>
                 {% endif %}
@@ -117,6 +118,7 @@
                 </p>
                 <twig:Alps:Button variant="secondary" small type="button" class="g-all" data-accordions-target="button" data-action="accordions#toggle" hidden>{{ 'Expand all'|trans }}</twig:Alps:Button>
             </div>
+            <p class="g-help" id="views"><a href="{{ path('schedule_balance', {quarter: quarter.id}) }}">{{ 'Balance of the services'|trans }}</a> · <a href="{{ path('schedule_responses') }}">{{ 'Who answers'|trans }}</a></p>
             {% if past_ones %}<p class="g-help">{{ '{1} %count% past week, not shown.|[0,Inf[ %count% past weeks, not shown.'|trans({'%count%': past_ones}) }}</p>{% endif %}
             {% if rows is empty %}<twig:Empty>{{ 'All the weeks of this quarter are past.'|trans }}</twig:Empty>{% endif %}
             {% for row in rows %}

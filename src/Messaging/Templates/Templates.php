@@ -27,7 +27,7 @@ use function Symfony\Component\Translation\t;
  */
 final class Templates
 {
-    public const CODES = ['rappel', 'disponibilites', 'services', 'remplacement', 'reponse_libre'];
+    public const CODES = ['rappel', 'disponibilites', 'services', 'remplacement', 'echange', 'merci', 'reponse_libre'];
 
     public function __construct(
         private readonly Settings $settings,
@@ -71,7 +71,7 @@ final class Templates
             $french->code, $french->title, $french->when, $french->explanation,
             $in($french->default), $french->variables, $this->example($code, $language, $in), array_map($in, $french->buttons), $french->link,
             $french->whatsappName, $french->subject, $french->channels, $french->followUp,
-            $language, $in(LinkSending::BUTTON),
+            $language, $in($french->linkButton), $french->linkRoute,
         );
     }
 
@@ -98,6 +98,8 @@ final class Templates
             'disponibilites' => ['Camille', $quarter],
             'services' => ['Camille', $quarter, sprintf('%s (%s), %s (%s)', $day('2027-01-02'), $in('sonorisation'), $day('2027-03-06'), $in('vidéo'))],
             'remplacement' => ['Camille', 'Noah', $in('sonorisation'), rtrim($day('2027-01-02'), '.')],
+            'echange' => ['Camille', 'Noah', sprintf('%s (%s)', $day('2027-01-09'), $in('sonorisation')), sprintf('%s (%s)', $day('2027-01-16'), $in('vidéo'))],
+            'merci' => ['Camille', $quarter, $this->translator->trans('{1}1 service|]1,Inf[%count% services', ['%count%' => 6], null, $language)],
             default => [],
         };
     }
@@ -128,6 +130,18 @@ final class Templates
                 'The first to answer “I’ll replace them” takes the place, in germ and in the Google Sheet; the others are thanked. With no volunteer after 48 hours, or the evening before, the coordinator is told.',
                 Replacements::TEXT, ['the first name', 'the person who can’t make it', 'the position', 'the date'], Replacements::EXAMPLE, [Replacements::BUTTON_YES, Replacements::BUTTON_NO], false,
                 Replacements::TEMPLATE, 'Planning : une place à reprendre le samedi 2 janv.',
+            ),
+            'echange' => new MessageTemplate(
+                'echange', 'Exchange of services', 'When a volunteer offers a colleague, from their services page, to exchange one of their services.',
+                'The button opens the colleague’s services page, where they accept or refuse. Once accepted, both services change hands in germ and in the Google Sheet, and the coordinator is told.',
+                \App\Planning\Swap\Swaps::TEXT, ['the first name', 'the person who offers', 'their service', 'your service'], \App\Planning\Swap\Swaps::EXAMPLE, [], true,
+                \App\Planning\Swap\Swaps::TEMPLATE, 'Planning : un échange de services proposé', null, [], 'fr', \App\Planning\Swap\Swaps::BUTTON, 'my_services',
+            ),
+            'merci' => new MessageTemplate(
+                'merci', 'Thanks for the quarter', 'Three days before the end of each quarter, to each person who served in it.',
+                'No answer expected. Whoever did not serve receives nothing.',
+                \App\Planning\Cycle\Thanks::TEXT, ['the first name', 'the quarter', 'the number of services'], \App\Planning\Cycle\Thanks::EXAMPLE, [], false,
+                \App\Planning\Cycle\Thanks::TEMPLATE, 'Planning : merci pour ce trimestre !',
             ),
             'reponse_libre' => new MessageTemplate(
                 'reponse_libre', 'Reply to a written message', 'When a person writes to the assistant, at most once an hour.',

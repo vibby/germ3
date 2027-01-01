@@ -678,3 +678,15 @@ body .g-theme-toggle svg [stroke]{fill:none;stroke:currentColor}
 .g-proposal ins{text-decoration:none;background:#e9f5e1}
 .g-inline{display:inline-flex;gap:.5rem;margin-left:.5rem;vertical-align:middle}
 .g-inline-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.75rem}
+
+/* Balance of the services: figures aligned. */
+.g-num{text-align:right;font-variant-numeric:tabular-nums}
+.g-balance th.g-num{white-space:normal;min-width:4rem}
+
+/* Exchanges of services, on the person's page. */
+.g-swap{margin-top:.5rem}
+.g-swap summary{cursor:pointer;color:var(--g-brown,#7b2d0b)}
+.g-swap fieldset{border:0;padding:0;margin:.5rem 0}
+.g-choice{display:block;padding:.25rem 0}
+.g-balance__event{font-weight:400;text-transform:none;letter-spacing:0;color:var(--g-muted,#6b5a50)}
+.g-balance__zero{color:var(--g-muted,#8a7b72)}

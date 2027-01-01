@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <title>{{ 'Schedule'|trans }} · germ</title>
+    <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+    <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/print.css') }}">
+</head>
+<body class="g-print">
+    <nav class="g-print__periods" aria-label="{{ 'Language'|trans }}">
+        {% for code, name in {fr: 'Français', en: 'English', de: 'Deutsch', es: 'Español', pt: 'Português'} %}
+            <a href="{{ path('schedule_public', {token: token, _locale: code}) }}" lang="{{ code }}"{% if code == app.request.locale %} aria-current="page"{% endif %}>{{ name }}</a>
+        {% endfor %}
+    </nav>
+    {% for t in tables %}
+        <h1>{{ t.quarter.label }}</h1>
+        <div class="g-print-scroll">{{ include('schedule/_table.html.twig', {table: t.table}) }}</div>
+    {% else %}
+        <h1>{{ 'Schedule'|trans }}</h1>
+        <p>{{ 'No week to show.'|trans }}</p>
+    {% endfor %}
+    <p class="g-print__foot">{{ 'Read-only schedule, first names only. For a change, speak to your coordinator.'|trans }}</p>
+</body>
+</html>
