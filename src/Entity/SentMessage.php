@@ -96,6 +96,12 @@ class SentMessage
         return $this->request;
     }
 
+    /** The text actually sent: in the person's language, or the one WhatsApp had. */
+    public function rewrite(string $text): void
+    {
+        $this->text = $text;
+    }
+
     public function sent(string $identifier): void
     {
         $this->externalId = $identifier;

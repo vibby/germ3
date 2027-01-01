@@ -3,6 +3,9 @@
 namespace App\Messaging\Templates;
 
 use App\Entity\Person;
+use App\Language\FrenchContent;
+use App\Language\Languages;
+use App\Messaging\MessageLanguage;
 use App\Messaging\PersonalSpace;
 use App\Planning\Cycle\LinkSending;
 use App\Planning\Cycle\SabbathMessages;
@@ -11,13 +14,16 @@ use App\Whatsapp\Reminders;
 use App\Whatsapp\WhatsappSettings;
 use App\Whatsapp\Replacements;
 use App\Whatsapp\Replies;
+use App\Planning\Quarter\QuarterPeriod;
 use Symfony\Contracts\Translation\TranslatableInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 use function Symfony\Component\Translation\t;
 
 /**
- * The assistant's messages and their text, the same for every channel.
- * A modified text is kept in the settings; otherwise, the original one.
+ * The assistant's messages and their text, the same for every channel, in each language: a person
+ * receives them in theirs. A modified text is kept in the settings, one per language; otherwise,
+ * the original one (in French, the one written here; elsewhere, its translation).
  */
 final class Templates
 {
@@ -26,7 +32,14 @@ final class Templates
     public function __construct(
         private readonly Settings $settings,
         private readonly WhatsappSettings $whatsapp,
+        private readonly TranslatorInterface $translator,
     ) {
+    }
+
+    /** @return list<string> the languages a message exists in, French first */
+    public static function languages(): array
+    {
+        return array_keys(Languages::NAMES);
     }
 
     /** @return array<string, MessageTemplate> */
@@ -45,7 +58,51 @@ final class Templates
         return \in_array($code, self::CODES, true);
     }
 
-    public function template(string $code): MessageTemplate
+    public function template(string $code, string $language = 'fr'): MessageTemplate
+    {
+        $french = $this->french($code);
+        if ('fr' === $language || !Languages::isOffered($language)) {
+            return $french;
+        }
+        // The original texts are French content: their translation is found through its key.
+        $in = fn (string $text): string => '' === $text ? '' : $this->inLanguage($text, $language);
+
+        return new MessageTemplate(
+            $french->code, $french->title, $french->when, $french->explanation,
+            $in($french->default), $french->variables, $this->example($code, $language, $in), array_map($in, $french->buttons), $french->link,
+            $french->whatsappName, $french->subject, $french->channels, $french->followUp,
+            $language, $in(LinkSending::BUTTON),
+        );
+    }
+
+    /** A button or a word of the original French texts, in a language. */
+    public function inLanguage(string $french, string $language): string
+    {
+        return 'fr' === $language ? $french : $this->translator->trans(FrenchContent::key($this->translator, $french), [], null, $language);
+    }
+
+    /**
+     * Example values for Meta's review, in the template's language.
+     *
+     * @param callable(string): string $in
+     *
+     * @return list<string>
+     */
+    private function example(string $code, string $language, callable $in): array
+    {
+        $day = static fn (string $date): string => MessageLanguage::day($date, $language);
+        $quarter = MessageLanguage::quarter(new QuarterPeriod(2027, 1), $language);
+
+        return match ($code) {
+            'rappel' => ['Camille', $day('2027-01-02'), $in('sonorisation')],
+            'disponibilites' => ['Camille', $quarter],
+            'services' => ['Camille', $quarter, sprintf('%s (%s), %s (%s)', $day('2027-01-02'), $in('sonorisation'), $day('2027-03-06'), $in('vidéo'))],
+            'remplacement' => ['Camille', 'Noah', $in('sonorisation'), rtrim($day('2027-01-02'), '.')],
+            default => [],
+        };
+    }
+
+    private function french(string $code): MessageTemplate
     {
         return match ($code) {
             'rappel' => new MessageTemplate(
@@ -83,35 +140,41 @@ final class Templates
         };
     }
 
-    public function text(string $code): string
+    public function text(string $code, string $language = 'fr'): string
     {
-        $text = $this->settings->read('message_'.$code);
+        $text = $this->settings->read(self::setting($code, $language));
         if (null !== $text && '' !== $text) {
             return $text;
         }
         // Before the messages common to every channel, only the reminder could be changed, for WhatsApp.
-        if ('rappel' === $code && '' !== ($old = (string) $this->settings->read('whatsapp_texte'))) {
+        if ('rappel' === $code && 'fr' === $language && '' !== ($old = (string) $this->settings->read('whatsapp_texte'))) {
             return $old;
         }
 
-        return $this->template($code)->default;
+        return $this->template($code, $language)->default;
     }
 
-    public function isModified(string $code): bool
+    public function isModified(string $code, string $language = 'fr'): bool
     {
-        return $this->text($code) !== $this->template($code)->default;
+        return $this->text($code, $language) !== $this->template($code, $language)->default;
     }
 
     /** @param list<string> $values */
-    public function fill(string $code, array $values): string
+    public function fill(string $code, array $values, string $language = 'fr'): string
     {
-        return $this->template($code)->fill($this->text($code), $values);
+        return $this->template($code, $language)->fill($this->text($code, $language), $values);
     }
 
     /** The caller has checked the text (textError and each channel). */
-    public function save(string $code, string $text): void
+    public function save(string $code, string $text, string $language = 'fr'): void
     {
-        $this->settings->write('message_'.$code, $text === $this->template($code)->default ? '' : $text);
+        $this->settings->write(self::setting($code, $language), $text === $this->template($code, $language)->default ? '' : $text);
+    }
+
+    /** « message_rappel » for French, as before the languages; « message_rappel_en »… */
+    private static function setting(string $code, string $language): string
+    {
+        return 'message_'.$code.('fr' === $language ? '' : '_'.$language);
     }
 
     /** The rules common to every channel. */

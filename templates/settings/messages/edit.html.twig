@@ -5,13 +5,20 @@
 {% block body %}
 <div class="g-page">
     <twig:PageHeader :title="template.title" :intro="template.when|trans ~ ' ' ~ template.explanation|trans" :back="{text: 'Assistant messages', href: path('settings_messages')}" />
+    {# One text per language: a person receives the message in theirs. #}
+    <nav class="g-views g-narrow" aria-label="{{ 'Languages of the message'|trans }}" id="languages">
+        {% for code, l in languages %}
+            <a href="{{ path('settings_message', {code: template.code}|merge(code == 'fr' ? {} : {language: code})) }}" lang="{{ code }}"{% if code == language %} aria-current="page"{% endif %}>{{ l.name }}{% if l.modified %} <span class="g-help">·&nbsp;{{ 'changed'|trans }}</span>{% endif %}</a>
+        {% endfor %}
+    </nav>
+    <p class="g-help g-narrow">{{ 'Each language has its own text: a person receives the message in their language. Until Meta has approved the WhatsApp version of a language, WhatsApp sends the English version, or else the French one.'|trans }}</p>
     {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
-    <form method="post" class="g-stack" data-controller="preview" data-preview-example-value="{{ template.example|json_encode }}">
+    <form method="post" action="{{ path('settings_message', {code: template.code}|merge(language == 'fr' ? {} : {language: language})) }}" class="g-stack" data-controller="preview" data-preview-example-value="{{ template.example|json_encode }}">
         <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
         <twig:Section title="Text" class="g-narrow">
-            <twig:Field label="Text, the same on all channels" name="text" id="text-field">
-                <textarea id="text" name="text" rows="6" required aria-describedby="text-help" data-preview-target="text" data-action="input->preview#update">{{ text }}</textarea>
+            <twig:Field :label="'Text in %language%, the same on all channels'|trans({'%language%': languages[language].inPage})" name="text" id="text-field">
+                <textarea id="text" name="text" lang="{{ language }}" rows="6" required aria-describedby="text-help" data-preview-target="text" data-action="input->preview#update">{{ text }}</textarea>
                 <p id="text-help" class="g-field__help">
                     {% if template.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': template.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
                     {% if template.buttons %}{{ 'The buttons (“%buttons%”) are always added, because germ understands these replies.'|trans({'%buttons%': template.buttons|join(' », « ')}) }}{% endif %}
@@ -44,9 +51,9 @@
             {% for channel in channels %}
                 <li id="state-{{ channel.code }}">
                     {% if channel.statusIsSlow(template) %}
-                        <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: template.code, channel: channel.code}) }}" data-url="{{ path('settings_message_status', {code: template.code, channel: channel.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
+                        <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: template.code, channel: channel.code}|merge(language == 'fr' ? {} : {language: language})) }}" data-url="{{ path('settings_message_status', {code: template.code, channel: channel.code}|merge(language == 'fr' ? {} : {language: language})) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
                     {% else %}
-                        {{ include('settings/messages/_status.html.twig', {channel: channel, state: channel.status(template, text)}) }}
+                        {{ include('settings/messages/_status.html.twig', {channel: channel, state: channel.status(template, text), language: language}) }}
                     {% endif %}
                 </li>
             {% endfor %}

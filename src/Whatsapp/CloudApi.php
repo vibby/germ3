@@ -174,6 +174,9 @@ final class CloudApi implements WhatsappClient
         $detail = $error['error_data']['details'] ?? $error['error_user_msg'] ?? $error['message'] ?? null;
         $refusal = ['%detail%' => $detail ?? t('unexpected answer'), '%code%' => $code];
         $explanation = self::EXPLICATIONS[$code] ?? null;
+        if (\in_array($code, TemplateNotInLanguage::CODES, true)) {
+            return TemplateNotInLanguage::translatable('Refused by WhatsApp: %detail% (code %code%).', $refusal);
+        }
 
         return null === $explanation
             ? SendRefused::translatable('Refused by WhatsApp: %detail% (code %code%).', $refusal)

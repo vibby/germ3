@@ -94,6 +94,29 @@ final class MessagesTest extends WebTestCase
         self::assertSame(['42', Reminders::TEXT], [$this->whatsapp->submitted[1][0], $this->whatsapp->submitted[1][3]]);
     }
 
+    public function testEachLanguageHasItsOwnTextAndItsVersionAtMeta(): void
+    {
+        $this->client->request('GET', self::PAGE.'?language=de');
+        self::assertSelectorTextContains('#languages [aria-current="page"]', 'Deutsch');
+        // The original text and the buttons, in German.
+        self::assertSelectorTextContains('textarea', 'Hallo {{1}}, hier ist Onésime');
+        self::assertSelectorTextContains('#preview-telegram', 'Ich bestätige');
+
+        $german = 'Hallo {{1}}! Du bist am {{2}} für {{3}} eingeteilt, danke.';
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => $german]);
+        self::assertResponseRedirects(self::PAGE.'?language=de');
+        // Submitted to Meta as the German version of the same template, with its buttons in German.
+        self::assertSame([[null, 'rappel_planning', 'de', $german, ['Camille', 'Samstag, 2. Jan.', 'Ton'], ['Ich bestätige', 'Ich bin nicht mehr verfügbar']]], $this->whatsapp->submitted);
+        self::assertSame($german, $this->templates->text('rappel', 'de'));
+        self::assertTrue($this->templates->isModified('rappel', 'de'));
+        // The French text has not moved.
+        self::assertSame(Reminders::TEXT, $this->templates->text('rappel'));
+        self::assertFalse($this->templates->isModified('rappel'));
+
+        $this->client->request('GET', '/parametres/messages');
+        self::assertSelectorTextContains('[data-code="rappel"]', 'texte modifié : allemand');
+    }
+
     public function testTheTextAlsoChangesEmailAndTelegramSends(): void
     {
         $this->templates->save('remplacement', 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?');

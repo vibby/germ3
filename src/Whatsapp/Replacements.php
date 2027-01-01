@@ -2,6 +2,10 @@
 
 namespace App\Whatsapp;
 
+use App\Language\InLanguage;
+
+use App\Messaging\MessageLanguage;
+
 use App\Entity\Assignment;
 use App\Entity\Alert;
 use App\Entity\ReplacementRequest;
@@ -37,9 +41,21 @@ final class Replacements
     public const BUTTON_YES = 'Je le remplace';
     public const BUTTON_NO = 'Pas cette fois';
 
-    /** Message entier, sans accents ni ponctuation. */
-    private const YES = ['JE LE REMPLACE', 'JE LA REMPLACE', 'OUI', 'OK', 'D ACCORD', 'JE PEUX'];
-    private const NO = ['PAS CETTE FOIS', 'NON', 'JE NE PEUX PAS', 'JE PEUX PAS'];
+    /** The whole message, in capitals, without accents or punctuation, in each language of the messages. */
+    private const YES = [
+        'JE LE REMPLACE', 'JE LA REMPLACE', 'OUI', 'OK', 'D ACCORD', 'JE PEUX',
+        'I LL REPLACE THEM', 'I WILL REPLACE THEM', 'YES', 'I CAN',
+        'ICH VERTRETE', 'JA', 'ICH KANN',
+        'LO SUSTITUYO', 'LA SUSTITUYO', 'SI', 'PUEDO',
+        'EU SUBSTITUO', 'SIM', 'POSSO',
+    ];
+    private const NO = [
+        'PAS CETTE FOIS', 'NON', 'JE NE PEUX PAS', 'JE PEUX PAS',
+        'NOT THIS TIME', 'NO', 'I CAN T', 'I CANNOT',
+        'DIESMAL NICHT', 'NEIN', 'ICH KANN NICHT',
+        'ESTA VEZ NO', 'NO PUEDO',
+        'DESTA VEZ NAO', 'NAO', 'NAO POSSO',
+    ];
 
     /** Time left to volunteers, at most. */
     private const DELAY = '+48 hours';
@@ -56,6 +72,7 @@ final class Replacements
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
         private readonly Templates $templates,
+        private readonly \App\Messaging\Outgoing $outgoing,
     ) {
     }
 
@@ -107,17 +124,14 @@ final class Replacements
 
         $reached = 0;
         foreach ($candidates as $candidate) {
-            $parameters = [
-                self::firstName($candidate),
-                null === $slot->getPerson() ? $slot->getNameInSheet() : self::firstName($slot->getPerson()),
-                self::duty($slot),
-                // The template puts a full stop after the date: "janv." already gives one.
-                rtrim(Synchronizer::readableDate($slot->getDate()->format('Y-m-d')), '.'),
-            ];
-            $message = (new \App\Entity\SentMessage($candidate, $slot->getDate(), $this->templates->fill('remplacement', $parameters)))
+            $names = [self::firstName($candidate), null === $slot->getPerson() ? $slot->getNameInSheet() : self::firstName($slot->getPerson()), self::duty($slot)];
+            $date = $slot->getDate()->format('Y-m-d');
+            // The template puts a full stop after the date: "janv." already gives one.
+            $parameters = static fn (string $language): array => [...$names, rtrim(MessageLanguage::day($date, $language), '.')];
+            $message = (new \App\Entity\SentMessage($candidate, $slot->getDate(), $this->templates->fill('remplacement', $parameters('fr'))))
                 ->forRequest($request);
             try {
-                $this->messenger->send($message, self::TEMPLATE, $parameters, null, [Reply::REPLACES]);
+                $this->messenger->send($message, 'remplacement', $parameters, null, [Reply::REPLACES]);
                 ++$reached;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
@@ -136,7 +150,7 @@ final class Replacements
     /** Answer to a request: "Je le remplace" or "Pas cette fois" button. */
     public function answer(\App\Entity\ReceivedMessage $received, \App\Entity\SentMessage $sent): void
     {
-        if ($this->accepted($received->getText())) {
+        if (self::accepts($received->getText())) {
             $this->accept($sent, 'réponse WhatsApp', true);
         }
     }
@@ -160,18 +174,24 @@ final class Replacements
         $slot = $request->getAssignment();
         $date = Synchronizer::readableDate($slot->getDate()->format('Y-m-d'));
         $now = $this->clock->now();
+        // What the person is told, in their language, with the date written in it.
+        $say = fn (\App\Entity\Person $to, string $text, array $values = []): string => $this->outgoing->to($to, $text, [
+            '%name%' => self::firstName($to),
+            '%date%' => MessageLanguage::day($slot->getDate()->format('Y-m-d'), InLanguage::of($to)),
+            ...$values,
+        ]);
 
         if (!$request->isOpen()) {
-            return $reply(sprintf('Merci %s ! La place du %s est déjà prise.', self::firstName($person), $date));
+            return $reply($say($person, 'Thank you %name%! The place on %date% is already taken.'));
         }
         // The coordinator may have corrected the Sheet in the meantime.
         if ($slot->getPerson() !== $request->getAbsentee()) {
             $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
-            return $reply(sprintf('Merci %s ! Un responsable a déjà trouvé quelqu’un pour le %s.', self::firstName($person), $date));
+            return $reply($say($person, 'Thank you %name%! A coordinator has already found someone for %date%.'));
         }
         if ([] !== $this->assignments->findBy(['date' => $slot->getDate(), 'person' => $person])) {
-            return $reply(sprintf('Merci %s ! Tu es déjà au planning le %s, un responsable va voir.', self::firstName($person), $date));
+            return $reply($say($person, 'Thank you %name%! You are already on the schedule on %date%, a coordinator will look into it.'));
         }
 
         try {
@@ -185,7 +205,7 @@ final class Replacements
         if (!$written) {
             $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
-            return $reply(sprintf('Merci %s ! Un responsable va revenir vers toi pour le %s.', self::firstName($person), $date));
+            return $reply($say($person, 'Thank you %name%! A coordinator will get back to you about %date%.'));
         }
 
         $request->fill($person, $now);
@@ -193,10 +213,10 @@ final class Replacements
             $date, mb_strtolower($slot->getDuty()->getLabel()), self::firstName($person), $this->absenteeName($request), $by), $slot->getDuty()));
         $this->em->flush();
 
-        $thanks = $reply(sprintf('Merci %s ! C’est noté : le %s, tu es au poste %s.', self::firstName($person), $date, self::duty($slot)));
+        $thanks = $reply($say($person, 'Thank you %name%! Noted: on %date%, you are on %duty%.', ['%duty%' => self::duty($slot)]));
         foreach ($this->sent->findBy(['request' => $request]) as $other) {
             if ($other->getPerson() !== $person && null !== $other->getExternalId()) {
-                $this->write($other->getPerson(), sprintf('C’est réglé pour le %s, quelqu’un a pris la place. Merci %s !', $date, self::firstName($other->getPerson())));
+                $this->write($other->getPerson(), $say($other->getPerson(), 'It’s settled for %date%, someone has taken the place. Thank you %name%!'));
             }
         }
 
@@ -225,7 +245,7 @@ final class Replacements
     }
 
     /** Does the answer accept? "Pas cette fois" or another text: no. */
-    private function accepted(string $text): bool
+    public static function accepts(string $text): bool
     {
         $text = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($text)));
 

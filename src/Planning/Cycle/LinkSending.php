@@ -2,6 +2,8 @@
 
 namespace App\Planning\Cycle;
 
+use App\Messaging\MessageLanguage;
+
 use App\Entity\Alert;
 use App\Entity\SentMessage;
 use App\Entity\Person;
@@ -62,12 +64,13 @@ final class LinkSending implements CycleStep
                 ++$already;
                 continue;
             }
-            $parameters = [self::firstName($person), mb_strtolower($period->label())];
-            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('disponibilites', $parameters)))
+            $firstName = self::firstName($person);
+            $parameters = static fn (string $language): array => [$firstName, MessageLanguage::quarter($period, $language)];
+            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('disponibilites', $parameters('fr'))))
                 ->forSubject(\App\Entity\SentMessage::SUBJECT_AVAILABILITY);
             $token = $this->availabilities->createLink($person, $period);
             try {
-                $this->messenger->send($message, self::TEMPLATE, $parameters, $token, []);
+                $this->messenger->send($message, 'disponibilites', $parameters, $token, []);
                 $byChannel[$person->getChannel()] = ($byChannel[$person->getChannel()] ?? 0) + 1;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());

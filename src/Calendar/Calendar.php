@@ -32,6 +32,7 @@ final class Calendar
         private readonly EntityManagerInterface $em,
         private readonly UrlGeneratorInterface $urls,
         private readonly ClockInterface $clock,
+        private readonly \App\Messaging\Outgoing $outgoing,
     ) {
     }
 
@@ -82,7 +83,7 @@ final class Calendar
             'PRODID:-//germ//Planning des services//FR',
             'CALSCALE:GREGORIAN',
             'METHOD:PUBLISH',
-            'X-WR-CALNAME:Mes services (germ)',
+            'X-WR-CALNAME:'.self::text($this->outgoing->to($person, 'My services (germ)')),
             'X-WR-TIMEZONE:'.self::TIMEZONE,
             'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
             'X-PUBLISHED-TTL:PT6H',
@@ -111,7 +112,7 @@ final class Calendar
             $confirmed = Status::Confirmed === $service->getStatus();
             $evt[] = 'SUMMARY:'.self::text(sprintf('%s · %s', $service->getDuty()->getLabel(), $event->getLabel()));
             $evt[] = 'LOCATION:'.self::text($event->getVenue()->getName());
-            $evt[] = 'DESCRIPTION:'.self::text(sprintf("%s : %s.\nTu ne peux pas venir ? Dis-le à l’assistant du planning, ou sur ta page de services.", $service->getDuty()->getLabel(), $confirmed ? 'confirmé' : 'pas encore confirmé'));
+            $evt[] = 'DESCRIPTION:'.self::text($this->outgoing->to($person, $confirmed ? "%duty%: confirmed.\nCan’t come? Tell the schedule assistant, or use your services page." : "%duty%: not confirmed yet.\nCan’t come? Tell the schedule assistant, or use your services page.", ['%duty%' => $service->getDuty()->getLabel()]));
             $evt[] = 'STATUS:'.($confirmed ? 'CONFIRMED' : 'TENTATIVE');
             $evt[] = 'END:VEVENT';
             array_push($rows, ...$evt);

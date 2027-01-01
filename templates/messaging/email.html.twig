@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{{ language ?? 'fr' }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
     <p style="white-space:pre-line">{{ text }}</p>
     {% if links is not empty %}
@@ -13,7 +13,7 @@
         </p>
     {% endif %}
     {% if links is not empty or footer is not empty %}
-        <p style="color:#555;font-size:14px">Ces liens sont personnels : ne transfère pas cet e-mail.</p>
+        <p style="color:#555;font-size:14px">{{ 'These links are personal: do not forward this e-mail.'|trans }}</p>
     {% endif %}
 </body>
 </html>

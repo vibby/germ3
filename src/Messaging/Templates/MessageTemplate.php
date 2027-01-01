@@ -3,7 +3,7 @@
 namespace App\Messaging\Templates;
 
 /**
- * A message the assistant sends: a single text, the same on every channel.
+ * A message the assistant sends, in one language: a single text, the same on every channel.
  * {{1}}, {{2}}… are replaced in it when it is sent.
  */
 final class MessageTemplate
@@ -16,6 +16,8 @@ final class MessageTemplate
      * @param ?string       $whatsappName the template at Meta; null: free text, without approval
      * @param ?list<string> $channels     the channels that send it; null: all
      * @param list<string>  $followUp     lines added after the text (personal links), for the preview
+     * @param string        $language     the language of the texts above (default text, buttons, example…)
+     * @param string        $linkButton   the text of the button that opens the availability page
      */
     public function __construct(
         public readonly string $code,
@@ -31,6 +33,8 @@ final class MessageTemplate
         public readonly string $subject,
         public readonly ?array $channels = null,
         public readonly array $followUp = [],
+        public readonly string $language = 'fr',
+        public readonly string $linkButton = \App\Planning\Cycle\LinkSending::BUTTON,
     ) {
     }
 

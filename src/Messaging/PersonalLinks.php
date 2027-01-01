@@ -20,6 +20,7 @@ final class PersonalLinks
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly UrlGeneratorInterface $urls,
+        private readonly Outgoing $outgoing,
     ) {
     }
 
@@ -32,8 +33,8 @@ final class PersonalLinks
         $this->em->flush();
 
         return [
-            ['text' => 'Tes prochains services', 'address' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['text' => 'Modifier tes paramètres', 'address' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['text' => $this->outgoing->to($person, 'Your upcoming services'), 'address' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['text' => $this->outgoing->to($person, 'Change your settings'), 'address' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
         ];
     }
 }

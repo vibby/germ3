@@ -4,6 +4,7 @@ namespace App\Tests\Support;
 
 use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\SendRefused;
+use App\Whatsapp\TemplateNotInLanguage;
 use App\Whatsapp\WhatsappTemplate;
 use App\Whatsapp\WhatsappNumber;
 
@@ -19,10 +20,16 @@ final class FakeWhatsapp implements WhatsappClient
     /** @var array<int, string> end of the button's link, by message index */
     public array $links = [];
 
+    /** @var list<string> the languages Meta has approved (Meta codes); empty: all of them */
+    public array $approvedLanguages = [];
+
     public function sendTemplate(string $number, string $template, string $language, array $parameters, ?string $linkEnd = null): string
     {
         if ($number === $this->refused) {
             throw new SendRefused('Refusé par WhatsApp : essai (code 1).');
+        }
+        if ([] !== $this->approvedLanguages && !\in_array($language, $this->approvedLanguages, true)) {
+            throw new TemplateNotInLanguage('Refusé par WhatsApp : pas de traduction (code 132001).');
         }
         $this->messages[] = [$number, $template, $language, $parameters];
         if (null !== $linkEnd) {
@@ -45,8 +52,11 @@ final class FakeWhatsapp implements WhatsappClient
         return 'wamid.texte'.\count($this->texts);
     }
 
-    /** The template known to Meta. */
+    /** The template known to Meta, in every language… */
     public ?WhatsappTemplate $template = null;
+
+    /** @var array<string, WhatsappTemplate> …unless one is given for a language (Meta code) */
+    public array $templates = [];
 
     /** @var list<array{?string, string, string, string, list<string>, list<string>}> */
     public array $submitted = [];
@@ -64,7 +74,7 @@ final class FakeWhatsapp implements WhatsappClient
 
     public function readTemplate(string $template, string $language): ?WhatsappTemplate
     {
-        return $this->template;
+        return $this->templates[$language] ?? $this->template;
     }
 
     /** @var list<?array{text: string, address: string, example: string}> */

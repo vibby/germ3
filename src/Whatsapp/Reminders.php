@@ -2,6 +2,9 @@
 
 namespace App\Whatsapp;
 
+use App\Language\InLanguage;
+use App\Messaging\MessageLanguage;
+
 use App\Entity\SentMessage;
 use App\Entity\Person;
 use App\Entity\Quarter;
@@ -124,7 +127,7 @@ final class Reminders
     /**
      * One reminder per person, even if they hold several positions.
      *
-     * @return array<int, array{person: \App\Entity\Person, parameters: list<string>, text: string, absence: ?string, status: Status, last: ?\App\Entity\SentMessage, failed: ?string}>
+     * @return array<int, array{person: \App\Entity\Person, parameters: callable(string): list<string>, text: string, absence: ?string, status: Status, last: ?\App\Entity\SentMessage, failed: ?string}>
      */
     public function preparedOne(\App\Entity\Quarter $quarter, string $date): array
     {
@@ -142,12 +145,14 @@ final class Reminders
         $reminders = [];
         foreach ($people as $id => $person) {
             ksort($duties[$id], \SORT_NATURAL);
-            $parameters = [$person->getFirstName(), Synchronizer::readableDate($date), implode(' et ', array_unique($duties[$id]))];
+            $labels = array_unique($duties[$id]);
+            $firstName = (string) $person->getFirstName();
+            $parameters = static fn (string $language): array => [$firstName, MessageLanguage::day($date, $language), MessageLanguage::list($labels, $language)];
             $mostRecent = $this->messages->findOneBy(['person' => $person, 'date' => $day], ['id' => 'DESC']);
             $reminders[$id] = [
                 'person' => $person,
                 'parameters' => $parameters,
-                'text' => $this->text($parameters),
+                'text' => $this->templates->fill('rappel', $parameters(InLanguage::of($person)), InLanguage::of($person)),
                 'absence' => $this->messenger->obstacle($person),
                 'status' => 1 === \count($statuses[$id]) ? reset($statuses[$id]) : Status::Planned,
                 'last' => $this->messages->findOneBy(['person' => $person, 'date' => $day, 'error' => null], ['id' => 'DESC']),
@@ -174,7 +179,7 @@ final class Reminders
             }
             $message = new \App\Entity\SentMessage($reminder['person'], new \DateTimeImmutable($date), $reminder['text'], $this->clock->now());
             try {
-                $this->messenger->send($message, $this->settings->template(), $reminder['parameters'], null, [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE]);
+                $this->messenger->send($message, 'rappel', $reminder['parameters'], null, [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE]);
                 ++$sentOnes;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
@@ -188,9 +193,4 @@ final class Reminders
         return ['sent' => $sentOnes, 'errors' => $errors];
     }
 
-    /** @param list<string> $parameters */
-    private function text(array $parameters): string
-    {
-        return $this->templates->fill('rappel', $parameters);
-    }
 }

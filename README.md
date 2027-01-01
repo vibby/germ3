@@ -248,21 +248,40 @@ buttons keeps working.
 
 **Settings › Assistant messages** lists the messages sent: reminder,
 availability link, quarter services, replacement request and reply to
-written messages. Each has **a single text, the same on every channel**.
-Saving it publishes it everywhere:
+written messages. Each has **one text per language, the same on every
+channel**: a person receives it in their language (see "Each person's
+language" under Translation). The message's page edits one language at a
+time (tabs French, English, Deutsch, Español, Português; `?language=de` in
+the address). The starting text of each language is the translation shipped
+with the application; a language whose text was changed is marked
+"changed". Saving a language publishes it everywhere:
 
 - e-mail and Telegram: the new text goes out straight away;
-- WhatsApp: it is submitted to Meta as a template. Until it is approved,
-  WhatsApp sends the old text. The page shows the state at Meta and, if it
-  had to wait (template under review), the button to submit later. Meta
-  limits an approved template to one edit per 24 hours and 10 per 30 days.
+- WhatsApp: it is submitted to Meta as that language's version of the
+  template (same name, Meta codes `fr`, `en`, `de`, `es` and `pt_PT`), with
+  its buttons and its example in that language. Until it is approved,
+  WhatsApp sends the old text. The page shows the state at Meta of the
+  language shown and, if it had to wait (template under review), the button
+  to submit later. Meta limits an approved template to one edit per 24 hours
+  and 10 per 30 days.
+
+Until Meta has approved the version of a person's language (not submitted
+yet, under review, paused), their WhatsApp message goes **in English, or
+else in French** (Meta error 132001, 132015 or 132016: `TemplateNotInLanguage`),
+with the dates in the language sent; e-mail and Telegram have no review and
+always go in the person's language. The answers are understood in every
+language: the buttons of each version and a few short answers ("yes",
+"ja", "sí", "não"…). The text kept in Messages is the one actually sent.
 
 The variables `{{1}}`, `{{2}}`… (first name, date, duties…) are checked for
 all channels at once, as are Meta's rules: no variable at the start or at
 the end, no two variables side by side, 1,024 characters at most. The
 preview shows the message on each channel while it is typed. The buttons
 cannot be changed: germ understands these answers. "Restore the original
-text" goes back to the text shipped with the application. The texts do not
+text" goes back to the text shipped with the application, in the language
+shown. The French texts are kept under the setting names of before the
+languages (`message_rappel`…), the others with the language at the end
+(`message_rappel_de`). The texts do not
 name the church: religious affiliation is sensitive data.
 
 A new channel is added with a class that implements
@@ -760,10 +779,13 @@ the messages sent to people) is not translated.
   variables and markup, and that the five catalogues have the same keys.
   `Translatable::french()` gives a key's French text without the translator
   (logs, exception messages).
-- **Message contents**: the assistant's texts (WhatsApp templates approved in
-  French at Meta, their buttons, the e-mails and Telegram) are French
-  content, not keys: `FrenchContent` finds the key of such a text for the
-  home page demo.
+- **Message contents**: the assistant's original texts and their buttons
+  are written in French in the code (`Reminders::TEXT`…); their translation
+  is found through `FrenchContent`, which gives the key of a French text.
+  `Templates::template($code, $language)` gives a message in a language. The
+  short sentences sent to a person (thanks, confirmations, e-mail subjects,
+  calendar) are ordinary keys, translated in their language by `Outgoing`;
+  dates and quarters are written in it (`MessageLanguage`).
 - **Each person's language** (`Person::language`, null: French): it is
   remembered when the person chooses a language with the switcher on their
   personal pages (availability, settings, services, reply), or, without a
@@ -775,8 +797,9 @@ the messages sent to people) is not translated.
   of the coordinator who sends them: invitation to choose one's messages,
   invitation as coordinator. The "forgot your password" e-mail goes out in
   the language of the page where it is asked for. The assistant's messages
-  (reminders, availability…) stay the texts of Settings › Messages, in a
-  single language.
+  (reminders, availability, services, replacements, replies) go out in it
+  too, on every channel, with the WhatsApp fallback described under
+  "Assistant messages".
 - **Adding a language**: its code in `enabled_locales`
   (`config/packages/translation.yaml`), in `Languages::NAMES` and in
   `LanguageController`'s route, its address in each `#[Route]`, then its

@@ -34,12 +34,32 @@ final class Replies
     public const BUTTON_YES = 'Je confirme';
     public const BUTTON_NO = 'Je ne suis plus disponible';
 
-    /** Message entier, sans accents ni ponctuation. */
-    private const YES = ['JE CONFIRME', 'OUI', 'OUI JE CONFIRME', 'OK', 'D ACCORD'];
+    /**
+     * The whole message, in capitals, without accents or punctuation: the buttons and a few short
+     * answers, in each language of the messages.
+     */
+    private const YES = [
+        'JE CONFIRME', 'OUI', 'OUI JE CONFIRME', 'OK', 'D ACCORD',
+        'I CONFIRM', 'YES', 'YES I CONFIRM',
+        'ICH BESTATIGE', 'JA',
+        'CONFIRMO', 'SI', 'SIM',
+    ];
     /** Answers to the quarter's services message. */
-    private const ALL_GOOD = ['TOUT EST BON', 'C EST BON', 'OUI', 'OK', 'D ACCORD', 'JE CONFIRME', 'PARFAIT', 'MERCI'];
+    private const ALL_GOOD = [
+        'TOUT EST BON', 'C EST BON', 'OUI', 'OK', 'D ACCORD', 'JE CONFIRME', 'PARFAIT', 'MERCI',
+        'ALL GOOD', 'YES', 'I CONFIRM', 'PERFECT', 'THANKS', 'THANK YOU',
+        'ALLES GUT', 'JA', 'ICH BESTATIGE', 'PERFEKT', 'DANKE',
+        'TODO BIEN', 'SI', 'CONFIRMO', 'PERFECTO', 'GRACIAS',
+        'ESTA TUDO BEM', 'TUDO BEM', 'SIM', 'PERFEITO', 'OBRIGADO', 'OBRIGADA',
+    ];
 
-    private const NO = ['JE NE SUIS PLUS DISPONIBLE', 'JE NE SUIS PAS DISPONIBLE', 'PLUS DISPONIBLE', 'JE NE PEUX PAS', 'JE PEUX PAS', 'NON', 'NON JE NE PEUX PAS'];
+    private const NO = [
+        'JE NE SUIS PLUS DISPONIBLE', 'JE NE SUIS PAS DISPONIBLE', 'PLUS DISPONIBLE', 'JE NE PEUX PAS', 'JE PEUX PAS', 'NON', 'NON JE NE PEUX PAS',
+        'I M NO LONGER AVAILABLE', 'I AM NO LONGER AVAILABLE', 'NO', 'I CAN T', 'I CANNOT',
+        'ICH BIN NICHT MEHR VERFUGBAR', 'NEIN', 'ICH KANN NICHT',
+        'YA NO ESTOY DISPONIBLE', 'NO PUEDO',
+        'JA NAO ESTOU DISPONIVEL', 'NAO', 'NAO POSSO',
+    ];
 
     public function __construct(
         private readonly \App\Repository\ReceivedMessageRepository $received,

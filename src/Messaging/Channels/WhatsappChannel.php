@@ -5,9 +5,9 @@ namespace App\Messaging\Channels;
 use App\Entity\Person;
 use App\Language\Phrases;
 use App\Language\Translatable;
+use App\Messaging\MessageLanguage;
 use App\Messaging\Templates\ChannelStatus;
 use App\Messaging\Templates\MessageTemplate;
-use App\Planning\Cycle\LinkSending;
 use App\Whatsapp\WhatsappClient;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\WhatsappTemplate;
@@ -19,8 +19,9 @@ use function Symfony\Component\Translation\t;
 
 /**
  * WhatsApp: outside a reply within 24 hours, a message follows a template
- * Meta has approved. Changing the text means submitting the template again;
- * until it is approved, WhatsApp sends the old one.
+ * Meta has approved, one version per language under the same name. Changing
+ * the text means submitting that version again; until it is approved,
+ * WhatsApp sends the old one.
  */
 final class WhatsappChannel implements MessageChannel
 {
@@ -72,14 +73,14 @@ final class WhatsappChannel implements MessageChannel
         if (!$this->settings->canManageTemplate()) {
             return 'WhatsApp: to be submitted to Meta once the WhatsApp account is linked (account ID and token).';
         }
-        $atMeta = $this->client->readTemplate($template->whatsappName, WhatsappSettings::LANGUAGE);
+        $atMeta = $this->client->readTemplate($template->whatsappName, MessageLanguage::meta($template->language));
         if (null !== $atMeta && self::isUpToDate($atMeta, $template, $text)) {
             return 'WhatsApp: Meta already has this text.';
         }
         if (null !== $atMeta && !$atMeta->isEditable()) {
             throw SendRefused::translatable('Meta accepts no change while the template is %status%: submit it later from this page. Meanwhile, WhatsApp sends the old text.', ['%status%' => t($atMeta->readableStatus())]);
         }
-        $this->client->submitTemplate($atMeta?->id, $template->whatsappName, WhatsappSettings::LANGUAGE, $text, $template->example, $template->buttons, $template->link ? $this->button() : null);
+        $this->client->submitTemplate($atMeta?->id, $template->whatsappName, MessageLanguage::meta($template->language), $text, $template->example, $template->buttons, $template->link ? $this->button($template) : null);
 
         return 'WhatsApp: submitted to Meta; it will be sent once Meta has approved it.';
     }
@@ -100,7 +101,7 @@ final class WhatsappChannel implements MessageChannel
                 : 'WhatsApp is not configured.');
         }
         try {
-            $atMeta = $this->client->readTemplate($template->whatsappName, WhatsappSettings::LANGUAGE);
+            $atMeta = $this->client->readTemplate($template->whatsappName, MessageLanguage::meta($template->language));
         } catch (SendRefused $e) {
             return new ChannelStatus('error', t('Status at Meta unreadable: %error%', ['%error%' => Translatable::of($e)]));
         }
@@ -132,16 +133,16 @@ final class WhatsappChannel implements MessageChannel
     private static function isUpToDate(WhatsappTemplate $atMeta, MessageTemplate $template, string $text): bool
     {
         // Meta returns the link button first, then the quick replies.
-        $buttons = [...($template->link ? [LinkSending::BUTTON] : []), ...$template->buttons];
+        $buttons = [...($template->link ? [$template->linkButton] : []), ...$template->buttons];
 
         return $atMeta->text === $text && \in_array($atMeta->buttons, [null, $buttons], true);
     }
 
-    /** The link button to the availability page; Meta wants an example address. */
-    private function button(): array
+    /** The link button to the availability page, in the template's language; Meta wants an example address. */
+    private function button(MessageTemplate $template): array
     {
-        $address = $this->urls->generate('availability', ['_locale' => 'fr', 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
+        $address = $this->urls->generate('availability', ['_locale' => $template->language, 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
 
-        return ['text' => LinkSending::BUTTON, 'address' => str_replace('JETON', '{{1}}', $address), 'example' => str_replace('JETON', 'exemple', $address)];
+        return ['text' => $template->linkButton, 'address' => str_replace('JETON', '{{1}}', $address), 'example' => str_replace('JETON', 'exemple', $address)];
     }
 }

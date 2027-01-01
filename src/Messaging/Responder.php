@@ -23,6 +23,7 @@ final class Responder
         private readonly Replacements $replacements,
         private readonly ClockInterface $clock,
         private readonly EntityManagerInterface $em,
+        private readonly Outgoing $outgoing,
     ) {
     }
 
@@ -54,6 +55,7 @@ final class Responder
      */
     public function apply(\App\Entity\SentMessage $message, string $response, string $channel): string
     {
+        $person = $message->getPerson();
         // Kept as a message from the person: it can be read in Messages and on their record.
         $received = \App\Entity\ReceivedMessage::buttonReply($channel, $message->getPerson(), Reply::label($response), $this->clock->now());
         if (Reply::REPLACES !== $response) {
@@ -68,17 +70,17 @@ final class Responder
         if (Reply::ALL_GOOD === $response) {
             $slots = $this->replies->confirmQuarter($message);
 
-            return [] === $slots ? 'Merci ! Il n’y avait rien de plus à confirmer.' : sprintf('Merci ! %d service(s) confirmé(s).', \count($slots));
+            return [] === $slots ? $this->outgoing->to($person, 'Thank you! There was nothing more to confirm.') : $this->outgoing->to($person, 'Thank you! %count% service(s) confirmed.', ['%count%' => \count($slots)]);
         }
         $slots = $this->assignments->findBy(['person' => $message->getPerson(), 'date' => $message->getDate()]);
         if ([] === $slots) {
-            return 'Tu n’es plus au planning ce jour-là. Merci quand même !';
+            return $this->outgoing->to($person, 'You are no longer on the schedule that day. Thank you all the same!');
         }
         $status = Reply::CONFIRMED === $response ? Status::Confirmed : Status::Refused;
         $this->replies->apply($slots, $status);
 
         return Status::Confirmed === $status
-            ? 'Merci, c’est confirmé !'
-            : 'C’est noté : ta place est libérée, et ton responsable est prévenu. Merci d’avoir prévenu.';
+            ? $this->outgoing->to($person, 'Thank you, it’s confirmed!')
+            : $this->outgoing->to($person, 'Noted: your place is free again, and your coordinator has been told. Thank you for letting us know.');
     }
 }

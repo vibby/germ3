@@ -42,6 +42,7 @@ final class LinkSendingTest extends WebTestCase
         $this->whatsapp->messages = $this->whatsapp->links = $this->whatsapp->submitted = $this->whatsapp->submittedLinks = [];
         $this->whatsapp->refused = '+33639980002';
         $this->whatsapp->template = null;
+        $this->whatsapp->approvedLanguages = [];
         $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
         $this->period = new QuarterPeriod(2027, 1);
 
@@ -97,6 +98,67 @@ final class LinkSendingTest extends WebTestCase
         self::assertStringContainsString('refusé', $sending('Jules'));
         self::assertSame('sans numéro ou accord', $sending('Karl'));
         self::assertSame('—', $sending('Léa'));
+    }
+
+    public function testEachPersonGetsTheMessageInTheirLanguage(): void
+    {
+        $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])?->setLanguage('de');
+        $this->em->flush();
+
+        $this->step()->run($this->period);
+
+        // The German version of the template, with the quarter in German.
+        self::assertSame([['+33639980001', LinkSending::TEMPLATE, 'de', ['Iris', 'Januar – März 2027']]], $this->whatsapp->messages);
+        $sent = $this->em->getRepository(SentMessage::class)->findOneBy(['externalId' => 'wamid.1']);
+        self::assertStringStartsWith('Hallo Iris, hier ist Onésime', (string) $sent?->getText());
+    }
+
+    public function testUntilMetaHasTheirLanguageEnglishThenFrench(): void
+    {
+        $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])?->setLanguage('de');
+        $this->em->flush();
+        // Meta has approved English and French only.
+        $this->whatsapp->approvedLanguages = ['en', 'fr'];
+
+        $this->step()->run($this->period);
+
+        self::assertSame([['+33639980001', LinkSending::TEMPLATE, 'en', ['Iris', 'January – March 2027']]], $this->whatsapp->messages);
+        $sent = $this->em->getRepository(SentMessage::class)->findOneBy(['externalId' => 'wamid.1']);
+        self::assertStringStartsWith('Hello Iris, it’s Onésime', (string) $sent?->getText());
+    }
+
+    public function testWithOnlyTheFrenchVersionTheMessageGoesInFrench(): void
+    {
+        $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS'])?->setLanguage('pt');
+        $this->em->flush();
+        $this->whatsapp->approvedLanguages = ['fr'];
+
+        $this->step()->run($this->period);
+
+        self::assertSame([['+33639980001', LinkSending::TEMPLATE, 'fr', ['Iris', 'janvier – mars 2027']]], $this->whatsapp->messages);
+    }
+
+    public function testByEmailEverythingIsInTheirLanguage(): void
+    {
+        $iris = $this->em->getRepository(Person::class)->findOneBy(['name' => 'IRIS']);
+        $iris?->setEmail('iris@example.com');
+        $iris?->chooseChannel(Person::CHANNEL_EMAIL);
+        $iris?->setLanguage('es');
+        $this->em->flush();
+
+        $this->step()->run($this->period);
+
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $email);
+        self::assertSame('Planning: tu disponibilidad', $email->getSubject());
+        $text = (string) $email->getTextBody();
+        self::assertStringContainsString('Hola Iris, soy Onésime', $text);
+        self::assertStringContainsString('enero – marzo 2027', $text);
+        // The button, the personal links and the e-mail's own note, in Spanish, with Spanish addresses.
+        self::assertStringContainsString('Mi disponibilidad : http://localhost/es/disponibilidad/', $text);
+        self::assertStringContainsString('Tus próximos servicios : http://localhost/es/', $text);
+        self::assertStringContainsString('Estos enlaces son personales', $text);
+        self::assertStringContainsString('lang="es"', (string) $email->getHtmlBody());
     }
 
     public function testRunAgainTheStepDoesNotWriteTwice(): void

@@ -7,7 +7,7 @@
     <details class="g-channel-status__old"><summary>{{ 'Text that %channel% still sends'|trans({'%channel%': channel.label}) }}</summary><p class="g-quote">{{ state.outdated }}</p></details>
 {% endif %}
 {% if state.action %}
-    <form method="post" action="{{ path('settings_message_publish', {code: template.code, channel: channel.code}) }}" class="g-row">
+    <form method="post" action="{{ path('settings_message_publish', {code: template.code, channel: channel.code}|merge((language ?? 'fr') == 'fr' ? {} : {language: language})) }}" class="g-row">
         <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
         <twig:Alps:Button variant="secondary" small>{{ state.action|trans }}</twig:Alps:Button>
     </form>

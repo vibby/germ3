@@ -2,6 +2,8 @@
 
 namespace App\Planning\Cycle;
 
+use App\Messaging\MessageLanguage;
+
 use App\Entity\Alert;
 use App\Entity\SentMessage;
 use App\Entity\Person;
@@ -67,12 +69,13 @@ final class SabbathMessages implements CycleStep
                 ++$already;
                 continue;
             }
-            $parameters = [self::firstName($person), mb_strtolower($period->label()), implode(', ', $services)];
-            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('services', $parameters), $this->clock->now()))
+            $firstName = self::firstName($person);
+            $parameters = static fn (string $language): array => [$firstName, MessageLanguage::quarter($period, $language), implode(', ', $services($language))];
+            $message = (new \App\Entity\SentMessage($person, $start, $this->templates->fill('services', $parameters('fr')), $this->clock->now()))
                 ->forSubject(\App\Entity\SentMessage::SUBJECT_SERVICES);
             $token = $this->availabilities->createLink($person, $period);
             try {
-                $this->messenger->send($message, self::TEMPLATE, $parameters, $token, [Reply::ALL_GOOD]);
+                $this->messenger->send($message, 'services', $parameters, $token, [Reply::ALL_GOOD]);
                 $byChannel[$person->getChannel()] = ($byChannel[$person->getChannel()] ?? 0) + 1;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
@@ -116,7 +119,7 @@ final class SabbathMessages implements CycleStep
     /**
      * Everyone's upcoming services, by date: "samedi 2 janv. (sonorisation)".
      *
-     * @return array<int, array{person: \App\Entity\Person, services: list<string>}>
+     * @return array<int, array{person: \App\Entity\Person, services: callable(string): list<string>}>
      */
     private function services(\App\Entity\Quarter $quarter): array
     {
@@ -135,12 +138,18 @@ final class SabbathMessages implements CycleStep
 
         $services = [];
         foreach ($byPerson as $id => $person) {
-            $rows = [];
-            ksort($duties[$id]);
-            foreach ($duties[$id] as $date => $labels) {
-                ksort($labels, \SORT_NATURAL);
-                $rows[] = sprintf('%s (%s)', Synchronizer::readableDate($date), implode(' et ', array_unique($labels)));
-            }
+            $days = $duties[$id];
+            ksort($days);
+            // « samedi 2 janv. (sonorisation et vidéo) », in a language.
+            $rows = static function (string $language) use ($days): array {
+                $rows = [];
+                foreach ($days as $date => $labels) {
+                    ksort($labels, \SORT_NATURAL);
+                    $rows[] = sprintf('%s (%s)', MessageLanguage::day((string) $date, $language), MessageLanguage::list(array_unique($labels), $language));
+                }
+
+                return $rows;
+            };
             $services[$id] = ['person' => $person, 'services' => $rows];
         }
 

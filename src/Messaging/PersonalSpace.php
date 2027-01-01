@@ -35,6 +35,7 @@ final class PersonalSpace
         private readonly RateLimiterFactory $reponseAuxMessagesLimiter,
         private readonly Templates $templates,
         private readonly PersonalLinks $links,
+        private readonly Outgoing $outgoing,
     ) {
     }
 
@@ -49,7 +50,7 @@ final class PersonalSpace
         if (null === $person->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$person->getId())->consume()->isAccepted()) {
             return null;
         }
-        return ['text' => $this->templates->text('reponse_libre'), 'links' => $this->links->create($person)];
+        return ['text' => $this->templates->text('reponse_libre', \App\Language\InLanguage::of($person)), 'links' => $this->links->create($person)];
     }
 
     /** For WhatsApp, where the links are in the text. */
@@ -90,10 +91,10 @@ final class PersonalSpace
     public function declareUnavailable(\App\Entity\Person $person, \App\Entity\Assignment $slot): string
     {
         if ($slot->getPerson() !== $person || $slot->getDate() < $this->today()) {
-            return 'Ce service n’est plus le tien.';
+            return $this->outgoing->to($person, 'This service is no longer yours.');
         }
         if (Status::Refused === $slot->getStatus()) {
-            return 'C’était déjà noté.';
+            return $this->outgoing->to($person, 'It was already noted.');
         }
         $received = \App\Entity\ReceivedMessage::buttonReply(self::CHANNEL_PAGE, $person, sprintf('Indisponible pour %s', mb_strtolower($slot->getDuty()->getLabel())), $this->clock->now());
         $received->understand(Status::Refused, $slot->getDate());
@@ -101,7 +102,7 @@ final class PersonalSpace
         $this->replies->apply([$slot], Status::Refused);
         $this->em->flush();
 
-        return 'C’est noté : ta place est libérée, et ton responsable est prévenu. Merci d’avoir prévenu.';
+        return $this->outgoing->to($person, 'Noted: your place is free again, and your coordinator has been told. Thank you for letting us know.');
     }
 
     public function deleteOld(): int

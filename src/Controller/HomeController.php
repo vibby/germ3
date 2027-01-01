@@ -85,11 +85,9 @@ final class HomeController extends AbstractController
         $t = static fn (string $text, array $values = []): string => $translator->trans($text, $values);
         // The buttons of the messages are French content: translated through their key.
         $french = static fn (string $text): string => FrenchContent::translate($translator, $text);
-        // The assistant's messages: the original text in the page's language; a text modified by the
-        // coordinators stays as it is (it exists in only one language).
-        $message = static fn (string $code, array $values): string => $templates->isModified($code)
-            ? $templates->fill($code, $values)
-            : $templates->template($code)->fill(FrenchContent::translate($translator, $templates->template($code)->default), $values);
+        // The assistant's messages, as a person who reads the page's language receives them.
+        $language = \App\Language\Languages::isOffered($translator->getLocale()) ? $translator->getLocale() : 'fr';
+        $message = static fn (string $code, array $values): string => $templates->fill($code, $values, $language);
         $site = 'germ.beauvivre.fr';
         $captures = DemoScreenshots::for($translator->getLocale());
         // The centre of the n-th tapped element on a page.

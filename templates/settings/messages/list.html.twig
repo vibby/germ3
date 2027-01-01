@@ -4,14 +4,14 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader title="Assistant messages" intro="Each message has a single text, sent on the channel each person has chosen: WhatsApp, e-mail or Telegram. Edit it once, it changes everywhere." :back="{text: 'Settings', href: path('settings')}" />
+    <twig:PageHeader title="Assistant messages" intro="Each message has one text per language, sent in each person’s language on the channel they have chosen: WhatsApp, e-mail or Telegram. Edit it once, it changes on every channel." :back="{text: 'Settings', href: path('settings')}" />
     <div class="g-stack g-narrow">
         {% for m in messages %}
             <twig:Card :title="m.template.title" :id="'message-' ~ m.template.code" class="g-message" data-code="{{ m.template.code }}">
                 <p class="g-help">{{ m.template.when|trans }}</p>
                 <p class="g-quote">{{ m.text }}</p>
                 <p class="g-row g-row--tight">
-                    {% if m.modified %}<twig:Badge tone="accent">{{ 'text changed'|trans }}</twig:Badge>{% endif %}
+                    {% if m.modified %}<twig:Badge tone="accent">{{ 'text changed: %languages%'|trans({'%languages%': m.modified|join(', ')}) }}</twig:Badge>{% endif %}
                     {% for channel in m.channels %}<twig:Badge :tone="channel.isConfigured ? 'ok' : 'neutral'">{{ channel.label }}</twig:Badge>{% endfor %}
                 </p>
                 {% for channel in m.channels|filter(c => c.statusIsSlow(m.template)) %}
