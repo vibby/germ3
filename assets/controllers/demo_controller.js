@@ -8,9 +8,9 @@ import { Controller } from '@hotwired/stimulus';
  * Plays automatically when the phone is visible, unless the person asked for
  * fewer animations; "Pause" stops it, each step can be replayed.
  */
-const LARGEUR_CAPTURE = 360;
+const SCREENSHOT_WIDTH = 360;
 /* Reading time for a received message: enough to read it calmly (about 15 characters per second). */
-const lecture = (texte) => Math.min(14000, 3000 + texte.length * 65);
+const readingTime = (text) => Math.min(14000, 3000 + text.length * 65);
 
 export default class extends Controller {
     static targets = ['screen', 'chat', 'thread', 'input', 'page', 'address', 'loading', 'view', 'image', 'finger', 'step', 'pause'];
@@ -18,24 +18,24 @@ export default class extends Controller {
 
     connect() {
         this.generation = 0;
-        this.enPause = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        this.courante = 0;
-        this.lancee = false;
+        this.paused = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.current = 0;
+        this.started = false;
         this.updatePause();
-        this.observateur = new IntersectionObserver(([entree]) => {
-            this.visible = entree.isIntersecting;
-            if (this.visible && !this.lancee) {
-                this.lancee = true;
+        this.observer = new IntersectionObserver(([entry]) => {
+            this.visible = entry.isIntersecting;
+            if (this.visible && !this.started) {
+                this.started = true;
                 // The screenshots are loaded when the phone appears: no empty image in the middle of a gesture.
                 this.stepsValue.flatMap((e) => e.actions).filter((a) => a.image).forEach((a) => { new Image().src = this.url(a.image); });
-                this.goTo(0, !this.enPause);
+                this.goTo(0, !this.paused);
             }
         }, { threshold: 0.3 });
-        this.observateur.observe(this.screenTarget);
+        this.observer.observe(this.screenTarget);
     }
 
     disconnect() {
-        this.observateur?.disconnect();
+        this.observer?.disconnect();
         this.generation++;
     }
 
@@ -44,35 +44,35 @@ export default class extends Controller {
     }
 
     choose(event) {
-        this.enPause = false;
+        this.paused = false;
         this.updatePause();
         this.goTo(Number(event.currentTarget.dataset.index), true);
     }
 
     toggle() {
-        this.enPause = !this.enPause;
+        this.paused = !this.paused;
         this.updatePause();
-        if (!this.enPause && this.fini) {
+        if (!this.paused && this.finished) {
             this.goTo(0, true);
         }
     }
 
     updatePause() {
         if (this.hasPauseTarget) {
-            this.pauseTarget.textContent = this.enPause ? this.playLabelValue : this.pauseLabelValue;
-            this.pauseTarget.setAttribute('aria-pressed', String(this.enPause));
+            this.pauseTarget.textContent = this.paused ? this.playLabelValue : this.pauseLabelValue;
+            this.pauseTarget.setAttribute('aria-pressed', String(this.paused));
         }
     }
 
     /* Shows step i: the messages of the earlier steps are already there, this one plays. */
     async goTo(index, jouer) {
         const generation = ++this.generation;
-        this.fini = false;
+        this.finished = false;
         this.threadTarget.replaceChildren();
         this.inputTarget.textContent = '';
         this.showChat();
-        for (const etape of this.stepsValue.slice(0, index)) {
-            for (const action of etape.actions) {
+        for (const step of this.stepsValue.slice(0, index)) {
+            for (const action of step.actions) {
                 this.applyWithoutAnimation(action);
             }
         }
@@ -90,7 +90,7 @@ export default class extends Controller {
                 }
                 await this.wait(3500, generation);
             }
-            this.fini = true;
+            this.finished = true;
             await this.wait(4000, generation);
             this.goTo(0, true);
         } catch (arret) {
@@ -101,7 +101,7 @@ export default class extends Controller {
     }
 
     mark(index) {
-        this.courante = index;
+        this.current = index;
         this.stepTargets.forEach((e, i) => {
             if (i === index) {
                 e.setAttribute('aria-current', 'step');
@@ -113,14 +113,14 @@ export default class extends Controller {
 
     /* Waits, taking the pause into account; stops if another step has been chosen. */
     async wait(ms, generation) {
-        let reste = ms;
-        while (reste > 0) {
+        let remaining = ms;
+        while (remaining > 0) {
             if (generation !== this.generation) {
                 throw 'arret';
             }
             await new Promise((r) => setTimeout(r, 50));
-            if (!this.enPause && this.visible !== false) {
-                reste -= 50;
+            if (!this.paused && this.visible !== false) {
+                remaining -= 50;
             }
         }
         if (generation !== this.generation) {
@@ -135,9 +135,9 @@ export default class extends Controller {
             case 'recu': this.addReceived(action); break;
             case 'ecrit': this.addSent(action.text); break;
             case 'toucher': {
-                const bouton = this.buttonOfLast(action.button);
-                bouton?.classList.add('g-phone__button--tapped');
-                if (bouton && !bouton.dataset.link) {
+                const button = this.buttonOfLast(action.button);
+                button?.classList.add('g-phone__button--tapped');
+                if (button && !button.dataset.link) {
                     this.addSent(action.button);
                 }
                 break;
@@ -161,21 +161,21 @@ export default class extends Controller {
                 await this.wait(500, g);
                 break;
             case 'recu': {
-                const ecrit = this.addBubble('g-phone__bubble g-phone__bubble--received g-phone__typing', '');
-                ecrit.innerHTML = '<span></span><span></span><span></span>';
+                const typing = this.addBubble('g-phone__bubble g-phone__bubble--received g-phone__typing', '');
+                typing.innerHTML = '<span></span><span></span><span></span>';
                 this.scroll(true);
                 await this.wait(1100, g);
-                ecrit.remove();
+                typing.remove();
                 this.addReceived(action);
                 this.scroll(true);
-                await this.wait(lecture(action.text), g);
+                await this.wait(readingTime(action.text), g);
                 break;
             }
             case 'toucher': {
-                const bouton = this.buttonOfLast(action.button);
-                await this.tapElement(bouton, g);
-                bouton.classList.add('g-phone__button--tapped');
-                if (!bouton.dataset.link) {
+                const button = this.buttonOfLast(action.button);
+                await this.tapElement(button, g);
+                button.classList.add('g-phone__button--tapped');
+                if (!button.dataset.link) {
                     await this.wait(300, g);
                     this.addSent(action.button);
                     this.scroll(true);
@@ -184,13 +184,13 @@ export default class extends Controller {
                 break;
             }
             case 'toucherLien': {
-                const liens = this.threadTarget.lastElementChild.querySelectorAll('.g-phone__link');
-                await this.tapElement(liens[action.link], g);
+                const links = this.threadTarget.lastElementChild.querySelectorAll('.g-phone__link');
+                await this.tapElement(links[action.link], g);
                 break;
             }
             case 'ecrit':
-                for (const lettre of action.text) {
-                    this.inputTarget.textContent += lettre;
+                for (const letter of action.text) {
+                    this.inputTarget.textContent += letter;
                     await this.wait(70, g);
                 }
                 await this.wait(400, g);
@@ -204,13 +204,13 @@ export default class extends Controller {
                 this.pageTarget.hidden = false;
                 this.chatTarget.hidden = true;
                 this.addressTarget.textContent = action.address;
-                this.hauteurPage = action.height;
+                this.pageHeight = action.height;
                 await this.load(action.image, g);
                 await this.wait(2500, g);
                 break;
             case 'toucherPage':
                 await this.scrollPage(action.y, g);
-                await this.tapPoint(action.x * this.scale(), action.y * this.scale() - this.decalage + this.bar(), g);
+                await this.tapPoint(action.x * this.scale(), action.y * this.scale() - this.offset + this.bar(), g);
                 await this.wait(700, g);
                 break;
             case 'image':
@@ -218,7 +218,7 @@ export default class extends Controller {
                 await this.wait(300, g);
                 break;
             case 'charger':
-                this.hauteurPage = action.height;
+                this.pageHeight = action.height;
                 await this.load(action.image, g);
                 await this.wait(4000, g);
                 break;
@@ -232,7 +232,7 @@ export default class extends Controller {
     }
 
     scale() {
-        return this.viewTarget.clientWidth / LARGEUR_CAPTURE;
+        return this.viewTarget.clientWidth / SCREENSHOT_WIDTH;
     }
 
     bar() {
@@ -247,7 +247,7 @@ export default class extends Controller {
         this.imageTarget.style.opacity = '0.35';
         await this.wait(800, g);
         this.imageTarget.src = this.url(image);
-        this.decalage = 0;
+        this.offset = 0;
         this.imageTarget.style.transition = 'none';
         this.imageTarget.style.transform = 'translateY(0)';
         this.imageTarget.style.opacity = '1';
@@ -258,119 +258,119 @@ export default class extends Controller {
 
     /* Scrolls the page so that point y (pixels of the screenshot) is towards the middle. */
     async scrollPage(y, g) {
-        const hauteurVue = this.viewTarget.clientHeight;
-        const max = Math.max(0, this.hauteurPage * this.scale() - hauteurVue);
-        const cible = Math.round(Math.min(max, Math.max(0, y * this.scale() - hauteurVue * 0.55)));
-        if (Math.abs(cible - (this.decalage || 0)) < 40 && y * this.scale() - (this.decalage || 0) < hauteurVue - 40) {
+        const viewHeight = this.viewTarget.clientHeight;
+        const max = Math.max(0, this.pageHeight * this.scale() - viewHeight);
+        const target = Math.round(Math.min(max, Math.max(0, y * this.scale() - viewHeight * 0.55)));
+        if (Math.abs(target - (this.offset || 0)) < 40 && y * this.scale() - (this.offset || 0) < viewHeight - 40) {
             return;
         }
         // The finger lands and slides upwards, like a real scroll.
         const x = this.viewTarget.clientWidth * 0.7;
-        const depart = this.bar() + hauteurVue * 0.75;
-        const doigt = this.fingerTarget;
-        doigt.style.transition = 'opacity .2s';
-        doigt.style.left = `${x}px`;
-        doigt.style.top = `${depart}px`;
-        doigt.classList.add('g-phone__finger--visible');
+        const start = this.bar() + viewHeight * 0.75;
+        const finger = this.fingerTarget;
+        finger.style.transition = 'opacity .2s';
+        finger.style.left = `${x}px`;
+        finger.style.top = `${start}px`;
+        finger.classList.add('g-phone__finger--visible');
         await this.wait(250, g);
-        const duree = 900;
-        doigt.style.transition = `top ${duree}ms cubic-bezier(.3,.6,.3,1)`;
-        doigt.style.top = `${depart - Math.min(hauteurVue * 0.5, Math.abs(cible - (this.decalage || 0)))}px`;
-        this.imageTarget.style.transition = `transform ${duree}ms cubic-bezier(.3,.6,.3,1)`;
-        this.imageTarget.style.transform = `translateY(${-cible}px)`;
-        this.decalage = cible;
-        await this.wait(duree, g);
-        doigt.classList.remove('g-phone__finger--visible');
+        const duration = 900;
+        finger.style.transition = `top ${duration}ms cubic-bezier(.3,.6,.3,1)`;
+        finger.style.top = `${start - Math.min(viewHeight * 0.5, Math.abs(target - (this.offset || 0)))}px`;
+        this.imageTarget.style.transition = `transform ${duration}ms cubic-bezier(.3,.6,.3,1)`;
+        this.imageTarget.style.transform = `translateY(${-target}px)`;
+        this.offset = target;
+        await this.wait(duration, g);
+        finger.classList.remove('g-phone__finger--visible');
         await this.wait(250, g);
     }
 
     async tapElement(element, g) {
-        const ecran = this.screenTarget.getBoundingClientRect();
+        const screen = this.screenTarget.getBoundingClientRect();
         const r = element.getBoundingClientRect();
-        await this.tapPoint(r.left - ecran.left + r.width / 2, r.top - ecran.top + r.height / 2, g);
+        await this.tapPoint(r.left - screen.left + r.width / 2, r.top - screen.top + r.height / 2, g);
     }
 
     async tapPoint(x, y, g) {
-        const doigt = this.fingerTarget;
-        if (!doigt.classList.contains('g-phone__finger--visible')) {
-            doigt.style.transition = 'none';
-            doigt.style.left = `${x + 40}px`;
-            doigt.style.top = `${y + 60}px`;
-            void doigt.offsetWidth;
-            doigt.classList.add('g-phone__finger--visible');
+        const finger = this.fingerTarget;
+        if (!finger.classList.contains('g-phone__finger--visible')) {
+            finger.style.transition = 'none';
+            finger.style.left = `${x + 40}px`;
+            finger.style.top = `${y + 60}px`;
+            void finger.offsetWidth;
+            finger.classList.add('g-phone__finger--visible');
         }
-        doigt.style.transition = 'left .5s ease, top .5s ease, opacity .2s';
-        doigt.style.left = `${x}px`;
-        doigt.style.top = `${y}px`;
+        finger.style.transition = 'left .5s ease, top .5s ease, opacity .2s';
+        finger.style.left = `${x}px`;
+        finger.style.top = `${y}px`;
         await this.wait(550, g);
-        doigt.classList.remove('g-phone__finger--tap');
-        void doigt.offsetWidth;
-        doigt.classList.add('g-phone__finger--tap');
+        finger.classList.remove('g-phone__finger--tap');
+        void finger.offsetWidth;
+        finger.classList.add('g-phone__finger--tap');
         await this.wait(450, g);
-        doigt.classList.remove('g-phone__finger--visible', 'g-phone__finger--tap');
+        finger.classList.remove('g-phone__finger--visible', 'g-phone__finger--tap');
     }
 
     scroll(doux) {
         this.threadTarget.scrollTo({ top: this.threadTarget.scrollHeight, behavior: doux ? 'smooth' : 'auto' });
     }
 
-    buttonOfLast(texte) {
-        const bulles = [...this.threadTarget.querySelectorAll('.g-phone__bubble--received')];
-        for (const bulle of bulles.reverse()) {
-            const bouton = [...bulle.querySelectorAll('.g-phone__button')].find((b) => b.textContent.trim() === texte);
-            if (bouton) {
-                return bouton;
+    buttonOfLast(text) {
+        const bubbles = [...this.threadTarget.querySelectorAll('.g-phone__bubble--received')];
+        for (const bubble of bubbles.reverse()) {
+            const button = [...bubble.querySelectorAll('.g-phone__button')].find((b) => b.textContent.trim() === text);
+            if (button) {
+                return button;
             }
         }
         return null;
     }
 
-    addBubble(classe, texte) {
-        const bulle = document.createElement('div');
-        bulle.className = classe;
+    addBubble(className, text) {
+        const bubble = document.createElement('div');
+        bubble.className = className;
         const p = document.createElement('p');
-        p.textContent = texte;
-        bulle.append(p);
-        this.threadTarget.append(bulle);
-        return bulle;
+        p.textContent = text;
+        bubble.append(p);
+        this.threadTarget.append(bubble);
+        return bubble;
     }
 
-    addDay(texte) {
-        const jour = document.createElement('p');
-        jour.className = 'g-phone__day';
-        jour.textContent = texte;
-        this.threadTarget.append(jour);
+    addDay(text) {
+        const day = document.createElement('p');
+        day.className = 'g-phone__day';
+        day.textContent = text;
+        this.threadTarget.append(day);
     }
 
     addReceived(action) {
-        const bulle = this.addBubble('g-phone__bubble g-phone__bubble--received', action.text);
-        for (const lien of action.links || []) {
+        const bubble = this.addBubble('g-phone__bubble g-phone__bubble--received', action.text);
+        for (const link of action.links || []) {
             const p = document.createElement('p');
-            const [libelle, adresse] = lien.split(' : ');
-            p.append(`${libelle} : `);
+            const [label, address] = link.split(' : ');
+            p.append(`${label} : `);
             const a = document.createElement('span');
             a.className = 'g-phone__link';
-            a.textContent = adresse;
+            a.textContent = address;
             p.append(a);
-            bulle.append(p);
+            bubble.append(p);
         }
         if (action.buttons?.length) {
-            const boutons = document.createElement('div');
-            boutons.className = 'g-phone__buttons';
+            const buttons = document.createElement('div');
+            buttons.className = 'g-phone__buttons';
             for (const b of action.buttons) {
-                const bouton = document.createElement('span');
-                bouton.className = 'g-phone__button';
-                bouton.textContent = b.text;
+                const button = document.createElement('span');
+                button.className = 'g-phone__button';
+                button.textContent = b.text;
                 if (b.link) {
-                    bouton.dataset.link = '1';
+                    button.dataset.link = '1';
                 }
-                boutons.append(bouton);
+                buttons.append(button);
             }
-            bulle.append(boutons);
+            bubble.append(buttons);
         }
     }
 
-    addSent(texte) {
-        this.addBubble('g-phone__bubble g-phone__bubble--sent', texte);
+    addSent(text) {
+        this.addBubble('g-phone__bubble g-phone__bubble--sent', text);
     }
 }

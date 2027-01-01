@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Tests\Controller;
+
+use App\Entity\Quarter;
+use App\Planning\Cycle\QuarterCycle;
+use App\Planning\Quarter\QuarterPeriod;
+use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Login;
+use App\Tests\Support\FakeSheets;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class QuarterCycleControllerTest extends WebTestCase
+{
+    use EmptyDatabase;
+    use Login;
+
+    private KernelBrowser $client;
+
+    protected function setUp(): void
+    {
+        $this->client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
+        $this->client->disableReboot();
+        $this->emptyDatabase(static::getContainer()->get(EntityManagerInterface::class));
+        static::getContainer()->get(FakeSheets::class)->outage = null;
+    }
+
+    public function testCalendarActivationAndManualRun(): void
+    {
+        $period = QuarterPeriod::nextAfter(static::getContainer()->get(QuarterCycle::class)->today());
+
+        $crawler = $this->client->request('GET', '/trimestres');
+        self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($period->label()));
+        self::assertCount(4, $crawler->filter('tr[data-step]'));
+        self::assertNotSame('soon', $crawler->filter('tr[data-step="disponibilites"]')->attr('data-state'), 'Toutes les étapes sont programmées.');
+        self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme suspendu');
+
+        $this->client->submit($crawler->selectButton('Activer l’automatisme')->form());
+        self::assertResponseRedirects('/trimestres#cycle');
+        self::assertTrue(static::getContainer()->get(QuarterCycle::class)->isActive());
+
+        $crawler = $this->client->request('GET', '/trimestres');
+        self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme activé');
+        $this->client->submit($crawler->filter('tr[data-step="sheet"]')->selectButton('Lancer')->form());
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash', $period->label());
+        self::assertSame('done', $crawler->filter('tr[data-step="sheet"]')->attr('data-state'));
+        self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
+        self::assertCount(0, $crawler->filter('tr[data-step="sheet"] button'));
+    }
+
+    public function testRunningNeedsTheFormToken(): void
+    {
+        $period = QuarterPeriod::nextAfter(new \DateTimeImmutable())->code();
+        $this->client->request('POST', '/trimestres/cycle/'.$period.'/disponibilites', ['_token' => 'faux']);
+        self::assertResponseStatusCodeSame(403);
+    }
+}

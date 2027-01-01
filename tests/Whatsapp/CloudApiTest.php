@@ -2,7 +2,7 @@
 
 namespace App\Tests\Whatsapp;
 
-use App\Tests\Support\BaseVide;
+use App\Tests\Support\EmptyDatabase;
 use App\Whatsapp\CloudApi;
 use App\Whatsapp\SendRefused;
 use App\Whatsapp\WhatsappSettings;
@@ -13,7 +13,7 @@ use Symfony\Component\HttpClient\Response\MockResponse;
 
 final class CloudApiTest extends KernelTestCase
 {
-    use BaseVide;
+    use EmptyDatabase;
 
     private WhatsappSettings $settings;
 
@@ -25,7 +25,7 @@ final class CloudApiTest extends KernelTestCase
         $this->settings->save('123456789', 'jeton-secret', 'rappel_planning');
     }
 
-    public function testEnvoieLeModele(): void
+    public function testSendsTheTemplate(): void
     {
         $response = new MockResponse('{"messages":[{"id":"wamid.X"}]}');
         $id = (new CloudApi(new MockHttpClient($response), $this->settings))->sendTemplate('+33639980001', 'rappel_planning', 'fr', ['Zoé', 'samedi']);
@@ -45,7 +45,7 @@ final class CloudApiTest extends KernelTestCase
         ], json_decode($response->getRequestOptions()['body'], true));
     }
 
-    public function testModeleSansParametre(): void
+    public function testTemplateWithoutParameter(): void
     {
         $response = new MockResponse('{"messages":[{"id":"wamid.Y"}]}');
         (new CloudApi(new MockHttpClient($response), $this->settings))->sendTemplate('+33639980001', 'hello_world', 'en_US', []);
@@ -56,7 +56,7 @@ final class CloudApiTest extends KernelTestCase
         );
     }
 
-    public function testEnvoieUnTexteLibre(): void
+    public function testSendsAFreeText(): void
     {
         $response = new MockResponse('{"messages":[{"id":"wamid.T"}]}');
         $id = (new CloudApi(new MockHttpClient($response), $this->settings))->sendText('+33639980001', 'Oui');
@@ -68,7 +68,7 @@ final class CloudApiTest extends KernelTestCase
         );
     }
 
-    public function testExpliqueEnClairLesRefusFrequents(): void
+    public function testExplainsCommonRefusalsPlainly(): void
     {
         $response = new MockResponse('{"error":{"message":"(#131037) WhatsApp provided number needs display name approval before message can be sent.","code":131037,"error_data":{"details":"WhatsApp provided number needs display name approval before message can be sent."}}}', ['http_code' => 400]);
 
@@ -76,7 +76,7 @@ final class CloudApiTest extends KernelTestCase
         (new CloudApi(new MockHttpClient($response), $this->settings))->sendText('+33639980001', 'Oui');
     }
 
-    public function testExpliqueUnAccesBloque(): void
+    public function testExplainsABlockedAccess(): void
     {
         $response = new MockResponse('{"error":{"message":"API access blocked.","type":"OAuthException","code":200}}', ['http_code' => 400]);
 
@@ -84,7 +84,7 @@ final class CloudApiTest extends KernelTestCase
         (new CloudApi(new MockHttpClient($response), $this->settings))->sendText('+33639980001', 'Oui');
     }
 
-    public function testExpliqueUnRefus(): void
+    public function testExplainsARefusal(): void
     {
         $response = new MockResponse('{"error":{"message":"(#132001) Template name does not exist","code":132001}}', ['http_code' => 404]);
 
@@ -93,13 +93,13 @@ final class CloudApiTest extends KernelTestCase
         (new CloudApi(new MockHttpClient($response), $this->settings))->sendTemplate('+33639980001', 'x', 'fr', []);
     }
 
-    public function testPanneReseau(): void
+    public function testNetworkFailure(): void
     {
         $this->expectExceptionMessage('the message may have gone');
         (new CloudApi(new MockHttpClient(new MockResponse('', ['error' => 'coupure'])), $this->settings))->sendTemplate('+33639980001', 'x', 'fr', []);
     }
 
-    public function testLitLeModeleDeCeNomEtDeCetteLangue(): void
+    public function testReadsTheTemplateOfThisNameAndLanguage(): void
     {
         $this->settings->save('123456789', '', 'rappel_planning', '987654321');
         $body = [['type' => 'BODY', 'text' => 'Bonjour']];
@@ -115,7 +115,7 @@ final class CloudApiTest extends KernelTestCase
         self::assertNull((new CloudApi(new MockHttpClient(new MockResponse('{"data":[]}')), $this->settings))->readTemplate('rappel_planning', 'fr'));
     }
 
-    public function testCreeOuModifieLeModele(): void
+    public function testCreatesOrUpdatesTheTemplate(): void
     {
         $this->settings->save('123456789', '', 'rappel_planning', '987654321');
         $creation = new MockResponse('{"id":"3","status":"PENDING","category":"UTILITY"}');
@@ -138,7 +138,7 @@ final class CloudApiTest extends KernelTestCase
         self::assertSame(['components'], array_keys(json_decode($editing->getRequestOptions()['body'], true)));
     }
 
-    public function testExpliqueLeRefusDUnModele(): void
+    public function testExplainsATemplateRefusal(): void
     {
         $this->expectExceptionMessage('Une seule modification par jour (code 100)');
         $response = new MockResponse('{"error":{"message":"Invalid parameter","error_user_msg":"Une seule modification par jour","code":100}}', ['http_code' => 400]);

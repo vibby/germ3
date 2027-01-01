@@ -10,28 +10,28 @@ export default class extends Controller {
 
     connect() {
         this.media = window.matchMedia('(prefers-color-scheme: dark)');
-        this.suivre = () => this.show();
-        this.media.addEventListener('change', this.suivre);
+        this.follow = () => this.show();
+        this.media.addEventListener('change', this.follow);
         this.show();
     }
 
     disconnect() {
-        this.media.removeEventListener('change', this.suivre);
+        this.media.removeEventListener('change', this.follow);
     }
 
     toggle() {
-        const sombre = !document.body.classList.contains('u-theme--dark');
-        if (sombre === this.media.matches) {
+        const dark = !document.body.classList.contains('u-theme--dark');
+        if (dark === this.media.matches) {
             document.cookie = 'germ_theme=; path=/; max-age=0; SameSite=Lax';
         } else {
-            document.cookie = `germ_theme=${sombre ? 'dark' : 'light'}; path=/; max-age=31536000; SameSite=Lax`;
+            document.cookie = `germ_theme=${dark ? 'dark' : 'light'}; path=/; max-age=31536000; SameSite=Lax`;
         }
-        document.body.classList.toggle('u-theme--dark', sombre);
+        document.body.classList.toggle('u-theme--dark', dark);
         this.show();
     }
 
     show() {
-        const sombre = document.body.classList.contains('u-theme--dark');
-        this.buttonTarget.setAttribute('aria-pressed', sombre ? 'true' : 'false');
+        const dark = document.body.classList.contains('u-theme--dark');
+        this.buttonTarget.setAttribute('aria-pressed', dark ? 'true' : 'false');
     }
 }

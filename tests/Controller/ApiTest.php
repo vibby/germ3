@@ -6,15 +6,15 @@ use App\Demo\DemoData;
 use App\Entity\ApiToken;
 use App\Entity\Person;
 use App\Security\AdminUser;
-use App\Tests\Support\BaseVide;
+use App\Tests\Support\EmptyDatabase;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** L'API v1 en lecture seule, et les jetons qui l'ouvrent. */
+/** The read-only v1 API, and the tokens that open it. */
 final class ApiTest extends WebTestCase
 {
-    use BaseVide;
+    use EmptyDatabase;
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -27,7 +27,7 @@ final class ApiTest extends WebTestCase
         $this->emptyDatabase($this->em);
         static::getContainer()->get('cache.rate_limiter')->clear();
         static::getContainer()->get(DemoData::class)->load(false);
-        // Les deux responsables de la démo, avec un mot de passe (sans quoi ils ne sont plus responsables).
+        // The demo's two coordinators, with a password (otherwise they are no longer coordinators).
         foreach ([DemoData::SUPER_ADMIN, DemoData::DEPARTMENT_ADMIN] as $email) {
             $this->person($email)->setPassword('empreinte-de-test');
         }
@@ -39,7 +39,7 @@ final class ApiTest extends WebTestCase
         return $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => $email]);
     }
 
-    /** Crée un jeton depuis la page des jetons, connecté comme cette personne, et le rend. */
+    /** Creates a token from the tokens page, logged in as this person, and returns it. */
     private function token(string $email, string $name = 'Script de test'): string
     {
         $this->client->loginUser(AdminUser::of($this->person($email)), 'main');
@@ -63,10 +63,10 @@ final class ApiTest extends WebTestCase
         return json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
     }
 
-    public function testUnSuperAdminLitTout(): void
+    public function testASuperAdminReadsEverything(): void
     {
         $token = $this->token(DemoData::SUPER_ADMIN);
-        // Seule l'empreinte est gardée.
+        // Only the fingerprint is kept.
         self::assertNull($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy(['fingerprint' => $token]));
         self::assertSame(substr($token, -4), $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->getEnding());
 
@@ -82,7 +82,7 @@ final class ApiTest extends WebTestCase
         self::assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}$/', $firstOne['date']);
         self::assertContains($firstOne['status'], ['planned', 'confirmed', 'refused']);
         self::assertArrayNotHasKey('telephone', $firstOne['person'] ?? []);
-        // Filtres du planning.
+        // Schedule filters.
         $day = $firstOne['date'];
         foreach ($this->read('/schedule?from='.$day.'&to='.$day, $token)['data']['assignments'] as $a) {
             self::assertSame($day, $a['date']);
@@ -95,7 +95,7 @@ final class ApiTest extends WebTestCase
         self::assertCount(3, $this->read('/venues', $token)['data']);
         self::assertSame(['Musique', 'Son et vidéo'], array_column($this->read('/departments', $token)['data'], 'name'));
 
-        // Les personnes : sans coordonnées, sauf demandées.
+        // People: without contact details, unless asked for.
         $response = $this->read('/people', $token);
         self::assertSame(['page' => 1, 'per_page' => 50, 'total' => 15, 'pages' => 1], $response['pagination']);
         self::assertArrayNotHasKey('contact', $response['data'][0]);
@@ -114,15 +114,15 @@ final class ApiTest extends WebTestCase
         self::assertStringContainsString('/api/v1/people/12', $former['message']);
         self::assertStringContainsString('/api/v1/schedule/assignments/3/status', $this->read('/planning/affectations/3/statut', $token)['error']['message']);
 
-        // L'usage est noté sur la page des jetons.
+        // Usage is noted on the tokens page.
         $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
         $this->client->request('GET', '/jetons-api');
         self::assertSelectorTextContains('[data-token]', 'utilisé le');
     }
 
-    public function testUnResponsableDeDepartementNeLitQueSesPostes(): void
+    public function testADepartmentCoordinatorOnlyReadsTheirDuties(): void
     {
-        // Un poste hors de son département.
+        // A duty outside their department.
         $event = $this->em->getRepository(\App\Entity\Event::class)->findOneBy([]);
         $this->em->persist(new \App\Entity\Duty($event, 'accueil', 'Accueil', 'ACCUEIL'));
         $this->em->flush();
@@ -143,14 +143,14 @@ final class ApiTest extends WebTestCase
         self::assertSame(403, $this->read('/duties/'.$music->getId(), $token)['error']['code']);
         self::assertSame([], $this->read('/schedule?duty='.$music->getId(), $token)['data']['assignments']);
         self::assertSame(403, $this->read('/people', $token)['error']['code']);
-        // Ses services à elle.
+        // Her own services.
         foreach ($this->read('/me/services', $token)['data'] as $service) {
             self::assertSame($me['id'], $service['person']['id']);
             self::assertNotSame('refused', $service['status']);
         }
     }
 
-    public function testSansJetonValableRienNeSort(): void
+    public function testWithoutAValidTokenNothingComesOut(): void
     {
         self::assertSame(401, $this->read('/schedule', null)['error']['code']);
         self::assertResponseStatusCodeSame(401);
@@ -160,13 +160,13 @@ final class ApiTest extends WebTestCase
         self::assertResponseStatusCodeSame(401);
 
         $token = $this->token(DemoData::SUPER_ADMIN);
-        // Pas d'écriture sur une adresse de lecture.
+        // No writing on a read address.
         $this->client->request('POST', '/api/v1/people', server: ['HTTP_AUTHORIZATION' => 'Bearer '.$token]);
         self::assertResponseStatusCodeSame(405);
-        // Pas de cookie de session.
+        // No session cookie.
         self::assertSame([], $this->client->getResponse()->headers->getCookies());
 
-        // Déclassé, son jeton ne sert plus.
+        // Demoted, their token no longer works.
         $alex = $this->person(DemoData::SUPER_ADMIN);
         $alex->setPassword(null);
         $this->em->flush();
@@ -177,14 +177,14 @@ final class ApiTest extends WebTestCase
         $response = $this->read('/me', $token);
         self::assertResponseIsSuccessful(json_encode($response));
 
-        // Expiré.
+        // Expired.
         $this->em->clear();
         $inDatabase = $this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([]);
         (new \ReflectionProperty(\App\Entity\ApiToken::class, 'expiresAt'))->setValue($inDatabase, new \DateTimeImmutable('-1 minute'));
         $this->em->flush();
         self::assertStringContainsString('expired', $this->read('/me', $token)['error']['message']);
 
-        // Révoqué.
+        // Revoked.
         $new = $this->token(DemoData::SUPER_ADMIN, 'Deuxième');
         self::assertSame(200, $this->client->getResponse()->getStatusCode());
         $this->read('/me', $new);
@@ -197,13 +197,13 @@ final class ApiTest extends WebTestCase
         self::assertSame(401, $this->read('/me', $new)['error']['code']);
     }
 
-    public function testLaDocumentationEstPublique(): void
+    public function testTheDocumentationIsPublic(): void
     {
         $doc = $this->read('/doc', null);
         self::assertResponseIsSuccessful();
         self::assertSame('3.1.0', $doc['openapi']);
         self::assertSame('http://localhost/api/v1', $doc['servers'][0]['url']);
-        // Chaque route de l'API est documentée.
+        // Every API route is documented.
         $routes = array_filter(iterator_to_array(static::getContainer()->get('router')->getRouteCollection()), fn ($r) => str_starts_with($r->getPath(), '/api/v1'));
         foreach ($routes as $route) {
             $path = substr($route->getPath(), \strlen('/api/v1'));
@@ -214,7 +214,7 @@ final class ApiTest extends WebTestCase
         }
     }
 
-    public function testUnJetonSansNomEstRefuse(): void
+    public function testATokenWithoutANameIsRefused(): void
     {
         $this->client->loginUser(AdminUser::of($this->person(DemoData::DEPARTMENT_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
@@ -223,12 +223,12 @@ final class ApiTest extends WebTestCase
         self::assertSelectorTextContains('.is-error', 'Donnez un nom au jeton');
         self::assertSame(0, $this->em->getRepository(\App\Entity\ApiToken::class)->count([]));
 
-        // Un jeton en écriture, si la case est cochée.
+        // A write token, if the box is ticked.
         $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => 'Outil', 'write' => true]));
         self::assertResponseIsSuccessful();
         self::assertTrue($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->canWrite());
         self::assertSelectorTextContains('[data-token]', 'lecture et écriture');
-        // Son lien de compte mène à ses jetons.
+        // Their account link leads to their tokens.
         self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');
     }
 }

@@ -12,8 +12,8 @@ export default class extends Controller {
     }
 
     toggle() {
-        const ouvrir = !this.allOpen();
-        this.itemTargets.forEach((d) => { d.open = ouvrir; });
+        const openAll = !this.allOpen();
+        this.itemTargets.forEach((d) => { d.open = openAll; });
         this.update();
     }
 

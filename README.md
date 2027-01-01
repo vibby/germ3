@@ -1,64 +1,63 @@
 # germ
 
-Outil de planning pour une église : proposer qui sert à chaque culte,
-faire valider par le responsable d'équipe, prévenir les personnes par
-WhatsApp et réorganiser quand quelqu'un se désiste. Le planning reste dans
-un Google Sheet, synchronisé dans les deux sens.
+Scheduling tool for a church: suggest who serves at each service, have
+the team coordinator approve it, let people know by WhatsApp and
+reorganise when someone withdraws. The schedule stays in a Google Sheet,
+synchronised both ways.
 
-La première version couvre l'équipe technique du culte du samedi matin :
-sonorisation, projection (diaporama) et vidéo.
+The first version covers the technical team of the Saturday morning
+service: sound, projection (slides) and video.
 
-Les choix techniques et leurs raisons sont dans
+The technical choices and their reasons are in
 [docs/architecture.md](docs/architecture.md).
 
-## Données personnelles
+## Personal data
 
-Ce dépôt est **public**. Les plannings réels contiennent des noms, des
-numéros de téléphone et, par nature, une appartenance religieuse : une donnée
-sensible au sens du RGPD. Ils ne doivent jamais être commités, pas plus que les
-exports de la base ni les clés Google ou WhatsApp. Le fichier `.gitignore` les
-exclut ; les tests n'utilisent que des prénoms inventés.
+This repository is **public**. Real schedules contain names, phone numbers
+and, by nature, a religious affiliation: sensitive data under the GDPR.
+They must never be committed, nor database exports, nor Google or WhatsApp
+keys. The `.gitignore` file excludes them; the tests only use invented first
+names.
 
-## Développement avec Docker
+## Development with Docker
 
 ```bash
 docker compose up --build
 ```
 
-L'application répond sur http://localhost:8000. Au premier démarrage, la base
-vide reçoit des **données de démonstration** (prénoms inventés, adresses à
-Nantes, deux départements, le trimestre d'ici un mois rempli, sans Google
-Sheet) avec deux comptes, mot de passe `password` :
+The application answers on http://localhost:8000. On first start, the empty
+database receives **demo data** (invented first names, addresses in Nantes,
+two departments, the quarter starting in a month filled in, without a Google
+Sheet) with two accounts, password `password`:
 
-- `admin@example.com`, super admin ;
-- `claire@example.org`, responsable du département « Son et vidéo ».
+- `admin@example.com`, super admin;
+- `claire@example.org`, coordinator of the "Sound and video" department.
 
-Le compte de secours `admin` / `germ` marche aussi (développement seulement).
-Pour recharger la démo dans une base vidée : `docker compose exec app php
-bin/console germ:demo`. La commande n'existe qu'en dev (`src/Command/DemoCommand.php`) :
-elle n'est pas déclarée en production. Le code est monté dans le
-conteneur : une modification se voit au rechargement de la page. Au
-démarrage, le conteneur installe les dépendances (la première fois, et après
-chaque changement de `composer.lock`) et met la base à jour. La base MySQL 8.4
-tourne dans un second conteneur ; ses données sont gardées dans un volume
-Docker. Elle est aussi accessible depuis votre poste sur le port 3307
-(utilisateur `germ`, mot de passe `germ`), et dans phpMyAdmin sur
-http://localhost:8080 (déjà connecté, `compose.override.yaml`).
+The `admin` / `germ` fallback account works too (development only).
+To reload the demo into an emptied database: `docker compose exec app php
+bin/console germ:demo`. The command only exists in dev (`src/Command/DemoCommand.php`):
+it is not registered in production. The code is mounted in the container: a
+change shows when the page is reloaded. On start, the container installs the
+dependencies (the first time, and after each change of `composer.lock`) and
+updates the database. The MySQL 8.4 database runs in a second container; its
+data is kept in a Docker volume. It can also be reached from your machine on
+port 3307 (user `germ`, password `germ`), and in phpMyAdmin on
+http://localhost:8080 (already logged in, `compose.override.yaml`).
 
-Si le conteneur `app` s'arrête au démarrage sur une classe introuvable,
-réinstallez les dépendances dans un conteneur à part :
+If the `app` container stops on start with a class not found, reinstall the
+dependencies in a separate container:
 
 ```bash
 docker compose run --rm app composer install
 ```
 
-Sous Linux, si votre identifiant n'est pas 1000 :
+On Linux, if your user id is not 1000:
 
 ```bash
 UID=$(id -u) GID=$(id -g) docker compose up --build
 ```
 
-Commandes utiles, dans le conteneur :
+Useful commands, in the container:
 
 ```bash
 docker compose exec app php bin/console
@@ -68,10 +67,10 @@ docker compose exec app php bin/console
 docker compose exec app php bin/phpunit
 ```
 
-## Développement sans Docker
+## Development without Docker
 
-PHP 8.2 ou plus avec `pdo_mysql` et `intl`, Composer, et un MySQL 8.4 local
-dont l'adresse va dans `.env.local` (`DATABASE_URL`) :
+PHP 8.2 or later with `pdo_mysql` and `intl`, Composer, and a local MySQL 8.4
+whose address goes in `.env.local` (`DATABASE_URL`):
 
 ```bash
 composer install
@@ -81,715 +80,724 @@ composer install
 php -S localhost:8000 -t public
 ```
 
-## Hébergement de test (OVH Perso)
+## Test hosting (OVH Perso)
 
-Une fois, dans l'espace client OVH :
+Once, in the OVH customer area:
 
-1. **Multisite** : ajouter `germ.beauvivre.fr`, dossier racine `germ/public`,
-   avec le certificat SSL.
-2. **FTP** : noter le serveur, l'identifiant et le mot de passe.
-3. **Base de données** : noter l'adresse du serveur MySQL, le nom de la base,
-   l'utilisateur et le mot de passe, ainsi que la version de MySQL.
+1. **Multisite**: add `germ.beauvivre.fr`, root folder `germ/public`, with
+   the SSL certificate.
+2. **FTP**: note the server, the login and the password.
+3. **Database**: note the MySQL server address, the database name, the user
+   and the password, as well as the MySQL version.
 
-Une fois, dans l'environnement GitHub `beauvivre` du dépôt (Settings ›
-Environments › beauvivre ; le job de déploiement le nomme) :
+Once, in the repository's `beauvivre` GitHub environment (Settings ›
+Environments › beauvivre; the deployment job names it):
 
-- variables : `FTP_SERVER` (par exemple `ftp.clusterXXX.hosting.ovh.net`),
-  et si besoin `FTP_DIR` (par défaut `/germ/`) et `FTP_PROTOCOL` (par défaut
-  `ftp` : OVH Perso refuse le FTPS) ;
-- secrets :
-  - `FTP_USERNAME`, `FTP_PASSWORD` ;
-  - `APP_SECRET` : une longue chaîne aléatoire ;
-  - `GERM_ADMIN_PASSWORD_HASH` : calculé avec `php bin/console security:hash-password` ;
-  - `DATABASE_URL`, de la forme
-    `mysql://UTILISATEUR:MOT_DE_PASSE@SERVEUR:3306/BASE?serverVersion=8.4.0&charset=utf8mb4`.
-    Attention, l'écran Bases de données d'OVH est trompeur : le serveur est
-    la valeur de la colonne « Nom de la base » (`UTILISATEUR.mysql.db`), la
-    base porte le nom de l'utilisateur, et « Adresse du serveur »
-    (`mysql3xx.eu0xx`) ne sert pas à la connexion. Un caractère spécial du mot de passe s'écrit encodé, par exemple `%40` pour `@` ;
-  - facultatif : `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, qui se saisissent
-    plutôt dans l'application (voir plus bas) ;
-  - `DEPLOIEMENT_JETON` : une chaîne aléatoire d'au moins 32 caractères, par
-    exemple obtenue avec `openssl rand -hex 32`.
+- variables: `FTP_SERVER` (for instance `ftp.clusterXXX.hosting.ovh.net`),
+  and if needed `FTP_DIR` (default `/germ/`) and `FTP_PROTOCOL` (default
+  `ftp`: OVH Perso refuses FTPS);
+- secrets:
+  - `FTP_USERNAME`, `FTP_PASSWORD`;
+  - `APP_SECRET`: a long random string;
+  - `GERM_ADMIN_PASSWORD_HASH`: computed with `php bin/console security:hash-password`;
+  - `DATABASE_URL`, of the form
+    `mysql://USER:PASSWORD@SERVER:3306/DATABASE?serverVersion=8.4.0&charset=utf8mb4`.
+    Beware, OVH's Databases screen is misleading: the server is the value of
+    the "Database name" column (`USER.mysql.db`), the database bears the
+    user's name, and "Server address" (`mysql3xx.eu0xx`) is not used to
+    connect. A special character in the password is written encoded, for
+    instance `%40` for `@`;
+  - optional: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, which are rather
+    entered in the application (see below);
+  - `DEPLOIEMENT_JETON`: a random string of at least 32 characters, for
+    instance obtained with `openssl rand -hex 32`.
 
-Ensuite, chaque push sur `main` lance les tests puis, s'ils passent, envoie
-l'application par FTP et passe les migrations de la base (la CI appelle
-`/_deploiement/migrations` avec le jeton). Tant que la configuration est
-incomplète, l'étape « Vérification de la configuration » du déploiement
-échoue en indiquant ce qui manque. Pour relancer un déploiement sans
-commit : onglet **Actions › Tests et déploiement › Run workflow**.
+Then, each push to `main` runs the tests and, if they pass, uploads the
+application by FTP and runs the database migrations (the CI calls
+`/_deploiement/migrations` with the token). As long as the configuration is
+incomplete, the deployment's "Configuration check" step fails, saying what
+is missing. To run a deployment again without a commit: **Actions › Tests
+and deployment › Run workflow** tab.
 
-Enfin, dans l'espace client OVH, **Tâches planifiées - Cron** : ajouter
-`germ/bin/cron.php`, langage PHP 8.3, toutes les heures. Elle relit les
-Google Sheets des trimestres en cours. Le résultat du dernier passage est
-affiché dans **Paramètres › Tâche horaire**. OVH désactive une tâche après 10
-échecs d'affilée : une erreur de synchronisation y est notée sans faire
-échouer la tâche. Après une désactivation, réactivez-la dans l'onglet Cron.
+Finally, in the OVH customer area, **Scheduled tasks - Cron**: add
+`germ/bin/cron.php`, language PHP 8.3, every hour. It reads the Google
+Sheets of the current quarters again. The result of the last run is shown
+in **Settings › Hourly task**. OVH disables a task after 10 failures in a
+row: a synchronisation error is noted there without failing the task. After
+it has been disabled, re-enable it in the Cron tab.
 
-## Connexion à Google Sheets
+## Connecting to Google Sheets
 
-L'application lit et modifie les Google Sheets du planning avec le compte
-Google de leur propriétaire. Une fois, sur https://console.cloud.google.com :
+The application reads and edits the schedule's Google Sheets with their
+owner's Google account. Once, on https://console.cloud.google.com:
 
-1. Créer un projet, par exemple « germ ».
-2. **API et services › Bibliothèque** : activer **Google Sheets API** et
+1. Create a project, for instance "germ".
+2. **APIs & Services › Library**: enable **Google Sheets API** and
    **Google Picker API**.
-3. **Écran de consentement OAuth** : type « Externe », nom « germ », votre
-   adresse. Puis **publier l'application** (statut « En production ») : en
-   statut « Test », Google invalide l'autorisation au bout de 7 jours. Google
-   affichera un avertissement « application non validée » à la connexion :
-   c'est normal pour une application que vous êtes seul à autoriser.
-4. **Identifiants › Créer › ID client OAuth**, type « Application Web », avec
-   ces URI de redirection autorisés :
+3. **OAuth consent screen**: type "External", name "germ", your address.
+   Then **publish the app** (status "In production"): in "Testing" status,
+   Google invalidates the authorisation after 7 days. Google will show an
+   "unverified app" warning when connecting: that is normal for an app only
+   you authorise.
+4. **Credentials › Create › OAuth client ID**, type "Web application", with
+   these authorised redirect URIs:
    - `https://germ.beauvivre.fr/google/retour`
    - `http://localhost:8000/google/retour`
-5. Dans l'application, page **Paramètres**, rubrique « Identifiants de
-   l'application Google » : coller l'ID client et le code secret. Le secret
-   est chiffré en base avec une clé tirée d'`APP_SECRET` (si `APP_SECRET`
-   change, il faut le ressaisir) et n'est jamais réaffiché. Changer d'ID
-   client déconnecte le compte Google.
-
-   À défaut, l'application prend `GOOGLE_CLIENT_ID` et `GOOGLE_CLIENT_SECRET`
-   de la configuration du serveur (facultatif).
-6. **Identifiants › Créer › Clé API**, limitée à Google Picker API et, côté
-   sites web, à `https://germ.beauvivre.fr/*` (et `http://localhost:8000/*`).
-   La coller dans le champ « Clé API » des mêmes identifiants. Elle n'est pas
-   secrète : le navigateur la reçoit pour ouvrir le sélecteur.
-
-Ensuite, page **Trimestres** : **Connecter le compte Google**, puis **Choisir
-dans Google Drive** le Sheet du trimestre et le relier. Le Sheet ne
-crée jamais de personne : il ne place que celles que germ connaît déjà. Un nom
-inconnu est signalé dans « À vérifier », où l'on peut créer la personne,
-associer ce nom à une personne existante, ou l'écarter (une note, un horaire).
-
-### Remplir le planning
-
-Sur la page Planning d'un trimestre, **Proposer un remplissage** cherche qui
-mettre aux places libres des samedis à venir, pour tous les postes de la page
-Postes. Chacun n'est proposé que pour ses rôles, dans son lieu, une seule fois par jour, en
-évitant les samedis rapprochés et en partageant les services, trimestre
-précédent compris. Les samedis de retraite sont laissés vides.
-
-La proposition est modifiable et rien n'est écrit avant la validation. Les noms
-déjà présents dans le Sheet ne sont jamais remplacés. Les absences ne sont pas
-encore gérées : il faut les corriger dans l'aperçu.
-
-### Rappels WhatsApp
-
-L'application envoie les rappels avec l'API WhatsApp Cloud de Meta. Une fois,
-sur https://developers.facebook.com :
-
-1. Créer une application de type « Business » et y ajouter **WhatsApp**.
-2. Ajouter un numéro de téléphone dédié à l'envoi, avec le nom affiché
-   de l'église, **Eglise Adventiste du Septième Jour de Nantes** (Meta le valide : dans WhatsApp Manager ›
-   Numéros de téléphone › Profil › Nom affiché › Modifier), et un moyen de paiement : Meta facture
-   chaque message. Dans les messages, l'assistant se présente sous le petit nom
-   **Onésime** et dit qu'il est un assistant, pour qu'on ne le prenne pas pour
-   un membre de l'église.
-3. Dans les paramètres de l'entreprise, créer un **utilisateur système** qui a
-   accès à l'application, au compte WhatsApp **et au compte de messagerie**, et
-   générer un jeton permanent avec les autorisations
-   `whatsapp_business_messaging` et `whatsapp_business_management`.
-4. Dans l'application, page **Paramètres › WhatsApp** : saisir l'identifiant du
-   numéro (Phone number ID), celui du compte (« ID du compte de messagerie »)
-   et le jeton, chiffré en base comme le secret Google.
-5. Ouvrir **Paramètres › Messages de l'assistant**, puis chaque message et,
-   sous « Sur chaque canal », **Soumettre à Meta** : le modèle (`rappel_planning`
-   pour le rappel) est créé avec ses boutons. Une fois approuvé (l'état
-   s'affiche sur la même page), envoyer un essai depuis Paramètres › WhatsApp.
-
-Voir « Messages de l'assistant » plus bas pour modifier les textes.
-
-**Pour un premier essai, sans attendre :** Meta fournit un numéro de test
-gratuit et un jeton temporaire (24 heures) dans **WhatsApp › Configuration de
-l'API**. Ajoutez votre numéro dans la liste « À », puis saisissez dans
-Paramètres le modèle `hello_world`, l'identifiant du numéro de test et ce
-jeton. L'essai envoie alors le message « Hello World » de Meta, en anglais.
-Remettez `rappel_planning` une fois votre modèle approuvé.
-
-Ensuite, le lien **Rappels** de chaque samedi du planning montre les messages
-avant l'envoi. Seules les personnes qui ont un numéro et dont l'accord est
-coché dans **Personnes** peuvent en recevoir.
-
-**Recevoir les réponses**, sur le site en ligne seulement (Meta doit pouvoir
-l'appeler en HTTPS) :
-
-1. Dans **Paramètres › WhatsApp › Réception des messages**, saisir la clé
-   secrète de l'application Meta. L'application crée un jeton de vérification.
-2. Chez Meta, **WhatsApp › Configuration** : coller l'URL de rappel
-   (`/webhook/whatsapp`) et le jeton, valider, puis s'abonner au champ
-   `messages`.
-3. Dans **Paramètres › Informations légales**, saisir les coordonnées
-   du responsable des données : la page publique `/confidentialite` s'ouvre.
-   Donner son adresse à Meta (Paramètres de l'app › Général). Au même endroit,
-   le directeur de la publication et l'hébergeur (nom, adresse, téléphone)
-   ouvrent la page des mentions légales, `/mentions-legales`, dont l'éditeur
-   est le responsable des données ; le pied des pages publiques y mène.
-4. Publier l'application Meta : avant, les vraies réponses ne sont pas
-   transmises.
-
-Les messages WhatsApp sont effacés au bout d'un an par la tâche horaire
-(`bin/cron.php`), comme l'annonce cette page : la tâche doit être active.
-
-Les messages arrivent dans la page **Messages**, et la page des rappels indique
-s'ils sont remis, lus ou refusés. Une notification sans signature valable est
-refusée.
-
-Si l'expéditeur n'est pas connu, la page **Messages** propose dans « À
-vérifier » de créer la personne ou de l'associer à une fiche existante, qui
-reçoit alors son numéro. L'accord pour recevoir des rappels se coche à part.
-
-Les boutons du rappel (« Je confirme », « Je ne suis plus disponible »), ou une
-réponse courte comme « oui » ou « je ne peux pas », changent le statut de la personne dans la page Planning. Un désistement
-est aussi signalé dans « À vérifier ». Les autres messages sont à lire par le
-responsable. L'application ne répond pas et ne modifie pas le Google Sheet.
-Un modèle déjà approuvé sans boutons continue de marcher.
-
-### Messages de l'assistant
-
-**Paramètres › Messages de l'assistant** liste les messages envoyés : rappel,
-lien des disponibilités, services du trimestre, demande de remplacement et
-réponse aux messages écrits. Chacun a **un seul texte, le même sur tous les
-canaux**. L'enregistrer le publie partout :
-
-- e-mail et Telegram : le nouveau texte part tout de suite ;
-- WhatsApp : il est soumis à Meta comme modèle. Jusqu'à l'approbation,
-  WhatsApp envoie l'ancien texte. La page montre l'état chez Meta et, s'il a
-  fallu attendre (modèle en cours de vérification), le bouton pour soumettre
-  plus tard. Meta limite un modèle approuvé à une modification par 24 heures
-  et 10 par 30 jours.
-
-Les variables `{{1}}`, `{{2}}`… (prénom, date, postes…) sont vérifiées pour
-tous les canaux à la fois, ainsi que les règles de Meta : pas de variable au
-début ni à la fin, pas deux variables collées, 1 024 caractères au plus.
-L'aperçu montre le message sur chaque canal pendant la saisie. Les boutons ne
-se modifient pas : germ comprend ces réponses. « Rétablir le texte de départ »
-revient au texte livré avec l'application. Les textes ne nomment pas
-l'église : l'appartenance religieuse est une donnée sensible.
-
-Un nouveau canal s'ajoute avec une classe qui implémente
-`App\Messagerie\Canaux\CanalDeMessages` (reconnue toute seule), un aperçu
-dans `templates/settings/messages/preview/<code>.html.twig`, et son envoi
-dans `Messagerie`.
-
-### Messages par e-mail
-
-Chaque personne choisit dans sa fiche (**Personnes › Messages du planning**)
-de recevoir les messages par **WhatsApp** (par défaut), par **e-mail** ou par
-**Telegram**. Par
-e-mail, elle reçoit les mêmes textes (rappels, lien des disponibilités,
-services du trimestre, demandes de remplacement), sans modèle à faire
-approuver ni coût par message. L'e-mail part par `MAILER_DSN` et `MAILER_FROM` (chez OVH, le code de retour -1 de sendmail, illisible pour PHP alors que l'e-mail est parti, compte comme un envoi : voir `TransportSendmailOvh`),
-comme les invitations.
-
-Les boutons deviennent des liens personnels vers `/reponse/…` : un jeton
-aléatoire, dont seule l'empreinte est gardée. Ouvrir le lien ne change rien,
-car certaines messageries ouvrent les liens pour les vérifier : la page demande
-de confirmer d'un bouton. La suite est la même que par WhatsApp (désistement et
-demande de remplacement, première personne qui accepte, etc.). Une adresse
-e-mail ne donne pas accès à germ : seul un admin se connecte.
-
-### Invitation à choisir ses messages
-
-Dans la fiche d'une personne, renseigner son e-mail et cocher « Envoyer à cette
-adresse une invitation… ». Elle reçoit un lien pour elle seule (`/inscription/…`,
-valable 30 jours, seule l'empreinte du jeton est gardée), où elle choisit son
-canal parmi ceux que germ peut utiliser (WhatsApp et Telegram seulement s'ils
-sont configurés). Pour WhatsApp, son numéro et son accord sont obligatoires ;
-pour Telegram, la page lui donne ensuite le bouton qui ouvre le bot. Elle peut
-revenir changer ses choix tant que le lien est valable. Ce n'est pas un compte :
-elle ne se connecte pas à germ.
-
-### Messages écrits au bot : liens personnels
-
-Le bot ne sait pas répondre aux messages écrits (WhatsApp ou Telegram). Ils restent dans Messages pour les responsables, et la personne reçoit, au plus une fois par heure, une réponse avec deux liens personnels valables 30 jours :
-
-- « Mes prochains services » (`/mes-services/…`) : ses services à venir, chacun avec « Je ne peux pas ». Comme le bouton du rappel, cela libère la place, prévient le responsable (alerte) et propose la place aux personnes disponibles ;
-- « Modifier mes réglages » (`/mon-compte/…`) : la même page que l’invitation par e-mail (canal, téléphone, Telegram).
-
-Les réponses courtes (« oui », « tout est bon »…) et les réponses aux demandes de remplacement n’appellent pas ces liens.
-
-Par e-mail, on ne peut pas écrire au bot : **chaque e-mail** envoyé à un
-bénévole (rappel, disponibilités, remplacement, simple mot) porte ces deux
-liens en pied de message.
-
-### Agenda personnel
-
-Chaque personne peut abonner son agenda (Google Agenda, iPhone, Mac, Outlook)
-à ses services : section « Mes services dans mon agenda » de sa page « Mes
-prochains services » et de sa page « Modifier mes réglages », ou lien à copier sur sa fiche dans **Personnes**.
-
-- Flux iCal `/agenda/{id}/{jeton}.ics`, relu par l'agenda toutes les quelques
-  heures : services des deux derniers mois et à venir, avec l'heure de
-  l'événement (deux heures) ou sur la journée sans heure. « Pas encore
-  confirmé » s'affiche comme provisoire ; un service dont la personne s'est
-  désistée disparaît.
-- Le lien ne périme pas. Son jeton n'est pas stocké : c'est une signature de
-  l'identifiant et d'une version (`APP_SECRET`). « Crée un nouveau lien »
-  change la version : l'ancien lien ne marche plus. Changer `APP_SECRET`
-  casse tous les liens d'agenda.
-
-### Inscription libre
-
-Un bénévole peut demander lui-même à recevoir les messages, sans compte, dans le formulaire de la page d’accueil publique (section « Recevoir les messages du planning », `/#rejoindre` ; l’ancienne adresse `/rejoindre` y mène). Il donne son nom et son e-mail ; la demande apparaît en tête de la page Personnes. L’admin choisit la fiche correspondante (proposée d’office si le nom est connu) ou en crée une, puis valide : l’adresse est enregistrée et l’invitation à choisir ses messages part. Refuser efface la demande sans écrire.
-
-La page répond la même chose que l’adresse soit connue ou non, accepte 5 demandes par heure et par adresse IP, et écarte les robots par un champ invisible. Une demande non traitée est effacée au bout de 90 jours.
-
-### Messages par Telegram
-
-Troisième canal possible, gratuit et sans modèle à faire approuver :
-
-1. Dans Telegram, ouvrir **@BotFather**, envoyer `/newbot`, choisir un nom
-   (« Onésime, planning ») et un identifiant qui finit par `bot`.
-2. Coller le jeton donné dans **Paramètres › Telegram** et cliquer sur « Relier
-   le bot Telegram ». germ lit le nom du bot et demande à Telegram d'envoyer les
-   réponses à `/webhook/telegram`, avec un secret aléatoire vérifié à chaque
-   appel. Le jeton est chiffré dans les réglages, comme ceux de WhatsApp.
-3. Dans la fiche d'une personne, « Créer le lien Telegram » donne un lien
-   `https://t.me/<bot>?start=…`, valable 30 jours, à lui transmettre. En
-   l'ouvrant et en appuyant sur « Démarrer », la personne relie sa conversation
-   à sa fiche, et ses messages passent par Telegram. Écrire `/stop` au bot la
-   délie.
-
-Les boutons (« Je confirme », « Je le remplace »…) sont sous les messages ; un
-clic n'est accepté que depuis la conversation de la personne à qui le message
-a été envoyé. Un texte écrit au bot par une personne reliée arrive dans la page
-**Messages** (marqué « Telegram ») ; celui d'une conversation inconnue n'est pas
-gardé.
-
-### Outils de développement
-
-Avec `GERM_OUTILS_DEV=1` (le cas en développement), la page Paramètres
-propose **Réinitialiser les données de test** : remplace trimestres, planning,
-personnes, départements et alertes par les données de démonstration (les mêmes
-que `germ:demo`), garde les postes, les identifiants et le compte Google, ne
-touche pas aux Google Sheets. Les comptes `admin@example.com` et
-`claire@example.org` (mot de passe `password`) n'ont ce mot de passe qu'en
-développement ; ailleurs, ces fiches n'en ont pas, et on se connecte avec le
-compte de secours. Sur l'hébergement, l'activer en ajoutant la variable
-`GERM_OUTILS_DEV` = `1` dans l'environnement GitHub `beauvivre`, puis en
-redéployant ; à retirer avant d'y mettre de vraies données.
-
-### Personnes, rôles et postes
-
-- **Prénom et nom de famille** : obligatoires pour enregistrer une fiche, une
-  demande d'inscription ou un compte de responsable. Le **nom du planning**,
-  celui du Google Sheet, en est tiré : le prénom (« LÉA ») ; s'il est pris, le
-  prénom et l'initiale (« LÉA D. ») ; sinon le nom entier. Une fiche garde son
-  nom du planning tant qu'il est l'un de ceux-là ; s'il change, l'ancien reste
-  dans les autres orthographes. Une fiche créée d'après le Sheet ou un message
-  est « à compléter » dans la liste : son nom est proposé comme prénom. Les
-  messages saluent par le prénom ; les listes montrent le prénom et le nom.
-- **Lieux et événements** : chaque semaine du Sheet (une colonne par samedi)
-  compte plusieurs événements : culte du samedi matin, samedi après-midi,
-  dimanche, mercredi soir à Nantes, cultes de Nord Loire et des Brouzils. Un
-  événement a un lieu, un jour (samedi + décalage) et une section du Sheet : la
-  ligne qui l'ouvre (« EN SEMAINE », « MERCREDI* ») ; sans section, ses lignes
-  sont en haut, avec le culte. Sous « EN SEMAINE » et « MERCREDI », la ligne du
-  libellé porte les dates et les noms sont sur la ligne du dessous.
-- Chaque personne a un **lieu de culte** (Nantes par défaut). Elle n'est
-  proposée, au remplissage comme pour un remplacement, qu'aux postes de ses
-  rôles et dont l'événement est dans son lieu. Les disponibilités, demandées
-  par samedi, valent pour toute la semaine.
-
-- Page **Postes** : ajouter, modifier ou supprimer une tâche. Un poste a un
-  événement, un rôle (sonorisation, prise de parole…) dont il prend le nom, le
-  libellé de sa ligne dans le Sheet (colonne B, dans la section de
-  l'événement) et un nombre de personnes par semaine. Plusieurs postes peuvent
-  demander le même rôle : les deux « Prise de parole », à Nord Loire et aux
-  Brouzils, puisent chacun dans les personnes de leur lieu qui ont ce rôle. Sonorisation, Diaporama et Vidéo
-  existent au départ. Des postes de même libellé se partagent la case : pour
-  « DIAPORAMAS PROD. VIDÉO », le premier nom est au diaporama, le deuxième à la
-  vidéo ; un tiret sur la première ligne laisse le diaporama libre. À la synchronisation suivante, un nouveau poste
-  importe sa ligne ; les noms qu'il ne connaît pas vont dans « À vérifier ».
-- Page **Personnes** : la liste, 25 par page, se filtre par nom (ou autre
-  orthographe, sans tenir compte des accents) et par rôle. On y ajoute, modifie ou supprime une personne, ses autres
-  orthographes, son téléphone, son lieu et ses rôles, c'est-à-dire ce qu'elle sait faire. Une
-  personne placée dans le Sheet sans avoir le rôle est signalée dans « À
-  vérifier » : on lui ajoute le rôle, ou on la garde à cette place sans le lui
-  donner. L'application, elle, refuse de la prendre comme remplaçante.
-
-Le téléphone est gardé au format international et ouvre une conversation
-WhatsApp depuis la liste.
-
-### Adresses et carte des personnes
-
-Une fiche peut porter une **adresse postale** (trois champs : numéro et rue,
-code postal, commune) et des **coordonnées GPS**. L'adresse se saisit aussi,
-facultative, sur la page de l'invitation et de « Modifier mes réglages », et à
-la création d'un compte de responsable. Si seule la commune est saisie, germ
-demande à l'IGN son code postal et le remplit s'il n'y en a qu'un ; un code
-postal seul donne de même sa commune. Sinon (Nantes a quatre codes postaux,
-44470 couvre trois communes), un message sous le champ demande de le préciser.
-Un code postal étranger, ou un service qui ne répond pas, ne bloque rien. À l'enregistrement, une nouvelle adresse (ou une adresse dont les champs GPS
-sont laissés vides) est envoyée au service de géocodage de l'IGN
-(`data.geopf.fr`, Base Adresse Nationale, gratuit et sans clé) : seule
-l'adresse part, jamais le nom. Des coordonnées saisies ou corrigées à la main
-l'emportent ; sans adresse, les coordonnées s'effacent. Une adresse non
-trouvée, ou un service qui ne répond pas, n'empêche pas d'enregistrer : un
-message le signale.
-
-La page **Personnes** a deux présentations, **Liste** et **Carte**, qui
-gardent les mêmes filtres (nom, rôle). La carte (super admins seulement) place
-toutes les personnes du filtre sur le plan d'OpenStreetMap (Leaflet, copié dans
-`assets/vendor/leaflet`), avec leur nom, leur adresse, leurs rôles et un lien
-vers leur fiche. **L'église** y est marquée d'une croix : sa position vient de
-l'adresse postale des Paramètres (Informations légales), géocodée par
-l'IGN une fois, puis gardée tant que l'adresse ne change pas (si l'adresse
-commence par le nom de l'association, ses seules lignes chiffrées servent). Le
-navigateur ne demande à OpenStreetMap que les tuiles affichées. La carte liste
-aussi les adresses sans coordonnées. Depuis une fiche, « voyez la personne sur
-la carte » centre la carte sur elle. L'ancienne adresse `/carte` y mène.
-
-### Connexion
-
-Seules les personnes du **groupe admin** se connectent, sur `/connexion`, avec
-leur e-mail et leur mot de passe. On y entre seulement par une **invitation**
-(ci-dessous), depuis la page **Responsables** (bouton à côté de « Ajouter
-une personne ») ou depuis la fiche de la personne (« Inviter comme
-responsable », son adresse proposée) : chacun choisit son mot de passe, que
-personne d'autre ne connaît. La page Responsables liste le groupe admin et les
-invitations en attente. Sur la fiche d'un admin, on change son département ;
-« Déclasser en simple membre » (sur sa fiche ou sur la page Responsables) le
-retire du groupe : son mot de passe est effacé, ses sessions sont fermées et
-ses invitations annulées ; sa fiche reste. Garde-fou : un responsable ne se
-déclasse pas lui-même (ni « Déclasser », ni changement de son département, ni
-suppression de sa fiche, ni invitation à sa propre adresse) ; un autre super
-admin le fait pour lui. Cinq essais manqués bloquent
-l'identifiant un quart d'heure.
-
-### Responsables de département et super admins
-
-Un admin **sans département** est **super admin** : il a tout l'outil, comme
-avant (les admins existants le restent). Un admin **rattaché à un
-département** ne fait que remplir le planning de ses postes :
-
-- au **Planning**, il ne voit que les postes de son département, et les
-  alertes qui les concernent ; il peut « Proposer un remplissage », limité à
-  ces postes (même une saisie forgée n'écrit rien d'autre) ;
-- il n'a ni Personnes, ni Postes, ni Trimestres, ni Messages, ni Paramètres,
-  ni les actions du trimestre (synchroniser, relier, délier, préparer,
-  rappels) : ces pages répondent 403. Il change son mot de passe par « Mot de
-  passe oublié ? ».
-
-Les départements se créent, se renomment et se suppriment sur la page
-**Postes** (section Départements). Le département d'un poste se choisit sur le
-poste ; celui d'un responsable, dans son invitation ou ensuite sur sa fiche
-(Groupe admin). Un département qui a encore des responsables ne se supprime pas :
-sans département, ils deviendraient super admins. Supprimer un département
-annule les invitations en attente vers lui, et ses postes n'ont plus de
-département (seuls les super admins les remplissent). Changer le département
-d'un responsable ferme ses sessions. Le compte de secours `admin` est super
-admin. Les départements créés sont aussi proposés pour la colonne A des
-Google Sheets vierges (Paramètres).
-
-**Inviter un responsable** (en bas de la page Personnes, ou sur sa fiche) : saisissez son
-e-mail, et éventuellement sa fiche s'il en a déjà une. Il reçoit un lien pour
-lui seul, à usage unique et valable 24 heures, pour créer son compte : il
-choisit son mot de passe (et son nom, si la fiche est nouvelle) et rejoint le
-groupe admin. Les invitations en attente s'annulent depuis la même page ; en
-renvoyer une rend la précédente inutilisable.
-
-**Mot de passe oublié ?** sur la page de connexion envoie à un admin un
-e-mail avec un lien à usage unique, valable une heure (3 e-mails par heure au
-plus ; rien n'est envoyé, ni signalé, pour une adresse inconnue). En
-production, les e-mails partent par la fonction `mail()` d'OVH ; pour un
-serveur SMTP, ajouter le secret `MAILER_DSN` (par exemple
-`smtp://adresse:motdepasse@ssl0.ovh.net:465`) dans l'environnement GitHub
-`beauvivre`. L'adresse d'envoi est la variable `MAILER_FROM`
-(`germ@beauvivre.fr` par défaut).
-
-Le compte de secours `admin` (mot de passe dont l'empreinte est
-`GERM_ADMIN_PASSWORD_HASH`) marche toujours sur le même formulaire : pour
-créer le premier admin, ou si plus personne ne se souvient de son mot de passe.
-
-### Délier un trimestre de son Google Sheet
-
-En bas de la page Planning, **Délier ce planning de son Google Sheet** :
-le planning reste dans germ tel quel (rappels, confirmations, remplacements,
-remplissage automatique compris), mais germ ne lit plus le fichier et n'y
-écrit plus rien. Le fichier n'est pas supprimé. Le trimestre garde ses dates :
-aucun autre trimestre ne peut être créé sur la même période.
-
-Un trimestre délié peut ensuite être **relié à un autre Google Sheet**, au même
-endroit de la page Planning : le fichier choisi est lu entièrement et devient
-la source du planning (son contenu remplace le planning de germ ; les samedis
-absents du fichier disparaissent). Si le fichier ne peut pas être lu, ou si ses
-dates sont celles d'un autre trimestre, rien ne change. Le trimestre suivant d'un
-trimestre délié se crée en Google Sheet vierge, depuis la page Trimestres.
-
-### Trimestre suivant
-
-Sur la page Planning d'un trimestre, **Préparer …** crée le Google Sheet du
-trimestre suivant (par exemple `PLANNING-2027-T2-AVRIL-MAI-JUIN`). Le bouton
-apparaît deux mois avant le début de ce trimestre ; à tout moment, la page
-Trimestres propose aussi **Reprendre …** le trimestre d'avant (s'il est relié),
-à côté de « Créer un Google Sheet vierge » :
-
-- même mise en page, mêmes responsables (colonne A) et mêmes libellés
-  (colonne B) ;
-- titre « PLANNING AVRIL MAI JUIN 2027 » ;
-- samedis du nouveau trimestre (une colonne est ajoutée ou retirée s'il y en a
-  13 ou 14), et les lignes de dates de la semaine (dimanche, mercredi…)
-  recalées de la même façon ;
-- grille vidée sous les samedis, cellules fusionnées de la grille défaites ;
-  les couleurs de fond sont gardées, à revoir à la main ;
-- bas de page gardé tel quel (vacances scolaires à mettre à jour).
-
-Sans trimestre de départ, la page Trimestres propose **Créer un Google Sheet
-vierge** pour le prochain trimestre civil qui n'en a pas encore : la mise en
-page habituelle du planning (`src/Planning/Quarter/BlankTemplate.php`), les
-dates et une grille vide. Le département de chaque ligne (colonne A)
-se choisit dans la page **Paramètres**. Le nom de l'église et les coordonnées
-du bas de page ne sont pas dans ce dépôt public : il faut les
-saisir une fois dans le Sheet, puis **Préparer …** les reprend chaque trimestre.
-Si l'application ne connaît encore personne, la première synchronisation qui trouve des noms crée les
-personnes : remplissez la grille d'une traite, car les noms inconnus ajoutés
-ensuite sont signalés dans « À vérifier ».
-
-Dans les deux cas, le fichier est créé à la racine du Google Drive du compte connecté et n'est
-partagé avec personne : il faut le ranger et le partager avec les
-responsables (cela éviterait de demander l'accès à tout le Drive).
-
-L'autorisation demandée (`drive.file`) ne donne accès qu'aux fichiers choisis
-dans le sélecteur et à ceux que germ crée. Google ne la classe pas parmi les
-autorisations sensibles, ce qui évite sa procédure de validation. Un Sheet
-relié avant ce changement (autorisation `spreadsheets`) doit être choisi à
-nouveau dans le sélecteur après la reconnexion.
-
-## Préparation automatique des trimestres
-
-La tâche horaire lance aussi les étapes qui préparent le **prochain
-trimestre**, à des dates comptées depuis son premier jour (1er janvier,
-avril, juillet ou octobre) :
-
-| Échéance | Étape | État |
+5. In the application, **Settings** page, "Google application credentials"
+   section: paste the client ID and the client secret. The secret is
+   encrypted in the database with a key derived from `APP_SECRET` (if
+   `APP_SECRET` changes, it must be entered again) and is never shown again.
+   Changing the client ID disconnects the Google account.
+
+   Failing that, the application takes `GOOGLE_CLIENT_ID` and
+   `GOOGLE_CLIENT_SECRET` from the server configuration (optional).
+6. **Credentials › Create › API key**, restricted to Google Picker API and,
+   for websites, to `https://germ.beauvivre.fr/*` (and `http://localhost:8000/*`).
+   Paste it into the "API key" field of the same credentials. It is not
+   secret: the browser receives it to open the picker.
+
+Then, **Quarters** page: **Connect the Google account**, then **Choose in
+Google Drive** the quarter's Sheet and link it. The Sheet never creates a
+person: it only places those germ already knows. An unknown name is flagged
+in "To check", where you can create the person, link this name to an
+existing person, or set it aside (a note, a time).
+
+### Filling the schedule
+
+On a quarter's Schedule page, **Suggest a fill** looks for whom to put in
+the free slots of the coming Saturdays, for all the duties of the Positions
+page. Each person is only suggested for their roles, in their venue, once a
+day at most, avoiding close Saturdays and sharing out the services, previous
+quarter included. Retreat Saturdays are left empty.
+
+The proposal can be edited and nothing is written before it is confirmed.
+Names already in the Sheet are never replaced. Absences are not handled
+yet: they must be corrected in the preview.
+
+### WhatsApp reminders
+
+The application sends reminders with Meta's WhatsApp Cloud API. Once, on
+https://developers.facebook.com:
+
+1. Create an app of type "Business" and add **WhatsApp** to it.
+2. Add a phone number dedicated to sending, with the church's display name,
+   **Eglise Adventiste du Septième Jour de Nantes** (Meta approves it: in
+   WhatsApp Manager › Phone numbers › Profile › Display name › Edit), and a
+   payment method: Meta charges each message. In the messages, the assistant
+   introduces itself by the nickname **Onésime** and says it is an assistant,
+   so that nobody takes it for a church member.
+3. In the business settings, create a **system user** with access to the
+   app, to the WhatsApp account **and to the messaging account**, and
+   generate a permanent token with the `whatsapp_business_messaging` and
+   `whatsapp_business_management` permissions.
+4. In the application, **Settings › WhatsApp** page: enter the number's id
+   (Phone number ID), the account's id ("WhatsApp Business Account ID") and
+   the token, encrypted in the database like the Google secret.
+5. Open **Settings › Assistant messages**, then each message and, under "On
+   each channel", **Submit to Meta**: the template (`rappel_planning` for the
+   reminder) is created with its buttons. Once approved (the state is shown on
+   the same page), send a test from Settings › WhatsApp.
+
+See "Assistant messages" below to change the texts.
+
+**For a first test, without waiting:** Meta provides a free test number and a
+temporary token (24 hours) in **WhatsApp › API Setup**. Add your number to
+the "To" list, then enter in Settings the `hello_world` template, the test
+number's id and this token. The test then sends Meta's "Hello World" message,
+in English. Put `rappel_planning` back once your template is approved.
+
+Then, each Saturday's **Reminders** link on the schedule shows the messages
+before they are sent. Only people who have a number and whose consent is
+ticked in **People** can receive them.
+
+**Receiving replies**, on the live site only (Meta must be able to call it
+over HTTPS):
+
+1. In **Settings › WhatsApp › Receiving messages**, enter the Meta app's
+   secret key. The application creates a verification token.
+2. At Meta, **WhatsApp › Configuration**: paste the callback URL
+   (`/webhook/whatsapp`) and the token, confirm, then subscribe to the
+   `messages` field.
+3. In **Settings › Legal information**, enter the data controller's contact
+   details: the public privacy page (`/en/privacy`) opens. Give its address
+   to Meta (App settings › Basic). In the same place, the publication director
+   and the host (name, address, phone) open the legal notice page
+   (`/en/legal-notice`), whose publisher is the data controller; the footer
+   of the public pages leads to it.
+4. Publish the Meta app: before that, real replies are not forwarded.
+
+WhatsApp messages are erased after a year by the hourly task
+(`bin/cron.php`), as that page announces: the task must be active.
+
+Messages arrive in the **Messages** page, and the reminders page shows
+whether they were delivered, read or refused. A notification without a valid
+signature is refused.
+
+If the sender is not known, the **Messages** page offers in "To check" to
+create the person or to link them to an existing record, which then receives
+their number. Consent to receive reminders is ticked separately.
+
+The reminder's buttons ("I confirm", "I’m no longer available"), or a short
+reply such as "oui" or "je ne peux pas", change the person's status on the
+Schedule page. A withdrawal is also flagged in "To check". Other messages
+are for the coordinator to read. The application does not answer them and
+does not change the Google Sheet. A template already approved without
+buttons keeps working.
+
+### Assistant messages
+
+**Settings › Assistant messages** lists the messages sent: reminder,
+availability link, quarter services, replacement request and reply to
+written messages. Each has **a single text, the same on every channel**.
+Saving it publishes it everywhere:
+
+- e-mail and Telegram: the new text goes out straight away;
+- WhatsApp: it is submitted to Meta as a template. Until it is approved,
+  WhatsApp sends the old text. The page shows the state at Meta and, if it
+  had to wait (template under review), the button to submit later. Meta
+  limits an approved template to one edit per 24 hours and 10 per 30 days.
+
+The variables `{{1}}`, `{{2}}`… (first name, date, duties…) are checked for
+all channels at once, as are Meta's rules: no variable at the start or at
+the end, no two variables side by side, 1,024 characters at most. The
+preview shows the message on each channel while it is typed. The buttons
+cannot be changed: germ understands these answers. "Restore the original
+text" goes back to the text shipped with the application. The texts do not
+name the church: religious affiliation is sensitive data.
+
+A new channel is added with a class that implements
+`App\Messaging\Channels\MessageChannel` (picked up on its own), a preview in
+`templates/settings/messages/preview/<code>.html.twig`, and its sending in
+`Messaging`.
+
+### Messages by e-mail
+
+Each person chooses in their record (**People › Schedule messages**) to
+receive messages by **WhatsApp** (default), by **e-mail** or by
+**Telegram**. By e-mail, they receive the same texts (reminders,
+availability link, quarter services, replacement requests), without a
+template to get approved or a cost per message. The e-mail goes out through
+`MAILER_DSN` and `MAILER_FROM` (at OVH, sendmail's -1 return code, unreadable
+for PHP although the e-mail was sent, counts as sent: see
+`OvhSendmailTransport`), like the invitations.
+
+The buttons become personal links to `/reply/…`: a random token, of which
+only the fingerprint is kept. Opening the link changes nothing, because some
+mail services open links to check them: the page asks to confirm with a
+button. What follows is the same as by WhatsApp (withdrawal and replacement
+request, first person who accepts, etc.). An e-mail address gives no access
+to germ: only an admin logs in.
+
+### Invitation to choose one's messages
+
+In a person's record, fill in their e-mail and tick "Send an invitation to
+this address…". They receive a link for them alone (`/signup/…`, valid 30
+days, only the token's fingerprint is kept), where they choose their channel
+among those germ can use (WhatsApp and Telegram only if they are
+configured). For WhatsApp, their number and consent are required; for
+Telegram, the page then gives them the button that opens the bot. They can
+come back and change their choices as long as the link is valid. It is not
+an account: they do not log in to germ.
+
+### Messages written to the bot: personal links
+
+The bot cannot answer written messages (WhatsApp or Telegram). They stay in
+Messages for the coordinators, and the person receives, at most once an
+hour, a reply with two personal links valid for 30 days:
+
+- "My next services" (`/my-services/…`): their upcoming services, each with
+  "I can’t". Like the reminder's button, this frees the slot, notifies the
+  coordinator (alert) and offers the slot to the available people;
+- "Change my settings" (`/my-account/…`): the same page as the e-mail
+  invitation (channel, phone, Telegram).
+
+Short replies ("oui", "tout est bon"…) and replies to replacement requests do
+not call for these links.
+
+By e-mail, nobody can write to the bot: **every e-mail** sent to a volunteer
+(reminder, availability, replacement, plain word) carries these two links in
+its footer.
+
+### Personal calendar
+
+Each person can subscribe their calendar (Google Calendar, iPhone, Mac,
+Outlook) to their services: "My services in my calendar" section of their
+"My next services" page and of their "Change my settings" page, or a link to
+copy on their record in **People**.
+
+- iCal feed `/calendar/{id}/{token}.ics`, read again by the calendar every
+  few hours: services of the last two months and upcoming ones, with the
+  event's time (two hours) or all day without a time. "Not confirmed yet"
+  shows as tentative; a service the person withdrew from disappears.
+- The link does not expire. Its token is not stored: it is a signature of the
+  id and of a version (`APP_SECRET`). "Create a new link" changes the
+  version: the old link stops working. Changing `APP_SECRET` breaks all the
+  calendar links.
+
+### Open sign-up
+
+A volunteer can ask to receive the messages themselves, without an account,
+in the form on the public home page ("Receive the schedule messages"
+section, `/#rejoindre`; the old `/join` address leads there). They give their
+name and e-mail; the request appears at the top of the People page. The admin
+chooses the matching record (suggested straight away if the name is known)
+or creates one, then approves: the address is saved and the invitation to
+choose one's messages goes out. Refusing erases the request without writing.
+
+The page answers the same whether the address is known or not, accepts 5
+requests per hour per IP address, and keeps robots out with an invisible
+field. A request not handled is erased after 90 days.
+
+### Messages by Telegram
+
+A third possible channel, free and without a template to get approved:
+
+1. In Telegram, open **@BotFather**, send `/newbot`, choose a name
+   ("Onésime, planning") and a username ending in `bot`.
+2. Paste the token given into **Settings › Telegram** and click "Link the
+   Telegram bot". germ reads the bot's name and asks Telegram to send the
+   replies to `/webhook/telegram`, with a random secret checked on each call.
+   The token is encrypted in the settings, like WhatsApp's.
+3. In a person's record, "Create the Telegram link" gives a link
+   `https://t.me/<bot>?start=…`, valid 30 days, to pass on to them. By
+   opening it and pressing "Start", the person links their conversation to
+   their record, and their messages go through Telegram. Writing `/stop` to
+   the bot unlinks them.
+
+The buttons ("I confirm", "I’ll replace them"…) are under the messages; a
+click is only accepted from the conversation of the person the message was
+sent to. A text written to the bot by a linked person arrives in the
+**Messages** page (marked "Telegram"); one from an unknown conversation is
+not kept.
+
+### Development tools
+
+With `GERM_OUTILS_DEV=1` (the case in development), the Settings page offers
+**Reset the test data**: replaces quarters, schedule, people, departments and
+alerts with the demo data (the same as `germ:demo`), keeps the duties, the
+credentials and the Google account, and does not touch the Google Sheets.
+The `admin@example.com` and `claire@example.org` accounts (password
+`password`) only have this password in development; elsewhere, these records
+have none, and you log in with the fallback account. On the hosting, enable
+it by adding the `GERM_OUTILS_DEV` = `1` variable in the `beauvivre` GitHub
+environment, then redeploying; remove it before putting real data there.
+
+### People, roles and positions
+
+- **First name and surname**: required to save a record, a sign-up request
+  or a coordinator account. The **schedule name**, the one in the Google
+  Sheet, is taken from them: the first name ("LÉA"); if it is taken, the
+  first name and the initial ("LÉA D."); otherwise the full name. A record
+  keeps its schedule name as long as it is one of these; if it changes, the
+  old one stays among the other spellings. A record created from the Sheet or
+  from a message is "to be completed" in the list: its name is suggested as
+  the first name. Messages greet people by their first name; lists show the
+  first name and the surname.
+- **Venues and events**: each week of the Sheet (one column per Saturday)
+  holds several events: Saturday morning service, Saturday afternoon,
+  Sunday, Wednesday evening in Nantes, services in Nord Loire and Les
+  Brouzils. An event has a venue, a day (Saturday + offset) and a section of
+  the Sheet: the row that opens it ("EN SEMAINE", "MERCREDI*"); without a
+  section, its rows are at the top, with the service. Under "EN SEMAINE" and
+  "MERCREDI", the label row carries the dates and the names are on the row
+  below.
+- Each person has a **place of worship** (Nantes by default). They are only
+  suggested, when filling as for a replacement, for duties of their roles
+  whose event is in their venue. Availability, asked per Saturday, applies to
+  the whole week.
+
+- **Positions** page: add, edit or delete a task. A duty has an event, a role
+  (sound, preaching…) whose name it takes, the label of its row in the Sheet
+  (column B, in the event's section) and a number of people per week. Several
+  duties can ask for the same role: the two "Prise de parole", in Nord Loire
+  and Les Brouzils, each draw on the people of their venue who have this
+  role. Sound, Slides and Video exist from the start. Duties with the same
+  label share the cell: for "DIAPORAMAS PROD. VIDÉO", the first name is on
+  slides, the second on video; a dash on the first line leaves slides free.
+  On the next synchronisation, a new duty imports its row; the names it does
+  not know go to "To check".
+- **People** page: the list, 25 per page, can be filtered by name (or another
+  spelling, ignoring accents) and by role. There you add, edit or delete a
+  person, their other spellings, their phone, their venue and their roles,
+  that is what they can do. A person placed in the Sheet without having the
+  role is flagged in "To check": you add the role to them, or keep them in
+  that slot without giving it. The application, for its part, refuses to take
+  them as a replacement.
+
+The phone is kept in international format and opens a WhatsApp conversation
+from the list.
+
+### Addresses and people map
+
+A record can carry a **postal address** (three fields: number and street,
+postcode, town) and **GPS coordinates**. The address can also be entered,
+optionally, on the invitation page and on "Change my settings", and when a
+coordinator account is created. If only the town is entered, germ asks IGN
+for its postcode and fills it in if there is only one; a postcode alone
+likewise gives its town. Otherwise (Nantes has four postcodes, 44470 covers
+three towns), a message under the field asks to specify it. A foreign
+postcode, or a service that does not answer, blocks nothing. On saving, a
+new address (or an address whose GPS fields are left empty) is sent to IGN's
+geocoding service (`data.geopf.fr`, Base Adresse Nationale, free and without
+a key): only the address goes out, never the name. Coordinates typed or
+corrected by hand win; without an address, the coordinates are erased. An
+address not found, or a service that does not answer, does not prevent
+saving: a message says so.
+
+The **People** page has two views, **List** and **Map**, which keep the same
+filters (name, role). The map (super admins only) places all the people of
+the filter on the OpenStreetMap plan (Leaflet, copied into
+`assets/vendor/leaflet`), with their name, address, roles and a link to their
+record. **The church** is marked with a cross: its position comes from the
+postal address in Settings (Legal information), geocoded by IGN once, then
+kept as long as the address does not change (if the address starts with the
+association's name, only its lines with numbers are used). The browser only
+asks OpenStreetMap for the tiles shown. The map also lists the addresses
+without coordinates. From a record, "see the person on the map" centres the
+map on them. The old `/map` address leads there.
+
+### Login
+
+Only people of the **admin group** log in, on `/en/login` (`/connexion` in
+French), with their e-mail and password. They only get in through an
+**invitation** (below), from the **Coordinators** page (button next to "Add
+a person") or from the person's record ("Invite as coordinator", their
+address suggested): each chooses their password, which nobody else knows.
+The Coordinators page lists the admin group and the pending invitations. On
+an admin's record, you change their department; "Demote to plain member" (on
+their record or on the Coordinators page) takes them out of the group: their
+password is erased, their sessions are closed and their invitations
+cancelled; their record stays. Safeguard: a coordinator does not demote
+themself (neither "Demote", nor a change of their department, nor deleting
+their record, nor an invitation to their own address); another super admin
+does it for them. Five failed attempts block the username for a quarter of
+an hour.
+
+### Department coordinators and super admins
+
+An admin **without a department** is a **super admin**: they have the whole
+tool, as before (existing admins remain so). An admin **attached to a
+department** only fills the schedule of their duties:
+
+- on the **Schedule**, they only see the duties of their department, and the
+  alerts about them; they can "Suggest a fill", limited to these duties (even
+  a forged input writes nothing else);
+- they have neither People, nor Positions, nor Quarters, nor Messages, nor
+  Settings, nor the quarter's actions (sync, link, unlink, prepare,
+  reminders): these pages answer 403. They change their password through
+  "Forgot your password?".
+
+Departments are created, renamed and deleted on the **Positions** page
+(Departments section). A duty's department is chosen on the duty; a
+coordinator's, in their invitation or later on their record (Admin group). A
+department that still has coordinators cannot be deleted: without a
+department, they would become super admins. Deleting a department cancels
+the pending invitations to it, and its duties no longer have a department
+(only super admins fill them). Changing a coordinator's department closes
+their sessions. The `admin` fallback account is a super admin. The
+departments created are also offered for column A of blank Google Sheets
+(Settings).
+
+**Invite a coordinator** (at the bottom of the People page, or on their
+record): enter their e-mail, and possibly their record if they already have
+one. They receive a link for them alone, single-use and valid 24 hours, to
+create their account: they choose their password (and their name, if the
+record is new) and join the admin group. Pending invitations are cancelled
+from the same page; sending one again makes the previous one unusable.
+
+**Forgot your password?** on the login page sends an admin an e-mail with a
+single-use link, valid for an hour (3 e-mails per hour at most; nothing is
+sent, nor reported, for an unknown address). In production, e-mails go out
+through OVH's `mail()` function; for an SMTP server, add the `MAILER_DSN`
+secret (for instance `smtp://address:password@ssl0.ovh.net:465`) in the
+`beauvivre` GitHub environment. The sender address is the `MAILER_FROM`
+variable (`germ@beauvivre.fr` by default).
+
+The `admin` fallback account (whose password's hash is
+`GERM_ADMIN_PASSWORD_HASH`) always works on the same form: to create the
+first admin, or if nobody remembers their password any more.
+
+### Unlinking a quarter from its Google Sheet
+
+At the bottom of the Schedule page, **Unlink this schedule from its Google
+Sheet**: the schedule stays in germ as it is (reminders, confirmations,
+replacements, automatic filling included), but germ no longer reads the file
+and writes nothing to it any more. The file is not deleted. The quarter keeps
+its dates: no other quarter can be created on the same period.
+
+An unlinked quarter can then be **linked to another Google Sheet**, in the
+same place on the Schedule page: the chosen file is read entirely and becomes
+the schedule's source (its content replaces germ's schedule; Saturdays
+missing from the file disappear). If the file cannot be read, or if its
+dates are those of another quarter, nothing changes. The quarter after an
+unlinked quarter is created as a blank Google Sheet, from the Quarters page.
+
+### Next quarter
+
+On a quarter's Schedule page, **Prepare …** creates the next quarter's
+Google Sheet (for instance `PLANNING-2027-T2-AVRIL-MAI-JUIN`). The button
+appears two months before that quarter starts; at any time, the Quarters
+page also offers **Take over …** the previous quarter (if it is linked), next
+to "Create a blank Google Sheet":
+
+- same layout, same coordinators (column A) and same labels (column B);
+- title "PLANNING AVRIL MAI JUIN 2027";
+- the new quarter's Saturdays (a column is added or removed if there are 13
+  or 14), and the week's date rows (Sunday, Wednesday…) realigned the same
+  way;
+- grid emptied under the Saturdays, merged cells of the grid undone; the
+  background colours are kept, to be reviewed by hand;
+- footer kept as it is (school holidays to update).
+
+Without a starting quarter, the Quarters page offers **Create a blank Google
+Sheet** for the next calendar quarter that does not have one yet: the
+schedule's usual layout (`src/Planning/Quarter/BlankTemplate.php`), the dates
+and an empty grid. The department of each row (column A) is chosen on the
+**Settings** page. The church's name and the footer's contact details are
+not in this public repository: they must be entered once in the Sheet, then
+**Prepare …** takes them over each quarter. The Sheet never creates people:
+create them in germ first, otherwise their names are flagged in "To check".
+
+In both cases, the file is created at the root of the connected account's
+Google Drive and is shared with nobody: it must be filed and shared with the
+coordinators (that avoids asking for access to the whole Drive).
+
+The permission asked for (`drive.file`) only gives access to the files chosen
+in the picker and to those germ creates. Google does not class it among the
+sensitive permissions, which avoids its verification procedure. A Sheet
+linked before this change (`spreadsheets` permission) must be chosen again in
+the picker after reconnecting.
+
+## Automatic quarter preparation
+
+The hourly task also runs the steps that prepare the **next quarter**, on
+dates counted from its first day (1 January, April, July or October):
+
+| Due | Step | State |
 |---|---|---|
-| J-90 | créer le Google Sheet (copie du trimestre précédent s'il est relié, sinon vierge) ; une alerte et un e-mail aux admins donnent son lien, à ranger dans le Drive et à partager | programmée |
-| J-30 | envoyer (WhatsApp, e-mail ou Telegram) à chaque bénévole le lien de ses disponibilités | programmée |
-| J-15 | remplir le planning avec les disponibilités (sans réponse : disponible) et l'écrire dans le Google Sheet ; les places restées vides sont signalées | programmée |
-| J-15 | envoyer à chaque personne placée ses services du trimestre, avec « Tout est bon » et un lien vers ses disponibilités | programmée |
+| D-90 | create the Google Sheet (copy of the previous quarter if it is linked, otherwise blank); an alert and an e-mail to the admins give its link, to file in the Drive and share | programmed |
+| D-30 | send (WhatsApp, e-mail or Telegram) each volunteer the link to their availability | programmed |
+| D-15 | fill the schedule with the availability (no answer: available) and write it to the Google Sheet; the slots left empty are flagged | programmed |
+| D-15 | send each placed person their services for the quarter, with "All good" and a link to their availability | programmed |
 
-- Chaque étape ne se fait qu'une fois. Son état (fait, erreur, date passée)
-  est affiché sur la page **Trimestres**, avec un bouton pour la lancer à la
-  main.
-- Une étape manquée (tâche horaire arrêtée) est rattrapée pendant 7 jours ;
-  au-delà, elle attend qu'un responsable la lance.
-- Une étape en erreur arrête les suivantes et est relancée à chaque passage ;
-  l'erreur s'affiche aussi dans Paramètres › Tâche horaire.
-- L'automatisme est **suspendu par défaut** : l'activer sur la page
-  Trimestres. Il commande aussi les rappels automatiques.
-- Un seul Google Sheet par période : un Sheet dont les dates sont déjà celles
-  d'un autre trimestre n'est pas relié.
+- Each step is only done once. Its state (done, error, date passed) is shown
+  on the **Quarters** page, with a button to run it by hand.
+- A missed step (hourly task stopped) is caught up for 7 days; beyond that, it
+  waits for a coordinator to run it.
+- A step in error stops the following ones and is run again on each pass; the
+  error is also shown in Settings › Hourly task.
+- The automation is **suspended by default**: turn it on on the Quarters
+  page. It also controls the automatic reminders.
+- A single Google Sheet per period: a Sheet whose dates are already those of
+  another quarter is not linked.
 
-### Services du trimestre (J-15)
+### Quarter services (D-15)
 
-Modèle `services_du_trimestre`, à soumettre depuis **Paramètres › Messages de
-l'assistant › Services du trimestre** : la liste des services de la personne,
-un bouton lien « Mes disponibilités » et un bouton « Tout est bon ».
+`services_du_trimestre` template, to submit from **Settings › Assistant
+messages › Quarter services**: the list of the person's services, a "My
+availability" link button and an "All good" button.
 
-- « Tout est bon » (ou « oui », « ok ») confirme toutes ses places à venir
-  du trimestre.
-- Une personne placée nulle part ne reçoit rien.
-- Si elle se déclare ensuite « pas disponible » un samedi où elle est placée,
-  c'est un désistement : le responsable est prévenu et la place est proposée
-  aux personnes disponibles (voir Remplacements).
+- "All good" (or "oui", "ok") confirms all their upcoming slots of the
+  quarter.
+- A person placed nowhere receives nothing.
+- If they then say they are "not available" on a Saturday where they are
+  placed, it is a withdrawal: the coordinator is notified and the slot is
+  offered to the available people (see Replacements).
 
-### Rappels automatiques (J-14 et J-3)
+### Automatic reminders (D-14 and D-3)
 
-Avec l'automatisme activé, la tâche horaire rappelle chaque personne de
-service **14 jours**, puis **3 jours** avant, entre 9 h et 20 h (heure de
-Paris), avec le modèle `rappel_planning`. Un rappel déjà envoyé depuis
-l'échéance, même à la main, suffit ; un envoi refusé est retenté le lendemain.
-Une personne désistée n'est pas rappelée.
+With the automation on, the hourly task reminds each person on duty **14
+days**, then **3 days** before, between 9 am and 8 pm (Paris time), with the
+`rappel_planning` template. A reminder already sent since the due date, even
+by hand, is enough; a refused send is tried again the next day. A person who
+withdrew is not reminded.
 
-## Disponibilités
+## Availability
 
-Chaque bénévole répond pour chaque samedi **Disponible**, **Pas disponible** ou
-**Je ne sais pas encore**, sur une page publique, par un **lien personnel**
-(`/disponibilites/<jeton>`) valable jusqu'à la fin du trimestre. Sans réponse,
-il est compté disponible tous les samedis.
+Each volunteer answers for each Saturday **Available**, **Not available** or
+**I don't know yet**, on a public page, through a **personal link**
+(`/availability/<token>`) valid until the end of the quarter. Without an
+answer, they are counted available every Saturday.
 
-- Le remplissage automatique ne met jamais quelqu'un un samedi « pas
-  disponible », et ne le met un samedi « je ne sais pas encore » que si
-  personne d'autre ne convient. Les demandes de remplacement peuvent aller
-  aux personnes pas encore sûres : elles répondent « Pas cette fois ».
+- Automatic filling never puts someone on a "not available" Saturday, and
+  only puts them on an "I don't know yet" Saturday if nobody else fits.
+  Replacement requests can go to people not yet sure: they answer "Not this
+  time".
 
-- Page **Trimestres › Disponibilités de …** : qui a répondu, les samedis
-  indisponibles, le nombre de personnes libres par samedi, et pour chacun
-  **Créer un lien** (affiché une seule fois, à envoyer) ou **Révoquer**.
-- Seule l'empreinte SHA-256 du jeton est en base. Après 30 liens invalides en
-  dix minutes, une adresse IP est bloquée (429).
-- Liens et réponses sont effacés un an après la fin du trimestre.
-- **À J-30**, chaque bénévole (une personne qui a au moins un rôle) reçoit
-  son lien par WhatsApp : modèle `lien_disponibilites`, avec un bouton
-  « Mes disponibilités », à soumettre à Meta depuis **Paramètres › Messages de l'assistant ›
-  Lien des disponibilités**. La colonne « Lien par WhatsApp » du
-  suivi montre où en est chaque envoi.
-- Sans numéro ou sans accord, ou si WhatsApp refuse : une alerte les liste,
-  pour leur créer un lien à la main. Si aucun envoi ne passe (modèle pas
-  encore approuvé), l'étape reste en erreur et est relancée chaque heure ;
-  relancée, elle n'écrit pas deux fois à la même personne.
+- **Quarters › Availability for …** page: who has answered, the unavailable
+  Saturdays, the number of free people per Saturday, and for each person
+  **Create a link** (shown only once, to send) or **Revoke**.
+- Only the token's SHA-256 fingerprint is in the database. After 30 invalid
+  links in ten minutes, an IP address is blocked (429).
+- Links and answers are erased a year after the end of the quarter.
+- **At D-30**, each volunteer (a person with at least one role) receives
+  their link by WhatsApp: `lien_disponibilites` template, with a "My
+  availability" button, to submit to Meta from **Settings › Assistant
+  messages › Availability link**. The "Link by WhatsApp" column of the
+  follow-up shows where each send stands.
+- Without a number or consent, or if WhatsApp refuses: an alert lists them, to
+  create a link for them by hand. If no send goes through (template not yet
+  approved), the step stays in error and is run again every hour; run again,
+  it does not write twice to the same person.
 
-## Remplacements
+## Replacements
 
-Quand quelqu'un répond « Je ne suis plus disponible » (ou « Je ne peux pas ») à un rappel, ou se déclare
-indisponible sur sa page après avoir été placé, germ propose la place
-par WhatsApp à toutes les personnes de son lieu qui ont le rôle, sont disponibles ce
-samedi (sans réponse : oui), n'y sont pas déjà de service et ont donné leur
-numéro et leur accord.
+When someone answers "I’m no longer available" (or "I can’t") to a reminder,
+or says they are unavailable on their page after being placed, germ offers
+the slot by WhatsApp to all the people of their venue who have the role, are
+available that Saturday (no answer: yes), are not already on duty there and
+have given their number and consent.
 
-- Message : modèle `demande_remplacement`, à soumettre à Meta depuis
-  **Paramètres › Messages de l'assistant › Demande de remplacement**, avec les
-  boutons « Je le remplace » et « Pas cette fois ».
-- Le premier qui accepte prend la place, dans germ et dans le Google Sheet ;
-  il reçoit une confirmation, les autres un remerciement. Un volontaire en
-  retard est remercié aussi.
-- Sans volontaire au bout de 48 heures, ou la veille du samedi à 20 h, la
-  tâche horaire clôt la demande et prévient le responsable (alerte).
-- Chaque étape laisse une alerte sur la page Planning.
+- Message: `demande_remplacement` template, to submit to Meta from
+  **Settings › Assistant messages › Replacement request**, with the
+  "I’ll replace them" and "Not this time" buttons.
+- The first who accepts takes the slot, in germ and in the Google Sheet; they
+  receive a confirmation, the others a thank-you. A late volunteer is thanked
+  too.
+- Without a volunteer after 48 hours, or on the eve of the Saturday at 8 pm,
+  the hourly task closes the request and notifies the coordinator (alert).
+- Each step leaves an alert on the Schedule page.
 
 ## API
 
-Une API JSON sous `/api/v1` donne le planning à un script ou une application
-(tableau de bord, application mobile), sans passer par les pages. Un jeton
-lit ; un jeton qui a le droit d'écriture peut aussi remplir le planning.
+A JSON API under `/api/v1` gives the schedule to a script or an application
+(dashboard, mobile app), without going through the pages. A token reads; a
+token with the write right can also fill the schedule.
 
-- **Jetons** : chaque responsable crée ses jetons sur la page « Jetons d'accès
-  à l'API » (`/jetons-api`, lien depuis Paramètres, ou son nom en haut de page
-  pour un responsable de département). Un jeton a un nom et une durée (30
-  jours, 3 mois, 1 an), et la case « Autoriser aussi l'écriture » (décochée par
-  défaut) ; il n'est montré qu'une fois, seule son empreinte est
-  gardée ; il se révoque d'un clic. Le compte de secours n'en a pas.
-- **Droits** : ceux du titulaire. Un super admin lit tout ; un responsable de
-  département lit les postes de son département et leur planning, pas les
-  fiches des personnes. Un titulaire déclassé, ou sans mot de passe, perd
-  l'accès.
-- **Appel** : `curl -H "Authorization: Bearer germ_…" https://…/api/v1/schedule`.
-  Réponse `{"data": …}`, erreurs `{"error": {"code", "message"}}` (400,
-  401, 403, 404, 405, 409, 410, 422, 429). L'API est en anglais : ses
-  anciennes adresses françaises (`/api/v1/planning`…) répondent 410 en
-  donnant la nouvelle. 120 requêtes par minute et par jeton. Pas de
-  session ni de cookie.
-- **Lecture** : `me`, `me/services`, `quarters`, `schedule` (filtres
-  `quarter`, `duty`, `from`, `to`), `duties`, `roles`, `events`,
-  `venues`, `departments`, `people` (50 par page, filtres `name`, `role`).
-  Le téléphone, l'e-mail et l'adresse d'une personne ne sortent que demandés :
+- **Tokens**: each coordinator creates their tokens on the "API access
+  tokens" page (`/en/api-tokens`, linked from Settings, or their name at the
+  top of the page for a department coordinator). A token has a name and a
+  lifetime (30 days, 3 months, 1 year), and the "Also allow writing" box
+  (unticked by default); it is shown only once, only its fingerprint is kept;
+  it is revoked with a click. The fallback account has none.
+- **Rights**: those of the holder. A super admin reads everything; a
+  department coordinator reads the duties of their department and their
+  schedule, not the people's records. A holder who is demoted, or without a
+  password, loses access.
+- **Call**: `curl -H "Authorization: Bearer germ_…" https://…/api/v1/schedule`.
+  Answer `{"data": …}`, errors `{"error": {"code", "message"}}` (400, 401,
+  403, 404, 405, 409, 410, 422, 429). The API is in English: its old French
+  addresses (`/api/v1/planning`…) answer 410, giving the new one. 120
+  requests per minute per token. No session or cookie.
+- **Reading**: `me`, `me/services`, `quarters`, `schedule` (filters
+  `quarter`, `duty`, `from`, `to`), `duties`, `roles`, `events`, `venues`,
+  `departments`, `people` (50 per page, filters `name`, `role`). A person's
+  phone, e-mail and address only come out when asked for:
   `?fields=contact,address`.
-- **Écriture** (jeton en écriture, corps en JSON) :
-  - `POST /schedule/assignments` `{"date", "duty_id", "person_id"}` : place
-    une personne qui a le rôle sur une place libre (201) ;
-  - `PUT /schedule/assignments/{id}/person` `{"person_id", "status"?}` :
-    remplace la personne d'une place ;
-  - `PUT /schedule/assignments/{id}/status` `{"status"}` : `confirmed`,
-    `refused` ou `planned`. Un désistement fait comme la réponse de la
-    personne : alerte, et la place proposée aux personnes disponibles ;
-  - `POST /schedule/assignments/{id}/replacement` : demande un remplaçant
-    (202, `people_reached`) ;
-  - `PATCH /people/{id}` (super admins) : `first_name`, `last_name`, `phone`,
+- **Writing** (write token, JSON body):
+  - `POST /schedule/assignments` `{"date", "duty_id", "person_id"}`: places a
+    person who has the role in a free slot (201);
+  - `PUT /schedule/assignments/{id}/person` `{"person_id", "status"?}`:
+    replaces the person in a slot;
+  - `PUT /schedule/assignments/{id}/status` `{"status"}`: `confirmed`,
+    `refused` or `planned`. A withdrawal does as the person's answer would:
+    alert, and the slot offered to the available people;
+  - `POST /schedule/assignments/{id}/replacement`: asks for a replacement
+    (202, `people_reached`);
+  - `PATCH /people/{id}` (super admins): `first_name`, `last_name`, `phone`,
     `whatsapp_consent`, `email`, `channel`, `roles`, `venue_id`, `address`
-    `{street, postcode, town}`. Le groupe admin et le département ne se
-    changent pas par l'API.
+    `{street, postcode, town}`. The admin group and the department cannot be
+    changed through the API.
 
-  Le Google Sheet est écrit par le même code que les pages : une case
-  modifiée dans le Sheet entre-temps n'est pas écrasée (409, et une alerte).
-  Une saisie refusée répond 422 avec le message de chaque champ
-  (`error.fields`), en anglais comme toute l'API. Un responsable de département n'écrit que ses postes.
-- **Documentation** : OpenAPI 3.1 sur `/api/v1/doc` (publique), écrite dans
-  `config/api/openapi.yaml`. Ce qui sort de chaque objet est choisi champ par
-  champ dans `src/Api/Output.php` : aucune entité n'est sérialisée telle quelle.
-  Un test vérifie que chaque route est documentée.
+  The Google Sheet is written by the same code as the pages: a cell changed
+  in the Sheet in the meantime is not overwritten (409, and an alert). A
+  refused input answers 422 with each field's message (`error.fields`), in
+  English like the whole API. A department coordinator only writes their
+  duties.
+- **Documentation**: OpenAPI 3.1 on `/api/v1/doc` (public), written in
+  `config/api/openapi.yaml`. What comes out of each object is chosen field by
+  field in `src/Api/Output.php`: no entity is serialised as it is.
+  A test checks that every route is documented.
 
 ## Interface
 
-L’interface s’appuie sur [ALPS](https://alps.adventist.io), le design system de l’Église adventiste (thème campfire, copié dans `public/alps`, à ne pas modifier).
+The interface relies on [ALPS](https://alps.adventist.io), the Adventist Church's design system (campfire theme, copied into `public/alps`, not to be modified).
 
-- **Mise en page** (`templates/base.html.twig`) : la grille ALPS en 7 colonnes. Le contenu occupe les 6 premières (`l-wrap__content`) : en-tête du site (`c-header`), contenu, pied de page (`c-footer`). La 7e est la colonne du sabbat (`l-sabbath`), avec le symbole de l’Église, inchangé, qui mène à la page publique. Chaque page commence par `<twig:EnTete>` : un bandeau `c-page-header__simple` (surtitre, titre, introduction), puis le fil d’Ariane et les actions, puis les messages flash. Sur téléphone, le bouton « Menu » ouvre le tiroir de navigation d’ALPS (`c-drawer`) ; Échap le ferme. Sans JavaScript, le menu de l’en-tête reste affiché. Les pages publiques (`public.html.twig` : page d’accueil, pages personnelles, confidentialité) suivent la même grille, sans menu. La grille est plafonnée à 2000 px et ses colonnes sont marquées d’un filet léger (ALPS les calcule sur toute la largeur de l’écran) ; les blocs s’y posent : texte et formulaires sur 4 colonnes, tableaux sur 6, cartes et événements du planning par tiers. Sur grand écran, Personnes (filtres), Trimestres (plannings, compte Google) et Paramètres (sommaire) gardent un côté toujours visible dans les 2 dernières colonnes.
+- **Layout** (`templates/base.html.twig`): the ALPS 7-column grid. The content takes the first 6 (`l-wrap__content`): site header (`c-header`), content, footer (`c-footer`). The 7th is the Sabbath column (`l-sabbath`), with the Church's symbol, unchanged, which leads to the public page. Each page starts with `<twig:PageHeader>`: a `c-page-header__simple` banner (kicker, title, introduction), then the breadcrumb and the actions, then the flash messages. On a phone, the "Menu" button opens ALPS's navigation drawer (`c-drawer`); Escape closes it. Without JavaScript, the header's menu stays shown. The public pages (`public.html.twig`: home page, personal pages, privacy) follow the same grid, without a menu. The grid is capped at 2000 px and its columns are marked with a light rule (ALPS computes them over the whole screen width); blocks sit on them: text and forms over 4 columns, tables over 6, cards and schedule events in thirds. On a large screen, People (filters), Quarters (schedules, Google account) and Settings (contents) keep a side that is always visible in the last 2 columns.
 
-- **Composants ALPS** (`templates/components/Alps/`) : tout le balisage repris d'ALPS est là, un composant par élément, et seulement là : `Alps:Bouton` (atoms/buttons, `o-button`), `Alps:Surtitre` (`o-kicker`), `Alps:FilAriane` (`c-breadcrumbs`, pages parentes puis page courante), `Alps:Pagination` (`pagination`), `Alps:EnTeteDuSite`, `Alps:LienDuCompte` et `Alps:LienDuMenu` (organisms/global/header, `c-header`). Chacun dit en tête d'où il vient dans le dépôt d'ALPS et sa version : pour suivre une nouvelle version d'ALPS, on met à jour `public/alps` puis ces fichiers. Hors de ce dossier, les pages n'emploient que les classes utilitaires d'ALPS (`u-…`, `l-container`).
-- **Composants germ** (`templates/components/`, Symfony UX Twig Component) : `EnTete`, `Section`, `Accordeon`, `Formulaire`, `Champ`, `Coche`, `Alerte`, `Pastille`, `Vide`, `Actions`, `ChoixSheet`, `EtatMeta`, avec les classes de germ (`g-…`) ; ils s'appuient sur les composants ALPS. Une page s’écrit avec eux, par exemple `<twig:Section id="ajout" titre="Relier un trimestre">…</twig:Section>`.
-- **Styles** : `assets/styles/germ.css`, avec les couleurs du thème en variables (`--g-…`).
-- **JavaScript** : contrôleurs Stimulus dans `assets/controllers/` (tiroir de navigation du téléphone, « Tout déplier », confirmation, copie d’un lien, aperçu d’un message, état d’un modèle chez Meta, sélecteur Google Drive). Les pages restent utilisables sans JavaScript.
-- **AssetMapper** sert ces fichiers sans étape de build en développement. Stimulus est copié dans `assets/vendor/` : rien n’est téléchargé au déploiement. Le déploiement lance `php bin/console asset-map:compile`, qui écrit `public/assets/` (ignoré par git).
+- **ALPS components** (`templates/components/Alps/`): all the markup taken from ALPS is there, one component per element, and only there: `Alps:Button` (atoms/buttons, `o-button`), `Alps:Kicker` (`o-kicker`), `Alps:Breadcrumb` (`c-breadcrumbs`, parent pages then the current page), `Alps:Pagination` (`pagination`), `Alps:SiteHeader`, `Alps:AccountLink`, `Alps:MenuLink`, `Alps:LanguageChoice` and `Alps:ThemeToggle` (organisms/global/header, `c-header`). Each says at the top where it comes from in the ALPS repository and its version: to follow a new ALPS version, update `public/alps` then these files. Outside this folder, the pages only use ALPS's utility classes (`u-…`, `l-container`).
+- **germ components** (`templates/components/`, Symfony UX Twig Component): `PageHeader`, `Section`, `Accordion`, `Form`, `Field`, `Checkbox`, `Alert`, `Badge`, `Empty`, `Actions`, `Card`, `SheetChoice`, `MetaStatus`, with germ's classes (`g-…`); they rely on the ALPS components. A page is written with them, for instance `<twig:Section id="ajout" title="Link a quarter">…</twig:Section>`.
+- **Styles**: `assets/styles/germ.css`, with the theme's colours in variables (`--g-…`).
+- **JavaScript**: Stimulus controllers in `assets/controllers/` (phone navigation drawer, "Expand all", confirmation, copying a link, message preview, template state at Meta, Google Drive picker, map, home page demo). The pages stay usable without JavaScript.
+- **AssetMapper** serves these files without a build step in development. Stimulus is copied into `assets/vendor/`: nothing is downloaded at deployment. The deployment runs `php bin/console asset-map:compile`, which writes `public/assets/` (ignored by git).
 
-## Traduction
+## Translation
 
-L’interface existe en français, anglais, allemand, espagnol et portugais
-(composant Translation de Symfony). Les données (noms, postes, trimestres,
-textes des messages envoyés aux personnes) ne se traduisent pas.
+The interface exists in French, English, German, Spanish and Portuguese
+(Symfony's Translation component). Data (names, duties, quarters, texts of
+the messages sent to people) is not translated.
 
-- **Langue** : celle du cookie `langue` si la personne l’a choisie, sinon la
-  langue préférée du navigateur parmi les cinq, sinon le français
-  (`src/Language/`). Le sélecteur (`<twig:Alps:ChoixDeLangue />`, l’entrée « Langue » à sous-menu de la navigation secondaire d’ALPS) est sur les pages
-  publiques et les pages de connexion ; il passe par `/langue/{code}`, qui pose
-  le cookie (un an) et revient sur la page, à son adresse dans cette langue.
-  Les pages d’administration suivent le même choix.
-- **Adresses** : chaque page en a une par langue. En français, les adresses
-  d’avant (`/mes-services/…`, `/personnes`) ; dans les autres langues, un
-  préfixe et des mots traduits (`/en/my-services/…`, `/de/personen`,
-  `/es/personas`). Une adresse en `/en/…` choisit l’anglais ; une adresse
-  française suit le navigateur. Quand le cookie dit une autre langue, une page
-  demandée en GET est renvoyée vers son adresse dans cette langue : les liens
-  déjà envoyés restent bons. Les liens générés suivent la langue de la page ;
-  ceux des e-mails et de Telegram, la langue de la personne. Gardent une seule
-  adresse : les webhooks (Meta, Telegram), le retour de Google
-  (`/google/retour`), `/_deploiement/migrations`, l’API, et le bouton du modèle
-  WhatsApp des disponibilités, approuvé chez Meta avec l’adresse française.
-  Les droits (`access_control`) se donnent par nom de route, pour les cinq
-  adresses à la fois.
-- **Clés** : le texte anglais. Dans un gabarit,
-  `{{ 'Save'|trans }}` ; avec une variable,
-  `{{ 'Hello %prenom%.'|trans({'%prenom%': prenom}) }}` ; un pluriel,
-  `'{1} %count% person|]1,Inf[ %count% people'|trans({'%count%': n})`.
-  Les composants (`EnTete`, `Section`, `Champ`, `Carte`…) traduisent eux-mêmes
-  leurs titres et libellés. Deux formes françaises d’un même texte anglais
-  (tutoiement des pages personnelles, vouvoiement de l’administration) ont deux
-  clés : la forme vouvoyée finit par « (formal) ».
-- **Catalogues** : `translations/messages.{fr,en,de,es,pt}.yaml`, avec les
-  mêmes clés. Une clé absente d’un catalogue s’affiche en anglais. Après l’ajout
-  d’un texte, `php bin/console debug:translation fr --only-missing` liste ce qui
-  manque. `LangueTest` vérifie que chaque traduction garde les variables et le
-  balisage de sa clé, et que les cinq catalogues ont les mêmes clés.
-  `Traduisible::francais()` donne le texte français d’une clé sans le
-  traducteur (journaux, messages d’exception).
-- **Contenu des messages** : les textes de l’assistant (modèles WhatsApp
-  approuvés en français chez Meta, leurs boutons, les e-mails et Telegram) sont
-  du contenu français, pas des clés : `ContenuFrancais` retrouve la clé d’un tel
-  texte pour la démonstration de la page d’accueil.
-- **Langue de chaque personne** (`Personne::langue`, null : français) : elle
-  est retenue quand la personne choisit une langue avec le sélecteur sur ses
-  pages personnelles (disponibilités, réglages, services, réponse), ou, sans
-  choix, celle de son navigateur quand elle y répond ; une demande
-  d’inscription garde la langue de la page, et la création d’un compte de
-  responsable celle de son formulaire. Elle se choisit aussi sur la fiche
-  (« Langue des e-mails »). Ses pages personnelles s’ouvrent dans cette langue
-  quand le navigateur n’a pas de choix, et ses e-mails partent dans cette
-  langue (`EnLangue`), quelle que soit celle du responsable qui les envoie :
-  invitation à choisir ses messages, invitation comme responsable. L’e-mail
-  « mot de passe oublié » part dans la langue de la page où il est demandé.
-  Les messages de l’assistant (rappels, disponibilités…) restent les textes de
-  Paramètres › Messages, en une seule langue.
-- **Ajouter une langue** : son code dans `enabled_locales`
-  (`config/packages/translation.yaml`), dans `Languages::NAMES` et dans la
-  route de `LanguageController`, son adresse dans chaque `#[Route]`, puis son
+- **Language**: that of the `langue` cookie if the person has chosen it,
+  otherwise the browser's preferred language among the five, otherwise French
+  (`src/Language/`). The switcher (`<twig:Alps:LanguageChoice />`, the
+  "Language" entry with a submenu in ALPS's secondary navigation) is on the
+  public pages and the login pages; it goes through `/langue/{code}`, which
+  sets the cookie (one year) and goes back to the page, at its address in that
+  language. The administration pages follow the same choice.
+- **Addresses**: each page has one per language. In French, the earlier
+  addresses (`/mes-services/…`, `/personnes`); in the other languages, a
+  prefix and translated words (`/en/my-services/…`, `/de/personen`,
+  `/es/personas`). An `/en/…` address chooses English; a French address
+  follows the browser. When the cookie says another language, a page
+  requested with GET is redirected to its address in that language: links
+  already sent stay valid. Generated links follow the page's language; those
+  in e-mails and Telegram, the person's language. Keeping a single address:
+  the webhooks (Meta, Telegram), the Google callback (`/google/retour`),
+  `/_deploiement/migrations`, the API, and the button of the availability
+  WhatsApp template, approved at Meta with the French address. Rights
+  (`access_control`) are given by route name, for the five addresses at once.
+- **Keys**: the English text. In a template, `{{ 'Save'|trans }}`; with a
+  variable, `{{ 'Hello %name%.'|trans({'%name%': name}) }}`; a plural,
+  `'{1} %count% person|]1,Inf[ %count% people'|trans({'%count%': n})`. The
+  components (`PageHeader`, `Section`, `Field`, `Card`…) translate their
+  titles and labels themselves. Two French forms of the same English text
+  (informal on the personal pages, formal in the administration) have two
+  keys: the formal one ends with "(formal)".
+- **Catalogues**: `translations/messages.{fr,en,de,es,pt}.yaml`, with the same
+  keys. A key missing from a catalogue shows in English. After adding a text,
+  `php bin/console debug:translation fr --only-missing` lists what is
+  missing. `LanguageTest` checks that each translation keeps its key's
+  variables and markup, and that the five catalogues have the same keys.
+  `Translatable::french()` gives a key's French text without the translator
+  (logs, exception messages).
+- **Message contents**: the assistant's texts (WhatsApp templates approved in
+  French at Meta, their buttons, the e-mails and Telegram) are French
+  content, not keys: `FrenchContent` finds the key of such a text for the
+  home page demo.
+- **Each person's language** (`Person::language`, null: French): it is
+  remembered when the person chooses a language with the switcher on their
+  personal pages (availability, settings, services, reply), or, without a
+  choice, that of their browser when they answer there; a sign-up request
+  keeps the page's language, and the creation of a coordinator account that
+  of its form. It can also be chosen on the record ("E-mail language"). Their
+  personal pages open in this language when the browser has no choice, and
+  their e-mails go out in this language (`InLanguage`), whatever the language
+  of the coordinator who sends them: invitation to choose one's messages,
+  invitation as coordinator. The "forgot your password" e-mail goes out in
+  the language of the page where it is asked for. The assistant's messages
+  (reminders, availability…) stay the texts of Settings › Messages, in a
+  single language.
+- **Adding a language**: its code in `enabled_locales`
+  (`config/packages/translation.yaml`), in `Languages::NAMES` and in
+  `LanguageController`'s route, its address in each `#[Route]`, then its
   catalogue.
-- Les tests envoient `Accept-Language: fr` : le client de test de Symfony
-  envoie sinon de l’anglais.
+- The tests send `Accept-Language: fr`: otherwise Symfony's test client sends
+  English.
 
-## Thème sombre
+## Dark theme
 
-L'application suit le réglage du système (`prefers-color-scheme`) : en mode
-sombre, `templates/_theme_sombre.html.twig` pose sur `<body>` la classe
-`u-theme--dark` d'ALPS, qui fonce ses composants, et `assets/styles/germ.css`
-donne aux couleurs de germ (variables `--g-*`) leurs valeurs sombres. Une
-nouvelle couleur s'écrit donc avec une variable. Le faux téléphone de la page
-d'accueil garde son écran clair.
+The application follows the system setting (`prefers-color-scheme`): in dark
+mode, `templates/_dark_theme.html.twig` puts ALPS's `u-theme--dark` class on
+`<body>`, which darkens its components, and `assets/styles/germ.css` gives
+germ's colours (`--g-*` variables) their dark values. A new colour is
+therefore written with a variable. The home page's fake phone keeps its light
+screen.
 
-La lune (ou le soleil) de l'en-tête bascule de l'un à l'autre
-(`assets/controllers/theme_controller.js`). Le cookie `germ_theme` ne garde
-qu'un choix contraire à la préférence du navigateur : choisir le mode sombre
-quand le navigateur est en clair pose `germ_theme=dark`, revenir au clair
-l'efface, et la page suit de nouveau le système (de même, à l'inverse, avec
+The moon (or the sun) in the header switches from one to the other
+(`assets/controllers/theme_controller.js`). The `germ_theme` cookie only keeps
+a choice contrary to the browser's preference: choosing dark mode when the
+browser is in light sets `germ_theme=dark`, going back to light erases it, and
+the page follows the system again (likewise, the other way round, with
 `light`).
 
 ## Tests
@@ -798,15 +806,14 @@ l'efface, et la page suit de nouveau le système (de même, à l'inverse, avec
 php bin/phpunit
 ```
 
-### Bout en bout (pages publiques)
+### End to end (public pages)
 
-`e2e/` joue les pages publiques dans un vrai navigateur avec
-[Playwright](https://playwright.dev), sur ordinateur et sur téléphone :
-la page d'accueil (choix de langue, démonstration, demande d'inscription),
-la politique de confidentialité et les pages des liens personnels
-(réglages, disponibilités, mes services). Avant chaque scénario,
-`e2e/preparer.php` remet la base `germ_e2e` à zéro avec des données
-inventées ; le serveur intégré de PHP sert l'application en dev.
+`e2e/` plays the public pages in a real browser with
+[Playwright](https://playwright.dev), on desktop and on phone: the home page
+(language choice, demo, sign-up request), the privacy policy and the
+personal link pages (settings, availability, my services). Before each
+scenario, `e2e/prepare.php` resets the `germ_e2e` database with invented
+data; PHP's built-in server serves the application in dev.
 
 ```bash
 mysql -uroot -e "CREATE DATABASE germ_e2e; GRANT ALL ON germ_e2e.* TO 'germ'@'localhost'"
@@ -820,6 +827,5 @@ cd e2e && npm ci && npx playwright install chromium
 npx playwright test
 ```
 
-Une autre base se donne par `E2E_DATABASE_URL`, un autre port par
-`E2E_PORT`. La CI les lance dans le job `e2e` ; le déploiement attend qu'ils
-passent.
+Another database is given by `E2E_DATABASE_URL`, another port by `E2E_PORT`.
+The CI runs them in the `e2e` job; the deployment waits for them to pass.

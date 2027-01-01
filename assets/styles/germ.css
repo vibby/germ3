@@ -601,13 +601,13 @@ body.body{background:var(--g-background)}
 }
 /* Schedule on a large screen: the chosen Saturday's detail in the right-hand panel (chosen-week controller). */
 @media (min-width:1100px){
-  .g-schedule.est-panneau{display:grid;grid-template-columns:minmax(0,calc(var(--g-col) * 4 - 2 * var(--g-gutter))) minmax(0,1fr);column-gap:calc(2 * var(--g-gutter));align-items:start}
-  .est-panneau .g-all{display:none}
-  .est-panneau .g-week>.g-week__detail{display:none}
-  .est-panneau .g-week>summary{list-style:none}
-  .est-panneau .g-week>summary::-webkit-details-marker{display:none}
-  .est-panneau .g-week>summary:hover{background:var(--g-peach)}
-  .est-panneau .g-week>summary[aria-current]{background:var(--g-peach);box-shadow:inset 4px 0 0 var(--g-orange)}
+  .g-schedule.has-panel{display:grid;grid-template-columns:minmax(0,calc(var(--g-col) * 4 - 2 * var(--g-gutter))) minmax(0,1fr);column-gap:calc(2 * var(--g-gutter));align-items:start}
+  .has-panel .g-all{display:none}
+  .has-panel .g-week>.g-week__detail{display:none}
+  .has-panel .g-week>summary{list-style:none}
+  .has-panel .g-week>summary::-webkit-details-marker{display:none}
+  .has-panel .g-week>summary:hover{background:var(--g-peach)}
+  .has-panel .g-week>summary[aria-current]{background:var(--g-peach);box-shadow:inset 4px 0 0 var(--g-orange)}
   .g-schedule__panel{position:sticky;top:1.25rem;max-height:calc(100vh - 2.5rem);overflow:auto;border-left:3px solid var(--g-orange);padding:.25rem 0 .25rem 1rem;display:flex;flex-direction:column;gap:.75rem}
   .g-schedule__panel>*{margin:0}
   .g-schedule__panel .g-week__detail{display:flex;flex-direction:column;gap:1.25rem;padding:0}

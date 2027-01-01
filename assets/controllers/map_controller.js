@@ -8,7 +8,7 @@ import { trans } from '../translations.js';
  * their record. The church is a cross. The page's filters (name, role) have
  * already chosen the people.
  */
-const CROIX = '<svg viewBox="0 0 12 16" width="18" height="24" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg>';
+const CROSS = '<svg viewBox="0 0 12 16" width="18" height="24" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg>';
 
 export default class extends Controller {
     static targets = ['canvas'];
@@ -16,64 +16,64 @@ export default class extends Controller {
 
     connect() {
         if (!this.hasCanvasTarget) return;
-        this.carte = L.map(this.canvasTarget, { scrollWheelZoom: false });
+        this.map = L.map(this.canvasTarget, { scrollWheelZoom: false });
         L.tileLayer(this.tilesValue, {
             maxZoom: 19,
             attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-        }).addTo(this.carte);
-        const couleur = getComputedStyle(this.element).getPropertyValue('--g-brown').trim() || '#b84a17';
-        this.cercles = new Map();
+        }).addTo(this.map);
+        const colour = getComputedStyle(this.element).getPropertyValue('--g-brown').trim() || '#b84a17';
+        this.circles = new Map();
         for (const p of this.pointsValue) {
-            const cercle = L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: couleur, fillOpacity: 0.9 });
-            cercle.bindPopup(this.popup(p));
-            cercle.bindTooltip(p.name);
-            cercle.addTo(this.carte);
-            this.cercles.set(String(p.id), cercle);
+            const circle = L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: colour, fillOpacity: 0.9 });
+            circle.bindPopup(this.popup(p));
+            circle.bindTooltip(p.name);
+            circle.addTo(this.map);
+            this.circles.set(String(p.id), circle);
         }
-        const positions = [...this.cercles.values()].map((c) => c.getLatLng());
+        const positions = [...this.circles.values()].map((c) => c.getLatLng());
         if (this.churchValue.lat !== undefined) {
-            const eglise = L.marker([this.churchValue.lat, this.churchValue.lon], {
-                icon: L.divIcon({ className: 'g-map__church', html: CROIX, iconSize: [18, 24], iconAnchor: [9, 12] }),
+            const church = L.marker([this.churchValue.lat, this.churchValue.lon], {
+                icon: L.divIcon({ className: 'g-map__church', html: CROSS, iconSize: [18, 24], iconAnchor: [9, 12] }),
                 title: trans('The church'),
                 zIndexOffset: 1000,
             });
-            const bulle = document.createElement('div');
-            const titre = document.createElement('strong');
-            titre.textContent = trans('The church');
-            const adresse = document.createElement('div');
-            adresse.textContent = this.churchValue.address;
-            adresse.style.whiteSpace = 'pre-line';
-            bulle.append(titre, adresse);
-            eglise.bindPopup(bulle);
-            eglise.addTo(this.carte);
-            positions.push(eglise.getLatLng());
+            const bubble = document.createElement('div');
+            const title = document.createElement('strong');
+            title.textContent = trans('The church');
+            const address = document.createElement('div');
+            address.textContent = this.churchValue.address;
+            address.style.whiteSpace = 'pre-line';
+            bubble.append(title, address);
+            church.bindPopup(bubble);
+            church.addTo(this.map);
+            positions.push(church.getLatLng());
         }
         if (positions.length === 1) {
-            this.carte.setView(positions[0], 15);
+            this.map.setView(positions[0], 15);
         } else if (positions.length > 1) {
-            this.carte.fitBounds(L.latLngBounds(positions), { padding: [30, 30], maxZoom: 15 });
+            this.map.fitBounds(L.latLngBounds(positions), { padding: [30, 30], maxZoom: 15 });
         }
-        const choisi = this.cercles.get(this.selectedValue);
-        if (choisi) {
-            this.carte.setView(choisi.getLatLng(), 16);
-            choisi.openPopup();
+        const chosen = this.circles.get(this.selectedValue);
+        if (chosen) {
+            this.map.setView(chosen.getLatLng(), 16);
+            chosen.openPopup();
         }
     }
 
     disconnect() {
-        this.carte?.remove();
-        this.carte = null;
+        this.map?.remove();
+        this.map = null;
     }
 
     popup(p) {
         const div = document.createElement('div');
-        const nom = document.createElement('strong');
-        nom.textContent = p.name;
-        div.append(nom);
+        const name = document.createElement('strong');
+        name.textContent = p.name;
+        div.append(name);
         if (p.address) {
-            const adresse = document.createElement('div');
-            adresse.textContent = p.address;
-            div.append(adresse);
+            const address = document.createElement('div');
+            address.textContent = p.address;
+            div.append(address);
         }
         if (p.roles.length) {
             const roles = document.createElement('div');
@@ -81,18 +81,18 @@ export default class extends Controller {
             roles.style.color = 'gray';
             div.append(roles);
         }
-        const lien = document.createElement('a');
-        lien.href = p.record;
-        lien.textContent = trans('See the record');
-        div.append(lien);
+        const link = document.createElement('a');
+        link.href = p.record;
+        link.textContent = trans('See the record');
+        div.append(link);
         return div;
     }
 
     show(event) {
-        const choisi = this.cercles.get(event.currentTarget.dataset.id);
-        if (!choisi) return;
-        this.carte.setView(choisi.getLatLng(), 16);
-        choisi.openPopup();
+        const chosen = this.circles.get(event.currentTarget.dataset.id);
+        if (!chosen) return;
+        this.map.setView(chosen.getLatLng(), 16);
+        chosen.openPopup();
         this.canvasTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 }

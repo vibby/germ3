@@ -9,9 +9,9 @@ export default class extends Controller {
 
     async connect() {
         try {
-            const reponse = await fetch(this.urlValue, { credentials: 'same-origin' });
-            if (!reponse.ok) throw new Error();
-            this.element.innerHTML = await reponse.text();
+            const response = await fetch(this.urlValue, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error();
+            this.element.innerHTML = await response.text();
         } catch {
             this.element.textContent = 'État chez Meta inconnu : rechargez la page.';
         }

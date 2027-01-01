@@ -1,114 +1,113 @@
-# Architecture de germ
+# germ architecture
 
-Décisions prises pour la première version (V1 : sono, projection et vidéo du
-culte du samedi matin).
+Decisions taken for the first version (V1: sound, projection and video of the
+Saturday morning service).
 
-## Pile technique
+## Technical stack
 
-- **Symfony 7.4** (LTS), PHP 8.2 ou plus ; PHP 8.3 en développement et en test.
-- **Twig** pour l'interface, avec le design system ALPS de l'Église adventiste
-  (github.com/adventistchurch/alps, version 3.12.2, thème campfire) copié dans
-  `public/alps/` et servi par l'application, sans CDN : les pages utilisent ses classes (`o-button`,
-  `u-spacing`, `u-font--…`, `l-container`…) et `public/css/germ.css` ne garde
-  que ce qu'ALPS n'a pas (marque germ, pastilles du planning, conversation
-  WhatsApp, tableaux, rangées). `public/css/polices.css` pour Noto Sans et Noto Serif, servies depuis
-  `public/fonts/` (licence OFL) sans appel à Google Fonts. Le symbole adventiste
-  est dans `templates/presentation/_symbole.svg.twig`. Pas de framework JavaScript.
-- **MySQL 8.4** via Doctrine : la base fournie avec l'hébergement OVH, et un
-  conteneur de même version en
-  développement et dans la CI. Une base plutôt qu'un fichier JSON parce que
-  plusieurs écritures peuvent arriver en même temps (réponse WhatsApp, agent,
-  responsable) et que la règle de répartition s'écrit en une requête. MySQL
-  plutôt que SQLite parce que SQLite déconseille les systèmes de fichiers
-  réseau, probables sur un hébergement mutualisé, et que la base OVH est
-  sauvegardée par l'hébergeur.
+- **Symfony 7.4** (LTS), PHP 8.2 or later; PHP 8.3 in development and in test.
+- **Twig** for the interface, with the Adventist Church's ALPS design system
+  (github.com/adventistchurch/alps, version 3.12.2, campfire theme) copied into
+  `public/alps/` and served by the application, without a CDN: the pages use
+  its classes (`o-button`, `u-spacing`, `u-font--…`, `l-container`…) and
+  `assets/styles/germ.css` only keeps what ALPS lacks (germ's mark, schedule
+  badges, WhatsApp conversation, tables, rows). `assets/styles/polices.css` for
+  Noto Sans and Noto Serif, served from `assets/fonts/` (OFL licence) without
+  calling Google Fonts. The Adventist symbol is in
+  `templates/home/_symbol.svg.twig`. Stimulus controllers, no JavaScript
+  framework.
+- **MySQL 8.4** through Doctrine: the database that comes with the OVH
+  hosting, and a container of the same version in development and in the CI.
+  A database rather than a JSON file because several writes can arrive at the
+  same time (WhatsApp reply, agent, coordinator) and the allocation rule is
+  written in one query. MySQL rather than SQLite because SQLite advises against
+  network file systems, likely on shared hosting, and the OVH database is
+  backed up by the host.
 
-## Données : qui détient quoi
+## Data: who holds what
 
-| Donnée | Où | Pourquoi |
+| Data | Where | Why |
 | --- | --- | --- |
-| Qui est placé sur quelle place, quel samedi | **Google Sheet** du trimestre | les responsables le modifient comme aujourd'hui |
-| Personnes, postes et qui peut tenir quel poste | MySQL | pages Personnes et Postes |
-| Statuts (confirmé, sans réponse, remplacé) | MySQL | n'existent pas dans le Sheet |
-| Disponibilités, historique de service | MySQL | |
-| Numéros WhatsApp, accords des personnes | MySQL | données personnelles, hors du Sheet |
-| Journal des messages et des remplacements | MySQL | traçabilité |
+| Who is placed in which slot, on which Saturday | the quarter's **Google Sheet** | coordinators edit it as they do today |
+| People, duties and who can hold which duty | MySQL | People and Positions pages |
+| Statuses (confirmed, no answer, replaced) | MySQL | they do not exist in the Sheet |
+| Availability, service history | MySQL | |
+| WhatsApp numbers, people's consent | MySQL | personal data, kept out of the Sheet |
+| Log of messages and replacements | MySQL | traceability |
 
-## Synchronisation avec Google Sheets
+## Synchronisation with Google Sheets
 
-- **Un fichier par trimestre**, dans un dossier Drive. Au moment de proposer le
-  trimestre suivant, l'application crée le nouveau fichier en copiant le dernier.
-- **Seuls les responsables modifient le Sheet.**
-- **Accès** : OAuth avec le compte Google du propriétaire des fichiers
-  (autorisation donnée une fois depuis la page Paramètres, jeton de
-  renouvellement gardé en base, jeton d'accès en cache 50 minutes). Un compte
-  de service n'a probablement pas d'espace Drive à lui et ne pourrait pas
-  créer les fichiers trimestriels dans un Drive personnel. Portée demandée :
-  `spreadsheets` ; la portée `drive` ne serait utile que pour ranger et
-  partager automatiquement les fichiers trimestriels.
-- **Code** : `src/Planning/Grille/` lit la grille (repris de l'import Python),
-  `src/Planning/Synchronisation/Synchroniseur.php` fait la synchronisation,
-  `src/Google/` parle à l'API, `src/Planning/Trimestre/` prépare le Sheet du
-  trimestre suivant (création d'un fichier et copie de la feuille avec la
-  seule API Sheets ; sans la portée `drive`, il ne peut ni le ranger dans un
-  dossier ni le partager). Les tests utilisent un faux Sheet en mémoire
-  (`tests/Support/FauxSheets.php`).
-- **Noms** : comparés sans tenir compte des accents (« Célestin » =
-  « Celestin »), comme MySQL. Une variante rencontrée est gardée comme alias.
-- **Repérage** : lignes par leur libellé (« SONORISATION »), colonnes par leur
-  date, jamais par leur position. L'application ne lit et n'écrit que les
-  lignes des postes définis dans la page Postes (au départ, Sono et Diaporama /
-  vidéo).
-- **Sheet → application** : l'application garde une copie de chaque cellule à
-  la dernière synchronisation. Une cellule différente = une modification d'un
-  responsable, enregistrée comme telle (la nouvelle personne reçoit la demande,
-  l'ancienne est prévenue). Un nom inconnu est signalé, jamais créé
-  automatiquement : le responsable crée la personne ou l'associe à une autre.
-- **Application → Sheet** : l'agent n'écrit une cellule que si elle est encore
-  identique à la copie. Sinon, la modification humaine l'emporte et le
-  responsable est prévenu.
-- **Déclenchement** : aujourd'hui, la tâche horaire, le bouton
-  « Synchroniser », et une relecture avant chaque écriture de l'agent.
-  L'hébergement mutualisé ne lance une tâche planifiée qu'une fois par heure ;
-  **à faire** : notifications de l'API Drive vers `/webhook/drive` pour réagir
-  tout de suite à une modification, la tâche horaire renouvelant l'abonnement.
+- **One file per quarter**, in a Drive folder. When the next quarter is
+  prepared, the application creates the new file by copying the last one.
+- **Only coordinators edit the Sheet.**
+- **Access**: OAuth with the Google account of the files' owner (permission
+  given once from the Settings page, refresh token kept in the database,
+  access token cached for 50 minutes). A service account probably has no
+  Drive space of its own and could not create the quarterly files in a
+  personal Drive. Scope asked for: `drive.file`, which only reaches the files
+  chosen in the picker and those germ creates.
+- **Code**: `src/Planning/Grid/` reads the grid (taken from the Python import),
+  `src/Planning/Sync/Synchronizer.php` does the synchronisation, `src/Google/`
+  talks to the API, `src/Planning/Quarter/` prepares the next quarter's Sheet
+  (creating a file and copying the sheet; it neither files it in a folder nor
+  shares it). The tests use a fake Sheet in memory
+  (`tests/Support/FakeSheets.php`).
+- **Names**: compared ignoring accents ("Célestin" = "Celestin"), as MySQL
+  does. A variant met is kept as an alias.
+- **Lookup**: rows by their label ("SONORISATION"), columns by their date,
+  never by their position. The application only reads and writes the rows of
+  the duties defined on the Positions page (at the start, Sound and Slides /
+  video).
+- **Sheet → application**: the application keeps a copy of each cell as of the
+  last synchronisation. A different cell = a coordinator's change, saved as
+  such (the new person receives the request, the old one is notified). An
+  unknown name is flagged, never created automatically: the coordinator
+  creates the person or links the name to another one.
+- **Application → Sheet**: the agent only writes a cell if it is still
+  identical to the copy. Otherwise, the human change wins and the coordinator
+  is notified.
+- **Trigger**: today, the hourly task, the "Sync" button, and a reread before
+  each write by the agent. Shared hosting only runs a scheduled task once an
+  hour; **to do**: Drive API notifications to `/webhook/drive` to react to a
+  change straight away, the hourly task renewing the subscription.
 
-## Webhook WhatsApp
+## WhatsApp webhook
 
-- `GET /webhook/whatsapp` répond au défi de Meta si le jeton de vérification est
-  le bon ; `POST` reçoit messages et états de remise.
-- Adresse sans compte : chaque `POST` doit porter `X-Hub-Signature-256`, calculé
-  sur le corps brut avec la clé secrète de l'application Meta. Sinon, 403.
-- Meta peut répéter ou mélanger les notifications : un message est unique par
-  identifiant, et un état ne revient jamais en arrière.
-- **Réponses** (`src/Whatsapp/Reponses.php`) : boutons du rappel et quelques
-  réponses courtes exactes, rien d'autre. Le rappel cité donne la personne et le
-  samedi ; sans lui, il faut un seul samedi à venir rappelé et un numéro non
-  partagé. La réponse écrite en dernier l'emporte. Elle change le statut en
-  base, jamais le Sheet ; un désistement crée une alerte.
-- **À faire** : proposer un remplaçant après un désistement.
+- `GET /webhook/whatsapp` answers Meta's challenge if the verification token
+  is the right one; `POST` receives messages and delivery states.
+- An address without an account: each `POST` must carry `X-Hub-Signature-256`,
+  computed over the raw body with the Meta app's secret key. Otherwise, 403.
+- Meta may repeat or shuffle notifications: a message is unique by id, and a
+  state never goes backwards.
+- **Replies** (`src/Whatsapp/Replies.php`): the reminder's buttons and a few
+  exact short replies, nothing else. The quoted reminder gives the person and
+  the Saturday; without it, there must be a single upcoming Saturday reminded
+  and a number that is not shared. The last written reply wins. It changes the
+  status in the database, never the Sheet; a withdrawal creates an alert and
+  offers the slot to the available people (`src/Whatsapp/Replacements.php`).
 
-## Texte du rappel
+## Message texts
 
-- `/parametres/whatsapp/modele` lit le modèle chez Meta, le crée ou le modifie.
-  Meta fait foi ; la base garde le dernier texte lu ou soumis, pour l'aperçu et
-  l'historique des rappels.
-- Les variables `{{1}}` à `{{3}}` et les deux boutons sont fixes : l'envoi et la
-  compréhension des réponses en dépendent.
+- Each assistant message has one text for every channel (Settings ›
+  Assistant messages). For WhatsApp, it is submitted to Meta as a template;
+  Meta is authoritative, and the database keeps the last text read or
+  submitted, for the preview and the reminders' history.
+- The variables `{{1}}`, `{{2}}`… and the buttons are fixed: sending and
+  understanding the replies depend on them.
 
-## Hébergement de test : OVH Perso
+## Test hosting: OVH Perso
 
-- `https://germ.beauvivre.fr`, multisite pointant vers le dossier `germ/public`.
-- PHP choisi par `.ovhconfig`. HTTPS forcé par `public/.htaccess`.
-- **Pas de SSH** : déploiement par FTP depuis GitHub Actions, dépendances
-  préparées par la CI. Chaque version a son propre dossier de cache
-  (`REVISION`, voir `src/Kernel.php`), puisqu'on ne peut pas vider le cache.
-- **Pas de processus permanent** : tout se fait pendant les requêtes (webhooks
-  WhatsApp et Drive) ou dans la tâche horaire.
-- **Migrations sans SSH** : après l'envoi FTP, la CI appelle
-  `POST /_deploiement/migrations` avec l'en-tête `X-Deploiement-Jeton`. Sans
-  jeton valide (32 caractères ou plus), l'adresse répond 404.
-- **Tâche horaire** : `bin/cron.php` lance `germ:synchroniser`, qui efface aussi
-  les messages WhatsApp de plus d'un an.
-- La version de test est protégée par un compte. Données inventées, ou vraies
-  personnes de l'équipe technique seulement avec leur accord.
+- `https://germ.beauvivre.fr`, multisite pointing to the `germ/public` folder.
+- PHP chosen by `.ovhconfig`. HTTPS forced by `public/.htaccess`.
+- **No SSH**: deployment by FTP from GitHub Actions, dependencies prepared by
+  the CI. Each version has its own cache folder (`REVISION`, see
+  `src/Kernel.php`), since the cache cannot be cleared.
+- **No permanent process**: everything happens during requests (WhatsApp and
+  Telegram webhooks) or in the hourly task.
+- **Migrations without SSH**: after the FTP upload, the CI calls
+  `POST /_deploiement/migrations` with the `X-Deploiement-Jeton` header.
+  Without a valid token (32 characters or more), the address answers 404.
+- **Hourly task**: `bin/cron.php` runs `germ:synchroniser`, which also erases
+  WhatsApp messages older than a year.
+- The test version is protected by an account. Invented data, or real members
+  of the technical team only with their consent.

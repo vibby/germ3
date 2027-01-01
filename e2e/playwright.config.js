@@ -3,7 +3,7 @@ const { defineConfig, devices } = require('@playwright/test');
 
 /*
  * End-to-end tests of the public pages. PHP's built-in server serves the application in dev, on the germ_e2e
- * database (DATABASE_URL), which e2e/preparer.php fills with invented data before each scenario.
+ * database (DATABASE_URL), which e2e/prepare.php fills with invented data before each scenario.
  *   cd e2e && npm ci && npx playwright test
  */
 const PORT = process.env.E2E_PORT || '8090';
@@ -25,12 +25,12 @@ module.exports = defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'bureau', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'telephone', use: { ...devices['Pixel 7'] } },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'phone', use: { ...devices['Pixel 7'] } },
   ],
   webServer: {
-    command: `php -S 127.0.0.1:${PORT} -t ../public routeur.php`,
-    // A static file: the database is only filled afterwards, by preparation-globale.js.
+    command: `php -S 127.0.0.1:${PORT} -t ../public router.php`,
+    // A static file: the database is only filled afterwards, by global-setup.js.
     url: `http://127.0.0.1:${PORT}/favicon.svg`,
     // Symfony's dev log is chatty; E2E_JOURNAL=1 shows it.
     stdout: 'ignore',
@@ -39,5 +39,5 @@ module.exports = defineConfig({
     env: { APP_ENV: 'dev', APP_DEBUG: '1', DATABASE_URL },
     timeout: 60_000,
   },
-  globalSetup: require.resolve('./preparation-globale.js'),
+  globalSetup: require.resolve('./global-setup.js'),
 });

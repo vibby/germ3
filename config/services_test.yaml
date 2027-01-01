@@ -1,8 +1,8 @@
 # In test, the Google Sheet is a fake, in memory.
 services:
-    App\Tests\Support\FauxSheets:
+    App\Tests\Support\FakeSheets:
         public: true
-    App\Google\SheetsClient: '@App\Tests\Support\FauxSheets'
+    App\Google\SheetsClient: '@App\Tests\Support\FakeSheets'
     App\Planning\Sync\Synchronizer:
         autowire: true
         public: true
@@ -10,20 +10,20 @@ services:
         autowire: true
         public: true
     # No WhatsApp message is sent during the tests.
-    App\Tests\Support\FauxWhatsapp:
+    App\Tests\Support\FakeWhatsapp:
         public: true
-    App\Whatsapp\WhatsappClient: '@App\Tests\Support\FauxWhatsapp'
+    App\Whatsapp\WhatsappClient: '@App\Tests\Support\FakeWhatsapp'
     # Ni Telegram.
-    App\Tests\Support\FauxTelegram:
+    App\Tests\Support\FakeTelegram:
         public: true
-    App\Telegram\TelegramClient: '@App\Tests\Support\FauxTelegram'
+    App\Telegram\TelegramClient: '@App\Tests\Support\FakeTelegram'
     App\Whatsapp\WhatsappSettings:
         autowire: true
         public: true
     # Nor any address to the geocoder.
-    App\Tests\Support\FauxGeocodeur:
+    App\Tests\Support\FakeGeocoder:
         public: true
-    App\Map\Geocoder: '@App\Tests\Support\FauxGeocodeur'
-    App\Tests\Support\FauxCommunes:
+    App\Map\Geocoder: '@App\Tests\Support\FakeGeocoder'
+    App\Tests\Support\FakeTowns:
         public: true
-    App\Map\Towns: '@App\Tests\Support\FauxCommunes'
+    App\Map\Towns: '@App\Tests\Support\FakeTowns'

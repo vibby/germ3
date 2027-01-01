@@ -27,13 +27,13 @@ export default class extends Controller {
         this.buttonTarget.disabled = true;
         this.statusTarget.textContent = trans('Opening Google Drive…');
         try {
-            const [reponse] = await Promise.all([
+            const [response] = await Promise.all([
                 fetch(this.urlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }),
                 this.loadGoogle(),
             ]);
-            const d = await reponse.json();
-            if (!reponse.ok) throw new Error(d.erreur || 'erreur ' + reponse.status);
-            const vue = new google.picker.DocsView(google.picker.ViewId.SPREADSHEETS).setMode(google.picker.DocsViewMode.LIST);
+            const d = await response.json();
+            if (!response.ok) throw new Error(d.erreur || 'erreur ' + response.status);
+            const view = new google.picker.DocsView(google.picker.ViewId.SPREADSHEETS).setMode(google.picker.DocsViewMode.LIST);
             new google.picker.PickerBuilder()
                 .setLocale('fr')
                 .setOAuthToken(d.jeton)
@@ -41,8 +41,8 @@ export default class extends Controller {
                 .setAppId(d.projet)
                 // The API key may be restricted to the site: Google compares this origin.
                 .setOrigin(window.location.protocol + '//' + window.location.host)
-                .addView(vue)
-                .setCallback((donnees) => this.picked(donnees))
+                .addView(view)
+                .setCallback((data) => this.picked(data))
                 .build()
                 .setVisible(true);
             this.statusTarget.textContent = '';
@@ -53,12 +53,12 @@ export default class extends Controller {
         }
     }
 
-    picked(donnees) {
-        if (donnees.action !== google.picker.Action.PICKED) return;
-        const fichier = donnees.docs[0];
-        this.fieldTarget.value = fichier.id;
-        this.statusTarget.textContent = trans('Chosen: %file%', { '%file%': fichier.name });
-        if (this.hasLabelTarget && !this.labelTarget.value) this.labelTarget.value = fichier.name;
+    picked(data) {
+        if (data.action !== google.picker.Action.PICKED) return;
+        const file = data.docs[0];
+        this.fieldTarget.value = file.id;
+        this.statusTarget.textContent = trans('Chosen: %file%', { '%file%': file.name });
+        if (this.hasLabelTarget && !this.labelTarget.value) this.labelTarget.value = file.name;
         this.submitTarget.disabled = false;
     }
 }

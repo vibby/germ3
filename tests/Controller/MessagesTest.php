@@ -7,10 +7,10 @@ use App\Entity\Person;
 use App\Messaging\Templates\Templates;
 use App\Settings\Settings;
 use App\Telegram\TelegramSettings;
-use App\Tests\Support\BaseVide;
-use App\Tests\Support\Connexion;
-use App\Tests\Support\FauxTelegram;
-use App\Tests\Support\FauxWhatsapp;
+use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Login;
+use App\Tests\Support\FakeTelegram;
+use App\Tests\Support\FakeWhatsapp;
 use App\Whatsapp\WhatsappTemplate;
 use App\Whatsapp\Reminders;
 use App\Whatsapp\WhatsappSettings;
@@ -19,18 +19,18 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
-/** Un seul texte par message, publié sur WhatsApp, l'e-mail et Telegram. */
+/** A single text per message, published on WhatsApp, e-mail and Telegram. */
 final class MessagesTest extends WebTestCase
 {
-    use BaseVide;
-    use Connexion;
+    use EmptyDatabase;
+    use Login;
 
     private const PAGE = '/parametres/messages/rappel';
     private const NOUVEAU = "Salut {{1}} !\nTu es prévu le {{2}} pour {{3}}, merci.";
     private const BOUTONS = ['Je confirme', 'Je ne suis plus disponible'];
 
     private KernelBrowser $client;
-    private FauxWhatsapp $whatsapp;
+    private FakeWhatsapp $whatsapp;
     private Templates $templates;
 
     protected function setUp(): void
@@ -39,7 +39,7 @@ final class MessagesTest extends WebTestCase
         $this->client->disableReboot();
         $c = static::getContainer();
         $this->emptyDatabase($c->get(EntityManagerInterface::class));
-        $this->whatsapp = $c->get(FauxWhatsapp::class);
+        $this->whatsapp = $c->get(FakeWhatsapp::class);
         $this->templates = $c->get(Templates::class);
         $c->get(WhatsappSettings::class)->save('123456789', 'jeton-secret', 'rappel_planning', '987654321');
     }
@@ -51,7 +51,7 @@ final class MessagesTest extends WebTestCase
         return $this->client->request('GET', $url);
     }
 
-    public function testLaListeMontreChaqueMessageEtSesCanaux(): void
+    public function testTheListShowsEachMessageAndItsChannels(): void
     {
         $crawler = $this->client->request('GET', '/parametres/messages');
         self::assertResponseIsSuccessful();
@@ -59,14 +59,14 @@ final class MessagesTest extends WebTestCase
             $crawler->filter('.g-message .g-card__title')->each(fn ($t) => $t->text()));
         self::assertSame(['WhatsApp', 'E-mail', 'Telegram'], $crawler->filter('#message-rappel ~ * .g-pill, .g-message[data-code="rappel"] .g-pill')->each(fn ($p) => $p->text()));
         self::assertSelectorTextContains('.g-message[data-code="rappel"] .g-quote', 'Petit rappel');
-        // La réponse aux messages écrits ne part pas par e-mail : on n'écrit pas à l'assistant par e-mail.
+        // The reply to written messages does not go out by e-mail: nobody writes to the assistant by e-mail.
         self::assertSame(['WhatsApp', 'Telegram'], $crawler->filter('.g-message[data-code="reponse_libre"] .g-pill')->each(fn ($p) => $p->text()));
 
         $this->client->request('GET', '/parametres');
         self::assertSelectorExists('#messages + * a[href="/parametres/messages"], a[href="/parametres/messages"]');
     }
 
-    public function testUnTexteModifieSertATousLesCanauxEtEstSoumisAMeta(): void
+    public function testAnEditedTextServesAllChannelsAndIsSubmittedToMeta(): void
     {
         $this->client->request('GET', self::PAGE);
         self::assertSame(['whatsapp', 'email', 'telegram'], $this->client->getCrawler()->filter('[id^="apercu-"]')->each(fn ($a) => substr((string) $a->attr('id'), 7)));
@@ -85,7 +85,7 @@ final class MessagesTest extends WebTestCase
         $this->whatsappState();
         self::assertSelectorTextContains('body', 'en cours de vérification');
 
-        // Retour au texte de départ : rien n'est gardé, Meta reçoit l'ancien texte.
+        // Back to the original text: nothing is kept, Meta receives the old text.
         $this->whatsapp->template = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', self::NOUVEAU, null, self::BOUTONS);
         $this->client->request('GET', self::PAGE);
         $this->client->submitForm('Rétablir le texte de départ');
@@ -94,7 +94,7 @@ final class MessagesTest extends WebTestCase
         self::assertSame(['42', Reminders::TEXT], [$this->whatsapp->submitted[1][0], $this->whatsapp->submitted[1][3]]);
     }
 
-    public function testLeTexteChangeAussiLesEnvoisParEmailEtTelegram(): void
+    public function testTheTextAlsoChangesEmailAndTelegramSends(): void
     {
         $this->templates->save('remplacement', 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?');
         self::assertSame('Bonjour Iris, Marc ne peut pas assurer son le samedi 9 janv. Tu prends ?', $this->templates->fill('remplacement', ['Iris', 'Marc', 'son', 'samedi 9 janv']));
@@ -102,7 +102,7 @@ final class MessagesTest extends WebTestCase
         self::assertSame('Je suis un assistant : voici tes liens.', static::getContainer()->get(\App\Messaging\PersonalSpace::class)->response(self::person())['text']);
     }
 
-    public function testUnTexteRefuseResteAffiche(): void
+    public function testARefusedTextStaysShown(): void
     {
         $this->client->request('GET', self::PAGE);
         $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Bonjour {{1}} !']);
@@ -110,14 +110,14 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorTextContains('.is-error', 'une fois chacun {{1}}, {{2}} et {{3}}');
         self::assertSelectorTextContains('textarea', 'Bonjour {{1}} !');
 
-        // Une règle de Meta : refusé pour tous, puisque le texte est commun.
+        // A Meta rule: refused for all, since the text is shared.
         $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Bonjour {{1}}, le {{2}} pour {{3}}']);
         self::assertSelectorTextContains('.is-error', 'commence ou finit par une variable');
         self::assertSame([], $this->whatsapp->submitted);
         self::assertSame(Reminders::TEXT, $this->templates->text('rappel'));
     }
 
-    public function testPendantLaVerificationLeTexteEstGardeEtSoumisPlusTard(): void
+    public function testDuringReviewTheTextIsKeptAndSubmittedLater(): void
     {
         $this->whatsapp->template = new WhatsappTemplate('42', 'PENDING', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $this->client->request('GET', self::PAGE);
@@ -132,7 +132,7 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorTextContains('details', Reminders::TEXT);
         self::assertSelectorNotExists('button');
 
-        // Approuvé entre-temps : le texte de germ se soumet depuis l'état du canal.
+        // Approved in the meantime: germ's text is submitted from the channel's state.
         $this->whatsapp->template = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $crawler = $this->whatsappState();
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
@@ -140,7 +140,7 @@ final class MessagesTest extends WebTestCase
         self::assertSame(['42', self::NOUVEAU], [$this->whatsapp->submitted[0][0], $this->whatsapp->submitted[0][3]]);
     }
 
-    public function testLesEtatsChezMeta(): void
+    public function testStatesAtMeta(): void
     {
         $this->whatsapp->template = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $this->whatsappState();
@@ -153,7 +153,7 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorTextContains('body', 'catégorie MARKETING');
         self::assertSelectorTextContains('button', 'Soumettre de nouveau à Meta');
 
-        // Les boutons ont changé dans germ : même texte, à soumettre de nouveau.
+        // The buttons changed in germ: same text, to submit again.
         $this->whatsapp->template = new WhatsappTemplate('42', 'APPROVED', 'UTILITY', Reminders::TEXT, null, ['Oui']);
         $this->whatsappState();
         self::assertSelectorTextContains('body', 'les boutons ont changé');
@@ -168,7 +168,7 @@ final class MessagesTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testSansCompteWhatsappLeTexteSeModifieQuandMeme(): void
+    public function testWithoutAWhatsappAccountTheTextCanStillBeEdited(): void
     {
         static::getContainer()->get(WhatsappSettings::class)->save('123456789', 'jeton-secret', 'rappel_planning', '');
         $this->client->request('GET', '/parametres/messages/remplacement');
@@ -182,7 +182,7 @@ final class MessagesTest extends WebTestCase
         self::assertSame([], $this->whatsapp->submitted);
     }
 
-    public function testLaReponseAuxMessagesEcritsNAPasDeModeleMeta(): void
+    public function testTheReplyToWrittenMessagesHasNoMetaTemplate(): void
     {
         static::getContainer()->get(TelegramSettings::class)->save('1:abc', 'germ_test_bot', 'secret');
         $this->client->request('GET', '/parametres/messages/reponse_libre');
@@ -198,9 +198,9 @@ final class MessagesTest extends WebTestCase
         self::assertSame([], $this->whatsapp->submitted);
     }
 
-    public function testLeTexteDuRappelModifieAvantResteValable(): void
+    public function testTheReminderTextEditedBeforeStaysValid(): void
     {
-        // Avant les messages communs, le texte du rappel était gardé pour WhatsApp seulement.
+        // Before shared messages, the reminder's text was kept for WhatsApp only.
         static::getContainer()->get(Settings::class)->write('whatsapp_texte', self::NOUVEAU);
         self::assertSame(self::NOUVEAU, $this->templates->text('rappel'));
         $this->client->request('GET', '/parametres/whatsapp/modele');
@@ -209,7 +209,7 @@ final class MessagesTest extends WebTestCase
         self::assertResponseRedirects('/parametres/messages/remplacement', 301);
     }
 
-    public function testLesReglesCommunes(): void
+    public function testTheSharedRules(): void
     {
         $reminder = $this->templates->template('rappel');
         self::assertNull(Templates::textError($reminder, Reminders::TEXT));

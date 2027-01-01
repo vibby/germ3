@@ -17,9 +17,9 @@ export default class extends Controller {
             return;
         }
         this.toggle(true);
-        const premier = this.drawerTarget.querySelector('.c-drawer__nav a');
-        if (premier) {
-            setTimeout(() => premier.focus(), 50);
+        const firstLink = this.drawerTarget.querySelector('.c-drawer__nav a');
+        if (firstLink) {
+            setTimeout(() => firstLink.focus(), 50);
         }
     }
 

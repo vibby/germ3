@@ -13,11 +13,11 @@ use App\Planning\Quarter\QuarterGenerator;
 use App\Planning\Quarter\QuarterPeriod;
 use App\Telegram\TelegramReceiver;
 use App\Telegram\TelegramSettings;
-use App\Tests\Support\BaseVide;
-use App\Tests\Support\Connexion;
-use App\Tests\Support\FauxSheets;
-use App\Tests\Support\FauxTelegram;
-use App\Tests\Support\FauxWhatsapp;
+use App\Tests\Support\EmptyDatabase;
+use App\Tests\Support\Login;
+use App\Tests\Support\FakeSheets;
+use App\Tests\Support\FakeTelegram;
+use App\Tests\Support\FakeWhatsapp;
 use App\Whatsapp\Reminders;
 use App\Whatsapp\WhatsappSettings;
 use App\Whatsapp\Replacements;
@@ -28,17 +28,17 @@ use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class TelegramTest extends WebTestCase
 {
-    use BaseVide;
+    use EmptyDatabase;
     use ClockSensitiveTrait;
-    use Connexion;
+    use Login;
 
     private const SAMEDI = '2027-01-16';
     private const CHAT_IRIS = '700001';
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
-    private FauxTelegram $telegram;
-    private FauxWhatsapp $whatsapp;
+    private FakeTelegram $telegram;
+    private FakeWhatsapp $whatsapp;
     private \App\Entity\Quarter $quarter;
 
     protected function setUp(): void
@@ -49,9 +49,9 @@ final class TelegramTest extends WebTestCase
         $c = static::getContainer();
         $this->em = $c->get(EntityManagerInterface::class);
         $this->emptyDatabase($this->em);
-        $this->telegram = $c->get(FauxTelegram::class);
+        $this->telegram = $c->get(FakeTelegram::class);
         $this->telegram->clearAll();
-        $this->whatsapp = $c->get(FauxWhatsapp::class);
+        $this->whatsapp = $c->get(FakeWhatsapp::class);
         $this->whatsapp->messages = $this->whatsapp->texts = [];
         $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
 
@@ -66,7 +66,7 @@ final class TelegramTest extends WebTestCase
         }
         $this->em->flush();
         $this->quarter = $c->get(QuarterGenerator::class)->generateBlank(new QuarterPeriod(2027, 1));
-        $c->get(FauxSheets::class)->type($this->quarter->getSpreadsheetId(), 'E9', 'IRIS');
+        $c->get(FakeSheets::class)->type($this->quarter->getSpreadsheetId(), 'E9', 'IRIS');
         $c->get(Synchronizer::class)->pull($this->quarter);
     }
 
@@ -105,7 +105,7 @@ final class TelegramTest extends WebTestCase
         self::assertResponseIsSuccessful();
     }
 
-    /** Iris ouvre le bot par le lien créé depuis sa fiche. */
+    /** Iris opens the bot through the link created from her record. */
     private function signUpIris(): void
     {
         $this->linkBot();
@@ -117,7 +117,7 @@ final class TelegramTest extends WebTestCase
         $this->write(self::CHAT_IRIS, '/start '.$m[1]);
     }
 
-    public function testRelierLeBot(): void
+    public function testLinkTheBot(): void
     {
         $crawler = $this->client->request('GET', '/parametres');
         $this->client->submit($crawler->selectButton('Relier le bot Telegram')->form(['token' => 'mauvais']));
@@ -131,13 +131,13 @@ final class TelegramTest extends WebTestCase
         self::assertSame([['http://localhost/webhook/telegram', $settings->webhookSecret()]], $this->telegram->webhooks);
         self::assertSame(48, \strlen($settings->webhookSecret()));
 
-        // Sans le secret, Telegram n'est pas reconnu.
+        // Without the secret, Telegram is not recognised.
         $this->notifier(['message' => ['chat' => ['id' => 1, 'type' => 'private'], 'text' => '/start x']], 'faux');
         self::assertResponseStatusCodeSame(403);
         self::assertSame([], $this->telegram->messages);
     }
 
-    public function testInscriptionParLeLienDeLaFiche(): void
+    public function testSignUpThroughTheRecordsLink(): void
     {
         $this->signUpIris();
         $iris = $this->person('IRIS');
@@ -145,13 +145,13 @@ final class TelegramTest extends WebTestCase
         self::assertTrue($iris->receivesByTelegram());
         self::assertStringStartsWith('Bonjour Iris, c’est Onésime', end($this->telegram->messages)[1]);
 
-        // Le lien ne resert pas ; un autre texte n'est pas lu.
+        // The link does not work twice; another text is not read.
         $this->write('700002', '/start '.str_repeat('x', 30));
         self::assertSame(['700002', 'Ce lien ne marche plus, ou il est incomplet. Demande un nouveau lien à ton responsable de planning.', []], end($this->telegram->messages));
-        // Un texte écrit au bot arrive dans Messages ; le même, renvoyé par Telegram, une seule fois.
+        // A text written to the bot arrives in Messages; the same one, sent again by Telegram, only once.
         $this->write(self::CHAT_IRIS, 'Je serai en retard samedi');
         $this->write(self::CHAT_IRIS, 'Je serai en retard samedi');
-        // Le bot ne sait pas répondre : une seule réponse, avec deux boutons vers les pages personnelles.
+        // The bot cannot answer: a single reply, with two buttons to the personal pages.
         self::assertCount(1, array_filter($this->telegram->messages, fn ($m) => \App\Messaging\PersonalSpace::TEXT === $m[1]));
         [, $text, $buttons] = end($this->telegram->messages);
         self::assertSame(\App\Messaging\PersonalSpace::TEXT, $text);
@@ -163,7 +163,7 @@ final class TelegramTest extends WebTestCase
         self::assertSelectorTextContains('.g-message', 'Telegram');
         self::assertSelectorTextContains('.g-message__text', 'Je serai en retard samedi');
         self::assertSelectorNotExists('#a-traiter');
-        // D'une conversation inconnue, rien n'est gardé.
+        // From an unknown conversation, nothing is kept.
         $this->write('700002', 'Bonjour');
         self::assertSame(TelegramReceiver::UNKNOWN, end($this->telegram->messages)[1]);
         self::assertCount(1, $this->client->request('GET', '/messages')->filter('.g-message'));
@@ -176,7 +176,7 @@ final class TelegramTest extends WebTestCase
         self::assertNull($this->person('IRIS')->getTelegramChat());
     }
 
-    public function testRappelEtDesistementParTelegram(): void
+    public function testReminderAndWithdrawalByTelegram(): void
     {
         $this->signUpIris();
         $this->telegram->messages = [];
@@ -190,7 +190,7 @@ final class TelegramTest extends WebTestCase
         self::assertStringContainsString('tu es au planning du samedi 16 janv. pour sonorisation', $text);
         self::assertSame(['Je confirme', 'Je ne suis plus disponible'], array_column($buttons, 'text'));
 
-        // Un bouton venu d'une autre conversation ne compte pas.
+        // A button from another conversation does not count.
         $this->click('700009', $buttons[1]['response']);
         self::assertSame('Ce bouton ne marche plus.', end($this->telegram->clicks)[1]);
         $this->click(self::CHAT_IRIS, str_replace(':indisponible', ':remplace', $buttons[1]['response']));
@@ -204,7 +204,7 @@ final class TelegramTest extends WebTestCase
         $requests = array_filter($this->whatsapp->messages, fn ($m) => Replacements::TEMPLATE === $m[1]);
         self::assertSame(['+33639980002', '+33639980003'], array_values(array_column($requests, 0)));
 
-        // La fiche d'Iris montre son message et sa réponse par le bouton.
+        // Iris's record shows her message and her answer by the button.
         $this->write(self::CHAT_IRIS, 'Désolée, je serai absente');
         $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
         $history = $crawler->filter('[data-history]')->each(fn ($n) => $n->text());
@@ -214,13 +214,13 @@ final class TelegramTest extends WebTestCase
         self::assertStringContainsString('Je ne suis plus disponible', $history[1]);
         self::assertStringContainsString('pour le 16/01/2027', $history[1]);
 
-        // La page des rappels dit par où le message est parti.
+        // The reminders page says which way the message went.
         $this->client->request('GET', '/rappels/'.$this->quarter->getId().'/'.self::SAMEDI);
         self::assertSelectorTextContains('.g-reminder', 'par Telegram');
         self::assertSelectorTextContains('.g-reminder', 'envoyé par Telegram');
     }
 
-    /** L'admin renseigne l'e-mail et coche l'invitation ; la personne reçoit son lien. */
+    /** The admin fills in the e-mail and ticks the invitation; the person receives their link. */
     private function invite(string $name, string $email): string
     {
         $crawler = $this->client->request('GET', '/personnes/'.$this->person($name)->getId());
@@ -238,7 +238,7 @@ final class TelegramTest extends WebTestCase
         return parse_url($m[0], \PHP_URL_PATH);
     }
 
-    public function testLaPersonneChoisitWhatsappElleMeme(): void
+    public function testThePersonChoosesWhatsappThemself(): void
     {
         $karl = $this->person('KARL');
         $karl->setPhone(null);
@@ -249,7 +249,7 @@ final class TelegramTest extends WebTestCase
         $crawler = $this->client->request('GET', $link);
         self::assertResponseIsSuccessful();
         self::assertSame('noindex, nofollow', $this->client->getResponse()->headers->get('X-Robots-Tag'));
-        // Sans bot relié, Telegram n'est pas proposé.
+        // Without a linked bot, Telegram is not offered.
         self::assertSame(['whatsapp', 'email'], $crawler->filter('input[name=channel]')->each(fn ($n) => $n->attr('value')));
 
         $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['channel' => 'whatsapp']));
@@ -271,12 +271,12 @@ final class TelegramTest extends WebTestCase
         $this->client->request('GET', '/personnes/'.$karl->getId());
         self::assertSelectorTextContains('#etat-inscription', 'A fait ses choix le');
 
-        // Un lien inventé ne mène nulle part.
+        // An invented link leads nowhere.
         $this->client->request('GET', '/inscription/inconnu');
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testLaPersonneChoisitTelegram(): void
+    public function testThePersonChoosesTelegram(): void
     {
         $this->linkBot();
         $link = $this->invite('JULES', 'jules@example.org');
@@ -294,7 +294,7 @@ final class TelegramTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash', 'Le bot Telegram est bien relié.');
     }
 
-    public function testInviterDemandeUneAdresse(): void
+    public function testInvitingNeedsAnAddress(): void
     {
         $crawler = $this->client->request('GET', '/personnes/'.$this->person('KARL')->getId());
         $form = $crawler->selectButton('Enregistrer')->form();
@@ -305,7 +305,7 @@ final class TelegramTest extends WebTestCase
         self::assertSame([], self::getMailerMessages());
     }
 
-    public function testSansConversationPasDeMessage(): void
+    public function testWithoutAConversationNoMessage(): void
     {
         $this->linkBot();
         $iris = $this->person('IRIS');

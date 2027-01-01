@@ -6,7 +6,7 @@ export default class extends Controller {
     static values = { example: Array };
 
     update() {
-        const texte = this.textTarget.value.replace(/\{\{(\d+)\}\}/g, (tout, n) => this.exampleValue[n - 1] ?? tout);
-        this.previewTargets.forEach((apercu) => { apercu.textContent = texte; });
+        const text = this.textTarget.value.replace(/\{\{(\d+)\}\}/g, (whole, n) => this.exampleValue[n - 1] ?? whole);
+        this.previewTargets.forEach((preview) => { preview.textContent = text; });
     }
 }
