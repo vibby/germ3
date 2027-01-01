@@ -133,6 +133,53 @@ final class MessagesController extends AbstractController
         return $this->redirectToRoute('settings_message', ['code' => $code, ...self::query($language)]);
     }
 
+    /** Piece of the list loaded afterwards: where each language's version stands at Meta. */
+    #[Route(['fr' => '/parametres/messages/{code}/langues', 'en' => '/en/settings/messages/{code}/languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen', 'es' => '/es/ajustes/mensajes/{code}/idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/idiomas'], name: 'settings_message_languages', methods: ['GET'])]
+    public function languages(string $code): Response
+    {
+        $whatsapp = $this->whatsapp($this->template($code));
+        $versions = [];
+        foreach (Templates::languages() as $language) {
+            $versions[$language] = ['name' => Languages::NAMES[$language], ...$whatsapp->versionState($this->template($code, $language), $this->templates->text($code, $language))];
+        }
+
+        return $this->render('settings/messages/_languages.html.twig', [
+            'template' => $this->template($code),
+            'versions' => $versions,
+            'toSubmit' => [] !== array_filter($versions, static fn (array $v) => $v['toSubmit']),
+        ]);
+    }
+
+    /** Submits to Meta every language whose text it lacks; the others are left as they are. */
+    #[Route(['fr' => '/parametres/messages/{code}/publier-les-langues', 'en' => '/en/settings/messages/{code}/publish-languages', 'de' => '/de/einstellungen/nachrichten/{code}/sprachen-veroeffentlichen', 'es' => '/es/ajustes/mensajes/{code}/publicar-idiomas', 'pt' => '/pt/definicoes/mensagens/{code}/publicar-idiomas'], name: 'settings_message_publish_languages', methods: ['POST'])]
+    public function publishLanguages(string $code, Request $request): Response
+    {
+        $whatsapp = $this->whatsapp($this->template($code));
+        if (!$this->isCsrfTokenValid('message_'.$code, (string) $request->request->get('_token'))) {
+            throw $this->createAccessDeniedException();
+        }
+        foreach (Templates::languages() as $language) {
+            $template = $this->template($code, $language);
+            $text = $this->templates->text($code, $language);
+            if (!$whatsapp->versionState($template, $text)['toSubmit']) {
+                continue;
+            }
+            $name = ['%language%' => Languages::NAMES[$language]];
+            $error = Templates::textError($template, $text) ?? $whatsapp->textError($template, $text);
+            try {
+                if (null !== $error) {
+                    throw SendRefused::translatable('%error%', ['%error%' => \is_string($error) ? t($error) : $error]);
+                }
+                $result = $whatsapp->publish($template, $text);
+                $this->addFlash('success', t('%language%: %result%', [...$name, '%result%' => \is_string($result) ? t($result) : $result]));
+            } catch (SendRefused $e) {
+                $this->addFlash('error', t('%language%: %result%', [...$name, '%result%' => Translatable::of($e)]));
+            }
+        }
+
+        return $this->redirect($this->generateUrl('settings_messages').'#message-'.$code);
+    }
+
     /** The old pages, under WhatsApp. */
     #[Route(['fr' => '/parametres/whatsapp/modele', 'en' => '/en/settings/whatsapp/template', 'de' => '/de/einstellungen/whatsapp/vorlage', 'es' => '/es/ajustes/whatsapp/plantilla', 'pt' => '/pt/definicoes/whatsapp/modelo'], name: 'legacy_whatsapp_template', methods: ['GET'])]
     #[Route(['fr' => '/parametres/whatsapp/modeles/{code}', 'en' => '/en/settings/whatsapp/templates/{code}', 'de' => '/de/einstellungen/whatsapp/vorlagen/{code}', 'es' => '/es/ajustes/whatsapp/plantillas/{code}', 'pt' => '/pt/definicoes/whatsapp/modelos/{code}'], name: 'legacy_whatsapp_fixed_template', methods: ['GET'])]
@@ -168,6 +215,17 @@ final class MessagesController extends AbstractController
     private function channelsOf(MessageTemplate $template): array
     {
         return array_filter($this->channels->all(), static fn (MessageChannel $c) => $template->isSentBy($c->code()));
+    }
+
+    /** The WhatsApp channel, for a message sent through a template approved at Meta. */
+    private function whatsapp(MessageTemplate $template): \App\Messaging\Channels\WhatsappChannel
+    {
+        $channel = $this->channelsOf($template)['whatsapp'] ?? null;
+        if (!$channel instanceof \App\Messaging\Channels\WhatsappChannel || !$channel->statusIsSlow($template)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $channel;
     }
 
     private function channelOf(MessageTemplate $template, string $code): MessageChannel

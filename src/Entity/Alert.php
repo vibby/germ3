@@ -28,14 +28,28 @@ class Alert
     #[ORM\JoinColumn(name: 'duty_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Duty $duty;
 
+    /** The English key of the text and its values (see App\Planning\Alerts), to show it in the reader's language; null for the alerts of before. */
+    #[ORM\Column(name: 'text_key', type: Types::TEXT, nullable: true)]
+    private ?string $key;
+
+    /** @var array<string, mixed>|null */
+    #[ORM\Column(name: 'text_values', type: Types::JSON, nullable: true)]
+    private ?array $values;
+
     #[ORM\Column(name: 'created_at')]
     private \DateTimeImmutable $createdAt;
 
     #[ORM\Column(name: 'handled_at', nullable: true)]
     private ?\DateTimeImmutable $handledAt = null;
 
-    public function __construct(?\App\Entity\Quarter $quarter, string $message, ?\App\Entity\Duty $duty = null)
+    /**
+     * @param string                    $message the text in French, for logs and the alerts of before
+     * @param array<string, mixed>|null $values
+     */
+    public function __construct(?\App\Entity\Quarter $quarter, string $message, ?\App\Entity\Duty $duty = null, ?string $key = null, ?array $values = null)
     {
+        $this->key = $key;
+        $this->values = null === $key ? null : ($values ?? []);
         $this->duty = $duty;
         $this->quarter = $quarter;
         $this->message = $message;
@@ -60,6 +74,17 @@ class Alert
     public function getMessage(): string
     {
         return $this->message;
+    }
+
+    public function getKey(): ?string
+    {
+        return $this->key;
+    }
+
+    /** @return array<string, mixed> */
+    public function getValues(): array
+    {
+        return $this->values ?? [];
     }
 
     public function getCreatedAt(): \DateTimeImmutable

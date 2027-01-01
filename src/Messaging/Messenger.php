@@ -71,24 +71,24 @@ final class Messenger
         return $this->settings->isConfigured();
     }
 
-    /** Why this person cannot be written to, or null. */
+    /** Why this person cannot be written to, as a translation key, or null. */
     public function obstacle(\App\Entity\Person $person): ?string
     {
         if ($person->receivesByEmail()) {
-            return null === $person->getEmail() ? 'pas d’adresse e-mail' : null;
+            return null === $person->getEmail() ? 'no e-mail address' : null;
         }
         if ($person->receivesByTelegram()) {
             return match (true) {
-                !$this->telegramSettings->isConfigured() => 'Telegram n’est pas configuré',
-                null === $person->getTelegramChat() => 'n’a pas encore ouvert le bot Telegram',
+                !$this->telegramSettings->isConfigured() => 'Telegram is not configured',
+                null === $person->getTelegramChat() => 'has not opened the Telegram bot yet',
                 default => null,
             };
         }
 
         return match (true) {
-            null === $person->getPhone() => 'WhatsApp sans numéro',
-            null === $person->getWhatsappConsentAt() => 'WhatsApp sans son accord',
-            !$this->settings->isConfigured() => 'WhatsApp n’est pas configuré',
+            null === $person->getPhone() => 'WhatsApp without a number',
+            null === $person->getWhatsappConsentAt() => 'WhatsApp without their consent',
+            !$this->settings->isConfigured() => 'WhatsApp is not configured',
             default => null,
         };
     }

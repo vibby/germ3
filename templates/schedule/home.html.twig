@@ -94,7 +94,7 @@
                     {% endfor %}
                     {% for alert in alerts %}
                         <li class="g-list__item g-list__item--row">
-                            <span>{{ alert.message }}</span>
+                            <span>{{ alert|alert_text }}</span>
                             <twig:Form :action="path('alert_resolve', {id: alert.id})" token="alert"><twig:Alps:Button variant="secondary" small>{{ 'Noted'|trans }}</twig:Alps:Button></twig:Form>
                         </li>
                     {% endfor %}

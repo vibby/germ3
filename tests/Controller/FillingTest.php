@@ -396,5 +396,11 @@ final class FillingTest extends WebTestCase
         $alerts = $this->em->getRepository(\App\Entity\Alert::class)->findAll();
         self::assertCount(1, $alerts);
         self::assertStringContainsString('samedi 16 janv.', $alerts[0]->getMessage());
+
+        // On the schedule, each coordinator reads it in the page's language, with the date in it.
+        $this->client->request('GET', '/en/schedule');
+        self::assertSelectorTextContains('[aria-labelledby="to-handle"]', 'Automatic filling: nobody is available for Saturday 16 Jan (sonorisation)');
+        $this->client->request('GET', '/planning');
+        self::assertSelectorTextContains('[aria-labelledby="to-handle"]', 'Remplissage automatique : personne n’est disponible pour samedi 16 janv.');
     }
 }

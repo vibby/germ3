@@ -1,0 +1,14 @@
+{# Where each language's version of a message stands at Meta; loaded after the list. #}
+<p class="g-help">{{ 'WhatsApp, version by language at Meta:'|trans }}</p>
+<ul class="g-row g-row--tight g-languages-status" aria-label="{{ 'Versions at Meta'|trans }}">
+    {% for code, v in versions %}
+        <li data-language="{{ code }}"><twig:Badge :tone="{ok: 'ok', warning: 'warning', error: 'error'}[v.tone] ?? 'neutral'"><span lang="{{ code }}">{{ v.name }}</span> · {{ v.label|trans }}</twig:Badge></li>
+    {% endfor %}
+</ul>
+{% if toSubmit %}
+    <form method="post" action="{{ path('settings_message_publish_languages', {code: template.code}) }}" class="g-row">
+        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
+        <twig:Alps:Button variant="secondary" small>{{ 'Submit the missing languages to Meta'|trans }}</twig:Alps:Button>
+    </form>
+    <p class="g-help">{{ 'Until Meta has approved a language, WhatsApp sends the English version, or else the French one. Meta limits an approved template to one edit per 24 hours.'|trans }}</p>
+{% endif %}

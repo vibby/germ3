@@ -23,6 +23,7 @@ final class SheetCreation implements CycleStep
         private readonly QuarterGenerator $generator,
         private readonly \App\Repository\PersonRepository $people,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Planning\Alerts $alerts,
         private readonly MailerInterface $mailer,
         private readonly LoggerInterface $logger,
     ) {
@@ -52,8 +53,9 @@ final class SheetCreation implements CycleStep
 
     private function notify(\App\Entity\Quarter $new): string
     {
-        $text = sprintf('germ a créé le Google Sheet « %s » : rangez-le dans le bon dossier du Drive et partagez-le avec les responsables. %s', $new->getLabel(), $new->getUrl());
-        $this->em->persist(new \App\Entity\Alert($new, $text));
+        $key = 'germ created the Google Sheet “%quarter%”: put it in the right Drive folder and share it with the coordinators. %address%';
+        $values = ['%quarter%' => $new->getLabel(), '%address%' => (string) $new->getUrl()];
+        $this->alerts->add($new, $key, $values);
         $this->em->flush();
 
         $notified = 0;
@@ -61,11 +63,19 @@ final class SheetCreation implements CycleStep
             if (null === $admin->getEmail()) {
                 continue;
             }
+            // In the admin's own language.
+            $language = \App\Language\InLanguage::of($admin);
+            $say = fn (string $text, array $v = []): string => $this->alerts->text($text, $v, $language);
             try {
                 $this->mailer->send((new Email())
                     ->to($admin->getEmail())
-                    ->subject(sprintf('germ : le planning %s est créé', mb_strtolower($new->getLabel())))
-                    ->text(sprintf("Bonjour %s,\n\n%s\n\n%s\n\n— germ", $admin->getFirstName(), $text, 'Vous pourrez ensuite y inscrire les responsables ; chaque personne au planning recevra le lien de leurs disponibilités un mois avant le trimestre.')));
+                    ->subject($say('germ: the %quarter% schedule is created', ['%quarter%' => mb_strtolower($new->getLabel())]))
+                    ->text(implode("\n\n", [
+                        $say('Hello %first_name%,', ['%first_name%' => $admin->getFirstName()]),
+                        $say($key, $values),
+                        $say('You can then add the coordinators to it; each person on the schedule will receive the link to their availability one month before the quarter.'),
+                        '— germ',
+                    ])));
                 ++$notified;
             } catch (\Throwable $e) {
                 // The Sheet is created: a refused e-mail must not make the step run again.

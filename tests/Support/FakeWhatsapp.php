@@ -72,8 +72,15 @@ final class FakeWhatsapp implements WhatsappClient
         return $this->number ?? new WhatsappNumber('+33 6 00 00 00 00', 'Test', 'APPROVED');
     }
 
+    /** Each language is a template of its own at Meta: nothing shared through $template. */
+    public bool $byLanguage = false;
+
     public function readTemplate(string $template, string $language): ?WhatsappTemplate
     {
+        if ($this->byLanguage) {
+            return $this->templates[$language] ?? null;
+        }
+
         return $this->templates[$language] ?? $this->template;
     }
 
@@ -85,5 +92,8 @@ final class FakeWhatsapp implements WhatsappClient
         $this->submitted[] = [$id, $template, $language, $text, $examples, $buttons];
         $this->submittedLinks[] = $link;
         $this->template = new WhatsappTemplate($id ?? '1', 'PENDING', 'UTILITY', $text, null, [...(null === $link ? [] : [$link['text']]), ...$buttons]);
+        if ($this->byLanguage) {
+            $this->templates[$language] = $this->template;
+        }
     }
 }

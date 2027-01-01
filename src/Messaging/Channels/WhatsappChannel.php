@@ -130,6 +130,32 @@ final class WhatsappChannel implements MessageChannel
         };
     }
 
+    /**
+     * In a word, where the version of the template's language stands at Meta, for the list of messages.
+     *
+     * @return array{tone: string, label: string, toSubmit: bool} toSubmit: Meta lacks this text and would take it now
+     */
+    public function versionState(MessageTemplate $template, string $text): array
+    {
+        try {
+            $atMeta = null === $template->whatsappName ? null : $this->client->readTemplate($template->whatsappName, MessageLanguage::meta($template->language));
+        } catch (SendRefused) {
+            return ['tone' => 'error', 'label' => 'unreadable', 'toSubmit' => false];
+        }
+        if (null === $atMeta) {
+            return ['tone' => 'neutral', 'label' => 'not submitted', 'toSubmit' => true];
+        }
+        if (!self::isUpToDate($atMeta, $template, $text)) {
+            return ['tone' => 'warning', 'label' => 'old text at Meta', 'toSubmit' => $atMeta->isEditable()];
+        }
+
+        return [
+            'tone' => match ($atMeta->status) { 'APPROVED' => 'ok', 'REJECTED' => 'error', default => 'warning' },
+            'label' => $atMeta->readableStatus(),
+            'toSubmit' => 'REJECTED' === $atMeta->status,
+        ];
+    }
+
     private static function isUpToDate(WhatsappTemplate $atMeta, MessageTemplate $template, string $text): bool
     {
         // Meta returns the link button first, then the quick replies.

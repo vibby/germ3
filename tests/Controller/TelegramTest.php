@@ -312,7 +312,7 @@ final class TelegramTest extends WebTestCase
         $iris->chooseChannel(\App\Entity\Person::CHANNEL_TELEGRAM);
         $this->em->flush();
         $preparedOne = static::getContainer()->get(Reminders::class)->preparedOne($this->quarter, self::SAMEDI);
-        self::assertSame('n’a pas encore ouvert le bot Telegram', $preparedOne[$iris->getId()]['absence']);
+        self::assertSame('has not opened the Telegram bot yet', $preparedOne[$iris->getId()]['absence']);
         self::assertSame('r:abc:confirme', Reply::buttonPayload('abc', Reply::CONFIRMED));
         self::assertNull(Reply::readButton('r:abc:autre'));
     }

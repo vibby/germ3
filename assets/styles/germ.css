@@ -385,6 +385,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-weeks>*{margin:0}
 .g-week{margin:0}
 .g-row--tight{gap:.375rem}
+.g-languages-status{list-style:none;padding:0;margin:0;flex-wrap:wrap}
 .g-subtitle{font-size:.875rem;font-weight:700;margin:.5rem 0 0}
 /* Checkbox across a whole row. */
 .g-check{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid var(--g-rule-soft)}

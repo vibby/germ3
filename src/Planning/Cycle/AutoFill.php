@@ -24,6 +24,7 @@ final class AutoFill implements CycleStep
         private readonly Synchronizer $synchronizer,
         private readonly \App\Repository\DutyRepository $duties,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Planning\Alerts $alerts,
         private readonly ClockInterface $clock,
     ) {
     }
@@ -41,7 +42,7 @@ final class AutoFill implements CycleStep
         $this->synchronizer->pull($quarter);
 
         $today = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
-        $toWrite = $empty = [];
+        $toWrite = $empty = $emptyAlert = [];
         $names = [];
         foreach ($this->duties->inOrder() as $duty) {
             $names[$duty->getId()] = $duty->getLabel();
@@ -51,6 +52,7 @@ final class AutoFill implements CycleStep
                 foreach ($people as $person) {
                     if (null === $person) {
                         $empty[] = sprintf('%s (%s)', Synchronizer::readableDate($date), mb_strtolower($names[$dutyId]));
+                        $emptyAlert[] = \App\Planning\Alerts::trans('%date% (%duty%)', ['%date%' => \App\Planning\Alerts::day($date), '%duty%' => mb_strtolower($names[$dutyId])]);
                     } else {
                         $toWrite[$date][$dutyId][] = $person;
                     }
@@ -65,7 +67,7 @@ final class AutoFill implements CycleStep
         }
         if ([] !== $empty) {
             $summary .= sprintf(' %d place(s) sans personne disponible : %s.', \count($empty), implode(', ', $empty));
-            $this->em->persist(new \App\Entity\Alert($quarter, 'Remplissage automatique : personne n’est disponible pour '.implode(', ', $empty).'.'));
+            $this->alerts->add($quarter, 'Automatic filling: nobody is available for %slots%.', ['%slots%' => \App\Planning\Alerts::list($emptyAlert, ',')]);
             $this->em->flush();
         }
 

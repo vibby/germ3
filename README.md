@@ -265,6 +265,11 @@ with the application; a language whose text was changed is marked
   to submit later. Meta limits an approved template to one edit per 24 hours
   and 10 per 30 days.
 
+The list of messages shows, for each WhatsApp message, where each language's
+version stands at Meta (approved, under review, refused, not submitted, old
+text at Meta), and a button that submits every missing language at once;
+the languages Meta already has are left alone.
+
 Until Meta has approved the version of a person's language (not submitted
 yet, under review, paused), their WhatsApp message goes **in English, or
 else in French** (Meta error 132001, 132015 or 132016: `TemplateNotInLanguage`),
@@ -800,6 +805,12 @@ the messages sent to people) is not translated.
   (reminders, availability, services, replacements, replies) go out in it
   too, on every channel, with the WhatsApp fallback described under
   "Assistant messages".
+- **Coordinators' alerts** ("To check" on the Schedule page) keep their
+  English key and values (`App\Planning\Alerts`): each coordinator reads
+  them in the page's language, with the dates and quarters written in it.
+  Their French text is kept too (`Alert::getMessage()`, for logs and the
+  alerts of before). The e-mail announcing a new Google Sheet goes out in
+  each admin's language.
 - **Adding a language**: its code in `enabled_locales`
   (`config/packages/translation.yaml`), in `Languages::NAMES` and in
   `LanguageController`'s route, its address in each `#[Route]`, then its

@@ -2,6 +2,8 @@
 
 namespace App\Whatsapp;
 
+use App\Planning\Alerts;
+
 use App\Language\InLanguage;
 
 use App\Messaging\MessageLanguage;
@@ -73,6 +75,7 @@ final class Replacements
         private readonly LoggerInterface $logger,
         private readonly Templates $templates,
         private readonly \App\Messaging\Outgoing $outgoing,
+        private readonly \App\Planning\Alerts $alerts,
     ) {
     }
 
@@ -151,14 +154,14 @@ final class Replacements
     public function answer(\App\Entity\ReceivedMessage $received, \App\Entity\SentMessage $sent): void
     {
         if (self::accepts($received->getText())) {
-            $this->accept($sent, 'réponse WhatsApp', true);
+            $this->accept($sent, 'WhatsApp reply', true);
         }
     }
 
     /**
      * The person who received this request takes the slot, if it is still free.
      *
-     * @param string $by         "réponse par e-mail"… for the alert
+     * @param string $by         "e-mail reply"… for the alert, a translation key
      * @param bool   $writeReply also send the answer by message; otherwise, the caller shows it
      *
      * @return string what they are told
@@ -172,7 +175,6 @@ final class Replacements
             return '';
         }
         $slot = $request->getAssignment();
-        $date = Synchronizer::readableDate($slot->getDate()->format('Y-m-d'));
         $now = $this->clock->now();
         // What the person is told, in their language, with the date written in it.
         $say = fn (\App\Entity\Person $to, string $text, array $values = []): string => $this->outgoing->to($to, $text, [
@@ -199,8 +201,10 @@ final class Replacements
         } catch (\Throwable $e) {
             $this->logger->warning('Replacement not written: {error}', ['error' => $e->getMessage()]);
             $written = false;
-            $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : %s veut remplacer %s, mais le Google Sheet n’a pas pu être modifié (%s). Faites-le à la main.',
-                $date, mb_strtolower($slot->getDuty()->getLabel()), self::firstName($person), $this->absenteeName($request), $e->getMessage()), $slot->getDuty()));
+            $this->alerts->add($slot->getQuarter(), 'On %date%, %duty%: %name% wants to replace %absentee%, but the Google Sheet could not be changed (%error%). Do it by hand.', [
+                '%date%' => Alerts::day($slot->getDate()->format('Y-m-d')), '%duty%' => mb_strtolower($slot->getDuty()->getLabel()),
+                '%name%' => self::firstName($person), '%absentee%' => $this->absenteeName($request), '%error%' => $e->getMessage(),
+            ], $slot->getDuty());
         }
         if (!$written) {
             $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
@@ -209,8 +213,10 @@ final class Replacements
         }
 
         $request->fill($person, $now);
-        $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : %s remplace %s (%s).',
-            $date, mb_strtolower($slot->getDuty()->getLabel()), self::firstName($person), $this->absenteeName($request), $by), $slot->getDuty()));
+        $this->alerts->add($slot->getQuarter(), 'On %date%, %duty%: %name% replaces %absentee% (%by%).', [
+            '%date%' => Alerts::day($slot->getDate()->format('Y-m-d')), '%duty%' => mb_strtolower($slot->getDuty()->getLabel()),
+            '%name%' => self::firstName($person), '%absentee%' => $this->absenteeName($request), '%by%' => Alerts::trans($by),
+        ], $slot->getDuty());
         $this->em->flush();
 
         $thanks = $reply($say($person, 'Thank you %name%! Noted: on %date%, you are on %duty%.', ['%duty%' => self::duty($slot)]));
@@ -235,8 +241,9 @@ final class Replacements
         foreach ($this->requests->overdue($now) as $request) {
             $slot = $request->getAssignment();
             $request->end(\App\Entity\ReplacementRequest::UNANSWERED, $now);
-            $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : personne n’a accepté de remplacer %s. Trouvez un remplaçant et corrigez le Google Sheet.',
-                Synchronizer::readableDate($slot->getDate()->format('Y-m-d')), mb_strtolower($slot->getDuty()->getLabel()), $this->absenteeName($request)), $slot->getDuty()));
+            $this->alerts->add($slot->getQuarter(), 'On %date%, %duty%: nobody agreed to replace %absentee%. Find a replacement and correct the Google Sheet.', [
+                '%date%' => Alerts::day($slot->getDate()->format('Y-m-d')), '%duty%' => mb_strtolower($slot->getDuty()->getLabel()), '%absentee%' => $this->absenteeName($request),
+            ], $slot->getDuty());
             ++$closes;
         }
         $this->em->flush();

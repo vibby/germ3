@@ -36,6 +36,7 @@ final class LinkSending implements CycleStep
         private readonly Availabilities $availabilities,
         private readonly Messenger $messenger,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Planning\Alerts $alerts,
         private readonly QuarterGenerator $generator,
         private readonly Templates $templates,
     ) {
@@ -51,13 +52,14 @@ final class LinkSending implements CycleStep
         $start = $period->start();
         $already = 0;
         $byChannel = [];
-        $unreachable = $failures = [];
+        $unreachable = $unreachableAlert = $failures = [];
         foreach ($this->people->findBy([], ['name' => 'ASC']) as $person) {
             if ([] === $person->getRoles()) {
                 continue;
             }
             if (null !== $absence = $this->messenger->obstacle($person)) {
-                $unreachable[] = sprintf('%s (%s)', self::firstName($person), $absence);
+                $unreachable[] = sprintf('%s (%s)', self::firstName($person), \App\Language\Translatable::french($absence));
+                $unreachableAlert[] = \App\Planning\Alerts::trans('%name% (%reason%)', ['%name%' => self::firstName($person), '%reason%' => \App\Planning\Alerts::trans($absence)]);
                 continue;
             }
             if ($this->alreadySent($person, $start)) {
@@ -96,16 +98,18 @@ final class LinkSending implements CycleStep
         if ($already > 0) {
             $summary .= sprintf(' %d déjà envoyé(s) avant.', $already);
         }
-        $toNotify = [];
+        $toNotify = $toNotifyAlert = [];
         if ([] !== $unreachable) {
             $toNotify[] = 'impossible à joindre : '.implode(', ', $unreachable);
+            $toNotifyAlert[] = \App\Planning\Alerts::trans('cannot be reached: %names%', ['%names%' => \App\Planning\Alerts::list($unreachableAlert, ',')]);
         }
         if ([] !== $failures) {
             $toNotify[] = 'envoi refusé : '.implode(', ', array_keys($failures));
+            $toNotifyAlert[] = \App\Planning\Alerts::trans('sending refused: %names%', ['%names%' => implode(', ', array_keys($failures))]);
         }
         if ([] !== $toNotify) {
             $summary .= ' À prévenir autrement ('.implode(' ; ', $toNotify).').';
-            $this->em->persist(new \App\Entity\Alert($this->generator->quarterOf($period), sprintf('Disponibilités de %s : %s. Créez-leur un lien depuis la page des disponibilités, ou invitez-les depuis leur fiche à choisir comment recevoir les messages.', mb_strtolower($period->label()), implode(' ; ', $toNotify))));
+            $this->alerts->add($this->generator->quarterOf($period), 'Availability for %quarter%: %people%. Create them a link from the availability page, or invite them from their record to choose how to receive the messages.', ['%quarter%' => \App\Planning\Alerts::quarter($period), '%people%' => \App\Planning\Alerts::list($toNotifyAlert, ';')]);
             $this->em->flush();
         }
 

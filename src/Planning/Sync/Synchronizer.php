@@ -44,6 +44,7 @@ final class Synchronizer
         private readonly \App\Repository\DutyRepository $duties,
         private readonly \App\Repository\QuarterRepository $quarters,
         private readonly KnownNotes $notes,
+        private readonly \App\Planning\Alerts $alerts,
     ) {
     }
 
@@ -72,7 +73,7 @@ final class Synchronizer
 
         foreach ($duties as $duty) {
             if (!isset($grid->rows[$duty->getKey()])) {
-                $this->alert($quarter, $report, sprintf('La ligne « %s » est introuvable dans le Sheet.', $duty->getLabel()));
+                $report->alerts[] = $this->alerts->add($quarter, 'The row “%duty%” cannot be found in the Sheet.', ['%duty%' => $duty->getLabel()])->getMessage();
                 continue;
             }
             // A position added afterwards is imported like a new quarter.
@@ -129,10 +130,10 @@ final class Synchronizer
         $index = array_search(Text::name($assignment->getNameInSheet()), $names, true);
 
         if (null === $a1 || null === $copy || $copy->getValue() !== $text || false === $index) {
-            $this->em->persist(new \App\Entity\Alert($quarter, sprintf(
-                'Le %s, %s : le Sheet a été modifié entre-temps, le remplacement de %s par %s n’a pas été écrit. La modification du Sheet est conservée.',
-                self::readableDate($date), mb_strtolower($duty->getLabel()), $assignment->getNameInSheet(), $replacement->getName(),
-            ), $duty));
+            $this->alerts->add($quarter, 'On %date%, %duty%: the Sheet was changed in the meantime, the replacement of %absentee% by %name% was not written. The Sheet’s change is kept.', [
+                '%date%' => \App\Planning\Alerts::day($date), '%duty%' => mb_strtolower($duty->getLabel()),
+                '%absentee%' => $assignment->getNameInSheet(), '%name%' => $replacement->getName(),
+            ], $duty);
             $this->em->flush();
             $this->pull($quarter);
 
@@ -462,12 +463,6 @@ final class Synchronizer
         $this->em->persist($copy);
 
         return $copy;
-    }
-
-    private function alert(\App\Entity\Quarter $quarter, Report $report, string $message): void
-    {
-        $report->alerts[] = $message;
-        $this->em->persist(new \App\Entity\Alert($quarter, $message));
     }
 
     /** "samedi 2 janv."; another interface language for a page (the assistant's messages are in French). */

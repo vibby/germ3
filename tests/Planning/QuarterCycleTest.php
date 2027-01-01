@@ -69,6 +69,7 @@ final class QuarterCycleTest extends KernelTestCase
         $admin = new \App\Entity\Person('Ada');
         $admin->setEmail('ada@example.org');
         $admin->setAdmin(true);
+        $admin->setLanguage('de');
         $this->em->persist($admin);
         $this->em->flush();
         $this->cycle->activate(true);
@@ -83,6 +84,13 @@ final class QuarterCycleTest extends KernelTestCase
         self::assertStringContainsString('rangez-le dans le bon dossier du Drive', $alert->getMessage());
         self::assertStringContainsString('1 responsable(s) prévenu(s)', $result['done'][0]);
         self::assertEmailCount(1);
+        // Each coordinator reads it in their language: the alert on the page, the e-mail in theirs.
+        $alerts = static::getContainer()->get(\App\Planning\Alerts::class);
+        self::assertStringStartsWith('germ created the Google Sheet “Avril – juin 2027”: put it in the right Drive folder', $alerts->of($alert, 'en'));
+        $email = self::getMailerMessage();
+        self::assertInstanceOf(\Symfony\Component\Mime\Email::class, $email);
+        self::assertSame('germ: Der Dienstplan avril – juin 2027 ist erstellt', $email->getSubject());
+        self::assertStringStartsWith('Hallo Ada,', (string) $email->getTextBody());
 
         // The next run does nothing again.
         self::assertSame(['done' => [], 'errors' => []], $this->cycle->skip(self::day('2027-01-02')));

@@ -71,6 +71,7 @@ final class Replies
         private readonly Replacements $replacements,
         private readonly LoggerInterface $logger,
         private readonly Availabilities $availabilities,
+        private readonly \App\Planning\Alerts $alerts,
     ) {
     }
 
@@ -238,15 +239,15 @@ final class Replies
                 }
             }
         }
-        $this->em->persist(new \App\Entity\Alert($slots[0]->getQuarter(), sprintf(
-            match (true) {
-                Status::Refused !== $response => 'Le %s, %s : %s est finalement disponible.',
-                $reached > 0 => 'Le %s, %s : %s ne peut pas venir. La place est proposée par WhatsApp à '.$reached.' personne(s) disponible(s).',
-                default => 'Le %s, %s : %s ne peut pas venir, et personne de disponible n’a pu être prévenu. Trouvez un remplaçant et corrigez le Google Sheet.',
-            },
-            Synchronizer::readableDate($slots[0]->getDate()->format('Y-m-d')),
-            implode(' et ', array_unique($duties)),
-            $slots[0]->getPerson()->getFirstName(),
-        ), $slots[0]->getDuty()));
+        $this->alerts->add($slots[0]->getQuarter(), match (true) {
+            Status::Refused !== $response => 'On %date%, %duty%: %name% is available after all.',
+            $reached > 0 => 'On %date%, %duty%: %name% can’t come. The place is offered by WhatsApp to %count% available person(s).',
+            default => 'On %date%, %duty%: %name% can’t come, and nobody available could be told. Find a replacement and correct the Google Sheet.',
+        }, [
+            '%date%' => \App\Planning\Alerts::day($slots[0]->getDate()->format('Y-m-d')),
+            '%duty%' => \App\Planning\Alerts::list(array_values(array_unique($duties))),
+            '%name%' => $slots[0]->getPerson()->getFirstName(),
+            '%count%' => (string) $reached,
+        ], $slots[0]->getDuty());
     }
 }

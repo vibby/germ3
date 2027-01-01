@@ -51,6 +51,31 @@ final class MessagesTest extends WebTestCase
         return $this->client->request('GET', $url);
     }
 
+    public function testTheListShowsEachLanguageAtMetaAndSubmitsTheMissingOnes(): void
+    {
+        $this->whatsapp->byLanguage = true;
+        $french = $this->templates->template('rappel');
+        $this->whatsapp->templates = ['fr' => new WhatsappTemplate('1', 'APPROVED', 'UTILITY', $french->default, null, $french->buttons)];
+
+        $url = $this->client->request('GET', '/parametres/messages')->filter('.g-message[data-code="rappel"] [data-url]')->attr('data-url');
+        $crawler = $this->client->request('GET', $url);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Français · approuvé', 'English · pas encore soumis', 'Deutsch · pas encore soumis', 'Español · pas encore soumis', 'Português · pas encore soumis'],
+            $crawler->filter('[data-language]')->each(fn ($n) => $n->text()));
+
+        // One button submits the four missing languages; the French one, approved, is left alone.
+        $this->client->submit($crawler->selectButton('Soumettre à Meta les langues manquantes')->form());
+        self::assertSame(['en', 'de', 'es', 'pt_PT'], array_column($this->whatsapp->submitted, 2));
+        self::assertSame('Ich bestätige', $this->whatsapp->submitted[1][5][0]);
+        self::assertResponseRedirects('/parametres/messages#message-rappel');
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('.g-flash, [role="status"], .alert, body', 'Deutsch : WhatsApp : soumis à Meta');
+
+        $crawler = $this->client->request('GET', $url);
+        self::assertSame('Deutsch · en cours de vérification', $crawler->filter('[data-language="de"]')->text());
+        self::assertCount(0, $crawler->selectButton('Soumettre à Meta les langues manquantes'));
+    }
+
     public function testTheListShowsEachMessageAndItsChannels(): void
     {
         $crawler = $this->client->request('GET', '/parametres/messages');

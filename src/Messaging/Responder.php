@@ -62,7 +62,7 @@ final class Responder
             $received->understand(Reply::NO_LONGER_AVAILABLE === $response ? Status::Refused : Status::Confirmed, $message->getDate());
         }
         $this->em->persist($received);
-        $by = \App\Entity\Person::CHANNEL_TELEGRAM === $channel ? 'réponse Telegram' : 'réponse par e-mail';
+        $by = \App\Entity\Person::CHANNEL_TELEGRAM === $channel ? 'Telegram reply' : 'e-mail reply';
 
         if (Reply::REPLACES === $response) {
             return $this->replacements->accept($message, $by);

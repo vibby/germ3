@@ -42,6 +42,7 @@ final class SabbathMessages implements CycleStep
         private readonly Availabilities $availabilities,
         private readonly Messenger $messenger,
         private readonly EntityManagerInterface $em,
+        private readonly \App\Planning\Alerts $alerts,
         private readonly ClockInterface $clock,
         private readonly Templates $templates,
     ) {
@@ -59,10 +60,11 @@ final class SabbathMessages implements CycleStep
         $start = $period->start();
         $already = 0;
         $byChannel = [];
-        $unreachable = $failures = [];
+        $unreachable = $unreachableAlert = $failures = [];
         foreach ($this->services($quarter) as $id => ['person' => $person, 'services' => $services]) {
             if (null !== $absence = $this->messenger->obstacle($person)) {
-                $unreachable[] = sprintf('%s (%s)', self::firstName($person), $absence);
+                $unreachable[] = sprintf('%s (%s)', self::firstName($person), \App\Language\Translatable::french($absence));
+                $unreachableAlert[] = \App\Planning\Alerts::trans('%name% (%reason%)', ['%name%' => self::firstName($person), '%reason%' => \App\Planning\Alerts::trans($absence)]);
                 continue;
             }
             if ($this->alreadySent($person, $start)) {
@@ -100,16 +102,18 @@ final class SabbathMessages implements CycleStep
         if ($already > 0) {
             $summary .= sprintf(' %d déjà prévenue(s) avant.', $already);
         }
-        $toNotify = [];
+        $toNotify = $toNotifyAlert = [];
         if ([] !== $unreachable) {
             $toNotify[] = 'impossible à joindre : '.implode(', ', $unreachable);
+            $toNotifyAlert[] = \App\Planning\Alerts::trans('cannot be reached: %names%', ['%names%' => \App\Planning\Alerts::list($unreachableAlert, ',')]);
         }
         if ([] !== $failures) {
             $toNotify[] = 'envoi refusé : '.implode(', ', array_keys($failures));
+            $toNotifyAlert[] = \App\Planning\Alerts::trans('sending refused: %names%', ['%names%' => implode(', ', array_keys($failures))]);
         }
         if ([] !== $toNotify) {
             $summary .= ' À prévenir autrement ('.implode(' ; ', $toNotify).').';
-            $this->em->persist(new \App\Entity\Alert($quarter, sprintf('Services de %s : %s. Depuis leur fiche, invitez-les à choisir comment recevoir les messages.', mb_strtolower($period->label()), implode(' ; ', $toNotify))));
+            $this->alerts->add($quarter, 'Services of %quarter%: %people%. From their record, invite them to choose how to receive the messages.', ['%quarter%' => \App\Planning\Alerts::quarter($period), '%people%' => \App\Planning\Alerts::list($toNotifyAlert, ';')]);
             $this->em->flush();
         }
 
