@@ -96,8 +96,8 @@ final class PasswordReset
     {
         return $this->em->createQueryBuilder()
             ->delete(\App\Entity\PasswordResetToken::class, 'j')
-            ->where('j.expiresAt < :limite')
-            ->setParameter('limite', $this->clock->now()->modify('-1 day'), Types::DATETIME_IMMUTABLE)
+            ->where('j.expiresAt < :limit')
+            ->setParameter('limit', $this->clock->now()->modify('-1 day'), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }
 

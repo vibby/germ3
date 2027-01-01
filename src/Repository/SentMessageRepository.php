@@ -27,9 +27,9 @@ class SentMessageRepository extends ServiceEntityRepository
     {
         $rows = $this->createQueryBuilder('m')
             ->select('DISTINCT m.date AS day')
-            ->where('m.person = :personne AND m.date >= :depuis AND m.error IS NULL AND m.request IS NULL AND m.subject IS NULL')
-            ->setParameter('personne', $person)
-            ->setParameter('depuis', $since, Types::DATE_IMMUTABLE)
+            ->where('m.person = :person AND m.date >= :since AND m.error IS NULL AND m.request IS NULL AND m.subject IS NULL')
+            ->setParameter('person', $person)
+            ->setParameter('since', $since, Types::DATE_IMMUTABLE)
             ->getQuery()->getResult();
 
         return array_column($rows, 'day');

@@ -45,9 +45,9 @@ class PersonRepository extends ServiceEntityRepository
         $query = $this->createQueryBuilder('p')->orderBy('p.name', 'ASC');
         $name = trim($name);
         if ('' !== $name) {
-            $reason = '%'.addcslashes($name, '%_\\').'%';
+            $pattern = '%'.addcslashes($name, '%_\\').'%';
             // The other spellings are JSON, compared as is: in capitals, like the Sheet.
-            $query->andWhere("p.name LIKE :nom OR p.alias LIKE :alias OR p.firstName LIKE :nom OR p.lastName LIKE :nom OR CONCAT(p.firstName, ' ', p.lastName) LIKE :nom")->setParameter('nom', $reason)->setParameter('alias', mb_strtoupper($reason));
+            $query->andWhere("p.name LIKE :name OR p.alias LIKE :alias OR p.firstName LIKE :name OR p.lastName LIKE :name OR CONCAT(p.firstName, ' ', p.lastName) LIKE :name")->setParameter('name', $pattern)->setParameter('alias', mb_strtoupper($pattern));
         }
         if (null !== $roleId) {
             $query->andWhere(':role MEMBER OF p.roles')->setParameter('role', $roleId);

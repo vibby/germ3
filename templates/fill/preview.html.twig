@@ -13,7 +13,7 @@
         <p class="g-header__intro u-color--gray">{{ 'Nothing is written yet. Each person is proposed only for their roles, in their place, once a day at most, spacing out and sharing the services. No one is placed on a Saturday they said they were unavailable: check and edit before confirming. Past Saturdays and retreat Saturdays are not filled.'|trans }}</p>
         {% if lacking %}<twig:Alert type="warning" class="g-narrow">{{ '{1} %count% place without a proposal: not enough people have the role, in the event’s place.|[0,Inf[ %count% places without a proposal: not enough people have the role, in the event’s place.'|trans({'%count%': lacking}) }} {% if is_granted('ROLE_SUPER_ADMIN') %}{{ 'You can add it in <a href="%link%">People</a>.'|trans({'%link%': path('people')})|raw }}{% else %}{{ 'A super admin can give it to other people.'|trans }}{% endif %}</twig:Alert>{% endif %}
         <form method="post" class="g-stack">
-            <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('fill') }}">
             <div class="g-proposals">
                 {% for date, byDuty in choice %}
                     <article class="g-proposal" aria-labelledby="p-{{ date }}">

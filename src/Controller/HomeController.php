@@ -32,7 +32,7 @@ final class HomeController extends AbstractController
         $input = ['first_name' => '', 'last_name' => '', 'email' => ''];
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('rejoindre', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('join', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $input = [
@@ -101,15 +101,15 @@ final class HomeController extends AbstractController
                 'when' => $t('Once'),
                 'text' => $t('A coordinator invites you by e-mail, or you ask for it yourself on this page. The link you receive opens your settings: WhatsApp, e-mail or Telegram.'),
                 'actions' => [
-                    ['type' => 'page', 'image' => 'reglages', 'height' => $captures['reglages']['height'], 'address' => $site.'/inscription/…'],
-                    $pressed('reglages', 0),
-                    ['type' => 'image', 'image' => 'reglages-1'],
-                    $pressed('reglages', 1),
-                    ['type' => 'image', 'image' => 'reglages-2'],
-                    $pressed('reglages', 2),
-                    ['type' => 'image', 'image' => 'reglages-rempli'],
-                    $pressed('reglages', 3),
-                    ['type' => 'load', 'image' => 'reglages-ok', 'height' => $captures['reglages-ok']['height']],
+                    ['type' => 'page', 'image' => 'settings', 'height' => $captures['settings']['height'], 'address' => $site.'/inscription/…'],
+                    $pressed('settings', 0),
+                    ['type' => 'image', 'image' => 'settings-1'],
+                    $pressed('settings', 1),
+                    ['type' => 'image', 'image' => 'settings-2'],
+                    $pressed('settings', 2),
+                    ['type' => 'image', 'image' => 'settings-filled'],
+                    $pressed('settings', 3),
+                    ['type' => 'load', 'image' => 'settings-ok', 'height' => $captures['settings-ok']['height']],
                 ],
             ],
             [
@@ -121,15 +121,15 @@ final class HomeController extends AbstractController
                     ['type' => 'day', 'text' => $t('Wednesday 2 December')],
                     ['type' => 'received', 'text' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'buttons' => [['text' => $french(LinkSending::BUTTON), 'link' => true]]],
                     ['type' => 'tap', 'button' => $french(LinkSending::BUTTON)],
-                    ['type' => 'page', 'image' => 'dispos', 'height' => $captures['dispos']['height'], 'address' => $site.'/disponibilites/…'],
-                    $pressed('dispos', 0),
-                    ['type' => 'image', 'image' => 'dispos-1'],
-                    $pressed('dispos', 1),
-                    ['type' => 'image', 'image' => 'dispos-2'],
-                    $pressed('dispos', 2),
-                    ['type' => 'image', 'image' => 'dispos-rempli'],
-                    $pressed('dispos', 3),
-                    ['type' => 'load', 'image' => 'dispos-ok', 'height' => $captures['dispos-ok']['height']],
+                    ['type' => 'page', 'image' => 'availability', 'height' => $captures['availability']['height'], 'address' => $site.'/disponibilites/…'],
+                    $pressed('availability', 0),
+                    ['type' => 'image', 'image' => 'availability-1'],
+                    $pressed('availability', 1),
+                    ['type' => 'image', 'image' => 'availability-2'],
+                    $pressed('availability', 2),
+                    ['type' => 'image', 'image' => 'availability-filled'],
+                    $pressed('availability', 3),
+                    ['type' => 'load', 'image' => 'availability-ok', 'height' => $captures['availability-ok']['height']],
                 ],
             ],
             [

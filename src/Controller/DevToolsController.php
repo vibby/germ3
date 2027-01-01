@@ -43,7 +43,7 @@ final class DevToolsController extends AbstractController
         if (!$this->enabled) {
             throw $this->createNotFoundException();
         }
-        if (!$this->isCsrfTokenValid('dev_reinitialiser', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('dev_reset', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
 

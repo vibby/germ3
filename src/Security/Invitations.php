@@ -185,8 +185,8 @@ final class Invitations
     {
         return $this->em->createQueryBuilder()
             ->delete(Invitation::class, 'i')
-            ->where('i.expiresAt < :limite')
-            ->setParameter('limite', $this->clock->now()->modify('-1 day'), Types::DATETIME_IMMUTABLE)
+            ->where('i.expiresAt < :limit')
+            ->setParameter('limit', $this->clock->now()->modify('-1 day'), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }
 

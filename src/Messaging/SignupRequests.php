@@ -130,8 +130,8 @@ final class SignupRequests
     {
         return $this->em->createQueryBuilder()
             ->delete(\App\Entity\SignupRequest::class, 'd')
-            ->where('d.createdAt < :limite')
-            ->setParameter('limite', $this->clock->now()->modify(self::LIFETIME), Types::DATETIME_IMMUTABLE)
+            ->where('d.createdAt < :limit')
+            ->setParameter('limit', $this->clock->now()->modify(self::LIFETIME), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }
 

@@ -80,7 +80,7 @@ final class TelegramController extends AbstractController
     #[Route(['fr' => '/personnes/{id}/telegram', 'en' => '/en/people/{id}/telegram', 'de' => '/de/personen/{id}/telegram', 'es' => '/es/personas/{id}/telegram', 'pt' => '/pt/pessoas/{id}/telegram'], name: 'person_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function link(\App\Entity\Person $person, Request $request, EntityManagerInterface $em, ClockInterface $clock): Response
     {
-        if (!$this->isCsrfTokenValid('personne_telegram', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('person_telegram', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         if (!$this->settings->isConfigured()) {

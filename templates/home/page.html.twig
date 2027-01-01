@@ -28,7 +28,7 @@
                     </div>
                     <div class="g-phone__page" data-demo-target="page" hidden>
                         <div class="g-phone__bar"><span class="g-phone__lock">🔒</span><span data-demo-target="address"></span><span class="g-phone__loading" data-demo-target="loading"></span></div>
-                        <div class="g-phone__view" data-demo-target="view"><img data-demo-target="image" alt="" width="360" loading="lazy" src="{{ asset('images/demo/' ~ app.request.locale ~ '/reglages.webp') }}"></div>
+                        <div class="g-phone__view" data-demo-target="view"><img data-demo-target="image" alt="" width="360" loading="lazy" src="{{ asset('images/demo/' ~ app.request.locale ~ '/settings.webp') }}"></div>
                     </div>
                     <span class="g-phone__finger" data-demo-target="finger"></span>
                 </div>
@@ -68,7 +68,7 @@
             {% else %}
                 {% if error %}<twig:Alert type="error">{{ error|trans }}</twig:Alert>{% endif %}
                 <form method="post" action="{{ path('home') }}#rejoindre" class="g-stack">
-                    <input type="hidden" name="_token" value="{{ csrf_token('rejoindre') }}">
+                    <input type="hidden" name="_token" value="{{ csrf_token('join') }}">
                     <div class="g-identity">
                         <twig:Field label="Your first name" name="first_name" :value="input.first_name" required maxlength="100" autocomplete="given-name" />
                         <twig:Field label="Your surname" name="last_name" :value="input.last_name" required maxlength="100" autocomplete="family-name" />

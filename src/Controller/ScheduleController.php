@@ -115,7 +115,7 @@ final class ScheduleController extends AbstractController
     #[Route(['fr' => '/alertes/{id}/traiter', 'en' => '/en/alerts/{id}/resolve', 'de' => '/de/warnungen/{id}/erledigen', 'es' => '/es/alertas/{id}/resolver', 'pt' => '/pt/alertas/{id}/resolver'], name: 'alert_resolve', methods: ['POST'])]
     public function resolveAlert(\App\Entity\Alert $alert, Request $request, EntityManagerInterface $em, Scope $scope): Response
     {
-        if (!$this->isCsrfTokenValid('alerte', (string) $request->request->get('_token')) || [] === $scope->alerts([$alert])) {
+        if (!$this->isCsrfTokenValid('alert', (string) $request->request->get('_token')) || [] === $scope->alerts([$alert])) {
             throw $this->createAccessDeniedException();
         }
         $alert->handle();

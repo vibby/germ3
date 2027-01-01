@@ -63,7 +63,7 @@ final class DemoData
         return null !== $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['email' => self::SUPER_ADMIN]);
     }
 
-    /** @return array{personnes: int, services: int} */
+    /** @return array{people: int, services: int} */
     public function load(bool $withAccounts): array
     {
         $roles = [];

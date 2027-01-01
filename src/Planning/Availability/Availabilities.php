@@ -116,7 +116,7 @@ final class Availabilities
         $n = 0;
         foreach ([\App\Entity\AvailabilityLink::class, \App\Entity\AvailabilityResponse::class] as $className) {
             $n += $this->em->createQueryBuilder()->delete($className, 'x')
-                ->where('x.period < :limite')->setParameter('limite', $limit)
+                ->where('x.period < :limit')->setParameter('limit', $limit)
                 ->getQuery()->execute();
         }
 

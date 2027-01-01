@@ -102,7 +102,7 @@ final class PersonController extends AbstractController
     #[Route(['fr' => '/personnes/identifier', 'en' => '/en/people/identify', 'de' => '/de/personen/zuordnen', 'es' => '/es/personas/identificar', 'pt' => '/pt/pessoas/identificar'], name: 'person_identify', methods: ['POST'])]
     public function identify(Request $request, UnknownNames $unknown): Response
     {
-        if (!$this->isCsrfTokenValid('personne_identifier', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('person_identify', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $name = (string) $request->request->get('name');
@@ -128,7 +128,7 @@ final class PersonController extends AbstractController
     #[Route(['fr' => '/personnes/{id}/poste-manquant', 'en' => '/en/people/{id}/missing-position', 'de' => '/de/personen/{id}/fehlende-aufgabe', 'es' => '/es/personas/{id}/puesto-faltante', 'pt' => '/pt/pessoas/{id}/funcao-em-falta'], name: 'person_missing_duty', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function missingDuty(\App\Entity\Person $person, Request $request, MissingDuties $missing, \App\Repository\QuarterRepository $quarters): Response
     {
-        if (!$this->isCsrfTokenValid('poste_manquant', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('missing_duty', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $duty = $this->duties->find($request->request->getInt('duty')) ?? throw $this->createNotFoundException();
@@ -153,7 +153,7 @@ final class PersonController extends AbstractController
     #[Route(['fr' => '/personnes/{id}/supprimer', 'en' => '/en/people/{id}/delete', 'de' => '/de/personen/{id}/loeschen', 'es' => '/es/personas/{id}/eliminar', 'pt' => '/pt/pessoas/{id}/excluir'], name: 'person_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function delete(\App\Entity\Person $person, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('personne_supprimer', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('person_delete', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         if (\App\Security\AdminUser::isSelf($this->getUser(), $person)) {
@@ -192,7 +192,7 @@ final class PersonController extends AbstractController
         ];
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('personne', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('person', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $firstName = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('first_name')));

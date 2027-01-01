@@ -77,10 +77,10 @@ final class PersonalSpace
             ->select('a', 'p')
             ->from(\App\Entity\Assignment::class, 'a')
             ->join('a.duty', 'p')
-            ->where('a.person = :personne')
-            ->andWhere('a.date >= :aujourdhui')
-            ->setParameter('personne', $person)
-            ->setParameter('aujourdhui', $this->today(), Types::DATE_IMMUTABLE)
+            ->where('a.person = :person')
+            ->andWhere('a.date >= :today')
+            ->setParameter('person', $person)
+            ->setParameter('today', $this->today(), Types::DATE_IMMUTABLE)
             ->orderBy('a.date', 'ASC')
             ->addOrderBy('a.position', 'ASC')
             ->getQuery()->getResult();
@@ -108,8 +108,8 @@ final class PersonalSpace
     {
         return $this->em->createQueryBuilder()
             ->delete(\App\Entity\PersonalLink::class, 'l')
-            ->where('l.expiresAt < :maintenant')
-            ->setParameter('maintenant', $this->clock->now(), Types::DATETIME_IMMUTABLE)
+            ->where('l.expiresAt < :now')
+            ->setParameter('now', $this->clock->now(), Types::DATETIME_IMMUTABLE)
             ->getQuery()->execute();
     }
 

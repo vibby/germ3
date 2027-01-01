@@ -15,14 +15,14 @@
                     {% set request = d.request %}
                     <li class="g-list__item" data-request>
                         <p class="g-wrap"><strong>{{ request.name }}</strong> <span class="u-color--gray">({{ request.email }}, le {{ request.createdAt|date('d/m/Y', 'Europe/Paris') }})</span></p>
-                        <twig:Form :action="path('signup_request_approve', {id: request.id})" token="demande_inscription">
+                        <twig:Form :action="path('signup_request_approve', {id: request.id})" token="signup_request">
                             <select name="person" aria-label="{{ '%name%’s record'|trans({'%name%': request.name}) }}">
                                 <option value="0">{{ 'New record: %name%'|trans({'%name%': request.name|upper}) }}</option>
                                 {% for p in all %}<option value="{{ p.id }}" {{ d.record is same as(p) ? 'selected' }}>{{ 'It’s %name%'|trans({'%name%': p.fullName}) }}{{ p.email ? ' (' ~ p.email ~ ')' }}</option>{% endfor %}
                             </select>
                             <twig:Alps:Button variant="secondary" small>{{ 'Confirm'|trans }}</twig:Alps:Button>
                         </twig:Form>
-                        <twig:Form :action="path('signup_request_reject', {id: request.id})" token="demande_inscription">
+                        <twig:Form :action="path('signup_request_reject', {id: request.id})" token="signup_request">
                             <button class="g-link" type="submit">{{ 'Refuse'|trans }}</button>
                         </twig:Form>
                     </li>

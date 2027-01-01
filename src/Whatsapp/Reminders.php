@@ -65,9 +65,9 @@ final class Reminders
 
         $days = $this->assignments->createQueryBuilder('a')
             ->select('IDENTITY(a.quarter) AS quarter, a.date AS day')->distinct()
-            ->where('a.person IS NOT NULL AND a.date >= :debut AND a.date <= :fin')
-            ->setParameter('debut', $today, Types::DATE_IMMUTABLE)
-            ->setParameter('fin', $today->modify(sprintf('+%d days', max(self::DEADLINES))), Types::DATE_IMMUTABLE)
+            ->where('a.person IS NOT NULL AND a.date >= :start AND a.date <= :end')
+            ->setParameter('start', $today, Types::DATE_IMMUTABLE)
+            ->setParameter('end', $today->modify(sprintf('+%d days', max(self::DEADLINES))), Types::DATE_IMMUTABLE)
             ->orderBy('a.date')
             ->getQuery()->getResult();
         foreach ($days as ['quarter' => $id, 'day' => $day]) {

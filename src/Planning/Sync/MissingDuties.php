@@ -18,7 +18,7 @@ final class MissingDuties
     ) {
     }
 
-    /** @return list<array{personne: \App\Entity\Person, poste: \App\Entity\Duty, dates: list<string>}> */
+    /** @return list<array{person: \App\Entity\Person, duty: \App\Entity\Duty, dates: list<string>}> */
     public function of(\App\Entity\Quarter $quarter): array
     {
         $missing = [];

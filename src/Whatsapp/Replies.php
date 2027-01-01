@@ -113,11 +113,11 @@ final class Replies
         $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
         $period = QuarterPeriod::containing($sending->getDate()->format('Y-m-d'));
         $slots = $this->assignments->createQueryBuilder('a')
-            ->where('a.person = :personne AND a.date >= :debut AND a.date < :fin AND a.status = :planifie')
-            ->setParameter('personne', $sending->getPerson())
-            ->setParameter('debut', max($today, $period->start()), Types::DATE_IMMUTABLE)
-            ->setParameter('fin', $period->next()->start(), Types::DATE_IMMUTABLE)
-            ->setParameter('planifie', Status::Planned)
+            ->where('a.person = :person AND a.date >= :start AND a.date < :end AND a.status = :planned')
+            ->setParameter('person', $sending->getPerson())
+            ->setParameter('start', max($today, $period->start()), Types::DATE_IMMUTABLE)
+            ->setParameter('end', $period->next()->start(), Types::DATE_IMMUTABLE)
+            ->setParameter('planned', Status::Planned)
             ->orderBy('a.date')
             ->getQuery()->getResult();
         foreach ($slots as $slot) {

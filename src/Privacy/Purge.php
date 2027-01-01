@@ -34,8 +34,8 @@ final class Purge
         foreach ([\App\Entity\ReceivedMessage::class => 'sentAt', \App\Entity\SentMessage::class => 'createdAt'] as $className => $date) {
             $deleted += $this->em->createQueryBuilder()
                 ->delete($className, 'm')
-                ->where('m.'.$date.' < :limite')
-                ->setParameter('limite', $limit, Types::DATETIME_IMMUTABLE)
+                ->where('m.'.$date.' < :limit')
+                ->setParameter('limit', $limit, Types::DATETIME_IMMUTABLE)
                 ->getQuery()->execute();
         }
 

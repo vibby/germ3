@@ -48,7 +48,7 @@ final class SettingsController extends AbstractController
     #[Route(['fr' => '/parametres/departements', 'en' => '/en/settings/departments', 'de' => '/de/einstellungen/abteilungen', 'es' => '/es/ajustes/departamentos', 'pt' => '/pt/definicoes/departamentos'], name: 'settings_departments', methods: ['POST'])]
     public function departments(Request $request, Departments $departments): Response
     {
-        if (!$this->isCsrfTokenValid('departements', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('departments', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $departments->save($request->request->all('departments'));
@@ -60,7 +60,7 @@ final class SettingsController extends AbstractController
     #[Route(['fr' => '/parametres/textes', 'en' => '/en/settings/texts', 'de' => '/de/einstellungen/texte', 'es' => '/es/ajustes/textos', 'pt' => '/pt/definicoes/textos'], name: 'settings_texts', methods: ['POST'])]
     public function texts(Request $request, KnownNotes $notes): Response
     {
-        if (!$this->isCsrfTokenValid('textes', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('texts', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $notes->replace(explode("\n", (string) $request->request->get('texts')));

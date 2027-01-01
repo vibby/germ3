@@ -87,7 +87,7 @@ final class InvitationController extends AbstractController
 
             return $this->back($request, $person);
         }
-        if (!$this->isCsrfTokenValid('declasser_'.$person->getId(), (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('demote_'.$person->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         foreach ($this->invitations->pendingFor($person) as $invitation) {
@@ -114,7 +114,7 @@ final class InvitationController extends AbstractController
     #[Route(['fr' => '/personnes/invitations/{id}/annuler', 'en' => '/en/people/invitations/{id}/cancel', 'de' => '/de/personen/einladungen/{id}/abbrechen', 'es' => '/es/personas/invitaciones/{id}/cancelar', 'pt' => '/pt/pessoas/convites/{id}/cancelar'], name: 'invitation_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function cancel(Invitation $invitation, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('invitation_annuler_'.$invitation->getId(), (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('invitation_cancel_'.$invitation->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $this->invitations->cancel($invitation);
@@ -134,7 +134,7 @@ final class InvitationController extends AbstractController
         $family = trim((string) $request->request->get('last_name'));
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('invitation_compte', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('invitation_account', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $password = (string) $request->request->get('password');

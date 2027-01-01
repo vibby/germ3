@@ -24,7 +24,7 @@ final class MapView
     /**
      * @param list<\App\Entity\Person> $people
      *
-     * @return array{points: list<array<string, mixed>>, sans_position: list<\App\Entity\Person>, sans_adresse: int, eglise: ?array{adresse: string, lat: float, lon: float}, tuiles: string}
+     * @return array{points: list<array<string, mixed>>, without_position: list<\App\Entity\Person>, without_address: int, church: ?array{address: string, lat: float, lon: float}, tiles: string}
      */
     public function of(array $people): array
     {

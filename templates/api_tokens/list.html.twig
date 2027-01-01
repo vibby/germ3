@@ -30,7 +30,7 @@
                                 {% if not j.isValid(now) %} <twig:Badge tone="empty">{{ 'expired'|trans }}</twig:Badge>{% endif %}
                                 <br><span class="g-help">{{ (j.isValid(now) ? 'Created on %created%, valid until %end%' : 'Created on %created%, was valid until %end%')|trans({'%created%': j.createdAt|date('d/m/Y', 'Europe/Paris'), '%end%': j.expiresAt|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.usedAt ? 'used on %date%'|trans({'%date%': j.usedAt|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'never used'|trans }}</span>
                             </span>
-                            <twig:Form :action="path('api_token_revoke', {id: j.id})" :token="'revoquer_jeton_' ~ j.id">
+                            <twig:Form :action="path('api_token_revoke', {id: j.id})" :token="'api_token_revoke_' ~ j.id">
                                 <twig:Alps:Button variant="secondary" small :confirm="'Revoke the token “%name%”? Whatever uses it will lose access.'|trans({'%name%': j.name})">{{ 'Revoke'|trans }}</twig:Alps:Button>
                             </twig:Form>
                         </li>
@@ -41,7 +41,7 @@
 
         <twig:Section id="new" title="Create a token">
             <form method="post" class="g-stack">
-                <input type="hidden" name="_token" value="{{ csrf_token('jeton_api') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('api_token') }}">
                 <twig:Field label="Name" name="name" :value="input.name" required maxlength="100" autocomplete="off" help="What it will be used for: “Dashboard”, “Sound team script”…" />
                 <twig:Field label="Valid" name="duration">
                     <select name="duration" id="field-duration">

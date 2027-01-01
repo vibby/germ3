@@ -39,7 +39,7 @@ final class PrivacyController extends AbstractController
     #[Route(['fr' => '/parametres/mentions-legales', 'en' => '/en/settings/legal-notice', 'de' => '/de/einstellungen/impressum', 'es' => '/es/ajustes/aviso-legal', 'pt' => '/pt/definicoes/aviso-legal'], name: 'settings_legal_notice', methods: ['POST'])]
     public function saveLegalNotice(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('mentions_legales', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('legal_notice', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $error = $this->coordinates->saveLegalNotice(...array_map(
@@ -57,7 +57,7 @@ final class PrivacyController extends AbstractController
     #[Route(['fr' => '/parametres/confidentialite', 'en' => '/en/settings/privacy', 'de' => '/de/einstellungen/datenschutz', 'es' => '/es/ajustes/privacidad', 'pt' => '/pt/definicoes/privacidade'], name: 'settings_privacy', methods: ['POST'])]
     public function save(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('confidentialite', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('privacy', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $error = $this->coordinates->save(...array_map(

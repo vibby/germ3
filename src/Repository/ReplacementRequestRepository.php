@@ -24,9 +24,9 @@ final class ReplacementRequestRepository extends ServiceEntityRepository
     public function overdue(\DateTimeImmutable $now): array
     {
         return $this->createQueryBuilder('d')
-            ->where('d.state = :etat AND d.deadline <= :maintenant')
-            ->setParameter('etat', \App\Entity\ReplacementRequest::OPEN)
-            ->setParameter('maintenant', $now)
+            ->where('d.state = :state AND d.deadline <= :now')
+            ->setParameter('state', \App\Entity\ReplacementRequest::OPEN)
+            ->setParameter('now', $now)
             ->getQuery()->getResult();
     }
 }

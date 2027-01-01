@@ -25,7 +25,7 @@ final class SignupRequestController extends AbstractController
     #[Route(['fr' => '/personnes/demandes/{id}/valider', 'en' => '/en/people/requests/{id}/approve', 'de' => '/de/personen/anfragen/{id}/annehmen', 'es' => '/es/personas/solicitudes/{id}/aprobar', 'pt' => '/pt/pessoas/pedidos/{id}/aprovar'], name: 'signup_request_approve', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function approve(\App\Entity\SignupRequest $signupRequest, Request $request, \App\Repository\PersonRepository $people): Response
     {
-        if (!$this->isCsrfTokenValid('demande_inscription', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('signup_request', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $recordId = (int) $request->request->get('person');
@@ -46,7 +46,7 @@ final class SignupRequestController extends AbstractController
     #[Route(['fr' => '/personnes/demandes/{id}/refuser', 'en' => '/en/people/requests/{id}/reject', 'de' => '/de/personen/anfragen/{id}/ablehnen', 'es' => '/es/personas/solicitudes/{id}/rechazar', 'pt' => '/pt/pessoas/pedidos/{id}/recusar'], name: 'signup_request_reject', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function reject(\App\Entity\SignupRequest $signupRequest, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('demande_inscription', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('signup_request', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $this->signupRequests->reject($signupRequest);

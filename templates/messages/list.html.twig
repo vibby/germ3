@@ -17,13 +17,13 @@
                     {% set who = m.profileName ?: (m.phone ?: 'this sender'|trans) %}
                     <li class="g-list__item" data-unknown>
                         <p class="g-wrap"><strong>« {{ who }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.phone ? m.phone ~ ' : ' : '' }}{{ m.text|length > 80 ? m.text|slice(0, 80) ~ '…' : m.text }})</span></p>
-                        <twig:Form :action="path('message_identify', {id: m.id})" token="message_identifier">
+                        <twig:Form :action="path('message_identify', {id: m.id})" token="message_identify">
                             <input type="text" name="name" required maxlength="100" value="{{ unknown.name|title }}" aria-label="{{ '%who%’s name in the schedule'|trans({'%who%': who}) }}" autocomplete="off">
                             <label class="g-row"><input type="checkbox" name="whatsapp_consent" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
                             <twig:Alps:Button variant="secondary" small name="action" value="creer">{{ 'Create'|trans }}</twig:Alps:Button>
                         </twig:Form>
                         {% if people is not empty %}
-                            <twig:Form :action="path('message_identify', {id: m.id})" token="message_identifier">
+                            <twig:Form :action="path('message_identify', {id: m.id})" token="message_identify">
                                 <span class="u-color--gray">{{ 'or'|trans }}</span>
                                 <select name="person" required aria-label="{{ 'Person to link to %name%'|trans({'%name%': who}) }}">
                                     <option value="">{{ 'Choose a person'|trans }}</option>

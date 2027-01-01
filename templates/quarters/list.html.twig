@@ -81,7 +81,7 @@
         </twig:Section>
 
         <twig:Section id="add" title="Link a quarter" intro="Choose an existing Google Sheet: germ imports its schedule.">
-            <twig:SheetChoice :action="path('quarter_add')" :token="csrf_token('trimestre')" :ready="picker_ready" withLabel />
+            <twig:SheetChoice :action="path('quarter_add')" :token="csrf_token('quarter')" :ready="picker_ready" withLabel />
         </twig:Section>
 
         <twig:Section id="blank" :title="'Create the Google Sheet for %quarter%'|trans({'%quarter%': next.label|lower})">
@@ -91,11 +91,11 @@
             {% endif %}
             <twig:Actions>
                 {% if template %}
-                    <twig:Form :action="path('quarter_next', {id: template.id})" token="suivant">
+                    <twig:Form :action="path('quarter_next', {id: template.id})" token="next">
                         <twig:Alps:Button :disabled="not google_connected">{{ 'Reuse %quarter%'|trans({'%quarter%': template.label|lower}) }}</twig:Alps:Button>
                     </twig:Form>
                 {% endif %}
-                <twig:Form :action="path('quarter_blank')" token="vierge">
+                <twig:Form :action="path('quarter_blank')" token="blank">
                     <input type="hidden" name="period" value="{{ next.code }}">
                     <twig:Alps:Button variant="secondary" :disabled="not google_connected">{{ 'Create a blank Google Sheet'|trans }}</twig:Alps:Button>
                 </twig:Form>

@@ -149,7 +149,7 @@ final class Messenger
     }
 
     /**
-     * @param list<array{texte: string, adresse: string}> $links
+     * @param list<array{text: string, address: string}> $links
      *
      * @throws SendRefused
      */

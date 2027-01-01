@@ -74,7 +74,7 @@ final class DepartmentController extends AbstractController
 
     private function check(Request $request): void
     {
-        if (!$this->isCsrfTokenValid('departement', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('department', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
     }

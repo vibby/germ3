@@ -45,7 +45,7 @@ final class GoogleController extends AbstractController
     #[Route(['fr' => '/google/identifiants', 'en' => '/en/google/credentials', 'de' => '/de/google/zugangsdaten', 'es' => '/es/google/credenciales', 'pt' => '/pt/google/credenciais'], name: 'google_credentials', methods: ['POST'])]
     public function credentials(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('google_identifiants', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('google_credentials', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $clientId = trim((string) $request->request->get('client_id'));

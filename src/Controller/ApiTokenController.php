@@ -38,7 +38,7 @@ final class ApiTokenController extends AbstractController
         $new = $error = null;
         $input = ['name' => '', 'duration' => 90, 'write' => false];
         if (null !== $person && $request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('jeton_api', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('api_token', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $input = ['name' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('name'))), 'duration' => (int) $request->request->get('duration'), 'write' => $request->request->getBoolean('write')];
@@ -75,7 +75,7 @@ final class ApiTokenController extends AbstractController
     #[Route(['fr' => '/jetons-api/{id}/revoquer', 'en' => '/en/api-tokens/{id}/revoke', 'de' => '/de/api-token/{id}/widerrufen', 'es' => '/es/tokens-api/{id}/revocar', 'pt' => '/pt/tokens-api/{id}/revogar'], name: 'api_token_revoke', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function revoke(\App\Entity\ApiToken $token, Request $request): Response
     {
-        if ($token->getPerson() !== $this->owner() || !$this->isCsrfTokenValid('revoquer_jeton_'.$token->getId(), (string) $request->request->get('_token'))) {
+        if ($token->getPerson() !== $this->owner() || !$this->isCsrfTokenValid('api_token_revoke_'.$token->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $this->addFlash('success', t('The token “%name%” is revoked: it no longer gives access to the API.', ['%name%' => $token->getName()]));

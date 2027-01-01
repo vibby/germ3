@@ -36,7 +36,7 @@
                 {% if quarter.isLinked %}<twig:Alps:Button variant="secondary" :href="quarter.url" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Button>{% endif %}
                 {% if to_fill %}<twig:Alps:Button variant="secondary" :href="path('fill', {id: quarter.id})">{{ 'Suggest a fill'|trans }}</twig:Alps:Button>{% endif %}
                 {% if quarter.isLinked and super %}
-                    <twig:Form :action="path('quarter_sync', {id: quarter.id})" token="synchroniser"><twig:Alps:Button>{{ 'Synchronise'|trans }}</twig:Alps:Button></twig:Form>
+                    <twig:Form :action="path('quarter_sync', {id: quarter.id})" token="sync"><twig:Alps:Button>{{ 'Synchronise'|trans }}</twig:Alps:Button></twig:Form>
                 {% endif %}
             </twig:block>
         </twig:PageHeader>
@@ -47,7 +47,7 @@
                     <span>{{ 'Next quarter:'|trans }} <a href="{{ path('schedule', {quarter: following_exists.id}) }}">{{ following_exists.label }}</a></span>
                 {% else %}
                     <span>{{ 'The Google Sheet “%quarter%” does not exist yet. It will take this quarter’s layout and coordinators, with the new dates and an empty grid.'|trans({'%quarter%': following.label}) }}</span>
-                    <twig:Form :action="path('quarter_next', {id: quarter.id})" token="suivant"><twig:Alps:Button variant="secondary">{{ 'Prepare %quarter%'|trans({'%quarter%': following.label|lower}) }}</twig:Alps:Button></twig:Form>
+                    <twig:Form :action="path('quarter_next', {id: quarter.id})" token="next"><twig:Alps:Button variant="secondary">{{ 'Prepare %quarter%'|trans({'%quarter%': following.label|lower}) }}</twig:Alps:Button></twig:Form>
                 {% endif %}
             </twig:Alert>
         {% endif %}
@@ -59,7 +59,7 @@
                         {% set roles = unknown.duties|length > 1 ? 'the roles %roles%'|trans({'%roles%': unknown.duties|join(', ')}) : 'the role %role%'|trans({'%role%': unknown.duties|first}) %}
                         <li class="g-list__item g-unknown" data-unknown>
                             <p><strong>« {{ unknown.name }} »</strong> {{ 'matches no known person'|trans }} <span class="u-color--gray">({{ unknown.slots|join(' ; ') }})</span></p>
-                            <twig:Form :action="path('person_identify')" token="personne_identifier" class="g-unknown__choice">
+                            <twig:Form :action="path('person_identify')" token="person_identify" class="g-unknown__choice">
                                 <input type="hidden" name="quarter" value="{{ quarter.id }}">
                                 <input type="hidden" name="name" value="{{ unknown.name }}">
                                 <label class="g-unknown__roles"><input type="checkbox" name="with_duties" value="1" checked> {{ 'Give them %roles%, whether created or linked'|trans({'%roles%': roles}) }}</label>
@@ -84,7 +84,7 @@
                     {% for m in missing %}
                         <li class="g-list__item g-list__item--row">
                             <span>{{ '<strong>%name%</strong> does not have the role %role%'|trans({'%name%': m.person.fullName|e, '%role%': m.duty.label|e})|raw }} <span class="u-color--gray">({{ m.dates|join(' ; ') }})</span></span>
-                            <twig:Form :action="path('person_missing_duty', {id: m.person.id})" token="poste_manquant">
+                            <twig:Form :action="path('person_missing_duty', {id: m.person.id})" token="missing_duty">
                                 <input type="hidden" name="quarter" value="{{ quarter.id }}">
                                 <input type="hidden" name="duty" value="{{ m.duty.id }}">
                                 <twig:Alps:Button variant="secondary" small name="action" value="ajouter">{{ 'Add the role'|trans }}</twig:Alps:Button>
@@ -95,7 +95,7 @@
                     {% for alert in alerts %}
                         <li class="g-list__item g-list__item--row">
                             <span>{{ alert.message }}</span>
-                            <twig:Form :action="path('alert_resolve', {id: alert.id})" token="alerte"><twig:Alps:Button variant="secondary" small>{{ 'Noted'|trans }}</twig:Alps:Button></twig:Form>
+                            <twig:Form :action="path('alert_resolve', {id: alert.id})" token="alert"><twig:Alps:Button variant="secondary" small>{{ 'Noted'|trans }}</twig:Alps:Button></twig:Form>
                         </li>
                     {% endfor %}
                 </ul>
@@ -157,14 +157,14 @@
             {% if quarter.isLinked %}
                 <twig:Accordion id="unlink" title="Unlink this schedule from its Google Sheet">
                     <p>{{ 'The schedule stays in germ, as it is now, with reminders and replacements. But germ will no longer read the file or write anything to it: changes made afterwards in the Google Sheet will be ignored. The file is not deleted. You can then link this schedule to another Google Sheet.'|trans }}</p>
-                    <twig:Form :action="path('quarter_unlink', {id: quarter.id})" :token="'delier_' ~ quarter.id">
+                    <twig:Form :action="path('quarter_unlink', {id: quarter.id})" :token="'unlink_' ~ quarter.id">
                         <twig:Alps:Button variant="danger" :confirm="'Unlink %quarter% from its Google Sheet?'|trans({'%quarter%': quarter.label|lower})">{{ 'Unlink %quarter%'|trans({'%quarter%': quarter.label|lower}) }}</twig:Alps:Button>
                     </twig:Form>
                 </twig:Accordion>
             {% else %}
                 <twig:Accordion id="link-sheet" title="Link this schedule to another Google Sheet">
                     <p>{{ 'The chosen file becomes the source of the schedule: germ reads it entirely, and its contents replace the current schedule. Saturdays missing from the file disappear. Its dates must not be those of another quarter.'|trans }}</p>
-                    <twig:SheetChoice :action="path('quarter_link', {id: quarter.id})" :token="csrf_token('relier_' ~ quarter.id)" :ready="picker_ready" />
+                    <twig:SheetChoice :action="path('quarter_link', {id: quarter.id})" :token="csrf_token('link_' ~ quarter.id)" :ready="picker_ready" />
                 </twig:Accordion>
             {% endif %}
         </div>{% endif %}

@@ -58,7 +58,7 @@ final class QuarterController extends AbstractController
     #[Route(['fr' => '/trimestres', 'en' => '/en/quarters', 'de' => '/de/quartale', 'es' => '/es/trimestres', 'pt' => '/pt/trimestres'], name: 'quarter_add', methods: ['POST'])]
     public function add(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('trimestre', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('quarter', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $label = trim((string) $request->request->get('label'));
@@ -97,7 +97,7 @@ final class QuarterController extends AbstractController
     #[Route(['fr' => '/trimestres/vierge', 'en' => '/en/quarters/blank', 'de' => '/de/quartale/leer', 'es' => '/es/trimestres/en-blanco', 'pt' => '/pt/trimestres/em-branco'], name: 'quarter_blank', methods: ['POST'])]
     public function createBlank(Request $request, QuarterGenerator $generator): Response
     {
-        if (!$this->isCsrfTokenValid('vierge', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('blank', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $period = $generator->upcomingPeriod();
@@ -152,7 +152,7 @@ final class QuarterController extends AbstractController
     #[Route(['fr' => '/trimestres/{id}/delier', 'en' => '/en/quarters/{id}/unlink', 'de' => '/de/quartale/{id}/trennen', 'es' => '/es/trimestres/{id}/desvincular', 'pt' => '/pt/trimestres/{id}/desvincular'], name: 'quarter_unlink', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function unlink(\App\Entity\Quarter $quarter, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('delier_'.$quarter->getId(), (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('unlink_'.$quarter->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         if ($quarter->isLinked()) {
@@ -173,7 +173,7 @@ final class QuarterController extends AbstractController
     #[Route(['fr' => '/trimestres/{id}/relier', 'en' => '/en/quarters/{id}/link', 'de' => '/de/quartale/{id}/verbinden', 'es' => '/es/trimestres/{id}/vincular', 'pt' => '/pt/trimestres/{id}/vincular'], name: 'quarter_link', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function link(\App\Entity\Quarter $quarter, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('relier_'.$quarter->getId(), (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('link_'.$quarter->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('address'));
@@ -218,7 +218,7 @@ final class QuarterController extends AbstractController
     #[Route(['fr' => '/trimestres/{id}/synchroniser', 'en' => '/en/quarters/{id}/sync', 'de' => '/de/quartale/{id}/synchronisieren', 'es' => '/es/trimestres/{id}/sincronizar', 'pt' => '/pt/trimestres/{id}/sincronizar'], name: 'quarter_sync', methods: ['POST'])]
     public function sync(\App\Entity\Quarter $quarter, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('synchroniser', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('sync', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
 
@@ -228,7 +228,7 @@ final class QuarterController extends AbstractController
     #[Route(['fr' => '/trimestres/{id}/suivant', 'en' => '/en/quarters/{id}/next', 'de' => '/de/quartale/{id}/naechstes', 'es' => '/es/trimestres/{id}/siguiente', 'pt' => '/pt/trimestres/{id}/seguinte'], name: 'quarter_next', methods: ['POST'])]
     public function generateNext(\App\Entity\Quarter $quarter, Request $request, QuarterGenerator $generator): Response
     {
-        if (!$this->isCsrfTokenValid('suivant', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('next', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         try {

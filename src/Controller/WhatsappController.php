@@ -40,7 +40,7 @@ final class WhatsappController extends AbstractController
         }
         $past = $date < $clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d');
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('rappels', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('reminders', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             if ($past) {
@@ -94,7 +94,7 @@ final class WhatsappController extends AbstractController
     #[Route(['fr' => '/messages/{id}/identifier', 'en' => '/en/messages/{id}/identify', 'de' => '/de/nachrichten/{id}/zuordnen', 'es' => '/es/mensajes/{id}/identificar', 'pt' => '/pt/mensagens/{id}/identificar'], name: 'message_identify', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function identify(\App\Entity\ReceivedMessage $message, Request $request, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
     {
-        if (!$this->isCsrfTokenValid('message_identifier', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('message_identify', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         try {
@@ -119,7 +119,7 @@ final class WhatsappController extends AbstractController
     #[Route(['fr' => '/parametres/whatsapp/reception', 'en' => '/en/settings/whatsapp/reception', 'de' => '/de/einstellungen/whatsapp/empfang', 'es' => '/es/ajustes/whatsapp/recepcion', 'pt' => '/pt/definicoes/whatsapp/rececao'], name: 'settings_whatsapp_reception', methods: ['POST'])]
     public function receiving(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('whatsapp_reception', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('whatsapp_receiving', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $secret = trim((string) $request->request->get('secret'));
@@ -160,7 +160,7 @@ final class WhatsappController extends AbstractController
     #[Route(['fr' => '/parametres/whatsapp/numero', 'en' => '/en/settings/whatsapp/number', 'de' => '/de/einstellungen/whatsapp/nummer', 'es' => '/es/ajustes/whatsapp/numero', 'pt' => '/pt/definicoes/whatsapp/numero'], name: 'settings_whatsapp_number', methods: ['POST'])]
     public function checkNumber(Request $request, WhatsappClient $client): Response
     {
-        if (!$this->isCsrfTokenValid('whatsapp_numero', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('whatsapp_number', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         if (!$this->settings->isConfigured()) {
@@ -180,7 +180,7 @@ final class WhatsappController extends AbstractController
     #[Route(['fr' => '/parametres/whatsapp/nom', 'en' => '/en/settings/whatsapp/name', 'de' => '/de/einstellungen/whatsapp/name', 'es' => '/es/ajustes/whatsapp/nombre', 'pt' => '/pt/definicoes/whatsapp/nome'], name: 'settings_whatsapp_name', methods: ['POST'])]
     public function templateName(Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('whatsapp_nom', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('whatsapp_name', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $template = trim((string) $request->request->get('template'));
@@ -197,7 +197,7 @@ final class WhatsappController extends AbstractController
     #[Route(['fr' => '/parametres/whatsapp/essai', 'en' => '/en/settings/whatsapp/test', 'de' => '/de/einstellungen/whatsapp/test', 'es' => '/es/ajustes/whatsapp/prueba', 'pt' => '/pt/definicoes/whatsapp/teste'], name: 'settings_whatsapp_test', methods: ['POST'])]
     public function test(Request $request, WhatsappClient $client): Response
     {
-        if (!$this->isCsrfTokenValid('whatsapp_essai', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('whatsapp_test', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $number = Phone::normalize((string) $request->request->get('number'));

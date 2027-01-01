@@ -76,7 +76,7 @@ final class DutyController extends AbstractController
     #[Route(['fr' => '/postes/{id}/supprimer', 'en' => '/en/positions/{id}/delete', 'de' => '/de/aufgaben/{id}/loeschen', 'es' => '/es/puestos/{id}/eliminar', 'pt' => '/pt/funcoes/{id}/excluir'], name: 'duty_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function delete(\App\Entity\Duty $duty, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('poste_supprimer', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('duty_delete', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $label = $duty->getLabel();
@@ -103,7 +103,7 @@ final class DutyController extends AbstractController
         ];
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('poste', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('duty', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $input = [
@@ -133,7 +133,7 @@ final class DutyController extends AbstractController
     }
 
     /**
-     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $input
+     * @param array{event: int, label: string, sheet_label: string, slots: int, order: int, department: int} $input
      * @param list<\App\Entity\Duty>                                                                              $existing
      */
     private function error(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): string|TranslatableMessage|null
@@ -164,7 +164,7 @@ final class DutyController extends AbstractController
     }
 
     /**
-     * @param array{evenement: int, libelle: string, libelle_sheet: string, places: int, ordre: int, departement: int} $input
+     * @param array{event: int, label: string, sheet_label: string, slots: int, order: int, department: int} $input
      * @param list<\App\Entity\Duty>                                                                              $existing
      */
     private function save(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): Response
@@ -186,7 +186,7 @@ final class DutyController extends AbstractController
             }
             if ($duty->getEvent() !== $event) {
                 // The dates change with the event: the position's schedule is reread from the Sheet.
-                $this->em->createQuery('DELETE FROM '.\App\Entity\Assignment::class.' a WHERE a.duty = :poste')->execute(['poste' => $duty]);
+                $this->em->createQuery('DELETE FROM '.\App\Entity\Assignment::class.' a WHERE a.duty = :duty')->execute(['duty' => $duty]);
                 $duty->move($event);
             }
             $duty->update($role, $input['sheet_label'], $input['slots'], $input['order']);
@@ -211,7 +211,7 @@ final class DutyController extends AbstractController
     {
         $group = array_filter($this->duties->findAll(), fn (\App\Entity\Duty $r) => $r->sharesItsRowWith($duty));
         if ([] !== $group) {
-            $this->em->createQuery('DELETE FROM '.\App\Entity\SyncedCell::class.' c WHERE c.duty IN (:postes)')->execute(['postes' => array_values($group)]);
+            $this->em->createQuery('DELETE FROM '.\App\Entity\SyncedCell::class.' c WHERE c.duty IN (:duties)')->execute(['duties' => array_values($group)]);
         }
     }
 
@@ -224,7 +224,7 @@ final class DutyController extends AbstractController
     /** @param list<\App\Entity\Duty> $existing */
     private function key(string $label, array $existing): string
     {
-        $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Text::withoutAccents($label))), 0, 50), '_') ?: 'poste';
+        $base = trim(substr((string) preg_replace('/[^a-z0-9]+/', '_', strtolower(Text::withoutAccents($label))), 0, 50), '_') ?: 'duty';
         $taken = array_map(fn (\App\Entity\Duty $r) => $r->getKey(), $existing);
         for ($key = $base, $n = 2; \in_array($key, $taken, true); ++$n) {
             $key = $base.'_'.$n;

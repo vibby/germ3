@@ -22,7 +22,7 @@ final class UnknownNames
     ) {
     }
 
-    /** @return list<array{nom: string, places: list<string>, postes: list<string>, proche: ?\App\Entity\Person}> */
+    /** @return list<array{name: string, slots: list<string>, duties: list<string>, near: ?\App\Entity\Person}> */
     public function of(\App\Entity\Quarter $quarter): array
     {
         $unknown = [];

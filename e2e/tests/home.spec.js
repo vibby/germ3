@@ -60,9 +60,9 @@ test.describe('Home page', () => {
     await expect(page.locator('#journey .g-steps > li').nth(1)).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('.g-phone__thread')).toContainText('Hallo Camille', { timeout: 20_000 });
     // Then the page opens: the German screenshot.
-    await expect(page.locator('.g-phone__view img')).toHaveAttribute('src', /\/images\/demo\/de\/dispos/, { timeout: 45_000 });
+    await expect(page.locator('.g-phone__view img')).toHaveAttribute('src', /\/images\/demo\/de\/availability/, { timeout: 45_000 });
 
-    // Pause, puis lecture.
+    // Pause, then play.
     const pause = page.getByRole('button', { name: 'Pause' });
     await pause.click();
     await expect(page.getByRole('button', { name: 'Abspielen' })).toBeVisible();

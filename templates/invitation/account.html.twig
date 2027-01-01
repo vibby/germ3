@@ -4,7 +4,7 @@
     <twig:PageHeader title="Create your account" :intro="(first_name ? 'Hello %first_name%, %who% invites you to manage the schedule in germ. You will log in with the address %email%.' : 'Hello, %who% invites you to manage the schedule in germ. You will log in with the address %email%.')|trans({'%first_name%': first_name, '%who%': invitation.invitedBy, '%email%': invitation.email})" />
     {% if error %}<twig:Alert type="error">{{ error|trans }}</twig:Alert>{% endif %}
     <form method="post" class="g-section g-stack">
-        <input type="hidden" name="_token" value="{{ csrf_token('invitation_compte') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('invitation_account') }}">
         <input type="text" name="username" value="{{ invitation.email }}" autocomplete="username" hidden>
         {% if not identified %}
             <div class="g-identity">

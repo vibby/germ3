@@ -9,7 +9,7 @@
     {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
     <form method="post" class="g-stack g-narrow">
-        <input type="hidden" name="_token" value="{{ csrf_token('poste') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('duty') }}">
         <twig:Section>
             <twig:Field label="Event" name="event">
                 <select name="event" id="field-event" required>
@@ -37,7 +37,7 @@
 
     {% if duty %}
         <twig:Section id="delete" title="Delete" tone="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
-            <twig:Form :action="path('duty_delete', {id: duty.id})" token="poste_supprimer">
+            <twig:Form :action="path('duty_delete', {id: duty.id})" token="duty_delete">
                 <twig:Alps:Button variant="danger" :confirm="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button>
             </twig:Form>
         </twig:Section>

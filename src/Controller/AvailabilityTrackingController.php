@@ -60,7 +60,7 @@ final class AvailabilityTrackingController extends AbstractController
     #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/lien', 'en' => '/en/quarters/{period}/availability/{id}/link', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/link', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/enlace', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/ligacao'], name: 'availability_tracking_link', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
     public function createLink(string $period, \App\Entity\Person $person, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('availability', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $token = $this->availabilities->createLink($person, self::period($period));
@@ -75,7 +75,7 @@ final class AvailabilityTrackingController extends AbstractController
     #[Route(['fr' => '/trimestres/{period}/disponibilites/{id}/revoquer', 'en' => '/en/quarters/{period}/availability/{id}/revoke', 'de' => '/de/quartale/{period}/verfuegbarkeit/{id}/widerrufen', 'es' => '/es/trimestres/{period}/disponibilidad/{id}/revocar', 'pt' => '/pt/trimestres/{period}/disponibilidade/{id}/revogar'], name: 'availability_tracking_revoke', requirements: ['period' => '\d{4}-T[1-4]'], methods: ['POST'])]
     public function revoke(string $period, \App\Entity\Person $person, Request $request): Response
     {
-        if (!$this->isCsrfTokenValid('disponibilites', (string) $request->request->get('_token'))) {
+        if (!$this->isCsrfTokenValid('availability', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
         $n = $this->availabilities->revoke($person, self::period($period));

@@ -16,7 +16,7 @@
         <twig:Empty>{{ 'No one is on the schedule this Saturday.'|trans }}</twig:Empty>
     {% else %}
         <form method="post" class="g-stack g-narrow">
-            <input type="hidden" name="_token" value="{{ csrf_token('rappels') }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('reminders') }}">
             <twig:Section>
                 {% for id, r in reminders %}
                     <label class="g-reminder">

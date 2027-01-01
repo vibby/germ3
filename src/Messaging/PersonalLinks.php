@@ -23,7 +23,7 @@ final class PersonalLinks
     ) {
     }
 
-    /** @return list<array{texte: string, adresse: string}> */
+    /** @return list<array{text: string, address: string}> */
     public function create(\App\Entity\Person $person): array
     {
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');

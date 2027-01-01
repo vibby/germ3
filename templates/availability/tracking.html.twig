@@ -23,8 +23,8 @@
                         <td data-label="{{ 'Doesn’t know yet'|trans }}">{{ row.uncertain is empty ? '—' : row.uncertain|join(', ') }}</td>
                         <td class="u-text-align--right">
                             <span class="g-row g-row--tight u-flex--justify-end">
-                                <twig:Form :action="path('availability_tracking_link', {period: period.code, id: row.person.id})" token="disponibilites"><twig:Alps:Button variant="secondary" small>{{ 'Create a link'|trans }}</twig:Alps:Button></twig:Form>
-                                <twig:Form :action="path('availability_tracking_revoke', {period: period.code, id: row.person.id})" token="disponibilites"><twig:Alps:Button variant="subtle" :aria-label="'Revoke %name%’s links'|trans({'%name%': row.person.fullName})">{{ 'Revoke'|trans }}</twig:Alps:Button></twig:Form>
+                                <twig:Form :action="path('availability_tracking_link', {period: period.code, id: row.person.id})" token="availability"><twig:Alps:Button variant="secondary" small>{{ 'Create a link'|trans }}</twig:Alps:Button></twig:Form>
+                                <twig:Form :action="path('availability_tracking_revoke', {period: period.code, id: row.person.id})" token="availability"><twig:Alps:Button variant="subtle" :aria-label="'Revoke %name%’s links'|trans({'%name%': row.person.fullName})">{{ 'Revoke'|trans }}</twig:Alps:Button></twig:Form>
                             </span>
                         </td>
                     </tr>

@@ -31,7 +31,7 @@ final class FillController extends AbstractController
         $error = null;
 
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('remplissage', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('fill', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $byId = [];

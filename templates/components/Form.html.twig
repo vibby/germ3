@@ -1,6 +1,6 @@
 {#
  # Small protected POST form (CSRF token), often a single button:
- #   <twig:Form :action="path('alert_resolve', {id: a.id})" token="alerte">…</twig:Form>
+ #   <twig:Form :action="path('alert_resolve', {id: a.id})" token="alert">…</twig:Form>
  #}
 {% props action, token %}
 <form {{ attributes.defaults({method: 'post', action: action, class: 'g-row'}) }}>

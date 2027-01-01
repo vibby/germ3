@@ -77,10 +77,10 @@ final class ApiController extends AbstractController
         $assignments = $this->em->createQueryBuilder()
             ->select('a', 'p', 'e', 'l')->from(\App\Entity\Assignment::class, 'a')
             ->join('a.duty', 'p')->join('p.event', 'e')->join('e.venue', 'l')
-            ->where('a.person = :personne')->andWhere('a.date >= :aujourdhui')->andWhere('a.status != :refuse')
-            ->setParameter('personne', $this->owner())
-            ->setParameter('aujourdhui', new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')), Types::DATE_IMMUTABLE)
-            ->setParameter('refuse', Status::Refused)
+            ->where('a.person = :person')->andWhere('a.date >= :today')->andWhere('a.status != :refused')
+            ->setParameter('person', $this->owner())
+            ->setParameter('today', new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d')), Types::DATE_IMMUTABLE)
+            ->setParameter('refused', Status::Refused)
             ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')
             ->getQuery()->getResult();
 
@@ -121,8 +121,8 @@ final class ApiController extends AbstractController
         $query = $this->em->createQueryBuilder()
             ->select('a', 'p', 'e', 'l', 'pe')->from(\App\Entity\Assignment::class, 'a')
             ->join('a.duty', 'p')->join('p.event', 'e')->join('e.venue', 'l')->leftJoin('a.person', 'pe')
-            ->where('a.quarter = :trimestre')->andWhere('a.duty IN (:postes)')
-            ->setParameter('trimestre', $quarter)->setParameter('postes', [] === $duties ? [0] : $duties)
+            ->where('a.quarter = :quarter')->andWhere('a.duty IN (:duties)')
+            ->setParameter('quarter', $quarter)->setParameter('duties', [] === $duties ? [0] : $duties)
             ->orderBy('a.date')->addOrderBy('e.rank')->addOrderBy('p.rank')->addOrderBy('a.position');
         foreach (['from' => '>=', 'to' => '<='] as $parameter => $comparison) {
             if (null !== $date = $this->date($request, $parameter)) {

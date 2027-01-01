@@ -24,7 +24,7 @@ final class PasswordController extends AbstractController
         $sent = false;
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('mot_de_passe_oublie', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('password_forgotten', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             try {
@@ -48,7 +48,7 @@ final class PasswordController extends AbstractController
         }
         $error = null;
         if ($request->isMethod('POST')) {
-            if (!$this->isCsrfTokenValid('mot_de_passe_nouveau', (string) $request->request->get('_token'))) {
+            if (!$this->isCsrfTokenValid('password_new', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
             $password = (string) $request->request->get('password');
