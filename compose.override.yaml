@@ -11,7 +11,7 @@ services:
       MP_SMTP_AUTH_ALLOW_INSECURE: 1
 ###< symfony/mailer ###
 
-  # Interface web de la base locale : http://localhost:8080 (utilisateur germ, mot de passe germ).
+  # Web interface of the local database: http://localhost:8080 (user germ, password germ).
   phpmyadmin:
     image: phpmyadmin:5
     ports:

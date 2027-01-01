@@ -17,9 +17,9 @@
         <div class="g-narrow g-stack">
             <blockquote class="g-quote" style="white-space:pre-line">{{ question }}</blockquote>
             {% if result is not null %}
-                <twig:Alert id="merci" type="success">{{ result }}</twig:Alert>
+                <twig:Alert id="thanks" type="success">{{ result }}</twig:Alert>
             {% elseif past %}
-                <twig:Alert id="merci">{{ '%date% is past: there is nothing left to reply to.'|trans({'%date%': date}) }}</twig:Alert>
+                <twig:Alert id="thanks">{{ '%date% is past: there is nothing left to reply to.'|trans({'%date%': date}) }}</twig:Alert>
             {% else %}
                 <form method="post" class="g-stack">
                     <p>{{ 'Your reply:'|trans }} <strong>{{ response }}</strong>.</p>

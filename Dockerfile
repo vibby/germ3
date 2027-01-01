@@ -1,5 +1,5 @@
-# Environnement de développement de germ, proche de l'hébergement OVH Perso :
-# PHP 8.3 sous Apache. La base MySQL est un autre conteneur (compose.yaml).
+# germ's development environment, close to the OVH Perso hosting:
+# PHP 8.3 under Apache. The MySQL database is another container (compose.yaml).
 FROM php:8.3-apache
 
 RUN apt-get update \
@@ -17,6 +17,6 @@ COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
 WORKDIR /var/www/html
 
-# Au démarrage : dépendances et base de données à jour, puis Apache.
-COPY docker/demarrage.sh /usr/local/bin/germ-demarrage
-CMD ["germ-demarrage"]
+# On start: dependencies and database brought up to date, then Apache.
+COPY docker/start.sh /usr/local/bin/germ-start
+CMD ["germ-start"]

@@ -177,7 +177,7 @@ final class Replacements
         try {
             $written = $this->synchronizer->replace($slot, $person, Status::Confirmed);
         } catch (\Throwable $e) {
-            $this->logger->warning('Remplacement non écrit : {erreur}', ['error' => $e->getMessage()]);
+            $this->logger->warning('Replacement not written: {error}', ['error' => $e->getMessage()]);
             $written = false;
             $this->em->persist(new \App\Entity\Alert($slot->getQuarter(), sprintf('Le %s, %s : %s veut remplacer %s, mais le Google Sheet n’a pas pu être modifié (%s). Faites-le à la main.',
                 $date, mb_strtolower($slot->getDuty()->getLabel()), self::firstName($person), $this->absenteeName($request), $e->getMessage()), $slot->getDuty()));

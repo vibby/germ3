@@ -10,7 +10,7 @@
     <form method="post" class="g-stack" data-controller="preview" data-preview-example-value="{{ template.example|json_encode }}">
         <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
         <twig:Section title="Text" class="g-narrow">
-            <twig:Field label="Text, the same on all channels" name="text" id="texte">
+            <twig:Field label="Text, the same on all channels" name="text" id="text-field">
                 <textarea id="text" name="text" rows="6" required aria-describedby="text-help" data-preview-target="text" data-action="input->preview#update">{{ text }}</textarea>
                 <p id="text-help" class="g-field__help">
                     {% if template.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': template.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
@@ -30,7 +30,7 @@
         <twig:Section title="Preview" width="full" intro="With sample values. The preview follows what you type.">
             <div class="g-grid g-previews">
                 {% for channel in channels %}
-                    <div class="g-stack g-stack--tight" id="apercu-{{ channel.code }}">
+                    <div class="g-stack g-stack--tight" id="preview-{{ channel.code }}">
                         <h3 class="g-subtitle">{{ channel.label }}</h3>
                         {{ include(['settings/messages/preview/' ~ channel.code ~ '.html.twig', 'settings/messages/preview/_default.html.twig'], {filled: template.fill(text, template.example)}) }}
                     </div>
@@ -39,10 +39,10 @@
         </twig:Section>
     </form>
 
-    <twig:Section id="canaux" title="On each channel" class="g-narrow">
+    <twig:Section id="channels" title="On each channel" class="g-narrow">
         <ul class="g-status-list">
             {% for channel in channels %}
-                <li id="etat-{{ channel.code }}">
+                <li id="state-{{ channel.code }}">
                     {% if channel.statusIsSlow(template) %}
                         <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: template.code, channel: channel.code}) }}" data-url="{{ path('settings_message_status', {code: template.code, channel: channel.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
                     {% else %}

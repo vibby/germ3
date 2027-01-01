@@ -53,7 +53,7 @@
         {% endif %}
 
         {% if alerts is not empty or unknowns is not empty or missing is not empty %}
-            <twig:Section id="a-traiter" title="To check" width="full" tone="warning">
+            <twig:Section id="to-handle" title="To check" width="full" tone="warning">
                 <ul class="g-list">
                     {% for unknown in unknowns %}
                         {% set roles = unknown.duties|length > 1 ? 'the roles %roles%'|trans({'%roles%': unknown.duties|join(', ')}) : 'the role %role%'|trans({'%role%': unknown.duties|first}) %}
@@ -146,8 +146,8 @@
                 </details>
             {% endfor %}
         </div>
-        <aside class="g-schedule__panel" data-chosen-week-target="panel" aria-labelledby="titre-panneau" hidden>
-            <h2 class="u-font--primary--m" id="titre-panneau" data-chosen-week-target="title"></h2>
+        <aside class="g-schedule__panel" data-chosen-week-target="panel" aria-labelledby="panel-title" hidden>
+            <h2 class="u-font--primary--m" id="panel-title" data-chosen-week-target="title"></h2>
             <p class="g-week__count" data-chosen-week-target="count"></p>
             <div data-chosen-week-target="content"></div>
         </aside>
@@ -155,14 +155,14 @@
 
         {% if super %}<div class="g-narrow">
             {% if quarter.isLinked %}
-                <twig:Accordion id="delier" title="Unlink this schedule from its Google Sheet">
+                <twig:Accordion id="unlink" title="Unlink this schedule from its Google Sheet">
                     <p>{{ 'The schedule stays in germ, as it is now, with reminders and replacements. But germ will no longer read the file or write anything to it: changes made afterwards in the Google Sheet will be ignored. The file is not deleted. You can then link this schedule to another Google Sheet.'|trans }}</p>
                     <twig:Form :action="path('quarter_unlink', {id: quarter.id})" :token="'delier_' ~ quarter.id">
                         <twig:Alps:Button variant="danger" :confirm="'Unlink %quarter% from its Google Sheet?'|trans({'%quarter%': quarter.label|lower})">{{ 'Unlink %quarter%'|trans({'%quarter%': quarter.label|lower}) }}</twig:Alps:Button>
                     </twig:Form>
                 </twig:Accordion>
             {% else %}
-                <twig:Accordion id="relier-sheet" title="Link this schedule to another Google Sheet">
+                <twig:Accordion id="link-sheet" title="Link this schedule to another Google Sheet">
                     <p>{{ 'The chosen file becomes the source of the schedule: germ reads it entirely, and its contents replace the current schedule. Saturdays missing from the file disappear. Its dates must not be those of another quarter.'|trans }}</p>
                     <twig:SheetChoice :action="path('quarter_link', {id: quarter.id})" :token="csrf_token('relier_' ~ quarter.id)" :ready="picker_ready" />
                 </twig:Accordion>

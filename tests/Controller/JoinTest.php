@@ -63,7 +63,7 @@ final class JoinTest extends WebTestCase
 
         $this->ask('Zoé', 'Zoe@Example.org', '', 'Garnier');
         $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'ta demande est enregistrée');
+        self::assertSelectorTextContains('#thanks', 'ta demande est enregistrée');
         self::assertSame([], self::getMailerMessages(), 'rien avant la validation');
         // The same address does not create a second request.
         $this->ask('Zoé B', 'zoe@example.org');

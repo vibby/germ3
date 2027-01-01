@@ -31,7 +31,7 @@ final class PasswordController extends AbstractController
                 $this->forgotten->request((string) $request->request->get('email'));
                 $sent = true;
             } catch (TransportExceptionInterface $e) {
-                $logger->error('E-mail de mot de passe non envoyé : {erreur}', ['error' => $e->getMessage()]);
+                $logger->error('Password e-mail not sent: {error}', ['error' => $e->getMessage()]);
                 $error = 'The e-mail could not be sent. Try again later, or ask another coordinator.';
             }
         }

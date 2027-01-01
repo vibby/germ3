@@ -69,7 +69,7 @@ final class SheetCreation implements CycleStep
                 ++$notified;
             } catch (\Throwable $e) {
                 // The Sheet is created: a refused e-mail must not make the step run again.
-                $this->logger->warning('E-mail du nouveau Google Sheet non envoyé : {erreur}', ['error' => $e->getMessage()]);
+                $this->logger->warning('New Google Sheet e-mail not sent: {error}', ['error' => $e->getMessage()]);
             }
         }
 

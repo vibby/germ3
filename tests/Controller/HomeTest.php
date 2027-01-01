@@ -35,9 +35,9 @@ final class HomeTest extends WebTestCase
         self::assertCount(1, $crawler->filter('a[href="/confidentialite#google"]'));
 
         // The demo journey: six steps, the real texts, screenshots present.
-        self::assertCount(6, $crawler->filter('#parcours .g-steps li'));
+        self::assertCount(6, $crawler->filter('#journey .g-steps li'));
         self::assertSame('#rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
-        $steps = json_decode($crawler->filter('#parcours')->attr('data-demo-steps-value'), true);
+        $steps = json_decode($crawler->filter('#journey')->attr('data-demo-steps-value'), true);
         $texts = implode(' ', array_column(array_merge(...array_column($steps, 'actions')), 'text'));
         self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $texts);
         self::assertStringNotContainsString('..', $texts);
@@ -59,10 +59,10 @@ final class HomeTest extends WebTestCase
     {
         $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $crawler = $client->request('GET', '/personnes');
-        self::assertSame('/', $crawler->filter('#lien-page-publique')->attr('href'));
+        self::assertSame('/', $crawler->filter('#public-page-link')->attr('href'));
         // The "germ" logo at the top left; no longer in the menu.
-        self::assertCount(1, $crawler->filter('.c-header__logo a#lien-page-publique'));
-        self::assertCount(0, $crawler->filter('#menu-principal a[href="/"]'));
+        self::assertCount(1, $crawler->filter('.c-header__logo a#public-page-link'));
+        self::assertCount(0, $crawler->filter('#main-menu a[href="/"]'));
     }
 
     public function testTheCoordinatorsNameLeadsToTheirRecord(): void
@@ -78,7 +78,7 @@ final class HomeTest extends WebTestCase
         $em->flush();
         $client->loginUser(\App\Security\AdminUser::of($person), 'main');
 
-        $link = $client->request('GET', '/personnes')->filter('#lien-mon-compte');
+        $link = $client->request('GET', '/personnes')->filter('#my-account-link');
         self::assertSame('/personnes/'.$person->getId(), $link->attr('href'));
         self::assertSame('Camille', trim($link->text()));
         self::assertCount(1, $link->filter('svg'));
@@ -88,7 +88,7 @@ final class HomeTest extends WebTestCase
     {
         $client = self::connect(static::createClient([], ['HTTP_ACCEPT_LANGUAGE' => 'fr']));
         $client->request('GET', '/personnes');
-        self::assertSelectorNotExists('#lien-mon-compte');
+        self::assertSelectorNotExists('#my-account-link');
         self::assertSelectorTextContains('.c-secondary-nav', 'admin');
     }
 }

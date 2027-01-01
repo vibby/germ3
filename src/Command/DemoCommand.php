@@ -19,7 +19,7 @@ use Symfony\Component\DependencyInjection\Attribute\When;
  * production.
  */
 #[When(env: 'dev')]
-#[AsCommand(name: 'germ:demo', description: 'Charge les données de démonstration (développement seulement)')]
+#[AsCommand(name: 'germ:demo', description: 'Loads the demo data (development only)')]
 final class DemoCommand extends Command
 {
     public function __construct(private readonly DemoData $demo, private readonly EntityManagerInterface $em)
@@ -29,22 +29,22 @@ final class DemoCommand extends Command
 
     protected function configure(): void
     {
-        $this->addOption('si-vide', null, InputOption::VALUE_NONE, 'Ne rien faire si la base a déjà des personnes (démarrage du conteneur)');
+        $this->addOption('if-empty', null, InputOption::VALUE_NONE, 'Do nothing if the database already has people (container start)');
     }
 
     protected function execute(InputInterface $input, OutputInterface $output): int
     {
         $io = new SymfonyStyle($input, $output);
-        if ($input->getOption('si-vide') && $this->em->getRepository(\App\Entity\Person::class)->count([]) > 0) {
+        if ($input->getOption('if-empty') && $this->em->getRepository(\App\Entity\Person::class)->count([]) > 0) {
             return Command::SUCCESS;
         }
         if ($this->demo->isLoaded()) {
-            $io->note('Les données de démonstration sont déjà chargées.');
+            $io->note('The demo data is already loaded.');
 
             return Command::SUCCESS;
         }
         $load = $this->demo->load(true);
-        $io->success(sprintf('%d personnes, 2 départements et un trimestre de %d services chargés.', $load['people'], $load['services']));
+        $io->success(sprintf('%d people, 2 departments and a quarter of %d services loaded.', $load['people'], $load['services']));
         $io->table(['Compte', 'Identifiant', 'Password'], [
             ['Super admin', DemoData::SUPER_ADMIN, DemoData::PASSWORD],
             ['Responsable « Son et vidéo »', DemoData::DEPARTMENT_ADMIN, DemoData::PASSWORD],

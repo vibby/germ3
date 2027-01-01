@@ -131,10 +131,10 @@ export default class extends Controller {
     applyWithoutAnimation(action) {
         switch (action.type) {
             case 'chat': this.showChat(); break;
-            case 'jour': this.addDay(action.text); break;
-            case 'recu': this.addReceived(action); break;
-            case 'ecrit': this.addSent(action.text); break;
-            case 'toucher': {
+            case 'day': this.addDay(action.text); break;
+            case 'received': this.addReceived(action); break;
+            case 'sent': this.addSent(action.text); break;
+            case 'tap': {
                 const button = this.buttonOfLast(action.button);
                 button?.classList.add('g-phone__button--tapped');
                 if (button && !button.dataset.link) {
@@ -155,12 +155,12 @@ export default class extends Controller {
                     this.scroll(false);
                 }
                 break;
-            case 'jour':
+            case 'day':
                 this.addDay(action.text);
                 this.scroll(true);
                 await this.wait(500, g);
                 break;
-            case 'recu': {
+            case 'received': {
                 const typing = this.addBubble('g-phone__bubble g-phone__bubble--received g-phone__typing', '');
                 typing.innerHTML = '<span></span><span></span><span></span>';
                 this.scroll(true);
@@ -171,7 +171,7 @@ export default class extends Controller {
                 await this.wait(readingTime(action.text), g);
                 break;
             }
-            case 'toucher': {
+            case 'tap': {
                 const button = this.buttonOfLast(action.button);
                 await this.tapElement(button, g);
                 button.classList.add('g-phone__button--tapped');
@@ -183,12 +183,12 @@ export default class extends Controller {
                 }
                 break;
             }
-            case 'toucherLien': {
+            case 'tapLink': {
                 const links = this.threadTarget.lastElementChild.querySelectorAll('.g-phone__link');
                 await this.tapElement(links[action.link], g);
                 break;
             }
-            case 'ecrit':
+            case 'sent':
                 for (const letter of action.text) {
                     this.inputTarget.textContent += letter;
                     await this.wait(70, g);
@@ -208,7 +208,7 @@ export default class extends Controller {
                 await this.load(action.image, g);
                 await this.wait(2500, g);
                 break;
-            case 'toucherPage':
+            case 'tapPage':
                 await this.scrollPage(action.y, g);
                 await this.tapPoint(action.x * this.scale(), action.y * this.scale() - this.offset + this.bar(), g);
                 await this.wait(700, g);
@@ -217,7 +217,7 @@ export default class extends Controller {
                 this.imageTarget.src = this.url(action.image);
                 await this.wait(300, g);
                 break;
-            case 'charger':
+            case 'load':
                 this.pageHeight = action.height;
                 await this.load(action.image, g);
                 await this.wait(4000, g);

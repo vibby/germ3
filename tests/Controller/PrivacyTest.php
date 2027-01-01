@@ -73,11 +73,11 @@ final class PrivacyTest extends WebTestCase
         $notices = ['director' => 'Dominique Exemple', 'host' => 'Hébergeur Exemple', 'host_address' => '2 rue de l’Hébergeur, 75000 Paris', 'host_phone' => '01 00 00 00 00'];
         self::connect($this->client);
         $this->client->request('GET', '/parametres');
-        self::assertSelectorTextContains('#confidentialite', 'Informations légales');
+        self::assertSelectorTextContains('#privacy', 'Informations légales');
 
         // The legal notices alone are not enough: the publisher is the coordinator.
         $this->client->submitForm('Enregistrer les mentions légales', $notices);
-        self::assertResponseRedirects('/parametres#confidentialite');
+        self::assertResponseRedirects('/parametres#privacy');
         $this->client->request('GET', '/mentions-legales');
         self::assertResponseStatusCodeSame(404);
 

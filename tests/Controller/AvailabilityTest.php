@@ -68,7 +68,7 @@ final class AvailabilityTest extends WebTestCase
         self::assertSame('no-referrer', $this->client->getResponse()->headers->get('Referrer-Policy'));
         self::assertStringContainsString('noindex', (string) $this->client->getResponse()->headers->get('X-Robots-Tag'));
         self::assertSelectorTextContains('h1', 'Tes disponibilités');
-        self::assertSelectorTextContains('#bandeau', 'Bonjour Iris');
+        self::assertSelectorTextContains('#banner', 'Bonjour Iris');
         self::assertStringNotContainsString('Marc', $crawler->filter('main')->text(), 'Rien sur les autres bénévoles.');
         self::assertCount(\count($saturdays), $crawler->filter('fieldset[data-saturday]'), 'Trois choix par samedi.');
         self::assertCount(\count($saturdays), $crawler->filter('input[value="oui"][checked]'), 'Disponible partout par défaut.');
@@ -81,7 +81,7 @@ final class AvailabilityTest extends WebTestCase
         $this->client->submit($form);
         self::assertResponseRedirects($address.'?saved=1', 303);
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'C’est enregistré');
+        self::assertSelectorTextContains('#thanks', 'C’est enregistré');
         self::assertCount(\count($saturdays) - 3, $crawler->filter('input[value="oui"][checked]'));
         self::assertCount(2, $crawler->filter('input[value="non"][checked]'));
         self::assertSame($saturdays[2], $crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset')->attr('data-saturday'));

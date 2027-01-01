@@ -43,12 +43,12 @@
     {# ALPS header: components/Alps/SiteHeader. The "Menu" button opens the drawer (c-drawer) on phones. #}
     <twig:Alps:SiteHeader>
         <twig:block name="account">
-            <twig:Alps:AccountLink button itemClass="g-menu-button" aria-expanded="false" aria-controls="tiroir" data-menu-target="button" data-action="menu#open"><svg class="g-menu-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:AccountLink>
+            <twig:Alps:AccountLink button itemClass="g-menu-button" aria-expanded="false" aria-controls="drawer" data-menu-target="button" data-action="menu#open"><svg class="g-menu-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:AccountLink>
             <twig:Alps:LanguageChoice inList />
             <twig:Alps:ThemeToggle />
             {% if app.user %}
                 {% if account %}
-                    <twig:Alps:AccountLink :href="account.href" id="lien-mon-compte" :title="account.title">{{ person_icon }}{{ app.user.name }}</twig:Alps:AccountLink>
+                    <twig:Alps:AccountLink :href="account.href" id="my-account-link" :title="account.title">{{ person_icon }}{{ app.user.name }}</twig:Alps:AccountLink>
                 {% else %}
                     <twig:Alps:AccountLink>{{ person_icon }}{{ app.user.name ?? app.user.userIdentifier }}</twig:Alps:AccountLink>
                 {% endif %}
@@ -56,7 +56,7 @@
             {% endif %}
         </twig:block>
         <twig:block name="logo">
-            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decorative: true} %}germ</span><span class="g-brand-subtitle">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
+            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="public-page-link" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decorative: true} %}germ</span><span class="g-brand-subtitle">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
         </twig:block>
         <twig:block name="menu">
             {% for item in menu %}
@@ -67,7 +67,7 @@
     {% endblock %}
     {# The content is rendered before the flash messages: a page with a header (PageHeader) shows them under its banner, the others at the top of the content. #}
     {% set content %}{{ block('body') is defined ? block('body') }}{% endset %}
-    <main class="g-content" id="contenu">
+    <main class="g-content" id="content">
         {% block messages %}{{ include('_messages.html.twig') }}{% endblock %}
         {{ content }}
     </main>
@@ -93,7 +93,7 @@
 
     {% if app.user %}
     {# ALPS's navigation drawer (c-drawer), opened by the "Menu" button. Without JavaScript, the header's menu stays shown. #}
-    <div class="c-drawer l-wrap g-drawer" id="tiroir" data-menu-target="drawer" aria-hidden="true" inert>
+    <div class="c-drawer l-wrap g-drawer" id="drawer" data-menu-target="drawer" aria-hidden="true" inert>
         <button type="button" class="c-drawer__toggle g-drawer__close" data-action="menu#close" aria-label="{{ 'Close the menu'|trans }}"><svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         <div class="c-drawer__container u-theme--background-color--darker">
             <nav class="c-drawer__nav" aria-label="{{ 'Menu'|trans }}">

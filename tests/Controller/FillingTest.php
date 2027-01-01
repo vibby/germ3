@@ -165,8 +165,8 @@ final class FillingTest extends WebTestCase
         $this->sheets->files['autre-sheet-00000000000'] = $sheet;
         $link = function (string $address) {
             $crawler = $this->client->request('GET', '/planning');
-            $this->client->request('POST', $crawler->filter('#relier-sheet form')->attr('action'), [
-                '_token' => $crawler->filter('#relier-sheet input[name="_token"]')->attr('value'),
+            $this->client->request('POST', $crawler->filter('#link-sheet form')->attr('action'), [
+                '_token' => $crawler->filter('#link-sheet input[name="_token"]')->attr('value'),
                 'address' => $address,
             ]);
 

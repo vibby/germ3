@@ -9,7 +9,7 @@
         <twig:block name="actions"><twig:Badge :tone="replied == total ? 'ok' : 'neutral'">{{ '%replied% of %total% have replied'|trans({'%replied%': replied, '%total%': total}) }}</twig:Badge></twig:block>
     </twig:PageHeader>
 
-    <twig:Section id="par-personne" title="By person" width="full">
+    <twig:Section id="by-person" title="By person" width="full">
         <div class="g-scroll">
             <table class="g-table g-cards">
                 <thead><tr><th scope="col">{{ 'Name'|trans }}</th><th scope="col">{{ 'Link by WhatsApp'|trans }}</th><th scope="col">{{ 'Reply'|trans }}</th><th scope="col">{{ 'Not available'|trans }}</th><th scope="col">{{ 'Doesn’t know yet'|trans }}</th><th scope="col">{{ '<span class="g-sr">Actions</span>'|trans|raw }}</th></tr></thead>
@@ -36,7 +36,7 @@
         </div>
     </twig:Section>
 
-    <twig:Section id="par-samedi" title="By Saturday">
+    <twig:Section id="by-saturday" title="By Saturday">
         <ul class="g-list">
             {% for saturday in saturdays %}
                 <li class="g-list__item g-list__item--row"><span>{{ saturday.label|capitalize }}</span><span>{{ '{1} %count% available of %total%|[0,Inf[ %count% available of %total%'|trans({'%count%': saturday.free, '%total%': total}) }}{% if saturday.uncertain_ones %}, {{ '{1} %count% not sure yet|[0,Inf[ %count% not sure yet'|trans({'%count%': saturday.uncertain_ones}) }}{% endif %}</span></li>

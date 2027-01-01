@@ -9,14 +9,14 @@
     <p class="u-font--primary--m">{{ 'Sound, projection, video, preaching, music… germ organises who carries out each church service and tells everyone their dates, directly in WhatsApp, by e-mail or on Telegram. Nothing to install.'|trans }}</p>
     <div class="g-row u-space--double--top">
         <twig:Alps:Button variant="white" href="#rejoindre">{{ 'Receive the schedule messages'|trans }}</twig:Alps:Button>
-        <twig:Alps:Button variant="outline-white" href="#parcours">{{ 'See how it works'|trans }}</twig:Alps:Button>
+        <twig:Alps:Button variant="outline-white" href="#journey">{{ 'See how it works'|trans }}</twig:Alps:Button>
     </div>
 {% endblock %}
 
 {% block content %}
-    <section id="parcours" class="u-space--double--bottom" aria-labelledby="titre-parcours"
+    <section id="journey" class="u-space--double--bottom" aria-labelledby="journey-title"
         data-controller="demo" data-demo-steps-value="{{ steps|json_encode }}" data-demo-images-value="{{ asset('images/demo/' ~ app.request.locale)|trim('/', 'right') }}" data-demo-play-label-value="{{ 'Play'|trans }}" data-demo-pause-label-value="{{ 'Pause'|trans }}">
-        <h2 id="titre-parcours" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Your journey, from the invitation to Saturday'|trans }}</h2>
+        <h2 id="journey-title" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'Your journey, from the invitation to Saturday'|trans }}</h2>
         <p class="g-narrow u-space--bottom">{{ 'Here, on the phone of Camille (a made-up person), is what you receive and what you do. The messages are the ones the assistant really sends, translated here: it writes in French. The pages are the application’s.'|trans }}</p>
         <div class="g-demo">
             <div class="g-phone" aria-hidden="true">
@@ -51,10 +51,10 @@
         </div>
     </section>
 
-    <section id="rejoindre" class="g-join u-space--double--bottom" aria-labelledby="titre-rejoindre">
+    <section id="rejoindre" class="g-join u-space--double--bottom" aria-labelledby="join-title">
         <div class="g-join__text u-spacing--half">
             <twig:Alps:Kicker color="u-theme--color--base">{{ 'No account, no app'|trans }}</twig:Alps:Kicker>
-            <h2 id="titre-rejoindre" class="u-font--primary--l u-theme--color--darker">{{ 'Receive the schedule messages'|trans }}</h2>
+            <h2 id="join-title" class="u-font--primary--l u-theme--color--darker">{{ 'Receive the schedule messages'|trans }}</h2>
             <p>{{ 'Do you carry out services at church (sound, projection, video, music…)? Give your name and e-mail.'|trans }}</p>
             <ol class="g-join__steps">
                 <li>{{ 'A schedule coordinator confirms your request.'|trans }}</li>
@@ -64,7 +64,7 @@
         </div>
         <div class="g-join__card">
             {% if sent %}
-                <twig:Alert id="merci" type="success">{{ 'Thank you, your request is saved! A schedule coordinator will confirm it: you will then receive an e-mail. Remember to check your spam folder.'|trans }}</twig:Alert>
+                <twig:Alert id="thanks" type="success">{{ 'Thank you, your request is saved! A schedule coordinator will confirm it: you will then receive an e-mail. Remember to check your spam folder.'|trans }}</twig:Alert>
             {% else %}
                 {% if error %}<twig:Alert type="error">{{ error|trans }}</twig:Alert>{% endif %}
                 <form method="post" action="{{ path('home') }}#rejoindre" class="g-stack">
@@ -84,8 +84,8 @@
         </div>
     </section>
 
-    <section class="u-space--double--bottom" aria-labelledby="titre-messages">
-        <h2 id="titre-messages" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'The assistant’s messages'|trans }}</h2>
+    <section class="u-space--double--bottom" aria-labelledby="messages-title">
+        <h2 id="messages-title" class="u-font--primary--l u-theme--color--darker u-space--bottom">{{ 'The assistant’s messages'|trans }}</h2>
         <p class="g-narrow u-space--bottom">{{ 'They are signed Onésime, the schedule assistant: it is not a person. Each message offers its replies as buttons; a coordinator reads everything it does not understand.'|trans }}</p>
         <div class="g-scroll g-home-table">
             <table class="g-table g-cards">

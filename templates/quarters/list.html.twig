@@ -13,7 +13,7 @@
     <div class="g-with-sidebar">
     <aside class="g-with-sidebar__sidebar" aria-label="{{ 'Schedules and Google account'|trans }}">
         {% if quarters is not empty %}
-            <twig:Section id="liste" title="Schedules">
+            <twig:Section id="list" title="Schedules">
                 <ul class="g-list">
                     {% for t in quarters %}
                         <li class="g-list__item g-list__item--row">
@@ -24,7 +24,7 @@
                 </ul>
             </twig:Section>
         {% endif %}
-        <twig:Section id="compte-google" title="Google account">
+        <twig:Section id="google-account" title="Google account">
             {% if not google_configured %}
                 <p>{{ 'First enter the Google application credentials in the'|trans }} <a href="{{ path('settings') }}">{{ 'settings'|trans }}</a>.</p>
             {% else %}
@@ -80,12 +80,12 @@
             </twig:Actions>
         </twig:Section>
 
-        <twig:Section id="ajout" title="Link a quarter" intro="Choose an existing Google Sheet: germ imports its schedule.">
+        <twig:Section id="add" title="Link a quarter" intro="Choose an existing Google Sheet: germ imports its schedule.">
             <twig:SheetChoice :action="path('quarter_add')" :token="csrf_token('trimestre')" :ready="picker_ready" withLabel />
         </twig:Section>
 
-        <twig:Section id="vierge" :title="'Create the Google Sheet for %quarter%'|trans({'%quarter%': next.label|lower})">
-            <p>{{ 'For %quarter%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%link%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%quarter%': next.label|lower|e, '%link%': path('settings') ~ '#departements'})|raw }}</p>
+        <twig:Section id="blank" :title="'Create the Google Sheet for %quarter%'|trans({'%quarter%': next.label|lower})">
+            <p>{{ 'For %quarter%, the next quarter without a Google Sheet: the usual schedule layout, with the dates and a grid to fill in. The departments (column A) come from the <a href="%link%">settings</a>; the church name and contact details are to be completed in the file.'|trans({'%quarter%': next.label|lower|e, '%link%': path('settings') ~ '#departments'})|raw }}</p>
             {% if template %}
                 <p>{{ 'Or reuse'|trans }} <a href="{{ path('schedule', {quarter: template.id}) }}">{{ template.label }}</a>{{ ', the previous quarter: its layout and coordinators, with the new dates and an empty grid.'|trans }}</p>
             {% endif %}

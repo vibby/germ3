@@ -10,14 +10,14 @@
         <twig:Alert type="info" class="g-narrow">{{ 'The emergency account has no tokens: log in with your own coordinator account.'|trans }}</twig:Alert>
     {% else %}
         {% if new %}
-            <twig:Alert type="success" class="g-narrow" id="nouveau-jeton" title="Token created: copy it now">
+            <twig:Alert type="success" class="g-narrow" id="new-token" title="Token created: copy it now">
                 <p><code class="g-token">{{ new }}</code></p>
                 <p>{{ 'It will not be shown again. Keep it like a password; if it is lost or leaked, revoke it and create another.'|trans }}</p>
             </twig:Alert>
         {% endif %}
         {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
-        <twig:Section id="jetons" title="Your tokens">
+        <twig:Section id="tokens" title="Your tokens">
             {% if tokens is empty %}
                 <p class="g-help">{{ 'No tokens yet.'|trans }}</p>
             {% else %}
@@ -39,7 +39,7 @@
             {% endif %}
         </twig:Section>
 
-        <twig:Section id="nouveau" title="Create a token">
+        <twig:Section id="new" title="Create a token">
             <form method="post" class="g-stack">
                 <input type="hidden" name="_token" value="{{ csrf_token('jeton_api') }}">
                 <twig:Field label="Name" name="name" :value="input.name" required maxlength="100" autocomplete="off" help="What it will be used for: “Dashboard”, “Sound team script”…" />
@@ -54,7 +54,7 @@
             </form>
         </twig:Section>
 
-        <twig:Section id="utiliser" title="Using the API">
+        <twig:Section id="use" title="Using the API">
             <p>{{ 'Each request sends the token in the <code>Authorization</code> header:'|trans|raw }}</p>
             <pre class="g-code"><code>curl -H "Authorization: Bearer germ_…" {{ url('api_quarters') }}</code></pre>
             <p>{{ 'The list of addresses and their responses is in the <a href="%link%">OpenAPI documentation</a>.'|trans({'%link%': path('api_doc')})|raw }} {{ (is_granted('ROLE_SUPER_ADMIN') ? 'You see the whole schedule and the people.' : 'You see the schedule for your department’s positions; people’s records are reserved for super admins.')|trans }} {{ 'At most 120 requests per minute per token.'|trans }}</p>

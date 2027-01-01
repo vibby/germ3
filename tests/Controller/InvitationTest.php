@@ -53,7 +53,7 @@ final class InvitationTest extends WebTestCase
             $form['person']->select((string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => $record])->getId());
         }
         $this->client->submit($form);
-        self::assertResponseRedirects('/personnes/responsables#inviter');
+        self::assertResponseRedirects('/personnes/responsables#invite');
         $this->email = self::getMailerMessage();
         $link = null === $this->email ? null : $this->receivedLink();
         $this->client->followRedirect();
@@ -126,7 +126,7 @@ final class InvitationTest extends WebTestCase
         self::assertSame('marc@example.org', $form['email']->getValue(), 'Son adresse est proposée.');
         $form['department']->select((string) $sound->getId());
         $this->client->submit($form);
-        self::assertResponseRedirects('/personnes/'.$marc->getId().'#acces');
+        self::assertResponseRedirects('/personnes/'.$marc->getId().'#access');
         $link = $this->receivedLink();
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Invitation envoyée à marc@example.org');
@@ -135,7 +135,7 @@ final class InvitationTest extends WebTestCase
 
         // Cancelled from the record, then sent again: only the last link works.
         $this->client->submit($crawler->selectButton('Annuler l’invitation')->form());
-        self::assertResponseRedirects('/personnes/'.$marc->getId().'#acces');
+        self::assertResponseRedirects('/personnes/'.$marc->getId().'#access');
         $crawler = $this->client->followRedirect();
         self::assertSelectorNotExists('[data-invitation]');
         $this->client->getCookieJar()->clear();

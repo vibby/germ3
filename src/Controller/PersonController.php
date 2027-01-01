@@ -80,7 +80,7 @@ final class PersonController extends AbstractController
             'people' => $result['people'],
             'filter' => ['name' => $name, 'role' => $role],
             'roles' => $this->roles->inOrder(),
-            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $result['total'], 'par_page' => self::PER_PAGE],
+            'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $result['total'], 'per_page' => self::PER_PAGE],
             // To attach a sign-up request: every record.
             'all' => [] === $requests ? [] : $this->people->findBy([], ['name' => 'ASC']),
             'invitations' => $invitations->pending(),
@@ -259,7 +259,7 @@ final class PersonController extends AbstractController
             // The pending invitation to this record, or to its address.
             'invitation' => null === $person ? null : (array_values(array_filter($this->pendingInvitations->pending(), fn ($i) => $i->getPerson() === $person || (null !== $person->getEmail() && $i->getEmail() === $person->getEmail())))[0] ?? null),
             'departments' => $this->departments->inOrder(),
-            'agenda' => null === $person?->getId() ? null : $this->calendar->url($person),
+            'calendar' => null === $person?->getId() ? null : $this->calendar->url($person),
         ], new Response(status: null === $error ? 200 : 422));
     }
 

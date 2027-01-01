@@ -51,7 +51,7 @@ final class PrivacyController extends AbstractController
             : 'Legal notice saved. The page will go online once the responsible organisation\'s details are entered.';
         $this->addFlash(null === $error ? 'success' : 'error', $error ?? $success);
 
-        return $this->redirectToRoute('settings', ['_fragment' => 'confidentialite']);
+        return $this->redirectToRoute('settings', ['_fragment' => 'privacy']);
     }
 
     #[Route(['fr' => '/parametres/confidentialite', 'en' => '/en/settings/privacy', 'de' => '/de/einstellungen/datenschutz', 'es' => '/es/ajustes/privacidad', 'pt' => '/pt/definicoes/privacidade'], name: 'settings_privacy', methods: ['POST'])]

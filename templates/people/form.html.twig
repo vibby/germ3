@@ -12,12 +12,12 @@
 
     <form method="post" class="g-stack g-narrow">
         <input type="hidden" name="_token" value="{{ csrf_token('personne') }}">
-        <twig:Section id="identite" title="Identity">
+        <twig:Section id="identity" title="Identity">
             <div class="g-identity">
                 <twig:Field label="First name" name="first_name" :value="input.first_name" required maxlength="100" autocomplete="off" />
                 <twig:Field label="Surname" name="last_name" :value="input.last_name" required maxlength="100" autocomplete="off" />
             </div>
-            <p class="g-help" id="nom-du-planning">
+            <p class="g-help" id="schedule-name">
                 {%- if person -%}
                     {{ 'In the schedule and the Google Sheet: <strong>%name%</strong>.'|trans({'%name%': person.name|e})|raw }}
                 {%- endif %}
@@ -33,7 +33,7 @@
         </twig:Section>
 
         <twig:Section id="contact" title="Schedule messages" intro="Reminders, availability, quarterly services and replacement requests.">
-            <fieldset class="g-field" id="canal">
+            <fieldset class="g-field" id="channel">
                 <legend>{{ 'Receive messages by'|trans }}</legend>
                 <span class="g-row">
                     {% for value, label in channels %}
@@ -55,7 +55,7 @@
             </twig:Field>
             <twig:Checkbox name="invite" :checked="input.invite">{{ (person and person.invitedAt ? 'Send this address another invitation to choose for themselves how to receive messages (channel, phone, Telegram)' : 'Send this address an invitation to choose for themselves how to receive messages (channel, phone, Telegram)')|trans }}</twig:Checkbox>
             {% if person and (person.invitedAt or person.signedUpAt) %}
-                <p class="g-help" id="etat-inscription">
+                <p class="g-help" id="signup-state">
                     {%- if person.signedUpAt %}{{ 'Made their choices on %date%.'|trans({'%date%': person.signedUpAt|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}
                     {% if person.invitedAt %} {{ (person.signupExpiresAt and person.signupExpiresAt > date() ? 'Invitation sent on %date%, link valid until %end%.' : 'Invitation sent on %date%, link expired.')|trans({'%date%': person.invitedAt|date('d/m/Y', 'Europe/Paris'), '%end%': person.signupExpiresAt ? person.signupExpiresAt|date('d/m/Y', 'Europe/Paris') : ''}) }}{% endif %}
                 </p>
@@ -84,7 +84,7 @@
         </twig:Section>
 
         {% if person and person.isAdmin %}
-            <twig:Section id="acces" title="Admin group" :intro="person.canLogIn ? 'Logs in to germ with their e-mail (above) and password. If forgotten: “Forgot your password?” on the login page.' : 'Member of the admin group, without a password: send them an invitation (below) so they can create their account.'">
+            <twig:Section id="access" title="Admin group" :intro="person.canLogIn ? 'Logs in to germ with their e-mail (above) and password. If forgotten: “Forgot your password?” on the login page.' : 'Member of the admin group, without a password: send them an invitation (below) so they can create their account.'">
                 {% if self %}
                     {# Safeguard: one does not demote oneself; the department stays the record's. #}
                     <input type="hidden" name="department" value="{{ person.department.id ?? 0 }}">
@@ -92,7 +92,7 @@
                 {% else %}
                 {{ include('people/_department_choice.html.twig', {chosen: input.department}) }}
                 <p class="g-row">
-                    <twig:Alps:Button variant="secondary" small form="declasser" :confirm="'Demote %name% to a plain member? Their password will be erased and their sessions closed.'|trans({'%name%': person.fullName})">{{ 'Demote to plain member'|trans }}</twig:Alps:Button>
+                    <twig:Alps:Button variant="secondary" small form="demote" :confirm="'Demote %name% to a plain member? Their password will be erased and their sessions closed.'|trans({'%name%': person.fullName})">{{ 'Demote to plain member'|trans }}</twig:Alps:Button>
                     <span class="g-help">{{ 'Leaves the admin group: password erased, sessions closed. To put them back, a new invitation will be needed.'|trans }}</span>
                 </p>
                 {% endif %}
@@ -102,15 +102,15 @@
         <twig:Actions><twig:Alps:Button>{{ 'Save'|trans }}</twig:Alps:Button></twig:Actions>
     </form>
     {% if person and person.isAdmin and not self %}
-        {# Outside the record's form (no nested form): the "Demote" button attaches to it through form="declasser". #}
-        <form method="post" id="declasser" action="{{ path('person_demote', {id: person.id}) }}" hidden>
+        {# Outside the record's form (no nested form): the "Demote" button attaches to it through form="demote". #}
+        <form method="post" id="demote" action="{{ path('person_demote', {id: person.id}) }}" hidden>
             <input type="hidden" name="_token" value="{{ csrf_token('declasser_' ~ person.id) }}">
             <input type="hidden" name="from_record" value="1">
         </form>
     {% endif %}
 
     {% if person and not person.canLogIn %}
-        <twig:Section :id="person.isAdmin ? 'invitation-admin' : 'acces'" title="Invite as coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They then join the admin group and can log in to germ.">
+        <twig:Section :id="person.isAdmin ? 'invitation-admin' : 'access'" title="Invite as coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They then join the admin group and can log in to germ.">
             {% if invitation %}
                 <p data-invitation><twig:Badge tone="pending">{{ 'invitation sent'|trans }}</twig:Badge> {{ 'To %email%, by %who% (%role%), valid until %date%.'|trans({'%email%': invitation.email, '%who%': invitation.invitedBy, '%role%': invitation.department ? 'department %name%'|trans({'%name%': invitation.department.name}) : 'super admin'|trans, '%date%': invitation.expiresAt|date('d/m, H:i'|trans, 'Europe/Paris')}) }}</p>
                 <twig:Form :action="path('invitation_cancel', {id: invitation.id})" :token="'invitation_annuler_' ~ invitation.id">
@@ -130,7 +130,7 @@
     {% endif %}
 
     {% if person %}
-        <twig:Section id="derniers-messages" title="Latest messages" intro="What the person has sent: WhatsApp and Telegram messages, replies by the buttons and on the availability page.">
+        <twig:Section id="latest-messages" title="Latest messages" intro="What the person has sent: WhatsApp and Telegram messages, replies by the buttons and on the availability page.">
             {% if history is empty %}
                 <p class="g-help">{{ 'Nothing for now.'|trans }}</p>
             {% else %}
@@ -165,15 +165,15 @@
             {% endif %}
         </twig:Section>
 
-        {% if agenda %}
-            <twig:Section id="agenda" title="Calendar" intro="Their services, in their calendar (Google, iPhone, Outlook): it updates by itself. The person also finds this link on their “My upcoming services” page.">
-                <div class="g-copy" data-controller="copy"><input type="text" readonly value="{{ agenda }}" aria-label="{{ 'Their calendar link'|trans }}" data-copy-target="source"><twig:Alps:Button variant="secondary" small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button></div>
+        {% if calendar %}
+            <twig:Section id="calendar" title="Calendar" intro="Their services, in their calendar (Google, iPhone, Outlook): it updates by itself. The person also finds this link on their “My upcoming services” page.">
+                <div class="g-copy" data-controller="copy"><input type="text" readonly value="{{ calendar }}" aria-label="{{ 'Their calendar link'|trans }}" data-copy-target="source"><twig:Alps:Button variant="secondary" small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button></div>
                 <p class="g-help">{{ 'Personal link, with no end date: pass it on to them alone.'|trans }}</p>
             </twig:Section>
         {% endif %}
 
         {% if not self %}
-        <twig:Section id="supprimer" title="Delete" tone="danger" intro="Their name stays in the Google Sheet and will appear as unknown in the schedule.">
+        <twig:Section id="delete" title="Delete" tone="danger" intro="Their name stays in the Google Sheet and will appear as unknown in the schedule.">
             <twig:Form :action="path('person_delete', {id: person.id})" token="personne_supprimer">
                 <twig:Alps:Button variant="danger" :confirm="'Delete this person?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button>
             </twig:Form>

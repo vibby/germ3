@@ -98,6 +98,6 @@ final class DepartmentController extends AbstractController
     {
         $this->addFlash($type, $message);
 
-        return $this->redirectToRoute('duties', ['_fragment' => 'departements'], Response::HTTP_SEE_OTHER);
+        return $this->redirectToRoute('duties', ['_fragment' => 'departments'], Response::HTTP_SEE_OTHER);
     }
 }

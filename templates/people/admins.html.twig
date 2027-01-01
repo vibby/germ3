@@ -7,7 +7,7 @@
     <p><a href="{{ path('people') }}">{{ '‹ People'|trans }}</a></p>
     <twig:PageHeader title="Coordinators" intro="Members of the admin group log in to germ. A department coordinator fills the positions of their department in the schedule; without a department, a super admin manages everything." />
 
-    <twig:Section id="groupe-admin" title="Admin group">
+    <twig:Section id="admin-group" title="Admin group">
         {% if coordinators is empty %}
             <p class="g-help">{{ 'No coordinators yet: only the emergency account logs in. Invite one below.'|trans }}</p>
         {% else %}
@@ -15,7 +15,7 @@
                 {% for p in coordinators %}
                     <li class="g-list__item g-list__item--row" data-coordinator>
                         <span>
-                            <a href="{{ path('person_edit', {id: p.id}) }}#acces">{{ p.fullName }}</a>
+                            <a href="{{ path('person_edit', {id: p.id}) }}#access">{{ p.fullName }}</a>
                             · {{ p.department ? 'department %name%'|trans({'%name%': p.department.name}) : 'super admin'|trans }}
                             {% if not p.canLogIn %} <twig:Badge tone="pending">{{ 'no password'|trans }}</twig:Badge>{% endif %}
                             {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
@@ -33,7 +33,7 @@
         {% endif %}
     </twig:Section>
 
-    <twig:Section id="inviter" title="Invite a coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They join the admin group and can log in to germ.">
+    <twig:Section id="invite" title="Invite a coordinator" intro="The person receives by e-mail a link for them alone, valid for 24 hours, to create their account and choose their password. They join the admin group and can log in to germ.">
         <form method="post" action="{{ path('invitation_send') }}" class="g-stack">
             <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
             <twig:Field label="E-mail address" name="email" type="email" required maxlength="180" autocomplete="off" />

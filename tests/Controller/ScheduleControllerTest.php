@@ -95,7 +95,7 @@ final class ScheduleControllerTest extends WebTestCase
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
         self::assertStringContainsString('Zoé', $crawler->filter('.g-week')->eq(1)->text());
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
     }
 
     public function testCreatingWithoutTheRoleKeepsTheSlotWithoutFlaggingIt(): void
@@ -114,7 +114,7 @@ final class ScheduleControllerTest extends WebTestCase
         $client->submit($form);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
         $zoe = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ']);
         self::assertCount(0, $zoe->getRoles());
     }
@@ -137,7 +137,7 @@ final class ScheduleControllerTest extends WebTestCase
         $client->submit($form);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', '« KARLL » est maintenant reconnu comme KARL');
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
 
         $karl = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'KARL']);
         self::assertSame(['KARLL'], $karl->getAlias());
@@ -151,7 +151,7 @@ final class ScheduleControllerTest extends WebTestCase
         // The next synchronisation recognises him elsewhere.
         $sheets->type('sheet-de-test-0000000000', 'C9', "IRIS\nKARLL");
         $client->submit($client->request('GET', '/planning')->selectButton('Synchroniser')->form());
-        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+        self::assertSame(0, $client->followRedirect()->filter('#to-handle')->count());
     }
 
     public function testTwoSheetsOnTheSameDatesAreRefused(): void
@@ -178,12 +178,12 @@ final class ScheduleControllerTest extends WebTestCase
         $sheets->type('sheet-de-test-0000000000', 'D8', "HUGO\nREUNION");
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
-        self::assertSelectorTextContains("section[aria-labelledby=a-traiter]", "« REUNION »");
+        self::assertSelectorTextContains("section[aria-labelledby=to-handle]", "« REUNION »");
 
         $client->submit($crawler->selectButton('Garder comme texte')->form());
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', '« REUNION » est gardé comme texte');
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
         self::assertNull(static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'REUNION']));
         self::assertSame(['REUNION'], $crawler->filter('.g-chip.is-note > span:first-child')->each(fn ($c) => $c->text()));
 
@@ -191,12 +191,12 @@ final class ScheduleControllerTest extends WebTestCase
         $sheets->type('sheet-de-test-0000000000', 'D8', "HUGO\nRéunion");
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
         self::assertSame(['Réunion'], $crawler->filter('.g-chip.is-note > span:first-child')->each(fn ($c) => $c->text()));
 
         // It is listed in the settings, where it can be removed.
         $crawler = $client->request('GET', '/parametres');
-        self::assertSelectorTextContains('[aria-labelledby=textes] textarea', 'REUNION');
+        self::assertSelectorTextContains('[aria-labelledby=texts] textarea', 'REUNION');
         $client->submit($crawler->selectButton('Enregistrer les textes')->form(['texts' => "Baptême\n\n"]));
         $client->followRedirect();
         self::assertSelectorTextContains('textarea[name=texts]', 'Baptême');
@@ -222,15 +222,15 @@ final class ScheduleControllerTest extends WebTestCase
         self::assertStringContainsString('Gaspard n’a pas le rôle Sonorisation (samedi 9 janv.)', $crawler->filter('section')->text());
         $client->submit($crawler->selectButton('Garder sans le rôle')->form());
         $crawler = $client->followRedirect();
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
         self::assertStringContainsString('Gaspard', $crawler->filter('.g-week')->eq(1)->text());
         self::assertCount(2, $gaspard()->getRoles());
-        self::assertSame(0, $sync()->filter('#a-traiter')->count());
+        self::assertSame(0, $sync()->filter('#to-handle')->count());
 
         // A new slot is pointed out; this time the duty is added to him.
         $sheets->type('sheet-de-test-0000000000', 'C9', "IRIS\nGASPARD");
         $client->submit($sync()->selectButton('Lui ajouter le rôle')->form());
-        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+        self::assertSame(0, $client->followRedirect()->filter('#to-handle')->count());
         self::assertCount(3, $gaspard()->getRoles());
 
         // Linking an unknown name without giving the duty.
@@ -238,7 +238,7 @@ final class ScheduleControllerTest extends WebTestCase
         $form = $sync()->selectButton('Associer')->form();
         $form['with_duties']->untick();
         $client->submit($form);
-        self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
+        self::assertSame(0, $client->followRedirect()->filter('#to-handle')->count());
         $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertCount(1, $iris->getRoles());
     }
@@ -316,7 +316,7 @@ final class ScheduleControllerTest extends WebTestCase
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
         self::assertStringContainsString('Iris', $crawler->filter('.g-week')->first()->text());
-        self::assertSelectorTextContains('section[aria-labelledby=a-traiter]', 'Iris n’a pas le rôle Sonorisation');
+        self::assertSelectorTextContains('section[aria-labelledby=to-handle]', 'Iris n’a pas le rôle Sonorisation');
 
         // The same form sent again does not create a second file.
         $client->submit($form);

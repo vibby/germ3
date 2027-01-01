@@ -52,7 +52,7 @@ final class CoordinatorsTest extends WebTestCase
         $this->em->flush();
 
         $crawler = $this->client->request('GET', '/personnes');
-        self::assertSelectorNotExists('section[aria-labelledby="inviter"]');
+        self::assertSelectorNotExists('section[aria-labelledby="invite"]');
         $this->client->click($crawler->selectLink('Responsables')->link());
         self::assertResponseIsSuccessful();
         self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-coordinator] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(preg_replace('/\s+/', ' ', $s->text())))));
@@ -73,7 +73,7 @@ final class CoordinatorsTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/personnes/responsables');
         $this->client->submit($crawler->filter('[data-coordinator]')->selectButton('Déclasser en simple membre')->form());
-        self::assertResponseRedirects('/personnes/responsables#inviter');
+        self::assertResponseRedirects('/personnes/responsables#invite');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Pauline n’est plus responsable');
         self::assertSelectorNotExists('[data-coordinator]');
@@ -128,7 +128,7 @@ final class CoordinatorsTest extends WebTestCase
 
         // Neither through "Demote"…
         $this->client->request('POST', '/personnes/'.$marc->getId().'/declasser');
-        self::assertResponseRedirects('/personnes/responsables#inviter');
+        self::assertResponseRedirects('/personnes/responsables#invite');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous déclasser vous-même');
 
@@ -136,7 +136,7 @@ final class CoordinatorsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
         self::assertSelectorExists('[data-self]');
         self::assertSelectorNotExists('select[name="department"]');
-        self::assertSelectorNotExists('button[form="declasser"]');
+        self::assertSelectorNotExists('button[form="demote"]');
         self::assertSelectorNotExists('form[action$="/supprimer"]');
         $form = $crawler->selectButton('Enregistrer')->form();
         $form['last_name'] = 'Martin';

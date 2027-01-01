@@ -19,7 +19,7 @@ return [
     '@hotwired/stimulus' => [
         'version' => '3.2.2',
     ],
-    // Carte des personnes : copié dans assets/vendor/leaflet, rien n'est téléchargé au déploiement.
+    // People map: copied into assets/vendor/leaflet, nothing is downloaded at deployment.
     'leaflet' => [
         'path' => './assets/vendor/leaflet/leaflet-src.esm.js',
     ],

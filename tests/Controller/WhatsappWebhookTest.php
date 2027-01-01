@@ -352,7 +352,7 @@ final class WhatsappWebhookTest extends WebTestCase
         self::assertSelectorTextContains('[data-service]', 'Samedi 16 janv.');
         $this->client->submit($crawler->filter('[data-service]')->eq(0)->selectButton('Je ne peux pas')->form());
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'ta place est libérée');
+        self::assertSelectorTextContains('#thanks', 'ta place est libérée');
         self::assertSelectorTextContains('[data-service]', 'Tu t’es dit indisponible');
         self::assertSame(Status::Refused, $this->statusOn('2027-01-16'));
         self::assertSame(Status::Planned, $this->statusOn('2027-01-23'));
@@ -369,16 +369,16 @@ final class WhatsappWebhookTest extends WebTestCase
         $this->em->flush();
         $this->client->request('POST', $services[1], ['service' => $slot->getId()]);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'n’est plus le tien');
+        self::assertSelectorTextContains('#thanks', 'n’est plus le tien');
         self::assertSame(Status::Planned, $this->statusOn('2027-01-23'));
 
         // The settings, through the second link.
         $crawler = $this->client->request('GET', $tally[1]);
         self::assertResponseIsSuccessful();
-        self::assertSelectorExists('#vers-services');
+        self::assertSelectorExists('#to-services');
         $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['channel' => 'whatsapp', 'phone' => '06 39 98 00 05', 'whatsapp_consent' => true]));
         $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'C’est enregistré');
+        self::assertSelectorTextContains('#thanks', 'C’est enregistré');
         $this->em->clear();
         self::assertSame('+33639980005', $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->getPhone());
 

@@ -9,7 +9,7 @@
 
 {% block content %}
     <div class="g-narrow g-stack" id="services">
-        {% for message in app.flashes('success') %}<twig:Alert id="merci" type="success">{{ message|trans }}</twig:Alert>{% endfor %}
+        {% for message in app.flashes('success') %}<twig:Alert id="thanks" type="success">{{ message|trans }}</twig:Alert>{% endfor %}
 
         {% if services is empty %}
             <twig:Empty>{{ 'You have no services planned for now.'|trans }}</twig:Empty>

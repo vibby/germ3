@@ -138,7 +138,7 @@ final class SignupController extends AbstractController
             'bot' => $this->telegram->botName(),
             'expires_at' => $expiresAt,
             'account' => $tally,
-            'agenda' => $tally ? $this->calendar->links($person) : null,
+            'calendar' => $tally ? $this->calendar->links($person) : null,
             'token' => $token,
         ], new Response('', null === $error ? 200 : 422)));
     }

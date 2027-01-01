@@ -66,6 +66,6 @@ final class SettingsController extends AbstractController
         $notes->replace(explode("\n", (string) $request->request->get('texts')));
         $this->addFlash('success', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
 
-        return $this->redirectToRoute('settings', ['_fragment' => 'textes']);
+        return $this->redirectToRoute('settings', ['_fragment' => 'texts']);
     }
 }

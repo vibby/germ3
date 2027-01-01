@@ -136,7 +136,7 @@ final class ReplacementTest extends WebTestCase
         self::assertSame('no-referrer', $this->client->getResponse()->headers->get('Referrer-Policy'));
 
         $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
-        self::assertSelectorTextContains('#merci', 'ta place est libérée');
+        self::assertSelectorTextContains('#thanks', 'ta place est libérée');
         self::assertSame(Status::Refused, $this->slot()->getStatus());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->receivedRequests()));
         $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
@@ -188,7 +188,7 @@ final class ReplacementTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->emailLink('jules@example.org', 'Je le remplace'));
         $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
-        self::assertSelectorTextContains('#merci', 'Merci Jules ! C’est noté : le samedi 16 janv., tu es au poste sonorisation.');
+        self::assertSelectorTextContains('#thanks', 'Merci Jules ! C’est noté : le samedi 16 janv., tu es au poste sonorisation.');
         self::assertSame('JULES', $this->slot()->getPerson()->getName());
         self::assertStringContainsString('Jules remplace Iris (réponse par e-mail)', $this->alerts()[1]);
         self::assertSame([['+33639980003', 'C’est réglé pour le samedi 16 janv., quelqu’un a pris la place. Merci Karl !']], $this->whatsapp->texts);
@@ -203,7 +203,7 @@ final class ReplacementTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $this->emailLink('iris@example.org', 'Tout est bon'));
         $this->client->submit($crawler->selectButton('Envoyer ma réponse')->form());
-        self::assertSelectorTextContains('#merci', '1 service(s) confirmé(s)');
+        self::assertSelectorTextContains('#thanks', '1 service(s) confirmé(s)');
         self::assertSame(Status::Confirmed, $this->slot()->getStatus());
     }
 

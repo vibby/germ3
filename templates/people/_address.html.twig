@@ -4,7 +4,7 @@
  # problem ({field, message}: the postcode or the town to specify, see Locator::complete).
  #}
 {% set problem = problem ?? null %}
-<fieldset class="g-field" id="adresse">
+<fieldset class="g-field" id="address">
     <legend{% if legend_hidden is defined and legend_hidden %} class="g-sr"{% endif %}>{{ 'Postal address'|trans }}</legend>
     <div class="g-stack">
         <twig:Field label="Number and street" name="street" :value="input.street" maxlength="200" autocomplete="address-line1" :placeholder="'2 place Royale'|trans" />

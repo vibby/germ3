@@ -7,8 +7,8 @@
     <twig:PageHeader title="Settings" intro="Access to Google, WhatsApp and Telegram, the hourly task and what is shown publicly. Secrets saved here are encrypted." />
 
     <div class="g-with-sidebar">
-    <aside class="g-with-sidebar__sidebar" aria-labelledby="titre-sommaire"><div class="g-summary">
-        <p class="o-kicker u-color--gray" id="titre-sommaire">{{ 'On this page'|trans }}</p>
+    <aside class="g-with-sidebar__sidebar" aria-labelledby="contents-title"><div class="g-summary">
+        <p class="o-kicker u-color--gray" id="contents-title">{{ 'On this page'|trans }}</p>
         <ul class="g-summary__list">
             {% for id, text in {messages: 'Assistant messages', google: 'Google account', task: 'Hourly task', whatsapp: 'WhatsApp', telegram: 'Telegram', api: 'API', privacy: 'Legal information', departments: 'Schedule departments', texts: 'Texts that are not people'}|merge(dev_tools ? {dev: 'Development tools'} : {}) %}
                 <li><a href="#{{ id }}">{{ text|trans }}</a></li>
@@ -40,7 +40,7 @@
         {% endif %}
     </twig:Section>
 
-    <twig:Section id="tache" title="Hourly task">
+    <twig:Section id="task" title="Hourly task">
         <twig:block name="actions">
             {% if task is null %}<twig:Badge tone="error">{{ 'never run'|trans }}</twig:Badge>
             {% else %}<twig:Badge :tone="task.late or task.errors is not empty ? 'error' : 'ok'">{{ (task.late ? 'late' : (task.errors is empty ? 'running' : 'errors'))|trans }}</twig:Badge>{% endif %}
@@ -100,7 +100,7 @@
             {% endif %}
         </twig:Accordion>
 
-        <twig:Accordion id="rappel" title="Reminder template and test">
+        <twig:Accordion id="reminder" title="Reminder template and test">
             <p class="g-help">{{ 'Message texts are edited in'|trans }} <a href="{{ path('settings_messages') }}">{{ 'Assistant messages'|trans }}</a>{{ ', once for all channels.'|trans }}</p>
             <form class="g-stack" method="post" action="{{ path('settings_whatsapp_name') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('whatsapp_nom') }}">
@@ -145,7 +145,7 @@
         <p><a href="{{ path('api_tokens') }}">{{ 'My API access tokens'|trans }}</a> · <a href="{{ path('api_doc') }}">{{ 'OpenAPI documentation'|trans }}</a></p>
     </twig:Section>
 
-    <twig:Section id="confidentialite" title="Legal information" intro="Two public pages: the privacy policy, required by Meta to publish the app, and the legal notice, required by law for every website. What you enter here is visible to everyone.">
+    <twig:Section id="privacy" title="Legal information" intro="Two public pages: the privacy policy, required by Meta to publish the app, and the legal notice, required by law for every website. What you enter here is visible to everyone.">
         {% if contact.isComplete %}<p><a href="{{ path('privacy') }}">{{ url('privacy') }}</a>{% if contact.legalNoticeComplete %}<br><a href="{{ path('legal_notice') }}">{{ url('legal_notice') }}</a>{% endif %}</p>{% endif %}
         <twig:Accordion title="Data controller contact details" :open="not contact.isComplete" :status="contact.isComplete ? null : 'to fill in'" tone="warning">
             <form class="g-stack" method="post" action="{{ path('settings_privacy') }}">
@@ -169,18 +169,18 @@
         </twig:Accordion>
     </twig:Section>
 
-    <twig:Section id="departements" title="Schedule departments" intro="The department of each row, written in column A when a blank Google Sheet is created. Existing Google Sheets do not change, and “Prepare” takes column A from the copied quarter.">
+    <twig:Section id="departments" title="Schedule departments" intro="The department of each row, written in column A when a blank Google Sheet is created. Existing Google Sheets do not change, and “Prepare” takes column A from the copied quarter.">
         {% set filled_in = departments|filter(d => d)|length %}
         <twig:Accordion title="Department of each row" :status="filled_in ~ ' sur ' ~ rows|length">
             <p class="g-help">{{ 'Choose a department already in use or type a new one; leave empty if there is none.'|trans }}</p>
             <form class="g-stack" method="post" action="{{ path('settings_departments') }}">
                 <input type="hidden" name="_token" value="{{ csrf_token('departements') }}">
-                <datalist id="liste-departements">
+                <datalist id="department-list">
                     {% for d in departments|filter(d => d)|merge(department_names)|reduce((seen, d) => d in seen ? seen : seen|merge([d]), [])|sort %}<option value="{{ d }}"></option>{% endfor %}
                 </datalist>
                 <div class="g-fields">
                     {% for key, row in rows %}
-                        <twig:Field :label="row.label" :name="'departments[' ~ key ~ ']'" :value="departments[key]" :maxlength="department_max" list="liste-departements" autocomplete="off" />
+                        <twig:Field :label="row.label" :name="'departments[' ~ key ~ ']'" :value="departments[key]" :maxlength="department_max" list="department-list" autocomplete="off" />
                     {% endfor %}
                 </div>
                 <twig:Actions><twig:Alps:Button variant="secondary">{{ 'Save the departments'|trans }}</twig:Alps:Button></twig:Actions>
@@ -188,7 +188,7 @@
         </twig:Accordion>
     </twig:Section>
 
-    <twig:Section id="textes" title="Texts that are not people" intro="A cell of the Google Sheet may contain a programme or a group rather than a name: “Baptême”, “Sainte Cène”, “Explorateurs”… germ shows it as is in the schedule, without proposing it as a person.">
+    <twig:Section id="texts" title="Texts that are not people" intro="A cell of the Google Sheet may contain a programme or a group rather than a name: “Baptême”, “Sainte Cène”, “Explorateurs”… germ shows it as is in the schedule, without proposing it as a person.">
         <p class="g-help">{{ 'Recognised automatically: a question, a time, programme words (baptême, cène, semaine, assemblée, explorateurs, aînés…) and small words like “de” or “à”. Texts kept with “Keep as text” are here.'|trans }}</p>
         {% set note_list = notes|join("\n") %}
         <twig:Accordion title="Kept texts" :status="notes|length ~ ''">

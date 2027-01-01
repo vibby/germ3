@@ -152,7 +152,7 @@ final class TelegramReceiver
         try {
             $this->client->send($chat, $text, $links);
         } catch (\Throwable $e) {
-            $this->logger->info('Réponse Telegram non envoyée : {erreur}', ['error' => $e->getMessage()]);
+            $this->logger->info('Telegram reply not sent: {error}', ['error' => $e->getMessage()]);
         }
     }
 

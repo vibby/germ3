@@ -10,9 +10,9 @@
 {% block content %}
     <div class="g-narrow g-stack">
         {% if saved %}
-            <twig:Alert id="merci" type="success">{{ 'Saved, thank you! You can come back to this page to change your answers until %date%.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alert>
+            <twig:Alert id="thanks" type="success">{{ 'Saved, thank you! You can come back to this page to change your answers until %date%.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alert>
         {% elseif response %}
-            <twig:Alert id="merci">{{ 'You replied on %date%. You can change your answers below.'|trans({'%date%': response.repliedAt|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alert>
+            <twig:Alert id="thanks">{{ 'You replied on %date%. You can change your answers below.'|trans({'%date%': response.repliedAt|date('d/m/Y', 'Europe/Paris')}) }}</twig:Alert>
         {% endif %}
 
         <form method="post" class="g-stack">

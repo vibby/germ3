@@ -79,7 +79,7 @@ final class DepartmentTest extends WebTestCase
     {
         self::connect($this->client);
         $crawler = $this->client->request('GET', '/postes');
-        self::assertSelectorTextContains('section[aria-labelledby="departements"]', 'Un responsable rattaché à un département');
+        self::assertSelectorTextContains('section[aria-labelledby="departments"]', 'Un responsable rattaché à un département');
         $this->client->submit($crawler->selectButton('Ajouter un département')->form(['name' => '  Son   et vidéo ']));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', '« Son et vidéo » est créé');
@@ -143,15 +143,15 @@ final class DepartmentTest extends WebTestCase
         $crawler = $this->client->request('GET', '/planning');
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('main', 'Département Son');
-        self::assertSame(['Planning'], $crawler->filter('#menu-principal a')->each(fn ($a) => trim($a->text())));
+        self::assertSame(['Planning'], $crawler->filter('#main-menu a')->each(fn ($a) => trim($a->text())));
         // No record to edit: her name leads to her API tokens.
-        self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');
+        self::assertSelectorExists('#my-account-link[href="/jetons-api"]');
         self::assertSelectorTextContains('header', 'Pauline');
         $weeks = $crawler->filter('.g-weeks')->text();
         self::assertStringContainsString('Sonorisation', $weeks);
         self::assertStringNotContainsString('Diaporama', $weeks);
         self::assertCount(0, $crawler->filter('button:contains("Synchroniser")'));
-        self::assertSelectorNotExists('#delier');
+        self::assertSelectorNotExists('#unlink');
         self::assertSelectorNotExists('a[href^="/rappels/"]');
 
         // Filling only offers sound.
@@ -201,10 +201,10 @@ final class DepartmentTest extends WebTestCase
 
         $this->logInAs($pauline);
         $this->client->request('GET', '/planning');
-        self::assertSelectorTextContains('section[aria-labelledby="a-traiter"]', 'Alerte de la sonorisation');
-        self::assertSelectorTextNotContains('section[aria-labelledby="a-traiter"]', 'Alerte du diaporama');
-        self::assertSelectorTextNotContains('section[aria-labelledby="a-traiter"]', 'Alerte générale');
-        $token = $this->client->getCrawler()->filter('section[aria-labelledby="a-traiter"] input[name="_token"]')->attr('value');
+        self::assertSelectorTextContains('section[aria-labelledby="to-handle"]', 'Alerte de la sonorisation');
+        self::assertSelectorTextNotContains('section[aria-labelledby="to-handle"]', 'Alerte du diaporama');
+        self::assertSelectorTextNotContains('section[aria-labelledby="to-handle"]', 'Alerte générale');
+        $token = $this->client->getCrawler()->filter('section[aria-labelledby="to-handle"] input[name="_token"]')->attr('value');
         foreach ([$slides, $general] as $alert) {
             $this->client->request('POST', '/alertes/'.$alert->getId().'/traiter', ['_token' => $token]);
             self::assertResponseStatusCodeSame(403);
@@ -213,7 +213,7 @@ final class DepartmentTest extends WebTestCase
         self::connect($this->client);
         $this->client->request('GET', '/planning');
         foreach (['Alerte de la sonorisation', 'Alerte du diaporama', 'Alerte générale'] as $text) {
-            self::assertSelectorTextContains('section[aria-labelledby="a-traiter"]', $text);
+            self::assertSelectorTextContains('section[aria-labelledby="to-handle"]', $text);
         }
     }
 

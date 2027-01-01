@@ -48,7 +48,7 @@ final class ApiTest extends WebTestCase
         $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => $name, 'duration' => '30']));
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
-        $token = $crawler->filter('#nouveau-jeton code')->text();
+        $token = $crawler->filter('#new-token code')->text();
         self::assertStringStartsWith('germ_', $token);
         $this->client->getCookieJar()->clear();
 
@@ -229,6 +229,6 @@ final class ApiTest extends WebTestCase
         self::assertTrue($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->canWrite());
         self::assertSelectorTextContains('[data-token]', 'lecture et écriture');
         // Their account link leads to their tokens.
-        self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');
+        self::assertSelectorExists('#my-account-link[href="/jetons-api"]');
     }
 }

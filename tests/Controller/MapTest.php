@@ -130,7 +130,7 @@ final class MapTest extends WebTestCase
 
         // The map points out the address without a position.
         $this->client->request('GET', '/personnes?view=map');
-        self::assertSelectorTextContains('section[aria-labelledby="sans-position"]', 'Zoé');
+        self::assertSelectorTextContains('section[aria-labelledby="without-position"]', 'Zoé');
     }
 
     public function testTheMapShowsThePlacedPeople(): void
@@ -144,14 +144,14 @@ final class MapTest extends WebTestCase
         $crawler = $this->client->request('GET', '/personnes?view=map');
         self::assertResponseIsSuccessful();
         // A view of the People page, no longer a menu entry.
-        self::assertSelectorTextContains('#vues [aria-current="page"]', 'Carte');
-        self::assertSelectorTextNotContains('#menu-principal', 'Carte');
-        self::assertSelectorExists('#filtres input[name="view"][value="map"]');
+        self::assertSelectorTextContains('#views [aria-current="page"]', 'Carte');
+        self::assertSelectorTextNotContains('#main-menu', 'Carte');
+        self::assertSelectorExists('#filters input[name="view"][value="map"]');
         $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
         self::assertSame([['id' => $zoe->getId(), 'name' => 'Zoé Test', 'address' => '2 place Royale, 44000 Nantes', 'roles' => [], 'lat' => 47.214, 'lon' => -1.559, 'record' => '/personnes/'.$zoe->getId()]], $points);
         self::assertStringContainsString('img-src \'self\' data: https://tile.openstreetmap.org', $this->client->getResponse()->headers->get('Content-Security-Policy'));
         self::assertStringContainsString('frame-ancestors \'none\'', $this->client->getResponse()->headers->get('Content-Security-Policy'));
-        self::assertSelectorTextContains('#carte-sans-adresse', '1 personne n’a pas d’adresse postale');
+        self::assertSelectorTextContains('#map-without-address', '1 personne n’a pas d’adresse postale');
         // From the record, a link shows the person on the map.
         $this->client->request('GET', '/personnes/'.$zoe->getId());
         self::assertSelectorExists('#gps a[href="/personnes?view=map&person='.$zoe->getId().'"]');
@@ -174,7 +174,7 @@ final class MapTest extends WebTestCase
         $points = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true);
         self::assertSame(['Zoé Test'], array_column($points, 'name'));
         // Switching to the list keeps the filter.
-        self::assertSelectorExists('#vues a[href="/personnes?role='.$soundDuty->getId().'"]');
+        self::assertSelectorExists('#views a[href="/personnes?role='.$soundDuty->getId().'"]');
         $crawler = $this->client->request('GET', '/personnes?view=map&name=noah');
         self::assertSame(['Noah Test'], array_column(json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-points-value'), true), 'name'));
     }
@@ -185,19 +185,19 @@ final class MapTest extends WebTestCase
         $zoe->locate(47.22, -1.55);
         $this->em->flush();
         $this->client->request('GET', '/personnes?view=map');
-        self::assertSelectorExists('#carte-sans-eglise a[href="/parametres#confidentialite"]');
+        self::assertSelectorExists('#map-without-church a[href="/parametres#privacy"]');
 
         // The Settings address starts with the association's name: only the lines with numbers find the church.
         static::getContainer()->get(\App\Privacy\ContactDetails::class)->save('Association', 'contact@example.org', "Association de démonstration\n2 place Royale\n44000 Nantes");
         $crawler = $this->client->request('GET', '/personnes?view=map');
         $church = json_decode($crawler->filter('[data-controller="map"]')->attr('data-map-church-value'), true);
         self::assertSame([47.214, -1.559], [$church['lat'], $church['lon']]);
-        self::assertSelectorTextContains('#carte-eglise', '2 place Royale');
+        self::assertSelectorTextContains('#map-church', '2 place Royale');
         // Found once: kept as long as the address does not change.
         $requests = \count($this->geocoder->requests);
         $this->client->request('GET', '/personnes?view=map');
         self::assertCount($requests, $this->geocoder->requests);
-        self::assertSelectorExists('#carte-eglise');
+        self::assertSelectorExists('#map-church');
     }
 
     public function testTheAddressOnTheSettingsPageAndAtAccountCreation(): void
@@ -209,7 +209,7 @@ final class MapTest extends WebTestCase
         $this->em->flush();
         $token = '/mon-compte/jeton-de-test-adresse';
         $crawler = $this->client->request('GET', $token);
-        self::assertSelectorExists('#adresse input[name="street"][autocomplete="address-line1"]');
+        self::assertSelectorExists('#address input[name="street"][autocomplete="address-line1"]');
         $form = $crawler->selectButton('Enregistrer mes choix')->form();
         $form['channel']->select('email');
         $this->client->submit($form, ['street' => '2 place Royale', 'postcode' => '44000', 'town' => 'Nantes']);
@@ -231,7 +231,7 @@ final class MapTest extends WebTestCase
         }
         $this->client->request('GET', '/deconnexion');
         $crawler = $this->client->request('GET', $link);
-        self::assertSelectorExists('#adresse input[name="postcode"]');
+        self::assertSelectorExists('#address input[name="postcode"]');
         $this->client->submit($crawler->selectButton('Créer mon compte')->form([
             'first_name' => 'Zoé', 'last_name' => 'Test', 'password' => 'un mot de passe assez long', 'confirmation' => 'un mot de passe assez long',
             'street' => '1 rue du Jardin', 'postcode' => '44000', 'town' => 'Nantes',
@@ -247,7 +247,7 @@ final class MapTest extends WebTestCase
     {
         $this->record();
         $this->client->request('GET', '/personnes?view=map');
-        self::assertSelectorExists('#carte-vide');
+        self::assertSelectorExists('#map-empty');
     }
 
     public function testADepartmentCoordinatorDoesNotSeeTheMap(): void

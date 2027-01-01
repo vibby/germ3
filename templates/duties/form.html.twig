@@ -36,7 +36,7 @@
     </form>
 
     {% if duty %}
-        <twig:Section id="supprimer" title="Delete" tone="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
+        <twig:Section id="delete" title="Delete" tone="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
             <twig:Form :action="path('duty_delete', {id: duty.id})" token="poste_supprimer">
                 <twig:Alps:Button variant="danger" :confirm="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button>
             </twig:Form>

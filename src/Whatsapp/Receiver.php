@@ -61,7 +61,7 @@ final class Receiver
                         try {
                             $this->replacements->answer($received, $this->quotedRequest);
                         } catch (\Throwable $e) {
-                            $this->logger->warning('Réponse à une demande de remplacement non traitée : {erreur}', ['error' => $e->getMessage()]);
+                            $this->logger->warning('Reply to a replacement request not handled: {error}', ['error' => $e->getMessage()]);
                         }
                     }
                     // A reaction (emoji put on a message) calls for no answer.
@@ -137,7 +137,7 @@ final class Receiver
                 $this->client->sendText($received->getPhone(), PersonalSpace::asText($response));
             }
         } catch (\Throwable $e) {
-            $this->logger->warning('Liens personnels non envoyés par WhatsApp : {erreur}', ['error' => $e->getMessage()]);
+            $this->logger->warning('Personal links not sent by WhatsApp: {error}', ['error' => $e->getMessage()]);
         }
     }
 

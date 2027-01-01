@@ -10,7 +10,7 @@
     {% endif %}
 
     {% if unknowns is not empty %}
-        <twig:Section id="a-traiter" title="To check" tone="warning" intro="To create, write the name as in the Google Sheet. The number is saved in the record, replacing the old one if there is one, and all the sender’s messages are attached to it. Tick consent only if the person has given it.">
+        <twig:Section id="to-handle" title="To check" tone="warning" intro="To create, write the name as in the Google Sheet. The number is saved in the record, replacing the old one if there is one, and all the sender’s messages are attached to it. Tick consent only if the person has given it.">
             <ul class="g-list">
                 {% for unknown in unknowns %}
                     {% set m = unknown.message %}

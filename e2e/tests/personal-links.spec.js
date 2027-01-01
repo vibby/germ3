@@ -17,7 +17,7 @@ test('settings: choose WhatsApp', async ({ page }) => {
   await page.getByLabel('J’accepte de recevoir les messages du planning par WhatsApp').check();
   await page.getByRole('button', { name: 'Enregistrer mes choix' }).click();
 
-  await expect(page.locator('#merci')).toContainText('Tu recevras les messages par WhatsApp');
+  await expect(page.locator('#thanks')).toContainText('Tu recevras les messages par WhatsApp');
 });
 
 test('settings: WhatsApp without consent is refused', async ({ page }) => {
@@ -38,7 +38,7 @@ test('availability: tell one’s Saturdays', async ({ page }) => {
   await saturdays.nth(3).locator('input[value=peut_etre]').check();
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
-  await expect(page.locator('#merci')).toContainText('C’est enregistré, merci');
+  await expect(page.locator('#thanks')).toContainText('C’est enregistré, merci');
   await expect(page.locator('[data-saturday]').nth(2).locator('input[value=non]')).toBeChecked();
   await expect(page.locator('[data-saturday]').nth(3).locator('input[value=peut_etre]')).toBeChecked();
 });
@@ -50,7 +50,7 @@ test('my services: say one is unavailable', async ({ page }) => {
   await expect(services).toHaveCount(2);
 
   await services.nth(1).getByRole('button', { name: 'Je ne peux pas' }).click();
-  await expect(page.locator('#merci')).toContainText('ta place est libérée');
+  await expect(page.locator('#thanks')).toContainText('ta place est libérée');
 });
 
 test('an unknown personal link leads to an error page', async ({ page }) => {

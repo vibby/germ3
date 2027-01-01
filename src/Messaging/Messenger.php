@@ -144,7 +144,7 @@ final class Messenger
                 $this->whatsapp->sendText($person->getPhone(), $text);
             }
         } catch (\Throwable $e) {
-            $this->logger->info('Message à {nom} non envoyé : {erreur}', ['name' => $person->getName(), 'error' => $e->getMessage()]);
+            $this->logger->info('Message to {name} not sent: {error}', ['name' => $person->getName(), 'error' => $e->getMessage()]);
         }
     }
 

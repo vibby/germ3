@@ -30,7 +30,7 @@
         </div>
     {% endif %}
 
-    <twig:Section id="departements" title="Departments" width="full" intro="A coordinator attached to a department sees in the schedule only the positions of their department, and can only fill them. A coordinator without a department is a super admin: they also manage people, positions, quarters and settings.">
+    <twig:Section id="departments" title="Departments" width="full" intro="A coordinator attached to a department sees in the schedule only the positions of their department, and can only fill them. A coordinator without a department is a super admin: they also manage people, positions, quarters and settings.">
         {% if departments is not empty %}
             <div class="g-scroll">
                 <table class="g-table g-cards">
@@ -48,7 +48,7 @@
                                     </form>
                                 </th>
                                 <td data-label="{{ 'Positions'|trans }}">{% if own is empty %}<twig:Badge tone="empty">{{ 'none'|trans }}</twig:Badge>{% else %}{{ own|map(p => p.label)|join(', ') }}{% endif %}</td>
-                                <td data-label="{{ 'Coordinators'|trans }}">{% if leads is empty %}<twig:Badge tone="empty">{{ 'none'|trans }}</twig:Badge>{% else %}{% for c in leads %}<a href="{{ path('person_edit', {id: c.id}) }}#acces">{{ c.fullName }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
+                                <td data-label="{{ 'Coordinators'|trans }}">{% if leads is empty %}<twig:Badge tone="empty">{{ 'none'|trans }}</twig:Badge>{% else %}{% for c in leads %}<a href="{{ path('person_edit', {id: c.id}) }}#access">{{ c.fullName }}</a>{{ not loop.last ? ', ' }}{% endfor %}{% endif %}</td>
                                 <td data-label="{{ 'Actions'|trans }}">
                                     <twig:Form :action="path('department_delete', {id: d.id})" token="departement">
                                         <twig:Alps:Button variant="danger" small :confirm="'Delete the department %name%? Its positions will no longer have a department.'|trans({'%name%': d.name})">{{ 'Delete'|trans }}</twig:Alps:Button>
@@ -68,7 +68,7 @@
         <p class="g-help">{{ 'A position’s department is chosen on the position; a coordinator’s, on their record (Admin group section).'|trans }}</p>
     </twig:Section>
 
-    <twig:Section id="evenements" title="Events" width="full" intro="Each week of the Sheet (one column per Saturday) has these events. The offset gives their day: 0 Saturday, 1 Sunday, 4 Wednesday.">
+    <twig:Section id="events" title="Events" width="full" intro="Each week of the Sheet (one column per Saturday) has these events. The offset gives their day: 0 Saturday, 1 Sunday, 4 Wednesday.">
         <div class="g-scroll">
             <table class="g-table g-cards">
                 <thead><tr><th scope="col">{{ 'Event'|trans }}</th><th scope="col">{{ 'Place'|trans }}</th><th scope="col">{{ 'Day'|trans }}</th><th scope="col">{{ 'Sheet section'|trans }}</th><th scope="col">{{ 'Positions'|trans }}</th></tr></thead>

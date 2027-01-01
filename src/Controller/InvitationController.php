@@ -51,7 +51,7 @@ final class InvitationController extends AbstractController
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', Translatable::of($e));
         } catch (TransportExceptionInterface $e) {
-            $logger->error('Invitation non envoyée : {erreur}', ['error' => $e->getMessage()]);
+            $logger->error('Invitation not sent: {error}', ['error' => $e->getMessage()]);
             $this->addFlash('error', 'The e-mail could not be sent. Try again later.');
         }
 
@@ -107,8 +107,8 @@ final class InvitationController extends AbstractController
     private function back(Request $request, ?\App\Entity\Person $person): Response
     {
         return $request->request->getBoolean('from_record') && null !== $person
-            ? $this->redirectToRoute('person_edit', ['id' => $person->getId(), '_fragment' => 'acces'])
-            : $this->redirectToRoute('admins', ['_fragment' => 'inviter']);
+            ? $this->redirectToRoute('person_edit', ['id' => $person->getId(), '_fragment' => 'access'])
+            : $this->redirectToRoute('admins', ['_fragment' => 'invite']);
     }
 
     #[Route(['fr' => '/personnes/invitations/{id}/annuler', 'en' => '/en/people/invitations/{id}/cancel', 'de' => '/de/personen/einladungen/{id}/abbrechen', 'es' => '/es/personas/invitaciones/{id}/cancelar', 'pt' => '/pt/pessoas/convites/{id}/cancelar'], name: 'invitation_cancel', requirements: ['id' => '\d+'], methods: ['POST'])]

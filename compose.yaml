@@ -1,4 +1,4 @@
-# Développement local : docker compose up --build, puis http://localhost:8000
+# Local development: docker compose up --build, then http://localhost:8000
 # (compte admin, mot de passe « germ »).
 services:
   app:
@@ -10,16 +10,16 @@ services:
     environment:
       APP_ENV: dev
       DATABASE_URL: "mysql://germ:germ@database:3306/germ?serverVersion=8.4.0&charset=utf8mb4"
-      # Apache tourne sous votre identifiant : les fichiers qu'il crée (cache,
-      # journaux) vous appartiennent. Sous Linux, si votre identifiant n'est
-      # pas 1000, lancez : UID=$(id -u) GID=$(id -g) docker compose up
+      # Apache runs under your user id: the files it creates (cache,
+      # logs) belong to you. On Linux, if your user id is not
+      # 1000, run: UID=$(id -u) GID=$(id -g) docker compose up
       APACHE_RUN_USER: "#${UID:-1000}"
       APACHE_RUN_GROUP: "#${GID:-1000}"
     depends_on:
       database:
         condition: service_healthy
 
-  # Même version que la base de l'hébergement OVH (à confirmer dans l'espace client).
+  # Same version as the OVH hosting's database (to confirm in the customer area).
   database:
     image: mysql:8.4
     environment:
@@ -31,7 +31,7 @@ services:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql:/docker-entrypoint-initdb.d:ro
     ports:
-      # Accessible depuis votre poste (client SQL) sur le port 3307.
+      # Reachable from your machine (SQL client) on port 3307.
       - "3307:3306"
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]

@@ -48,8 +48,8 @@ test.describe('Home page', () => {
     // The demo takes reading time: the message arrives in a few seconds, the page opens at around 20 s.
     test.setTimeout(90_000);
     await page.goto('/langue/de');
-    await page.goto('/#parcours');
-    const steps = page.locator('#parcours .g-steps__button');
+    await page.goto('/#journey');
+    const steps = page.locator('#journey .g-steps__button');
     await expect(steps).toHaveCount(6);
 
     // Step 2: the availability link arrives in the thread, in German.
@@ -57,7 +57,7 @@ test.describe('Home page', () => {
     // The demo only plays with the phone visible: on a small screen, the steps are below.
     await page.locator('.g-phone').first().scrollIntoViewIfNeeded();
     // The step being played is marked on its list item.
-    await expect(page.locator('#parcours .g-steps > li').nth(1)).toHaveAttribute('aria-current', 'step');
+    await expect(page.locator('#journey .g-steps > li').nth(1)).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('.g-phone__thread')).toContainText('Hallo Camille', { timeout: 20_000 });
     // Then the page opens: the German screenshot.
     await expect(page.locator('.g-phone__view img')).toHaveAttribute('src', /\/images\/demo\/de\/dispos/, { timeout: 45_000 });
@@ -80,7 +80,7 @@ test.describe('Home page', () => {
     await form.getByLabel('Ton e-mail').fill('maelle@example.org');
     await form.getByRole('button', { name: 'Envoyer ma demande' }).click();
 
-    await expect(page.locator('#merci')).toContainText('Merci, ta demande est enregistrée');
+    await expect(page.locator('#thanks')).toContainText('Merci, ta demande est enregistrée');
   });
 
   test('an incomplete request is refused, with the error message', async ({ page }) => {

@@ -78,7 +78,7 @@ final class LinkSendingTest extends WebTestCase
         $this->client->restart();
         $this->client->request('GET', '/disponibilites/'.$this->whatsapp->links[0]);
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#bandeau', 'Bonjour Iris');
+        self::assertSelectorTextContains('#banner', 'Bonjour Iris');
 
         // Jules's link went nowhere: it is revoked.
         $jules = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'JULES']);
@@ -141,8 +141,8 @@ final class LinkSendingTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/parametres/messages/disponibilites');
         self::assertResponseIsSuccessful();
-        self::assertSelectorTextContains('#apercu-whatsapp', 'Mes disponibilités');
-        $crawler = $this->client->request('GET', $crawler->filter('#etat-whatsapp [data-url]')->attr('data-url'));
+        self::assertSelectorTextContains('#preview-whatsapp', 'Mes disponibilités');
+        $crawler = $this->client->request('GET', $crawler->filter('#state-whatsapp [data-url]')->attr('data-url'));
         self::assertSelectorTextContains('body', 'n’existe pas encore');
         $this->client->submit($crawler->selectButton('Soumettre à Meta')->form());
         self::assertResponseRedirects('/parametres/messages/disponibilites');

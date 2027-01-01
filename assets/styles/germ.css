@@ -125,7 +125,7 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:var(--g-ink)}
 .g-brand svg{width:34px;height:auto;color:var(--g-symbol);flex:none}
 .g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--g-rule)}
-.g-brand .germ-marque{width:26px}
+.g-brand .germ-mark{width:26px}
 .c-header .g-brand{flex-direction:column;align-items:flex-start;gap:4px}
 .c-header .g-brand-germ{padding-left:0;border-left:0;font-size:1.75rem}
 .g-brand-subtitle{font:600 .6875rem/1 "Noto Sans",Helvetica,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--g-gray)}
@@ -335,7 +335,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 /* Cards or boxes in a grid, as many columns as the width allows. */
 .g-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
 /* Large leaf of the public pages' banner. */
-#bandeau .germ-marque{width:12rem;--germ-tige:#ffa06c}
+#banner .germ-mark{width:12rem;--germ-stem:#ffa06c}
 
 /* Schedule: one week per collapsible block; never a horizontal scrollbar. */
 .g-dot{display:inline-block;width:.625rem;height:.625rem;border-radius:50%;background:var(--g-ok);vertical-align:middle}

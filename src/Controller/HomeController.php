@@ -93,7 +93,7 @@ final class HomeController extends AbstractController
         $site = 'germ.beauvivre.fr';
         $captures = DemoScreenshots::for($translator->getLocale());
         // The centre of the n-th tapped element on a page.
-        $pressed = static fn (string $page, int $n): array => ['type' => 'toucherPage', 'x' => $captures[$page]['taps'][$n][0], 'y' => $captures[$page]['taps'][$n][1]];
+        $pressed = static fn (string $page, int $n): array => ['type' => 'tapPage', 'x' => $captures[$page]['taps'][$n][0], 'y' => $captures[$page]['taps'][$n][1]];
 
         return [
             [
@@ -109,7 +109,7 @@ final class HomeController extends AbstractController
                     $pressed('reglages', 2),
                     ['type' => 'image', 'image' => 'reglages-rempli'],
                     $pressed('reglages', 3),
-                    ['type' => 'charger', 'image' => 'reglages-ok', 'height' => $captures['reglages-ok']['height']],
+                    ['type' => 'load', 'image' => 'reglages-ok', 'height' => $captures['reglages-ok']['height']],
                 ],
             ],
             [
@@ -118,9 +118,9 @@ final class HomeController extends AbstractController
                 'text' => $t('The assistant sends you a link to your Saturdays of the quarter. You say which ones you can’t make; without a reply, you are counted as available.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'text' => $t('Wednesday 2 December')],
-                    ['type' => 'recu', 'text' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'buttons' => [['text' => $french(LinkSending::BUTTON), 'link' => true]]],
-                    ['type' => 'toucher', 'button' => $french(LinkSending::BUTTON)],
+                    ['type' => 'day', 'text' => $t('Wednesday 2 December')],
+                    ['type' => 'received', 'text' => $message('disponibilites', ['Camille', $t('january – march 2027')]), 'buttons' => [['text' => $french(LinkSending::BUTTON), 'link' => true]]],
+                    ['type' => 'tap', 'button' => $french(LinkSending::BUTTON)],
                     ['type' => 'page', 'image' => 'dispos', 'height' => $captures['dispos']['height'], 'address' => $site.'/disponibilites/…'],
                     $pressed('dispos', 0),
                     ['type' => 'image', 'image' => 'dispos-1'],
@@ -129,7 +129,7 @@ final class HomeController extends AbstractController
                     $pressed('dispos', 2),
                     ['type' => 'image', 'image' => 'dispos-rempli'],
                     $pressed('dispos', 3),
-                    ['type' => 'charger', 'image' => 'dispos-ok', 'height' => $captures['dispos-ok']['height']],
+                    ['type' => 'load', 'image' => 'dispos-ok', 'height' => $captures['dispos-ok']['height']],
                 ],
             ],
             [
@@ -138,9 +138,9 @@ final class HomeController extends AbstractController
                 'text' => $t('Once the schedule is done, the assistant sends you your dates. One button is enough to say that all is well.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'text' => $t('Thursday 17 December')],
-                    ['type' => 'recu', 'text' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'buttons' => [['text' => $french(SabbathMessages::BUTTON_YES)]]],
-                    ['type' => 'toucher', 'button' => $french(SabbathMessages::BUTTON_YES)],
+                    ['type' => 'day', 'text' => $t('Thursday 17 December')],
+                    ['type' => 'received', 'text' => $message('services', ['Camille', $t('january – march 2027'), $t('Sat 16 Jan (sound), Sat 6 Feb (slides), Sat 13 Mar (sound)')]), 'buttons' => [['text' => $french(SabbathMessages::BUTTON_YES)]]],
+                    ['type' => 'tap', 'button' => $french(SabbathMessages::BUTTON_YES)],
                 ],
             ],
             [
@@ -149,9 +149,9 @@ final class HomeController extends AbstractController
                 'text' => $t('You confirm with a button. “I’m no longer available” frees the place: your coordinator is told and the place is offered to available people.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'text' => $t('Saturday 2 January')],
-                    ['type' => 'recu', 'text' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'buttons' => [['text' => $french(Replies::BUTTON_YES)], ['text' => $french(Replies::BUTTON_NO)]]],
-                    ['type' => 'toucher', 'button' => $french(Replies::BUTTON_YES)],
+                    ['type' => 'day', 'text' => $t('Saturday 2 January')],
+                    ['type' => 'received', 'text' => $message('rappel', ['Camille', $t('Sat 16 Jan'), $t('sound')]), 'buttons' => [['text' => $french(Replies::BUTTON_YES)], ['text' => $french(Replies::BUTTON_NO)]]],
+                    ['type' => 'tap', 'button' => $french(Replies::BUTTON_YES)],
                 ],
             ],
             [
@@ -160,10 +160,10 @@ final class HomeController extends AbstractController
                 'text' => $t('If you are available that day and have the position’s role, you can take the place. The first to accept gets it, and the schedule is updated.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'text' => $t('Wednesday 20 January')],
-                    ['type' => 'recu', 'text' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'buttons' => [['text' => $french(Replacements::BUTTON_YES)], ['text' => $french(Replacements::BUTTON_NO)]]],
-                    ['type' => 'toucher', 'button' => $french(Replacements::BUTTON_YES)],
-                    ['type' => 'recu', 'text' => $t('Thank you Camille! Noted: on Sat 23 Jan, you’re on sound.')],
+                    ['type' => 'day', 'text' => $t('Wednesday 20 January')],
+                    ['type' => 'received', 'text' => $message('remplacement', ['Camille', 'Noah', $t('sound'), $t('Sat 23 Jan')]), 'buttons' => [['text' => $french(Replacements::BUTTON_YES)], ['text' => $french(Replacements::BUTTON_NO)]]],
+                    ['type' => 'tap', 'button' => $french(Replacements::BUTTON_YES)],
+                    ['type' => 'received', 'text' => $t('Thank you Camille! Noted: on Sat 23 Jan, you’re on sound.')],
                 ],
             ],
             [
@@ -172,13 +172,13 @@ final class HomeController extends AbstractController
                 'text' => $t('It can’t answer, but your message is kept for the coordinators. It sends you two links: your upcoming services, where you can say you’re unavailable, and your settings.'),
                 'actions' => [
                     ['type' => 'chat'],
-                    ['type' => 'jour', 'text' => $t('Monday 1 February')],
-                    ['type' => 'ecrit', 'text' => $t('I’ll be away on 6 February, sorry!')],
-                    ['type' => 'recu', 'text' => $message('reponse_libre', []), 'links' => [$t('Your upcoming services:').' https://'.$site.'/mes-services/…', $t('Change your settings:').' https://'.$site.'/mon-compte/…']],
-                    ['type' => 'toucherLien', 'link' => 0],
+                    ['type' => 'day', 'text' => $t('Monday 1 February')],
+                    ['type' => 'sent', 'text' => $t('I’ll be away on 6 February, sorry!')],
+                    ['type' => 'received', 'text' => $message('reponse_libre', []), 'links' => [$t('Your upcoming services:').' https://'.$site.'/mes-services/…', $t('Change your settings:').' https://'.$site.'/mon-compte/…']],
+                    ['type' => 'tapLink', 'link' => 0],
                     ['type' => 'page', 'image' => 'services', 'height' => $captures['services']['height'], 'address' => $site.'/mes-services/…'],
                     $pressed('services', 0),
-                    ['type' => 'charger', 'image' => 'services-ok', 'height' => $captures['services-ok']['height']],
+                    ['type' => 'load', 'image' => 'services-ok', 'height' => $captures['services-ok']['height']],
                 ],
             ],
         ];

@@ -66,7 +66,7 @@ final class LoginTest extends WebTestCase
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="password"], input[name="admin"]'));
-        self::assertSelectorTextContains('section[aria-labelledby="acces"]', 'Inviter comme responsable');
+        self::assertSelectorTextContains('section[aria-labelledby="access"]', 'Inviter comme responsable');
         $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'first_name' => 'Iris', 'last_name' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'password' => self::MOT_DE_PASSE]);
         $this->em->clear();
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
@@ -81,7 +81,7 @@ final class LoginTest extends WebTestCase
         // Her record no longer offers the invitation, but allows demoting her.
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
         self::assertCount(0, $crawler->filter('input[name="admin"]'));
-        self::assertSelectorExists('section[aria-labelledby="acces"] button[form="declasser"]');
+        self::assertSelectorExists('section[aria-labelledby="access"] button[form="demote"]');
         self::assertSelectorTextNotContains('main', 'Inviter comme responsable');
         // Saving the record does not take her out of the group.
         $this->record([]);
@@ -117,7 +117,7 @@ final class LoginTest extends WebTestCase
         // Iris cannot demote herself (safeguard): her record does not offer it.
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $this->client->request('GET', '/personnes/'.$iris->getId());
-        self::assertSelectorNotExists('form#declasser');
+        self::assertSelectorNotExists('form#demote');
         // Another super admin demotes her: her own session is no longer worth anything.
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $iris->setAdmin(false);

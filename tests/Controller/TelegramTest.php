@@ -162,7 +162,7 @@ final class TelegramTest extends WebTestCase
         self::assertSelectorTextContains('.g-message', 'Iris');
         self::assertSelectorTextContains('.g-message', 'Telegram');
         self::assertSelectorTextContains('.g-message__text', 'Je serai en retard samedi');
-        self::assertSelectorNotExists('#a-traiter');
+        self::assertSelectorNotExists('#to-handle');
         // From an unknown conversation, nothing is kept.
         $this->write('700002', 'Bonjour');
         self::assertSame(TelegramReceiver::UNKNOWN, end($this->telegram->messages)[1]);
@@ -262,14 +262,14 @@ final class TelegramTest extends WebTestCase
         $form['whatsapp_consent']->tick();
         $this->client->submit($form);
         $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'Tu recevras les messages par WhatsApp');
+        self::assertSelectorTextContains('#thanks', 'Tu recevras les messages par WhatsApp');
         $karl = $this->person('KARL');
         self::assertSame('+33639980007', $karl->getPhone());
         self::assertNotNull($karl->getWhatsappConsentAt());
         self::assertNotNull($karl->getSignedUpAt());
 
         $this->client->request('GET', '/personnes/'.$karl->getId());
-        self::assertSelectorTextContains('#etat-inscription', 'A fait ses choix le');
+        self::assertSelectorTextContains('#signup-state', 'A fait ses choix le');
 
         // An invented link leads nowhere.
         $this->client->request('GET', '/inscription/inconnu');
@@ -284,9 +284,9 @@ final class TelegramTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['channel' => 'telegram', 'phone' => '']));
         $crawler = $this->client->followRedirect();
         self::assertTrue($this->person('JULES')->receivesByTelegram());
-        self::assertSelectorTextContains('[aria-labelledby="etape-telegram"]', 'Ouvrir Telegram');
+        self::assertSelectorTextContains('[aria-labelledby="telegram-step"]', 'Ouvrir Telegram');
 
-        $address = $crawler->filter('#ouvrir-telegram')->attr('href');
+        $address = $crawler->filter('#open-telegram')->attr('href');
         self::assertSame(1, preg_match('#start=(\S+)$#', $address, $m));
         $this->write('700003', '/start '.$m[1]);
         self::assertSame('700003', $this->person('JULES')->getTelegramChat());

@@ -70,7 +70,7 @@ final class UnknownSendersTest extends WebTestCase
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'ZOÉ est maintenant dans la liste');
-        self::assertSame(0, $crawler->filter('#a-traiter')->count());
+        self::assertSame(0, $crawler->filter('#to-handle')->count());
 
         $zoe = $this->person('ZOÉ');
         self::assertSame('+33639980009', $zoe->getPhone());

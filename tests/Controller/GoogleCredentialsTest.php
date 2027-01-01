@@ -57,7 +57,7 @@ final class GoogleCredentialsTest extends WebTestCase
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorNotExists('main a[href="/parametres"]');
         self::assertSelectorExists('button:contains("Connecter le compte Google")');
-        self::assertNotNull($crawler->filter('#choisir-sheet')->attr('disabled'), 'Pas de sélecteur sans compte connecté.');
+        self::assertNotNull($crawler->filter('#choose-sheet')->attr('disabled'), 'Pas de sélecteur sans compte connecté.');
     }
 
     public function testPickerNeedsTheApiKeyAndTheAccount(): void
@@ -78,8 +78,8 @@ final class GoogleCredentialsTest extends WebTestCase
         static::getContainer()->get('cache.app')->get('google_jeton_acces', fn () => 'jeton-d-acces-de-test');
 
         $crawler = $this->client->request('GET', '/trimestres');
-        self::assertNull($crawler->filter('#choisir-sheet')->attr('disabled'));
-        self::assertSelectorTextContains('[aria-labelledby="compte-google"]', 'Connecté');
+        self::assertNull($crawler->filter('#choose-sheet')->attr('disabled'));
+        self::assertSelectorTextContains('[aria-labelledby="google-account"]', 'Connecté');
 
         $this->client->request('GET', '/google/selecteur');
         self::assertResponseIsSuccessful();

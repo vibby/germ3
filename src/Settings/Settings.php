@@ -68,6 +68,6 @@ final class Settings
             throw new \RuntimeException('APP_SECRET doit être défini pour enregistrer un secret.');
         }
 
-        return sodium_crypto_generichash('germ-reglages|'.$this->appSecret, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
+        return sodium_crypto_generichash('germ-settings|'.$this->appSecret, '', SODIUM_CRYPTO_SECRETBOX_KEYBYTES);
     }
 }

@@ -20,7 +20,7 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * Rereads the Google Sheets of the current quarters and deletes old messages. Run every hour by
  * OVH's scheduled task (bin/cron.php).
  */
-#[AsCommand(name: 'germ:synchroniser', description: 'Relit les Google Sheets des trimestres en cours et lance les étapes du prochain trimestre')]
+#[AsCommand(name: 'germ:synchroniser', description: 'Rereads the current quarters’ Google Sheets and runs the next quarter’s steps')]
 final class SyncCommand extends Command
 {
     public function __construct(
@@ -41,10 +41,10 @@ final class SyncCommand extends Command
         $io = new SymfonyStyle($input, $output);
         $aWeekAgo = (new \DateTimeImmutable('-7 days'))->format('Y-m-d');
         $errors = [];
-        $io->writeln($this->purge->delete().' ancienne(s) donnée(s) effacée(s) (messages, disponibilités).');
+        $io->writeln($this->purge->delete().' old record(s) erased (messages, availability).');
 
         if (!$this->google->isConnected()) {
-            $io->writeln('Compte Google non connecté : pas de synchronisation.');
+            $io->writeln('Google account not connected: no synchronisation.');
             if ($this->quarters->count([]) > 0) {
                 $errors[] = 'Le compte Google n’est pas connecté : les Google Sheets ne sont pas relus.';
             }
@@ -56,7 +56,7 @@ final class SyncCommand extends Command
                     continue;
                 }
                 try {
-                    $io->writeln($quarter->getLabel().' : '.QuarterController::summary($this->synchronizer->pull($quarter))->inFrench());
+                    $io->writeln($quarter->getLabel().' : '.QuarterController::summary($this->synchronizer->pull($quarter))->inEnglish());
                 } catch (\Throwable $e) {
                     $errors[] = $quarter->getLabel().' : '.$e->getMessage();
                     $io->error(end($errors));
@@ -78,7 +78,7 @@ final class SyncCommand extends Command
             try {
                 $reminders = $this->reminders->sendDue();
                 if ($reminders['sent'] > 0) {
-                    $io->writeln($reminders['sent'].' rappel(s) envoyé(s) par WhatsApp.');
+                    $io->writeln($reminders['sent'].' reminder(s) sent by WhatsApp.');
                 }
                 $errors = [...$errors, ...$reminders['errors']];
             } catch (\Throwable $e) {
@@ -87,7 +87,7 @@ final class SyncCommand extends Command
         }
         try {
             if (($closes = $this->replacements->closeExpired()) > 0) {
-                $io->writeln($closes.' demande(s) de remplacement sans volontaire : responsables prévenus.');
+                $io->writeln($closes.' replacement request(s) without a volunteer: coordinators notified.');
             }
         } catch (\Throwable $e) {
             $errors[] = 'Demandes de remplacement : '.$e->getMessage();

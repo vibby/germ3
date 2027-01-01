@@ -46,7 +46,7 @@ final class MessagesTest extends WebTestCase
 
     private function whatsappState(string $page = self::PAGE): \Symfony\Component\DomCrawler\Crawler
     {
-        $url = $this->client->request('GET', $page)->filter('#etat-whatsapp [data-url]')->attr('data-url');
+        $url = $this->client->request('GET', $page)->filter('#state-whatsapp [data-url]')->attr('data-url');
 
         return $this->client->request('GET', $url);
     }
@@ -69,9 +69,9 @@ final class MessagesTest extends WebTestCase
     public function testAnEditedTextServesAllChannelsAndIsSubmittedToMeta(): void
     {
         $this->client->request('GET', self::PAGE);
-        self::assertSame(['whatsapp', 'email', 'telegram'], $this->client->getCrawler()->filter('[id^="apercu-"]')->each(fn ($a) => substr((string) $a->attr('id'), 7)));
-        self::assertSelectorTextContains('#apercu-email', 'Camille');
-        self::assertSelectorTextContains('#apercu-telegram', 'Je confirme');
+        self::assertSame(['whatsapp', 'email', 'telegram'], $this->client->getCrawler()->filter('[id^="preview-"]')->each(fn ($a) => substr((string) $a->attr('id'), 8)));
+        self::assertSelectorTextContains('#preview-email', 'Camille');
+        self::assertSelectorTextContains('#preview-telegram', 'Je confirme');
 
         $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => str_replace("\n", "\r\n", self::NOUVEAU)]);
         self::assertResponseRedirects(self::PAGE);
@@ -172,8 +172,8 @@ final class MessagesTest extends WebTestCase
     {
         static::getContainer()->get(WhatsappSettings::class)->save('123456789', 'jeton-secret', 'rappel_planning', '');
         $this->client->request('GET', '/parametres/messages/remplacement');
-        self::assertSelectorNotExists('#etat-whatsapp [data-url]');
-        self::assertSelectorTextContains('#etat-whatsapp', 'renseignez l’identifiant du compte WhatsApp');
+        self::assertSelectorNotExists('#state-whatsapp [data-url]');
+        self::assertSelectorTextContains('#state-whatsapp', 'renseignez l’identifiant du compte WhatsApp');
 
         $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?']);
         $this->client->followRedirect();
@@ -186,9 +186,9 @@ final class MessagesTest extends WebTestCase
     {
         static::getContainer()->get(TelegramSettings::class)->save('1:abc', 'germ_test_bot', 'secret');
         $this->client->request('GET', '/parametres/messages/reponse_libre');
-        self::assertSelectorNotExists('#apercu-email');
-        self::assertSelectorTextContains('#apercu-telegram', 'Tes prochains services');
-        self::assertSelectorTextContains('#etat-whatsapp', 'sans modèle à faire approuver');
+        self::assertSelectorNotExists('#preview-email');
+        self::assertSelectorTextContains('#preview-telegram', 'Tes prochains services');
+        self::assertSelectorTextContains('#state-whatsapp', 'sans modèle à faire approuver');
 
         $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Je ne lis pas les messages {{1}}.']);
         self::assertSelectorTextContains('.is-error', 'pas de variable');

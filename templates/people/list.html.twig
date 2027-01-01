@@ -9,7 +9,7 @@
     <twig:PageHeader title="People" intro="A person’s roles say which positions they can take in the schedule, in the events of their place." />
 
     {% if requests is not empty %}
-        <twig:Section id="demandes" title="Sign-up requests" tone="warning" intro="These people asked, from the “Receive the schedule messages” page, to be told about their services. Confirming attaches the e-mail to the chosen record (or creates one) and sends them the e-mail to choose how to receive messages.">
+        <twig:Section id="requests" title="Sign-up requests" tone="warning" intro="These people asked, from the “Receive the schedule messages” page, to be told about their services. Confirming attaches the e-mail to the chosen record (or creates one) and sends them the e-mail to choose how to receive messages.">
             <ul class="g-list">
                 {% for d in requests %}
                     {% set request = d.request %}
@@ -40,7 +40,7 @@
         </div>
         <div class="g-sidebar__block">
             <p class="o-kicker u-color--gray">{{ 'Filter'|trans }}</p>
-            <form method="get" action="{{ path('people') }}" class="g-row g-filters" role="search" id="filtres">
+            <form method="get" action="{{ path('people') }}" class="g-row g-filters" role="search" id="filters">
                 {% if view == 'map' %}<input type="hidden" name="view" value="map">{% endif %}
                 <twig:Field label="Name" name="name" type="search" :value="filter.name" maxlength="100" autocomplete="off" :placeholder="'Search for a name'|trans" />
                 <twig:Field label="Role">
@@ -59,12 +59,12 @@
     </aside>
     <div class="g-with-sidebar__main">
         {# Two views of the same results, with the same filters. #}
-        <nav class="g-views" aria-label="{{ 'Results display'|trans }}" id="vues">
+        <nav class="g-views" aria-label="{{ 'Results display'|trans }}" id="views">
             <a href="{{ path('people', criteria) }}"{% if view == 'list' %} aria-current="page"{% endif %}>{{ 'List'|trans }}</a>
             <a href="{{ path('people', criteria|merge({view: 'map'})) }}"{% if view == 'map' %} aria-current="page"{% endif %}>{{ 'Map'|trans }}</a>
         </nav>
 
-        <p class="g-help" id="compte-personnes" aria-live="polite">
+        <p class="g-help" id="people-count" aria-live="polite">
             {%- if pagination.total == 0 -%}
                 {{ filter.name != '' or filter.role ? 'No one matches.'|trans : '' }}
             {%- else -%}

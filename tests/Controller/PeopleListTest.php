@@ -53,16 +53,16 @@ final class PeopleListTest extends WebTestCase
         $this->em->flush();
 
         self::assertSame(['Léa', 'Noah', 'Zoé'], $this->names('/personnes'));
-        self::assertSelectorTextContains('#compte-personnes', '3 personnes');
+        self::assertSelectorTextContains('#people-count', '3 personnes');
         // Ignoring case and accents; also by another spelling.
         self::assertSame(['Zoé'], $this->names('/personnes?name=zoe'));
         self::assertSame(['Zoé'], $this->names('/personnes?name=zozo'));
         self::assertSame(['Léa', 'Zoé'], $this->names('/personnes?role='.$soundDuty->getId()));
         self::assertSame(['Léa'], $this->names('/personnes?name=lea&role='.$soundDuty->getId()));
-        self::assertSelectorTextContains('#compte-personnes', '1 personne correspond');
-        self::assertSelectorExists('#filtres a[href="/personnes"]');
+        self::assertSelectorTextContains('#people-count', '1 personne correspond');
+        self::assertSelectorExists('#filters a[href="/personnes"]');
         self::assertSame([], $this->names('/personnes?name=%25'));
-        self::assertSelectorTextContains('#compte-personnes', 'Aucune personne ne correspond');
+        self::assertSelectorTextContains('#people-count', 'Aucune personne ne correspond');
         // An unknown role filters nothing.
         self::assertCount(3, $this->names('/personnes?role=999999'));
         // The form always sends its two fields, empty ones included ("All roles", empty name).
@@ -86,7 +86,7 @@ final class PeopleListTest extends WebTestCase
         $this->em->flush();
 
         self::assertCount(PersonController::PER_PAGE, $this->names('/personnes'));
-        self::assertSelectorTextContains('#compte-personnes', 'page 1 sur 2');
+        self::assertSelectorTextContains('#people-count', 'page 1 sur 2');
         self::assertSelectorExists('.pagination a[rel="next"][href="/personnes?page=2"]');
         self::assertCount(3, $this->names('/personnes?page=2'));
         self::assertSelectorExists('.pagination [aria-current="page"]');

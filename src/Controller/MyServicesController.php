@@ -55,7 +55,7 @@ final class MyServicesController extends AbstractController
             $this->em->flush();
             $this->addFlash('success', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
 
-            return self::protect($this->redirectToRoute('my_services', ['token' => $token, '_fragment' => 'agenda'], Response::HTTP_SEE_OTHER));
+            return self::protect($this->redirectToRoute('my_services', ['token' => $token, '_fragment' => 'calendar'], Response::HTTP_SEE_OTHER));
         }
         if ($request->isMethod('POST')) {
             $slot = $this->em->find(\App\Entity\Assignment::class, $request->request->getInt('service'));
@@ -68,7 +68,7 @@ final class MyServicesController extends AbstractController
         return self::protect($this->render('my_services/page.html.twig', [
             'contact' => $this->coordinates,
             'first_name' => $person->getFirstName(),
-            'agenda' => $this->calendar->links($person),
+            'calendar' => $this->calendar->links($person),
             'services' => array_map(static fn (\App\Entity\Assignment $a) => ['slot' => $a, 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->space->upcomingServices($person)),
             'token' => $token,
             'expires_at' => $link->getExpiresAt(),

@@ -1,5 +1,5 @@
-# Données réelles : noms, téléphones, appartenance religieuse.
-# Le dépôt est public : elles ne doivent jamais y entrer.
+# Real data: names, phones, religious affiliation.
+# The repository is public: they must never get into it.
 *.xlsx
 *.xls
 *.csv
@@ -7,10 +7,11 @@
 *.db
 *.sqlite
 donnees/
+data/
 alias*.json
 planning*.json
 /var/
-# Clés et secrets (Google, WhatsApp)
+# Keys and secrets (Google, WhatsApp)
 /.env.local
 /.env.local.php
 /.env.*.local
@@ -29,8 +30,8 @@ __pycache__/
 
 ###> symfony/asset-mapper ###
 /public/assets/
-# Stimulus est gardé dans le dépôt : le déploiement ne télécharge rien.
+# Stimulus is kept in the repository: the deployment downloads nothing.
 ###< symfony/asset-mapper ###
 
-# Captures de vérification faites à la racine
+# Check screenshots taken at the root
 /*.png

@@ -35,7 +35,7 @@ final class OvhSendmailTransport implements TransportInterface
             if (!self::isUnreadableCode($e)) {
                 throw $e;
             }
-            $this->logger->warning('E-mail remis à sendmail, code de retour illisible (-1) : compté comme envoyé.');
+            $this->logger->warning('E-mail handed to sendmail, unreadable return code (-1): counted as sent.');
 
             return new SentMessage($message, $envelope ?? Envelope::create($message));
         }

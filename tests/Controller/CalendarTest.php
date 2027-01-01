@@ -117,15 +117,15 @@ final class CalendarTest extends WebTestCase
     {
         $page = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['links'][0]['address'];
         $crawler = $this->client->request('GET', $page);
-        $https = $crawler->filter('#agenda input[readonly]')->attr('value');
+        $https = $crawler->filter('#calendar input[readonly]')->attr('value');
         self::assertSame($this->calendar()->url($this->iris), $https);
         self::assertSame(str_replace('http://', 'webcal://', $https), $crawler->selectLink('iPhone, Mac ou Outlook')->attr('href'));
         self::assertSame('https://calendar.google.com/calendar/render?cid='.rawurlencode(str_replace('http://', 'webcal://', $https)), $crawler->selectLink('Ajouter à Google Agenda')->attr('href'));
 
         $this->client->submit($crawler->selectButton('crée un nouveau lien')->form());
         $crawler = $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'l’ancien ne marche plus');
-        self::assertNotSame($https, $crawler->filter('#agenda input[readonly]')->attr('value'));
+        self::assertSelectorTextContains('#thanks', 'l’ancien ne marche plus');
+        self::assertNotSame($https, $crawler->filter('#calendar input[readonly]')->attr('value'));
         $this->client->request('GET', $https);
         self::assertResponseStatusCodeSame(404);
     }
@@ -136,13 +136,13 @@ final class CalendarTest extends WebTestCase
         self::assertStringContainsString('/mon-compte/', $tally);
         $crawler = $this->client->request('GET', $tally);
         self::assertResponseIsSuccessful();
-        self::assertSame($this->calendar()->url($this->iris), $crawler->filter('#agenda input[readonly]')->attr('value'));
+        self::assertSame($this->calendar()->url($this->iris), $crawler->filter('#calendar input[readonly]')->attr('value'));
 
         // The new link can also be created from this page.
         $this->client->submit($crawler->selectButton('crée un nouveau lien')->form());
         $this->client->followRedirect();
-        self::assertSelectorTextContains('#merci', 'l’ancien ne marche plus');
-        $this->client->request('GET', $crawler->filter('#agenda input[readonly]')->attr('value'));
+        self::assertSelectorTextContains('#thanks', 'l’ancien ne marche plus');
+        $this->client->request('GET', $crawler->filter('#calendar input[readonly]')->attr('value'));
         self::assertResponseStatusCodeSame(404);
     }
 
@@ -150,7 +150,7 @@ final class CalendarTest extends WebTestCase
     {
         self::connect($this->client);
         $this->client->request('GET', '/personnes/'.$this->iris->getId());
-        self::assertSelectorTextContains('#agenda', 'Agenda');
-        self::assertSame($this->calendar()->url($this->iris), $this->client->getCrawler()->filter('section[aria-labelledby="agenda"] input')->attr('value'));
+        self::assertSelectorTextContains('#calendar', 'Agenda');
+        self::assertSame($this->calendar()->url($this->iris), $this->client->getCrawler()->filter('section[aria-labelledby="calendar"] input')->attr('value'));
     }
 }

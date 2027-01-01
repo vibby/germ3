@@ -40,7 +40,7 @@ final class SignupRequestController extends AbstractController
             $this->addFlash('error', t('The record is saved, but the e-mail was not sent: %error% Resend the invitation from the record.', ['%error%' => Translatable::of($e)]));
         }
 
-        return $this->redirectToRoute('people', ['_fragment' => 'demandes']);
+        return $this->redirectToRoute('people', ['_fragment' => 'requests']);
     }
 
     #[Route(['fr' => '/personnes/demandes/{id}/refuser', 'en' => '/en/people/requests/{id}/reject', 'de' => '/de/personen/anfragen/{id}/ablehnen', 'es' => '/es/personas/solicitudes/{id}/rechazar', 'pt' => '/pt/pessoas/pedidos/{id}/recusar'], name: 'signup_request_reject', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -52,6 +52,6 @@ final class SignupRequestController extends AbstractController
         $this->signupRequests->reject($signupRequest);
         $this->addFlash('success', t('The request from %name% is refused and deleted. No e-mail is sent.', ['%name%' => $signupRequest->getName()]));
 
-        return $this->redirectToRoute('people', ['_fragment' => 'demandes']);
+        return $this->redirectToRoute('people', ['_fragment' => 'requests']);
     }
 }

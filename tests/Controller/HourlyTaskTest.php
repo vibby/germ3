@@ -44,14 +44,14 @@ final class HourlyTaskTest extends WebTestCase
         $process->run();
 
         self::assertSame(0, $process->getExitCode(), $process->getOutput().$process->getErrorOutput());
-        self::assertStringContainsString('donnée(s) effacée(s)', $process->getOutput());
+        self::assertStringContainsString('old record(s) erased', $process->getOutput());
     }
 
     public function testSettingsWithoutARun(): void
     {
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('[aria-labelledby="tache"]', 'Jamais lancée');
+        self::assertSelectorTextContains('[aria-labelledby="task"]', 'Jamais lancée');
     }
 
     public function testRunWithoutError(): void
@@ -59,7 +59,7 @@ final class HourlyTaskTest extends WebTestCase
         $this->launch();
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('[aria-labelledby="tache"]', 'sans erreur');
+        self::assertSelectorTextContains('[aria-labelledby="task"]', 'sans erreur');
     }
 
     public function testAnErrorIsNotedWithoutFailingTheTask(): void
@@ -71,7 +71,7 @@ final class HourlyTaskTest extends WebTestCase
         $this->launch();
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('[aria-labelledby="tache"] ul', 'Janvier – mars 2027 :');
+        self::assertSelectorTextContains('[aria-labelledby="task"] ul', 'Janvier – mars 2027 :');
     }
 
     public function testGoogleNotConnectedIsFlagged(): void
@@ -82,7 +82,7 @@ final class HourlyTaskTest extends WebTestCase
         $this->launch();
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('[aria-labelledby="tache"] ul', 'compte Google n’est pas connecté');
+        self::assertSelectorTextContains('[aria-labelledby="task"] ul', 'compte Google n’est pas connecté');
     }
 
     public function testTaskStoppedForThreeHours(): void
@@ -92,6 +92,6 @@ final class HourlyTaskTest extends WebTestCase
         self::mockTime('2027-01-02 14:00');
         $this->client->request('GET', '/parametres');
 
-        self::assertSelectorTextContains('[aria-labelledby="tache"] .g-help', 'peut-être désactivée');
+        self::assertSelectorTextContains('[aria-labelledby="task"] .g-help', 'peut-être désactivée');
     }
 }
