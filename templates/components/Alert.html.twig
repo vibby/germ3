@@ -1,6 +1,6 @@
 {#
- # Message mis en avant : info, succes, erreur, attention.
- #   <twig:Alert type="error">Le Google Sheet n'a pas pu être lu.</twig:Alert>
+ # Highlighted message: info, success, error, warning.
+ #   <twig:Alert type="error">The Google Sheet could not be read.</twig:Alert>
  #}
 {% props type = 'info', title = null %}
 <div {{ attributes.defaults({class: 'g-flash is-' ~ type, role: type == 'error' ? 'alert' : 'status'}) }}>

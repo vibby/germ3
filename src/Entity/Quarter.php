@@ -6,7 +6,7 @@ use App\Repository\QuarterRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Un trimestre = un fichier Google Sheet. */
+/** A quarter = a Google Sheet file. */
 #[ORM\Entity(repositoryClass: \App\Repository\QuarterRepository::class)]
 #[ORM\Table(name: 'trimestre')]
 class Quarter
@@ -19,7 +19,7 @@ class Quarter
     #[ORM\Column(name: 'libelle', length: 100)]
     private string $label;
 
-    /** Null une fois le trimestre délié de son Google Sheet : le planning ne vit plus que dans germ. */
+    /** Null once the quarter is unlinked from its Google Sheet: the schedule then lives only in germ. */
     #[ORM\Column(name: 'spreadsheet_id', length: 100, unique: true, nullable: true)]
     private ?string $spreadsheetId;
 
@@ -27,7 +27,7 @@ class Quarter
     #[ORM\Column(name: 'programmes', type: Types::JSON)]
     private array $programs = [];
 
-    /** Samedis lus dans le Sheet. @var list<string> */
+    /** Saturdays read in the Sheet. @var list<string> */
     #[ORM\Column(name: 'samedis', type: Types::JSON)]
     private array $saturdays = [];
 
@@ -40,7 +40,7 @@ class Quarter
         $this->spreadsheetId = $spreadsheetId;
     }
 
-    /** Accepte l'adresse complète du Sheet ou son seul identifiant. */
+    /** Accepts the Sheet's full address or its id alone. */
     public static function idFromUrl(string $address): ?string
     {
         $address = trim($address);
@@ -61,7 +61,7 @@ class Quarter
         return $this->label;
     }
 
-    /** @throws \LogicException trimestre délié */
+    /** @throws \LogicException unlinked quarter */
     public function getSpreadsheetId(): string
     {
         return $this->spreadsheetId ?? throw new \LogicException(sprintf('Le trimestre %s n’est plus relié à un Google Sheet.', $this->label));
@@ -72,8 +72,8 @@ class Quarter
         return null !== $this->spreadsheetId;
     }
 
-    /** Le planning reste dans germ ; plus rien n'est lu ni écrit dans le Google Sheet. */
-    /** Relie un trimestre délié à un autre Google Sheet. */
+    /** The schedule stays in germ; nothing is read from or written to the Google Sheet any more. */
+    /** Links an unlinked quarter to another Google Sheet. */
     public function link(string $spreadsheetId): void
     {
         $this->spreadsheetId = $spreadsheetId;

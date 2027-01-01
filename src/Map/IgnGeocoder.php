@@ -6,14 +6,14 @@ use App\Language\Failure;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Le service de géocodage de l'IGN (Géoplateforme), qui reprend la Base
- * Adresse Nationale : gratuit, sans clé, pour les adresses en France.
- * Seule l'adresse lui est envoyée, jamais le nom de la personne.
+ * IGN's geocoding service (Géoplateforme), based on the Base Adresse
+ * Nationale: free, without a key, for addresses in France.
+ * Only the address is sent to it, never the person's name.
  */
 final class IgnGeocoder implements Geocoder
 {
     private const URL = 'https://data.geopf.fr/geocodage/search';
-    /** En dessous, la réponse ressemble trop peu à l'adresse saisie. */
+    /** Below this, the answer looks too little like the address entered. */
     private const MIN_SCORE = 0.5;
 
     public function __construct(private readonly HttpClientInterface $http)

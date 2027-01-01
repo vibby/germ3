@@ -8,9 +8,9 @@ use Symfony\Component\Translation\TranslatableMessage;
 use function Symfony\Component\Translation\t;
 
 /**
- * Qui répond des données personnelles, et les mentions légales du site
- * (directeur de la publication, hébergeur). Saisi dans les paramètres et non
- * dans le code : le dépôt est public.
+ * Who is responsible for personal data, and the site's legal notice
+ * (publication director, host). Entered in the settings and not in the code:
+ * the repository is public.
  */
 final class ContactDetails
 {
@@ -55,13 +55,13 @@ final class ContactDetails
         return $this->settings->read('mentions_hebergeur_telephone') ?? '';
     }
 
-    /** Les mentions légales disent aussi qui édite le site : il faut les coordonnées du responsable. */
+    /** The legal notice also says who publishes the site: the coordinator's details are needed. */
     public function legalNoticeComplete(): bool
     {
         return $this->isComplete() && '' !== $this->publisher() && '' !== $this->host() && '' !== $this->hostAddress() && '' !== $this->hostPhone();
     }
 
-    /** @return ?string ce qui empêche d'enregistrer */
+    /** @return ?string what prevents saving */
     public function saveLegalNotice(string $director, string $host, string $hostAddress, string $hostPhone): string|TranslatableMessage|null
     {
         $values = [$director, $host, $hostAddress, $hostPhone];
@@ -81,7 +81,7 @@ final class ContactDetails
         return '' !== $this->controller() && '' !== $this->email() && '' !== $this->address();
     }
 
-    /** @return ?string ce qui empêche d'enregistrer */
+    /** @return ?string what prevents saving */
     public function save(string $coordinator, string $email, string $address): string|TranslatableMessage|null
     {
         if ('' === $coordinator || '' === $address || max(mb_strlen($coordinator), mb_strlen($address), mb_strlen($email)) > self::MAX_LENGTH) {

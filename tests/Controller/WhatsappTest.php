@@ -69,10 +69,10 @@ final class WhatsappTest extends WebTestCase
 
         // Le 10, J-6 du 16 : l'échéance J-14 est passée, Iris et Hugo n'ont rien reçu.
         // Gaspard n'a pas donné son accord.
-        self::assertSame(2, $reminders->sendDue()['envoyes']);
+        self::assertSame(2, $reminders->sendDue()['sent']);
         self::assertSame(['+33639980002', '+33639980001'], $numbers());
         // Le passage suivant ne renvoie rien.
-        self::assertSame(0, $reminders->sendDue()['envoyes']);
+        self::assertSame(0, $reminders->sendDue()['sent']);
 
         // Hugo s'est désisté : à J-3, seule Iris est rappelée.
         foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['person' => $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'HUGO'])]) as $slot) {
@@ -80,11 +80,11 @@ final class WhatsappTest extends WebTestCase
         }
         $this->em->flush();
         self::mockTime('2027-01-13 22:00');
-        self::assertSame(0, $reminders->sendDue()['envoyes'], 'pas de message la nuit');
+        self::assertSame(0, $reminders->sendDue()['sent'], 'pas de message la nuit');
         self::mockTime('2027-01-14 08:00');
-        self::assertSame(1, $reminders->sendDue()['envoyes']);
+        self::assertSame(1, $reminders->sendDue()['sent']);
         self::assertSame(['+33639980002', '+33639980001', '+33639980001'], $numbers());
-        self::assertSame(0, $reminders->sendDue()['envoyes']);
+        self::assertSame(0, $reminders->sendDue()['sent']);
     }
 
     public function testReglagesEtMessageDEssai(): void

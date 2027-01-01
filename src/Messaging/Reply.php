@@ -2,7 +2,7 @@
 
 namespace App\Messaging;
 
-/** Les réponses qu'un lien d'e-mail peut porter, comme les boutons des messages WhatsApp. */
+/** The answers an e-mail link can carry, like the buttons of WhatsApp messages. */
 final class Reply
 {
     public const CONFIRMED = 'confirme';
@@ -12,13 +12,13 @@ final class Reply
 
     public const ALL = [self::CONFIRMED, self::NO_LONGER_AVAILABLE, self::ALL_GOOD, self::REPLACES];
 
-    /** « r:jeton:reponse », renvoyé par Telegram quand on appuie sur le bouton. */
+    /** "r:token:response", sent back by Telegram when the button is pressed. */
     public static function buttonPayload(string $token, string $response): string
     {
         return 'r:'.$token.':'.$response;
     }
 
-    /** @return array{string, string}|null le jeton et la réponse d'un bouton */
+    /** @return array{string, string}|null a button's token and answer */
     public static function readButton(string $data): ?array
     {
         return 1 === preg_match('/^r:([A-Za-z0-9_-]+):([a-z-]+)$/', $data, $m) && \in_array($m[2], self::ALL, true) ? [$m[1], $m[2]] : null;

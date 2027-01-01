@@ -5,7 +5,7 @@ namespace App\Entity;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Un réglage modifiable depuis l'application. */
+/** A setting that can be changed from the application. */
 #[ORM\Entity]
 #[ORM\Table(name: 'reglage')]
 class Setting

@@ -9,10 +9,10 @@ use Symfony\Component\Translation\TranslatableMessage;
 use function Symfony\Component\Translation\t;
 
 /**
- * L'adresse postale d'une personne, saisie en trois champs (numéro et rue,
- * code postal, commune), et ses coordonnées GPS. Partagé par la fiche, la
- * page de l'invitation (« Modifier mes réglages ») et la création d'un compte
- * de responsable.
+ * A person's postal address, entered in three fields (number and street,
+ * postcode, town), and their GPS coordinates. Shared by the record, the
+ * invitation page ("Change my settings") and the creation of a coordinator
+ * account.
  */
 final class Locator
 {
@@ -21,14 +21,14 @@ final class Locator
     }
 
     /**
-     * Complète le code postal d'après la commune, ou la commune d'après le
-     * code postal, quand un seul des deux est saisi et que l'IGN n'en connaît
-     * qu'un. Sinon, dit lequel préciser. Si le service ne répond pas, la
-     * saisie reste telle quelle.
+     * Completes the postcode from the town, or the town from the postcode,
+     * when only one of them is entered and IGN knows only one. Otherwise,
+     * says which one to specify. If the service does not answer, the input
+     * stays as it is.
      *
-     * @param array{rue: string, code_postal: string, commune: string} $input complétée sur place
+     * @param array{street: string, postcode: string, town: string} $input completed in place
      *
-     * @return array{champ: string, message: string}|null
+     * @return array{field: string, message: string}|null
      */
     public function complete(array &$input, bool $informal = false): ?array
     {
@@ -41,8 +41,8 @@ final class Locator
         try {
             if ('' === $postcode) {
                 $matches = $this->towns->byName($town);
-                if (1 === \count($matches) && 1 === \count($matches[0]['codes_postaux'])) {
-                    $input['postcode'] = $matches[0]['codes_postaux'][0];
+                if (1 === \count($matches) && 1 === \count($matches[0]['postcodes'])) {
+                    $input['postcode'] = $matches[0]['postcodes'][0];
                     $input['town'] = $matches[0]['town'];
 
                     return null;
@@ -50,11 +50,11 @@ final class Locator
 
                 return match (\count($matches)) {
                     0 => ['field' => 'town', 'message' => t($v('The town “%town%” was not found: check it, or enter the postcode. (formal)', 'The town “%town%” was not found: check it, or enter the postcode.'), ['%town%' => $town])],
-                    1 => ['field' => 'postcode', 'message' => t($v('Several postcodes for %town% (%codes%): specify it. (formal)', 'Several postcodes for %town% (%codes%): specify it.'), ['%town%' => $matches[0]['town'], '%codes%' => implode(', ', $matches[0]['codes_postaux'])])],
+                    1 => ['field' => 'postcode', 'message' => t($v('Several postcodes for %town% (%codes%): specify it. (formal)', 'Several postcodes for %town% (%codes%): specify it.'), ['%town%' => $matches[0]['town'], '%codes%' => implode(', ', $matches[0]['postcodes'])])],
                     default => ['field' => 'postcode', 'message' => t($v('Several towns are called %town%: enter the postcode. (formal)', 'Several towns are called %town%: enter the postcode.'), ['%town%' => $town])],
                 };
             }
-            // Un code postal étranger n'a rien à chercher en France.
+            // A foreign postcode has nothing to look for in France.
             if (!preg_match('/^\d{5}$/', $postcode)) {
                 return null;
             }
@@ -90,8 +90,8 @@ final class Locator
     }
 
     /**
-     * @param array{rue: string, code_postal: string, commune: string} $input
-     * @param bool $informal les pages des bénévoles tutoient, l'administration vouvoie
+     * @param array{street: string, postcode: string, town: string} $input
+     * @param bool $informal volunteers' pages use "tu", the administration uses "vous"
      */
     public static function error(array $input, bool $informal = false): ?string
     {
@@ -105,17 +105,17 @@ final class Locator
     }
 
     /**
-     * Enregistre l'adresse et les coordonnées. Des coordonnées saisies ou
-     * corrigées à la main l'emportent. Sinon le géocodeur les cherche : pour
-     * une nouvelle adresse, ou quand les champs GPS sont laissés vides. Sans
-     * adresse, les anciennes coordonnées s'effacent. Seule l'adresse part au
-     * géocodeur, jamais le nom.
+     * Saves the address and the coordinates. Coordinates entered or corrected
+     * by hand win. Otherwise the geocoder looks for them: for a new address,
+     * or when the GPS fields are left empty. Without an address, the old
+     * coordinates are erased. Only the address goes to the geocoder, never the
+     * name.
      *
-     * @param array{rue: string, code_postal: string, commune: string} $input
-     * @param ?array{float, float}                                    $gps    les coordonnées saisies, si le formulaire en a
-     * @param bool                                                    $withGps le formulaire a des champs GPS
+     * @param array{street: string, postcode: string, town: string} $input
+     * @param ?array{float, float}                                  $gps     the coordinates entered, if the form has them
+     * @param bool                                                  $withGps the form has GPS fields
      *
-     * @return array{0: string, 1: string|TranslatableMessage}|null un message (type, texte) pour l'administration
+     * @return array{0: string, 1: string|TranslatableMessage}|null a message (type, text) for the administration
      */
     public function locate(\App\Entity\Person $person, array $input, ?array $gps = null, bool $withGps = false): ?array
     {
@@ -129,14 +129,14 @@ final class Locator
 
                 return null;
             }
-            // L'adresse a changé (ou disparu), pas les coordonnées affichées : elles ne valent plus.
+            // The address has changed (or disappeared), not the coordinates shown: they no longer hold.
         }
         if (null === $person->getAddress()) {
             $person->locate(null, null);
 
             return null;
         }
-        // Sans champs GPS dans le formulaire, des coordonnées déjà connues restent tant que l'adresse ne change pas.
+        // Without GPS fields in the form, coordinates already known stay as long as the address does not change.
         if (!$newAddress && ($person->hasCoordinates() && (!$withGps || null !== $gps))) {
             return null;
         }

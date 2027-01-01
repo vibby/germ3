@@ -14,10 +14,10 @@ class DutyRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\Duty::class);
     }
 
-    /** @return list<\App\Entity\Duty> dans l'ordre d'affichage */
+    /** @return list<\App\Entity\Duty> in display order */
     public function inOrder(): array
     {
-        // Par événement, puis dans l'ordre de l'événement.
+        // By event, then in the event's order.
         return $this->createQueryBuilder('p')->join('p.event', 'e')->addSelect('e')
             ->orderBy('e.rank')->addOrderBy('e.id')->addOrderBy('p.rank')->addOrderBy('p.id')
             ->getQuery()->getResult();

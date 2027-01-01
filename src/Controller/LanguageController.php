@@ -12,9 +12,9 @@ use Symfony\Component\Routing\Exception\ExceptionInterface;
 use Symfony\Component\Routing\RouterInterface;
 
 /**
- * Change la langue de l'interface et revient sur la page d'où vient le visiteur (de ce site seulement), à son adresse
- * dans la nouvelle langue.
- * Une simple préférence : un lien suffit, sans jeton.
+ * Changes the interface language and goes back to the page the visitor came from (on this site only), at its address
+ * in the new language.
+ * A mere preference: a link is enough, without a token.
  */
 final class LanguageController extends AbstractController
 {
@@ -40,7 +40,7 @@ final class LanguageController extends AbstractController
         return $response;
     }
 
-    /** Le même chemin dans une autre langue, si c'est une page qui en a une par langue. */
+    /** The same path in another language, if it is a page that has one per language. */
     private static function inLanguage(RouterInterface $router, string $path, string $language): string
     {
         try {

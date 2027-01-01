@@ -10,11 +10,11 @@ class Kernel extends BaseKernel
     use MicroKernelTrait;
 
     /**
-     * Un dossier de cache par version déployée.
+     * One cache folder per deployed version.
      *
-     * L'hébergement OVH Perso n'a pas d'accès SSH : on ne peut pas vider le
-     * cache après un envoi par FTP. Le déploiement écrit donc un fichier
-     * REVISION, et chaque version compile son propre cache.
+     * OVH Perso hosting has no SSH access: the cache cannot be cleared after an
+     * FTP upload. So the deployment writes a REVISION file, and each version
+     * compiles its own cache.
      */
     public function getCacheDir(): string
     {

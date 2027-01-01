@@ -16,8 +16,8 @@ use Symfony\Component\Routing\Attribute\Route;
 use function Symfony\Component\Translation\t;
 
 /**
- * Les départements, sur la page Postes : chacun a ses postes, et des
- * responsables qui ne remplissent que ceux-là. Réservé aux super admins.
+ * Departments, on the Positions page: each one has its positions, and
+ * coordinators who only fill those. Reserved for super admins.
  */
 final class DepartmentController extends AbstractController
 {
@@ -59,7 +59,7 @@ final class DepartmentController extends AbstractController
     public function delete(\App\Entity\Department $department, Request $request): Response
     {
         $this->check($request);
-        // Sans département, un responsable deviendrait super admin : on ne le fait pas en silence.
+        // Without a department, a coordinator would become a super admin: that is not done silently.
         $coordinators = $this->em->getRepository(\App\Entity\Person::class)->count(['department' => $department]);
         if ($coordinators > 0) {
             return $this->back('error', t('The department “%name%” still has %n% coordinator(s). First change their department, or remove them from the admin group, from their record.', ['%name%' => $department->getName(), '%n%' => $coordinators]));

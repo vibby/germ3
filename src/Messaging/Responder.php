@@ -12,8 +12,8 @@ use App\Whatsapp\Replies;
 use Psr\Clock\ClockInterface;
 
 /**
- * Applique une réponse donnée par un lien d'e-mail ou un bouton Telegram :
- * le message de départ est sûr, la réponse est l'une de celles qu'il propose.
+ * Applies an answer given through an e-mail link or a Telegram button:
+ * the original message is certain, the answer is one of those it offers.
  */
 final class Responder
 {
@@ -26,7 +26,7 @@ final class Responder
     ) {
     }
 
-    /** @return list<string> les réponses que ce message propose */
+    /** @return list<string> the answers this message offers */
     public function possible(\App\Entity\SentMessage $message): array
     {
         return match (true) {
@@ -37,7 +37,7 @@ final class Responder
         };
     }
 
-    /** Le samedi du message est passé : plus rien à répondre (sauf « tout est bon », qui vaut pour la suite). */
+    /** The message's Saturday has passed: nothing left to answer (except "all good", which holds for what follows). */
     public function isPast(\App\Entity\SentMessage $message, string $response): bool
     {
         $today = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'))->format('Y-m-d'));
@@ -46,15 +46,15 @@ final class Responder
     }
 
     /**
-     * Le flush est à faire par l'appelant.
+     * The flush is up to the caller.
      *
-     * @param string $channel Personne::CANAL_EMAIL (lien d'un e-mail) ou CANAL_TELEGRAM (bouton)
+     * @param string $channel Person::CHANNEL_EMAIL (link in an e-mail) or CHANNEL_TELEGRAM (button)
      *
-     * @return string le mot de remerciement, à montrer à la personne
+     * @return string the thank-you word, to show to the person
      */
     public function apply(\App\Entity\SentMessage $message, string $response, string $channel): string
     {
-        // Gardée comme un message de la personne : elle se lit dans Messages et dans sa fiche.
+        // Kept as a message from the person: it can be read in Messages and on their record.
         $received = \App\Entity\ReceivedMessage::buttonReply($channel, $message->getPerson(), Reply::label($response), $this->clock->now());
         if (Reply::REPLACES !== $response) {
             $received->understand(Reply::NO_LONGER_AVAILABLE === $response ? Status::Refused : Status::Confirmed, $message->getDate());

@@ -7,8 +7,8 @@ use App\Repository\DutyRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Un poste d'un événement : une ligne du Sheet (sonorisation, prédication…),
- * tenue chaque semaine par une ou plusieurs personnes du lieu de l'événement.
+ * A position of an event: a row of the Sheet (sound, preaching…), held every
+ * week by one or more people of the event's venue.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\DutyRepository::class)]
 #[ORM\Table(name: 'poste')]
@@ -23,16 +23,16 @@ class Duty
     #[ORM\JoinColumn(name: 'evenement_id', nullable: false)]
     private \App\Entity\Event $event;
 
-    /** Identifiant stable, qui ne change pas quand on renomme le poste. */
+    /** Stable id, which does not change when the position is renamed. */
     #[ORM\Column(name: 'cle', length: 60, unique: true)]
     private string $key;
 
-    /** Ce qu'il faut savoir faire ; le poste en prend le nom. */
+    /** What one must be able to do; the position takes its name. */
     #[ORM\ManyToOne(cascade: ['persist'])]
     #[ORM\JoinColumn(name: 'role_id', nullable: false)]
     private Role $role;
 
-    /** Libellé de la ligne en colonne B du Sheet ; « * » à la fin accepte n'importe quelle suite. */
+    /** Label of the row in column B of the Sheet; "*" at the end accepts any continuation. */
     #[ORM\Column(name: 'libelle_sheet', length: 100)]
     private string $sheetLabel;
 
@@ -40,16 +40,16 @@ class Duty
     #[ORM\Column(name: 'places')]
     private int $slots;
 
-    /** Le département qui remplit ce poste ; null : seulement les super admins. */
+    /** The department that fills this position; null: super admins only. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'departement_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Department $department = null;
 
-    /** Ordre d'affichage dans le planning. */
+    /** Display order in the schedule. */
     #[ORM\Column(name: 'ordre')]
     private int $rank;
 
-    /** @param Role|string $role un nom crée un nouveau rôle */
+    /** @param Role|string $role a name creates a new role */
     public function __construct(\App\Entity\Event $event, string $key, Role|string $role, string $sheetLabel, int $slots = 1, int $order = 0)
     {
         $this->event = $event;
@@ -72,13 +72,13 @@ class Duty
         $this->event = $event;
     }
 
-    /** La date du poste la semaine d'un samedi du Sheet (Y-m-d). */
+    /** The position's date in the week of a Sheet Saturday (Y-m-d). */
     public function dateForSaturday(string $saturday): string
     {
         return $this->event->dateForSaturday($saturday);
     }
 
-    /** Le samedi de la colonne du Sheet pour une date du poste (Y-m-d). */
+    /** The Saturday of the Sheet's column for a date of the position (Y-m-d). */
     public function saturdayOf(string $date): string
     {
         return $this->event->saturdayOf($date);
@@ -132,14 +132,14 @@ class Duty
         return $this->rank;
     }
 
-    /** Deux postes de même ligne (du même événement) se partagent chaque case, dans leur ordre d'affichage. */
+    /** Two positions on the same row (of the same event) share each cell, in their display order. */
     public function sharesItsRowWith(self $other): bool
     {
         return $this->event->sameSectionAs($other->event)
             && Text::label($this->sheetLabel) === Text::label($other->sheetLabel);
     }
 
-    /** Reconnaît la ligne du Sheet à son libellé normalisé (Texte::libelle). */
+    /** Recognises the Sheet row by its normalised label (Text::label). */
     public function matches(string $normalizedLabel): bool
     {
         return Text::matches($this->sheetLabel, $normalizedLabel);

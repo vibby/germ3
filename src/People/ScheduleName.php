@@ -7,11 +7,11 @@ use App\Planning\Grid\Text;
 use App\Repository\PersonRepository;
 
 /**
- * Le nom d'une personne dans le planning (et dans le Google Sheet), tiré de
- * son prénom et de son nom de famille : le prénom seul (« LÉA ») ; s'il est
- * déjà pris, avec l'initiale du nom (« LÉA D. », qu'une cellule du Sheet ne
- * coupe pas) ; sinon le nom entier. Une personne garde son nom actuel tant
- * qu'il est l'un de ceux-là : le Sheet continue de l'écrire pareil.
+ * A person's name in the schedule (and in the Google Sheet), taken from their
+ * first name and surname: the first name alone ("LÉA"); if it is already
+ * taken, with the surname's initial ("LÉA D.", which a Sheet cell does not
+ * wrap); otherwise the full name. A person keeps their current name as long
+ * as it is one of these: the Sheet keeps writing it the same way.
  */
 final class ScheduleName
 {
@@ -19,7 +19,7 @@ final class ScheduleName
     {
     }
 
-    /** @return string le nom à donner ; s'il est refusé, PersonRepository::refusDuNom dira pourquoi */
+    /** @return string the name to give; if it is refused, PersonRepository::nameRefusalFor says why */
     public function for(string $firstName, string $lastName, ?\App\Entity\Person $person = null): string
     {
         $firstName = Text::name($firstName);

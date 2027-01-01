@@ -3,11 +3,11 @@ security:
         Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface: 'auto'
 
     providers:
-        # Les personnes du groupe admin, par leur e-mail.
+        # The people of the admin group, by their e-mail.
         personnes:
             id: App\Security\AdminUserProvider
-        # Compte de secours « admin », défini par GERM_ADMIN_PASSWORD_HASH
-        # dans .env.local : pour le premier admin ou un mot de passe oublié.
+        # "admin" fallback account, defined by GERM_ADMIN_PASSWORD_HASH
+        # in .env.local: for the first admin or a forgotten password.
         secours:
             memory:
                 users:
@@ -23,11 +23,11 @@ security:
         deploiement:
             pattern: ^/_deploiement/
             security: false
-        # Appelés par Meta (jeton et signature) et par Telegram (secret convenu).
+        # Called by Meta (token and signature) and by Telegram (agreed secret).
         webhook:
             pattern: ^/webhook/(whatsapp|telegram)$
             security: false
-        # API en lecture seule : un jeton personnel par requête, sans session.
+        # Read-only API: a personal token per request, without a session.
         api:
             pattern: ^/api/
             stateless: true
@@ -47,27 +47,27 @@ security:
             logout:
                 path: logout
                 target: home
-            # 5 essais par identifiant et adresse IP, toutes les 15 minutes.
+            # 5 attempts per username and IP address, every 15 minutes.
             login_throttling:
                 max_attempts: 5
                 interval: '15 minutes'
 
-    # Super admin : un responsable sans département. Il a aussi tout ce qu'a un responsable de département.
+    # Super admin: a coordinator without a department. They also have everything a department coordinator has.
     role_hierarchy:
         ROLE_SUPER_ADMIN: [ROLE_ADMIN]
 
-    # Par nom de route : une règle couvre les cinq adresses d'une page (le routeur rend le nom sans .fr, .en…).
-    # Le pare-feu passe après le routeur ; une adresse inconnue tombe dans la dernière règle.
+    # By route name: one rule covers a page's five addresses (the router returns the name without .fr, .en…).
+    # The firewall runs after the router; an unknown address falls into the last rule.
     access_control:
         - { route: '^(home|join|privacy|legal_notice|language|login)$', roles: PUBLIC_ACCESS }
-        # Liens personnels envoyés par le bot ou par e-mail : le jeton de l'adresse est le secret.
+        # Personal links sent by the bot or by e-mail: the address's token is the secret.
         - { route: '^(my_account|my_services|calendar_feed|forgot_password|new_password|invitation|availability|reply|signup)$', roles: PUBLIC_ACCESS }
-        # Documentation de l'API : publique ; le reste de l'API, avec un jeton de responsable.
+        # API documentation: public; the rest of the API, with a coordinator's token.
         - { path: ^/api/v1/doc$, roles: PUBLIC_ACCESS }
         - { path: ^/api/, roles: ROLE_ADMIN }
-        # Responsable d'un département : seulement remplir le planning de ses postes, et ses jetons d'API.
+        # Department coordinator: only filling the schedule of their positions, and their API tokens.
         - { route: '^(schedule|fill|alert_resolve|logout|api_tokens|api_token_revoke)$', roles: ROLE_ADMIN }
-        # Le reste (personnes, postes, trimestres, paramètres, messages) : super admin, sans département.
+        # The rest (people, positions, quarters, settings, messages): super admin, without a department.
         - { path: ^/, roles: ROLE_SUPER_ADMIN }
 
 when@test:

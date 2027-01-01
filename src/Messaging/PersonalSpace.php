@@ -16,9 +16,9 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Le bot ne sait pas répondre aux messages écrits. À qui lui écrit, il envoie
- * deux liens personnels : ses réglages (canal, téléphone) et ses prochains
- * services, où la personne peut se dire indisponible.
+ * The bot cannot answer written messages. To whoever writes to it, it sends
+ * two personal links: their settings (channel, phone) and their next
+ * services, where the person can say they are unavailable.
  */
 final class PersonalSpace
 {
@@ -39,10 +39,10 @@ final class PersonalSpace
     }
 
     /**
-     * La réponse à un message écrit, ou null si elle a déjà été faite depuis
-     * peu (une personne qui écrit trois messages n'en reçoit qu'une).
+     * The answer to a written message, or null if it was already given
+     * recently (a person who writes three messages receives only one).
      *
-     * @return array{texte: string, liens: list<array{texte: string, adresse: string}>}|null
+     * @return array{text: string, links: list<array{text: string, address: string}>}|null
      */
     public function response(\App\Entity\Person $person): ?array
     {
@@ -52,7 +52,7 @@ final class PersonalSpace
         return ['text' => $this->templates->text('reponse_libre'), 'links' => $this->links->create($person)];
     }
 
-    /** Pour WhatsApp, où les liens sont dans le texte. */
+    /** For WhatsApp, where the links are in the text. */
     public static function asText(array $response): string
     {
         $rows = [$response['text'], ''];
@@ -70,7 +70,7 @@ final class PersonalSpace
         return null !== $link && $link->isValid($this->clock->now()) ? $link : null;
     }
 
-    /** @return list<\App\Entity\Assignment> à partir d'aujourd'hui, dans l'ordre */
+    /** @return list<\App\Entity\Assignment> from today on, in order */
     public function upcomingServices(\App\Entity\Person $person): array
     {
         return $this->em->createQueryBuilder()
@@ -86,7 +86,7 @@ final class PersonalSpace
             ->getQuery()->getResult();
     }
 
-    /** @return string ce qui est montré à la personne */
+    /** @return string what is shown to the person */
     public function declareUnavailable(\App\Entity\Person $person, \App\Entity\Assignment $slot): string
     {
         if ($slot->getPerson() !== $person || $slot->getDate() < $this->today()) {

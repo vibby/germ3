@@ -58,7 +58,7 @@
         </div>
     </aside>
     <div class="g-with-sidebar__main">
-        {# Deux présentations des mêmes résultats, avec les mêmes filtres. #}
+        {# Two views of the same results, with the same filters. #}
         <nav class="g-views" aria-label="{{ 'Results display'|trans }}" id="vues">
             <a href="{{ path('people', criteria) }}"{% if view == 'list' %} aria-current="page"{% endif %}>{{ 'List'|trans }}</a>
             <a href="{{ path('people', criteria|merge({view: 'map'})) }}"{% if view == 'map' %} aria-current="page"{% endif %}>{{ 'Map'|trans }}</a>

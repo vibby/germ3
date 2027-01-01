@@ -24,13 +24,13 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Après un désistement, propose la place (WhatsApp ou e-mail) à toutes les personnes
- * qui ont le poste, sont disponibles ce samedi et n'y sont pas déjà de service.
- * La première qui accepte prend la place, dans la base et dans le Google Sheet.
+ * After a withdrawal, offers the slot (WhatsApp or e-mail) to everyone who
+ * holds the position, is available that Saturday and is not already on duty.
+ * The first one who accepts takes the slot, in the database and in the Google Sheet.
  */
 final class Replacements
 {
-    /** Modèle à faire approuver par Meta (Paramètres › WhatsApp). */
+    /** Template to have approved by Meta (Settings › WhatsApp). */
     public const TEMPLATE = 'demande_remplacement';
     public const TEXT = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. {{2}} ne peut plus être au poste {{3}} le {{4}}. Peux-tu le remplacer ?';
     public const EXAMPLE = ['Camille', 'Noah', 'sonorisation', 'samedi 2 janv'];
@@ -41,7 +41,7 @@ final class Replacements
     private const YES = ['JE LE REMPLACE', 'JE LA REMPLACE', 'OUI', 'OK', 'D ACCORD', 'JE PEUX'];
     private const NO = ['PAS CETTE FOIS', 'NON', 'JE NE PEUX PAS', 'JE PEUX PAS'];
 
-    /** Délai laissé aux volontaires, au plus. */
+    /** Time left to volunteers, at most. */
     private const DELAY = '+48 hours';
 
     public function __construct(
@@ -60,8 +60,8 @@ final class Replacements
     }
 
     /**
-     * Qui peut remplacer : le poste et son lieu, disponible cette semaine (sans réponse : oui),
-     * pas déjà de service ce jour-là, et joignable par son canal.
+     * Who can replace: the position and its venue, available that week (no answer: yes),
+     * not already on duty that day, and reachable through their channel.
      *
      * @return list<\App\Entity\Person>
      */
@@ -85,9 +85,9 @@ final class Replacements
     }
 
     /**
-     * Envoie la demande aux candidats.
+     * Sends the request to the candidates.
      *
-     * @return int nombre de personnes jointes ; 0 : pas de demande (pas de candidat, samedi passé)
+     * @return int number of people reached; 0: no request (no candidate, Saturday passed)
      */
     public function request(\App\Entity\Assignment $slot): int
     {
@@ -111,7 +111,7 @@ final class Replacements
                 self::firstName($candidate),
                 null === $slot->getPerson() ? $slot->getNameInSheet() : self::firstName($slot->getPerson()),
                 self::duty($slot),
-                // Le modèle met un point après la date : « janv. » le donne déjà.
+                // The template puts a full stop after the date: "janv." already gives one.
                 rtrim(Synchronizer::readableDate($slot->getDate()->format('Y-m-d')), '.'),
             ];
             $message = (new \App\Entity\SentMessage($candidate, $slot->getDate(), $this->templates->fill('remplacement', $parameters)))
@@ -133,7 +133,7 @@ final class Replacements
         return $reached;
     }
 
-    /** Réponse à une demande : bouton « Je le remplace » ou « Pas cette fois ». */
+    /** Answer to a request: "Je le remplace" or "Pas cette fois" button. */
     public function answer(\App\Entity\ReceivedMessage $received, \App\Entity\SentMessage $sent): void
     {
         if ($this->accepted($received->getText())) {
@@ -142,12 +142,12 @@ final class Replacements
     }
 
     /**
-     * La personne qui a reçu cette demande prend la place, si elle est encore libre.
+     * The person who received this request takes the slot, if it is still free.
      *
-     * @param string $by               « réponse par e-mail »… pour l'alerte
-     * @param bool   $writeReply   envoyer aussi la réponse par message ; sinon, l'appelant l'affiche
+     * @param string $by         "réponse par e-mail"… for the alert
+     * @param bool   $writeReply also send the answer by message; otherwise, the caller shows it
      *
-     * @return string ce qui lui est répondu
+     * @return string what they are told
      */
     public function accept(\App\Entity\SentMessage $sent, string $by, bool $writeReply = false): string
     {
@@ -164,7 +164,7 @@ final class Replacements
         if (!$request->isOpen()) {
             return $reply(sprintf('Merci %s ! La place du %s est déjà prise.', self::firstName($person), $date));
         }
-        // Le responsable a pu corriger le Sheet entre-temps.
+        // The coordinator may have corrected the Sheet in the meantime.
         if ($slot->getPerson() !== $request->getAbsentee()) {
             $request->end(\App\Entity\ReplacementRequest::CANCELLED, $now);
             $this->em->flush();
@@ -204,9 +204,9 @@ final class Replacements
     }
 
     /**
-     * Demandes sans volontaire à l'échéance : le responsable est prévenu.
+     * Requests with no volunteer by the deadline: the coordinator is told.
      *
-     * @return int nombre de demandes closes
+     * @return int number of requests closed
      */
     public function closeExpired(): int
     {
@@ -224,7 +224,7 @@ final class Replacements
         return $closes;
     }
 
-    /** La réponse accepte-t-elle ? « Pas cette fois » ou un autre texte : non. */
+    /** Does the answer accept? "Pas cette fois" or another text: no. */
     private function accepted(string $text): bool
     {
         $text = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($text)));
@@ -232,17 +232,17 @@ final class Replacements
         return \in_array($text, self::YES, true) && !\in_array($text, self::NO, true);
     }
 
-    /** 48 heures au plus, et au plus tard la veille du samedi à 20 h. */
+    /** 48 hours at most, and at the latest the day before the Saturday at 8 pm. */
     private function deadline(\App\Entity\Assignment $slot, \DateTimeImmutable $now): \DateTimeImmutable
     {
         $eve = new \DateTimeImmutable($slot->getDate()->format('Y-m-d').' 20:00', new \DateTimeZone('Europe/Paris'));
         $dueDate = min($now->modify(self::DELAY), $eve->modify('-1 day'));
 
-        // Désistement de dernière minute : quelques heures quand même.
+        // Last-minute withdrawal: a few hours all the same.
         return $dueDate > $now ? $dueDate : $now->modify('+3 hours');
     }
 
-    /** Par WhatsApp, possible seulement dans les 24 h qui suivent un message de la personne. Un refus est ignoré. */
+    /** By WhatsApp, only possible within the 24 hours after a message from the person. A refusal is ignored. */
     private function write(\App\Entity\Person $person, string $text): string
     {
         $this->messenger->write($person, $text);
@@ -260,7 +260,7 @@ final class Replacements
         return $person->getFirstName();
     }
 
-    /** « sonorisation » : les postes sont libres, on évite l'article. */
+    /** "sonorisation": positions are free-form, the article is avoided. */
     private static function duty(\App\Entity\Assignment $slot): string
     {
         return mb_strtolower($slot->getDuty()->getLabel());

@@ -2,7 +2,7 @@
 
 namespace App\Planning\Quarter;
 
-/** Un trimestre civil : T1 = janvier à mars… */
+/** A calendar quarter: Q1 = January to March… */
 final class QuarterPeriod
 {
     private const MONTHS = ['JANVIER', 'FÉVRIER', 'MARS', 'AVRIL', 'MAI', 'JUIN', 'JUILLET', 'AOÛT', 'SEPTEMBRE', 'OCTOBRE', 'NOVEMBRE', 'DÉCEMBRE'];
@@ -31,7 +31,7 @@ final class QuarterPeriod
         return 1 === $this->number ? new self($this->year - 1, 4) : new self($this->year, $this->number - 1);
     }
 
-    /** Le premier trimestre qui commence après ce jour. */
+    /** The first quarter that starts after this day. */
     public static function nextAfter(\DateTimeImmutable $day): self
     {
         return self::containing($day->format('Y-m-d'))->next();
@@ -42,7 +42,7 @@ final class QuarterPeriod
         return new \DateTimeImmutable(sprintf('%d-%02d-01', $this->year, ($this->number - 1) * 3 + 1));
     }
 
-    /** Commence dans deux mois ou moins, ou a déjà commencé. */
+    /** Starts in two months or less, or has already started. */
     public function isNear(\DateTimeImmutable $today): bool
     {
         return $this->start()->modify('-2 months')->format('Y-m-d') <= $today->format('Y-m-d');
@@ -63,7 +63,7 @@ final class QuarterPeriod
         return $saturdays;
     }
 
-    /** @return list<string> les trois mois, en majuscules accentuées */
+    /** @return list<string> the three months, in accented capitals */
     public function months(): array
     {
         return \array_slice(self::MONTHS, ($this->number - 1) * 3, 3);
@@ -84,8 +84,8 @@ final class QuarterPeriod
     }
 
     /**
-     * Dans une phrase, en toutes lettres dans la langue de la page : « janvier – mars 2027 »,
-     * « January – March 2027 », « Januar – März 2027 ».
+     * In a sentence, in words in the page's language: "janvier – mars 2027",
+     * "January – March 2027", "Januar – März 2027".
      */
     public function labelIn(string $language): string
     {
@@ -100,13 +100,13 @@ final class QuarterPeriod
         return sprintf('%s – %s %d', $name($first), $name($first + 2), $this->year);
     }
 
-    /** « PLANNING JANVIER FÉVRIER MARS 2027 », comme dans le Sheet. */
+    /** "PLANNING JANVIER FÉVRIER MARS 2027", as in the Sheet. */
     public function sheetTitle(): string
     {
         return sprintf('PLANNING %s %d', implode(' ', $this->months()), $this->year);
     }
 
-    /** « PLANNING-2027-T1-JANVIER-FEVRIER-MARS », comme les fichiers existants. */
+    /** "PLANNING-2027-T1-JANVIER-FEVRIER-MARS", like the existing files. */
     public function fileName(): string
     {
         $month = array_map(fn (string $m) => strtr($m, ['É' => 'E', 'Û' => 'U']), $this->months());

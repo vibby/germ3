@@ -183,7 +183,7 @@ final class TelegramTest extends WebTestCase
         $reminders = static::getContainer()->get(Reminders::class);
         $iris = $this->person('IRIS');
         $sending = $reminders->send($this->quarter, self::SAMEDI, [$iris->getId() => 0]);
-        self::assertSame(1, $sending['envoyes']);
+        self::assertSame(1, $sending['sent']);
         self::assertSame([], $this->whatsapp->messages);
         [$chat, $text, $buttons] = $this->telegram->messages[0];
         self::assertSame(self::CHAT_IRIS, $chat);

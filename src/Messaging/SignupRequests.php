@@ -15,12 +15,12 @@ use Psr\Clock\ClockInterface;
 use function Symfony\Component\Translation\t;
 
 /**
- * Inscription libre : la personne donne son nom et son e-mail, un admin
- * valide, puis elle reçoit l'invitation à choisir ses messages (Inscriptions).
+ * Open sign-up: the person gives their name and e-mail, an admin approves,
+ * then they receive the invitation to choose their messages (Signups).
  */
 final class SignupRequests
 {
-    /** Une demande que personne n'a traitée est effacée au bout de ce délai. */
+    /** A request nobody has handled is deleted after this delay. */
     public const LIFETIME = '-90 days';
 
     public function __construct(
@@ -32,7 +32,7 @@ final class SignupRequests
     ) {
     }
 
-    /** Pourquoi la saisie n'est pas acceptable, ou null. Ne dit jamais si l'adresse est connue. */
+    /** Why the input is not acceptable, or null. Never says whether the address is known. */
     public function refusal(string $firstName, string $lastName, string $email): ?string
     {
         return match (true) {
@@ -44,7 +44,7 @@ final class SignupRequests
         };
     }
 
-    /** Enregistre la demande ; une adresse déjà connue, ou déjà en attente, n'en crée pas une deuxième. */
+    /** Saves the request; an address already known, or already pending, does not create a second one. */
     public function request(string $firstName, string $lastName, string $email, ?string $language = null): void
     {
         $email = mb_strtolower(trim($email));
@@ -56,18 +56,18 @@ final class SignupRequests
         $this->em->flush();
     }
 
-    /** @return list<\App\Entity\SignupRequest> les plus anciennes d'abord */
+    /** @return list<\App\Entity\SignupRequest> oldest first */
     public function pending(): array
     {
         return $this->repository()->findBy([], ['createdAt' => 'ASC', 'id' => 'ASC']);
     }
 
-    /** La fiche qui a sans doute ce nom, pour la proposer à l'admin. */
+    /** The record that probably has this name, to suggest it to the admin. */
     public function likelyPerson(\App\Entity\SignupRequest $request): ?\App\Entity\Person
     {
         $firstName = $request->getFirstName();
         $family = (string) $request->getLastName();
-        // Le nom du planning est souvent le prénom, ou le prénom et l'initiale.
+        // The schedule name is often the first name, or the first name and the initial.
         $names = null === $firstName ? [$request->getName()] : [$request->getName(), $firstName.' '.mb_substr($family, 0, 1).'.', $firstName];
         foreach ($names as $name) {
             foreach ($this->people->findAll() as $person) {
@@ -81,13 +81,13 @@ final class SignupRequests
     }
 
     /**
-     * Rattache l'adresse à une fiche existante, ou crée la fiche, puis envoie
-     * l'invitation à choisir ses messages. La demande est effacée.
+     * Attaches the address to an existing record, or creates the record, then
+     * sends the invitation to choose their messages. The request is deleted.
      *
-     * @return \App\Entity\Person la fiche
+     * @return \App\Entity\Person the record
      *
-     * @throws \InvalidArgumentException nom ou adresse refusés ; rien n'est changé
-     * @throws SendRefused                l'e-mail n'est pas parti ; la fiche est enregistrée
+     * @throws \InvalidArgumentException name or address refused; nothing is changed
+     * @throws SendRefused                the e-mail was not sent; the record is saved
      */
     public function approve(\App\Entity\SignupRequest $request, ?\App\Entity\Person $record, string $invitedBy): \App\Entity\Person
     {
@@ -109,7 +109,7 @@ final class SignupRequests
         if (null === $record->getLanguage()) {
             $record->setLanguage($request->getLanguage());
         }
-        // Une fiche déjà complétée garde le prénom et le nom choisis par les responsables.
+        // A record already completed keeps the first name and surname chosen by the coordinators.
         if (null !== $request->getFirstName() && !$record->isIdentified()) {
             $record->identify($request->getFirstName(), (string) $request->getLastName());
         }

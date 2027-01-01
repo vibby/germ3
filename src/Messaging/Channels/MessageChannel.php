@@ -9,37 +9,37 @@ use Symfony\Component\DependencyInjection\Attribute\AutoconfigureTag;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Un moyen d'envoyer les messages du planning (WhatsApp, e-mail, Telegram…).
+ * A way of sending the schedule's messages (WhatsApp, e-mail, Telegram…).
  *
- * Pour en ajouter un : une classe qui implémente cette interface (elle est
- * reconnue toute seule), son aperçu dans templates/settings/messages/preview/<code>.html.twig,
- * le canal dans Personne::CANAUX et l'envoi dans Messagerie.
+ * To add one: a class that implements this interface (it is picked up on its
+ * own), its preview in templates/settings/messages/preview/<code>.html.twig,
+ * the channel in Person::CHANNELS and the sending in Messenger.
  */
 #[AutoconfigureTag(self::TAG)]
 interface MessageChannel
 {
     public const TAG = 'app.canal_de_messages';
 
-    /** Le même code que dans Personne::CANAUX. */
+    /** The same code as in Person::CHANNELS. */
     public function code(): string;
 
     public function label(): string;
 
     public function isConfigured(): bool;
 
-    /** Ce que ce canal refuserait dans ce texte, ou null. Vérifié même s'il n'est pas configuré. */
+    /** What this channel would refuse in this text, or null. Checked even if it is not configured. */
     public function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null;
 
     /**
-     * Après l'enregistrement du texte : le rend utilisable sur ce canal.
+     * After the text is saved: makes it usable on this channel.
      *
-     * @return string|TranslatableInterface ce qui s'est passé, en une phrase, traduite à l'affichage
+     * @return string|TranslatableInterface what happened, in one sentence, translated when displayed
      *
-     * @throws SendRefused le texte est enregistré, mais ce canal n'a pas pu le prendre
+     * @throws SendRefused the text is saved, but this channel could not take it
      */
     public function publish(MessageTemplate $template, string $text): string|TranslatableInterface;
 
-    /** L'état interroge un service lent (Meta) : il est alors chargé après la page. */
+    /** The state queries a slow service (Meta): it is then loaded after the page. */
     public function statusIsSlow(MessageTemplate $template): bool;
 
     public function status(MessageTemplate $template, string $text): ChannelStatus;

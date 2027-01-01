@@ -18,10 +18,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
- * Un admin renseigne l'e-mail d'une personne : elle reçoit un lien pour elle
- * seule, où elle choisit comment recevoir les messages du planning (canal,
- * téléphone et accord pour WhatsApp, inscription au bot Telegram). Ce n'est pas
- * un compte : la personne ne se connecte pas à germ.
+ * An admin enters a person's e-mail: they receive a link for them alone,
+ * where they choose how to receive the schedule's messages (channel, phone
+ * and consent for WhatsApp, signing up to the Telegram bot). This is not an
+ * account: the person does not log in to germ.
  */
 final class Signups
 {
@@ -40,7 +40,7 @@ final class Signups
     }
 
     /**
-     * Envoie le lien ; le précédent ne sert plus.
+     * Sends the link; the previous one no longer works.
      *
      * @throws SendRefused
      */
@@ -59,7 +59,7 @@ final class Signups
             'language' => InLanguage::of($person),
         ];
         try {
-            // Dans la langue de la personne, pas dans celle du responsable qui l'invite.
+            // In the person's language, not in that of the coordinator who invites them.
             $this->mailer->send($this->inLanguage->run($variables['language'], fn () => (new Email())
                 ->to($person->getEmail())
                 ->subject($this->translator->trans('Schedule: how do you want to receive your messages?'))
@@ -77,7 +77,7 @@ final class Signups
         return null !== $person && $person->signupValid($this->clock->now()) ? $person : null;
     }
 
-    /** @return array<string, string> les canaux que germ peut utiliser aujourd'hui */
+    /** @return array<string, string> the channels germ can use today */
     public function channels(): array
     {
         return array_filter(\App\Entity\Person::CHANNELS, fn (string $channel) => match ($channel) {

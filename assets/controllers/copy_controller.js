@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { trans } from '../translations.js';
 
-/* Copie le texte d'un champ (lien personnel affiché une seule fois). */
+/* Copies a field's text (personal link shown only once). */
 export default class extends Controller {
     static targets = ['source', 'button'];
 

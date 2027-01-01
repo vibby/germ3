@@ -6,7 +6,7 @@ use App\Repository\GoogleAccountRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** L'autorisation Google donnée par le propriétaire des Sheets (une seule). */
+/** The Google authorization given by the Sheets' owner (only one). */
 #[ORM\Entity(repositoryClass: \App\Repository\GoogleAccountRepository::class)]
 #[ORM\Table(name: 'compte_google')]
 class GoogleAccount

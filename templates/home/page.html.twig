@@ -1,6 +1,6 @@
 {% extends 'public.html.twig' %}
 
-{# Preuve de propriété du domaine pour Google Search Console (validation de l'application Google). #}
+{# Proof of domain ownership for Google Search Console (Google app verification). #}
 {% block meta %}<meta name="google-site-verification" content="fENy5ixuH9TStwlHBMDsdhe_dX6Te4TlXfd0Qw4JA6Q" />{% endblock %}
 
 {% block banner %}
@@ -74,7 +74,7 @@
                         <twig:Field label="Your surname" name="last_name" :value="input.last_name" required maxlength="100" autocomplete="family-name" />
                     </div>
                     <twig:Field label="Your e-mail" name="email" type="email" :value="input.email" required maxlength="180" autocomplete="email" autocapitalize="none" spellcheck="false" />
-                    {# Invisible : seuls les robots le remplissent. #}
+                    {# Invisible: only robots fill it. #}
                     <div class="g-sr" aria-hidden="true"><label>{{ 'Website'|trans }} <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
                     <twig:Actions><twig:Alps:Button>{{ 'Send my request'|trans }}</twig:Alps:Button></twig:Actions>
                 </form>

@@ -5,15 +5,15 @@ namespace App\Language;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
- * Langues de l'interface. Le choix est gardé un an dans un cookie ; sans lui, la langue du navigateur si elle est
- * proposée, sinon le français. Les données de la base (noms, postes, textes des messages) ne sont pas traduites.
+ * Interface languages. The choice is kept for a year in a cookie; without it, the browser's language if it is
+ * offered, otherwise French. Database data (names, positions, message texts) is not translated.
  */
 final class Languages
 {
     public const COOKIE = 'langue';
     public const DEFAULT = 'fr';
 
-    /** Code => nom de la langue dans cette langue. */
+    /** Code => name of the language in that language. */
     public const NAMES = [
         'fr' => 'Français',
         'en' => 'English',
@@ -27,7 +27,7 @@ final class Languages
         return \is_string($code) && isset(self::NAMES[$code]);
     }
 
-    /** Le choix gardé dans le cookie, s'il y en a un. */
+    /** The choice kept in the cookie, if there is one. */
     public static function chosen(Request $request): ?string
     {
         $picked = $request->cookies->get(self::COOKIE);
@@ -36,8 +36,8 @@ final class Languages
     }
 
     /**
-     * Le cookie d'abord ; puis la langue de l'adresse (/en/…, /de/…), qui est un choix ; les adresses en français, sans
-     * préfixe, sont aussi celles d'avant les traductions : pour elles, la langue du navigateur.
+     * The cookie first; then the address's language (/en/…, /de/…), which is a choice; French addresses, without a
+     * prefix, are also those from before the translations: for them, the browser's language.
      */
     public static function for(Request $request, ?string $fromUrl = null): string
     {
@@ -48,7 +48,7 @@ final class Languages
             return $fromUrl;
         }
 
-        // getPreferredLanguage rend la première proposée quand le navigateur n'en dit rien : le français.
+        // getPreferredLanguage returns the first offered one when the browser says nothing: French.
         return $request->getPreferredLanguage(array_keys(self::NAMES)) ?? self::DEFAULT;
     }
 }

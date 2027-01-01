@@ -1,3 +1,3 @@
-{# Les textes des contrôleurs Stimulus, dans la langue de la page (assets/translations.js) : la clé est le texte anglais. #}
+{# The Stimulus controllers' texts, in the page's language (assets/translations.js): the key is the English text. #}
 {% set keys = ['Collapse all', 'Expand all', 'The church', 'See the record', 'Copied', 'Copy', 'Opening Google Drive…', 'Google Drive could not open: %error%', 'Chosen: %file%'] %}
 <script type="application/json" id="js-translations">{{ keys|reduce((t, key) => t|merge({(key): key|trans}), {})|json_encode|raw }}</script>

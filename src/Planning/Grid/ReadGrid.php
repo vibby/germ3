@@ -5,15 +5,15 @@ namespace App\Planning\Grid;
 use App\Entity\Duty;
 
 /**
- * Ce qu'on lit d'un Sheet trimestriel, pour les postes administrés dans l'application.
+ * What is read from a quarterly Sheet, for the positions managed in the application.
  */
 final class ReadGrid
 {
     /**
-     * @param array<string, int>                        $columns   date (Y-m-d) => indice de colonne (0 = A)
-     * @param array<string, int>                        $rows     clé de poste => indice de ligne (0 = 1)
-     * @param array<string, array<string, string>>      $cells   clé de poste => date => texte brut
-     * @param array<string, list<string>>               $programs date => programmes (sainte_cene, retraite)
+     * @param array<string, int>                   $columns  date (Y-m-d) => column index (0 = A)
+     * @param array<string, int>                   $rows     position key => row index (0 = 1)
+     * @param array<string, array<string, string>> $cells    position key => date => raw text
+     * @param array<string, list<string>>          $programs date => programmes (sainte_cene, retraite)
      */
     public function __construct(
         public readonly array $columns,
@@ -34,7 +34,7 @@ final class ReadGrid
         return $this->cells[$duty->getKey()][$date] ?? '';
     }
 
-    /** Adresse A1 de la cellule d'un poste pour un samedi. */
+    /** A1 address of a position's cell for a Saturday. */
     public function a1(\App\Entity\Duty $duty, string $date): ?string
     {
         if (!isset($this->rows[$duty->getKey()], $this->columns[$date])) {

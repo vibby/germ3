@@ -6,7 +6,7 @@ use App\Repository\AlertRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Un point que le responsable doit regarder. */
+/** A point the coordinator must look at. */
 #[ORM\Entity(repositoryClass: \App\Repository\AlertRepository::class)]
 #[ORM\Table(name: 'alerte')]
 class Alert
@@ -23,7 +23,7 @@ class Alert
     #[ORM\Column(name: 'message', type: Types::TEXT)]
     private string $message;
 
-    /** Le poste concerné : l'alerte va aussi aux responsables de son département. */
+    /** The position concerned: the alert also goes to its department's coordinators. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'poste_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Duty $duty;

@@ -4,33 +4,33 @@ namespace App\Telegram;
 
 use App\Whatsapp\SendRefused;
 
-/** API Bot de Telegram. Les tests le remplacent par un faux. */
+/** Telegram Bot API. The tests replace it with a fake. */
 interface TelegramClient
 {
     /**
-     * Le nom du bot de ce jeton (getMe), sans @.
+     * The name of this token's bot (getMe), without @.
      *
      * @throws SendRefused
      */
     public function botName(string $token): string;
 
     /**
-     * Demande à Telegram d'envoyer les messages du bot à cette adresse (setWebhook).
+     * Asks Telegram to send the bot's messages to this address (setWebhook).
      *
      * @throws SendRefused
      */
     public function enableReception(string $token, string $address, string $secret): void;
 
     /**
-     * @param list<array{texte: string, reponse?: string, adresse?: string}> $buttons
-     *        sous le message : « reponse » revient par la notification d'un clic, « adresse » ouvre un lien
+     * @param list<array{text: string, response?: string, address?: string}> $buttons
+     *        under the message: "response" comes back in the notification of a click, "address" opens a link
      *
-     * @return string identifiant du message chez Telegram
+     * @return string the message's id at Telegram
      *
      * @throws SendRefused
      */
     public function send(string $chat, string $text, array $buttons = []): string;
 
-    /** Accuse réception d'un clic sur un bouton ; une panne est sans gravité. */
+    /** Acknowledges a click on a button; a failure is harmless. */
     public function acknowledgeClick(string $clickId, string $text): void;
 }

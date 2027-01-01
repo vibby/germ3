@@ -54,7 +54,7 @@ final class BotApi implements TelegramClient
         try {
             $this->call($this->settings->token(), 'answerCallbackQuery', ['callback_query_id' => $clickId, 'text' => mb_substr($text, 0, 200)]);
         } catch (SendRefused) {
-            // Le bouton reste en attente quelques secondes : rien de grave.
+            // The button stays pending for a few seconds: nothing serious.
         }
     }
 

@@ -4,17 +4,17 @@ namespace App\Messaging\Templates;
 
 use Symfony\Contracts\Translation\TranslatableInterface;
 
-/** Où en est un message sur un canal : ce que la personne reçoit vraiment. */
+/** Where a message stands on a channel: what the person really receives. */
 final class ChannelStatus
 {
     /**
-     * @param string  $tone       ok, warning, error ou neutral
-     * @param ?string $action    libellé du bouton qui publie le texte sur ce canal (« Soumettre à Meta »), ou null
-     * @param ?string $outdated    le texte que ce canal envoie encore, s'il n'est pas celui de germ
+     * @param string  $tone     ok, warning, error or neutral
+     * @param ?string $action   label of the button that publishes the text on this channel ("Submit to Meta"), or null
+     * @param ?string $outdated the text this channel still sends, if it is not germ's
      */
     public function __construct(
         public readonly string $tone,
-        /** Traduits à l'affichage. */
+        /** Translated when displayed. */
         public readonly string|TranslatableInterface $summary,
         public readonly string|TranslatableInterface|null $detail = null,
         public readonly ?string $action = null,

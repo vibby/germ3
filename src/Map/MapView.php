@@ -7,15 +7,14 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Ce que montre la carte des personnes (page Personnes, présentation
- * « Carte ») : les personnes placées, celles dont l'adresse n'a pas été
- * trouvée, le nombre sans adresse, et l'église. Le fond de carte vient
- * d'OpenStreetMap : le navigateur ne lui envoie que les zones affichées,
- * jamais les noms.
+ * What the people map shows (People page, "Map" view): the people placed,
+ * those whose address was not found, the number without an address, and the
+ * church. The base map comes from OpenStreetMap: the browser sends it only
+ * the areas shown, never the names.
  */
 final class MapView
 {
-    /** Le fond de carte, seul site extérieur que la page peut joindre. */
+    /** The base map, the only outside site the page can reach. */
     public const TILES = 'https://tile.openstreetmap.org';
 
     public function __construct(private readonly UrlGeneratorInterface $urls, private readonly Church $church)
@@ -52,7 +51,7 @@ final class MapView
         return ['points' => $points, 'without_position' => $withoutPosition, 'without_address' => $withoutAddress, 'church' => $this->church->position(), 'tiles' => self::TILES];
     }
 
-    /** Les tuiles d'OpenStreetMap, et rien d'autre. */
+    /** OpenStreetMap's tiles, and nothing else. */
     public static function escape(Response $response): Response
     {
         $response->headers->set('Content-Security-Policy', "frame-ancestors 'none'; img-src 'self' data: ".self::TILES);

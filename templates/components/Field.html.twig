@@ -1,9 +1,9 @@
 {#
- # Champ de formulaire : libellé, contrôle, aide.
+ # Form field: label, control, help.
  #   <twig:Field label="Name" name="name" :value="person.name" required />
  #   <twig:Field label="Role" help="…"><select name="role">…</select></twig:Field>
- # Les attributs en plus (placeholder, autocomplete, maxlength…) vont sur l'input.
- # erreur : message affiché sous le champ, qui est marqué invalide.
+ # Extra attributes (placeholder, autocomplete, maxlength…) go on the input.
+ # error: message shown under the field, which is marked invalid.
  #}
 {% props label, name = null, type = 'text', value = null, help = null, required = false, id = null, error = null %}
 {% set describedBy = ([help ? id ~ '-help' : null, error ? id ~ '-error' : null]|filter(d => d)|join(' ')) ?: false %}

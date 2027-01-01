@@ -1,4 +1,4 @@
-// Remet la base germ_e2e à son état de départ et rend les jetons des liens personnels de Camille.
+// Resets the germ_e2e database to its starting state and returns the tokens of Camille's personal links.
 const { execFileSync } = require('child_process');
 const path = require('path');
 

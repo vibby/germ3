@@ -7,7 +7,7 @@ use App\Messaging\Templates\ChannelStatus;
 use App\Messaging\Templates\MessageTemplate;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
-/** E-mail : le texte part tel quel ; chaque bouton devient un lien personnel. */
+/** E-mail: the text goes as it is; each button becomes a personal link. */
 final class EmailChannel implements MessageChannel
 {
     public function code(): string

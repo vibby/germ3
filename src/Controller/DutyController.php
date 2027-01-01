@@ -150,8 +150,8 @@ final class DutyController extends AbstractController
         if ($input['order'] < 0 || $input['order'] > 1000) {
             return 'The order goes from 0 to 1000.';
         }
-        // Même libellé : les postes se partagent la case. Des libellés différents qui
-        // reconnaissent la même ligne seraient ambigus.
+        // Same label: the positions share the cell. Different labels that
+        // recognise the same row would be ambiguous.
         $candidate = new \App\Entity\Duty($event, '', $input['label'], $input['sheet_label']);
         $normalized = fn (\App\Entity\Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
         foreach ($existing as $other) {
@@ -172,7 +172,7 @@ final class DutyController extends AbstractController
         $reread = null === $duty || $duty->getEvent() !== $event || $duty->getSheetLabel() !== $input['sheet_label'] || $duty->getSlots() !== $input['slots'] || $duty->getRank() !== $input['order'];
         $role = $this->roles->named($input['label']);
         if (null === $role && null !== $duty && 1 === $this->duties->count(['role' => $duty->getRole()])) {
-            // Un nouveau nom pour un rôle que seul ce poste utilise : on le renomme, les personnes le gardent.
+            // A new name for a role only this position uses: it is renamed, people keep it.
             $role = $duty->getRole();
             $role->rename($input['label']);
         }
@@ -185,13 +185,13 @@ final class DutyController extends AbstractController
                 $this->rereadRow($duty);
             }
             if ($duty->getEvent() !== $event) {
-                // Les dates changent avec l'événement : le planning du poste est relu du Sheet.
+                // The dates change with the event: the position's schedule is reread from the Sheet.
                 $this->em->createQuery('DELETE FROM '.\App\Entity\Assignment::class.' a WHERE a.duty = :poste')->execute(['poste' => $duty]);
                 $duty->move($event);
             }
             $duty->update($role, $input['sheet_label'], $input['slots'], $input['order']);
         }
-        // Un département inconnu (supprimé entre-temps) : aucun.
+        // An unknown department (deleted in the meantime): none.
         $duty->setDepartment(0 === $input['department'] ? null : $this->departments->find($input['department']));
         if ($reread) {
             $this->rereadRow($duty);
@@ -204,8 +204,8 @@ final class DutyController extends AbstractController
     }
 
     /**
-     * Sans copie de ses cellules, une ligne est relue en entier à la prochaine
-     * synchronisation, pour tous les postes qui se la partagent.
+     * Without a copy of its cells, a row is reread in full at the next sync,
+     * for all the positions that share it.
      */
     private function rereadRow(\App\Entity\Duty $duty): void
     {
@@ -215,7 +215,7 @@ final class DutyController extends AbstractController
         }
     }
 
-    /** Un rôle qui ne sert plus à aucun poste disparaît, et des fiches des personnes. */
+    /** A role no position uses any more disappears, from people's records too. */
     private function forgetRolesWithoutDuty(): void
     {
         $this->em->createQuery('DELETE FROM '.Role::class.' r WHERE r NOT IN (SELECT IDENTITY(p.role) FROM '.\App\Entity\Duty::class.' p)')->execute();

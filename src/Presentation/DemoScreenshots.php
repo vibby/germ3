@@ -3,9 +3,9 @@
 namespace App\Presentation;
 
 /**
- * Les captures de la démo (public/images/demo/<langue>), prises sur un écran de 360 px avec des données inventées :
- * la hauteur de chaque page et le centre des éléments touchés, dans l'ordre. Elles changent d'une langue à l'autre.
- * Généré avec les captures : à refaire si les pages publiques changent.
+ * The demo screenshots (public/images/demo/<language>), taken on a 360 px screen with invented data:
+ * the height of each page and the centre of the tapped elements, in order. They change from one language to another.
+ * Generated with the screenshots: to redo if the public pages change.
  */
 final class DemoScreenshots
 {

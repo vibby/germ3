@@ -4,5 +4,5 @@ framework:
         envelope:
             sender: '%env(MAILER_FROM)%'
         headers:
-            # Entre guillemets : la virgule ferait de « Onésime » une adresse à part.
+            # In quotes: the comma would make "Onésime" a separate address.
             From: '"Onésime, assistant eADN" <%env(MAILER_FROM)%>'

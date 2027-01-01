@@ -12,7 +12,7 @@ final class CloudApi implements WhatsappClient
 {
     private const API = 'https://graph.facebook.com/v27.0/';
 
-    /** Refus fréquents, expliqués après le message de Meta. */
+    /** Frequent refusals, explained after Meta's message. */
     private const EXPLICATIONS = [
         200 => 'The token has no access to this WhatsApp Business account: check the account ID and the system user’s access at Meta.',
         190 => 'The access token has expired or been revoked: enter a new one in Settings.',
@@ -37,7 +37,7 @@ final class CloudApi implements WhatsappClient
             'to' => ltrim($number, '+'),
             'type' => 'template',
             'template' => ['name' => $template, 'language' => ['code' => $language]] + ([] === $parameters ? [] : [
-                // Sans paramètre (hello_world), Meta refuse un corps vide.
+                // Without parameters (hello_world), Meta refuses an empty body.
                 'components' => [[
                     'type' => 'body',
                     'parameters' => array_map(static fn (string $p) => ['type' => 'text', 'text' => $p], $parameters),
@@ -73,7 +73,7 @@ final class CloudApi implements WhatsappClient
     public function readNumber(): WhatsappNumber
     {
         $fields = 'display_phone_number,verified_name,name_status,quality_rating';
-        // new_name_status n'existe pas pour tous les numéros : sans lui si Meta le refuse.
+        // new_name_status does not exist for every number: without it if Meta refuses it.
         foreach ([$fields.',new_name_status', $fields] as $list) {
             [$status, $data] = $this->call('GET', $this->settings->numberId(), ['query' => ['fields' => $list]], 'WhatsApp did not answer: the number’s status is unknown.');
             if (isset($data['display_phone_number'])) {
@@ -100,7 +100,7 @@ final class CloudApi implements WhatsappClient
         if (!\is_array($data['data'] ?? null)) {
             throw self::refusal($status, $data);
         }
-        // Le filtre de Meta peut aussi rendre des noms voisins et d'autres langues.
+        // Meta's filter may also return neighbouring names and other languages.
         foreach ($data['data'] as $m) {
             if ($template !== ($m['name'] ?? null) || $language !== ($m['language'] ?? null)) {
                 continue;
@@ -129,10 +129,10 @@ final class CloudApi implements WhatsappClient
     {
         $content = ['components' => [
             ['type' => 'BODY', 'text' => $text, 'example' => ['body_text' => [$examples]]],
-            // Le lien d'abord (bouton 0, celui que complète envoyerModele), puis les réponses rapides :
-            // Meta veut des boutons groupés par type.
+            // The link first (button 0, the one sendTemplate completes), then the quick replies:
+            // Meta wants buttons grouped by type.
             ['type' => 'BUTTONS', 'buttons' => [
-                ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['text'], 'url' => $link['address'], 'example' => [$link['exemple']]]]),
+                ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['text'], 'url' => $link['address'], 'example' => [$link['example']]]]),
                 ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $buttons),
             ]],
         ]];

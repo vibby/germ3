@@ -3,19 +3,19 @@
 namespace App\Messaging\Templates;
 
 /**
- * Un message que l'assistant envoie : un seul texte, le même sur tous les
- * canaux. {{1}}, {{2}}… y sont remplacés au moment de l'envoi.
+ * A message the assistant sends: a single text, the same on every channel.
+ * {{1}}, {{2}}… are replaced in it when it is sent.
  */
 final class MessageTemplate
 {
     /**
-     * @param list<string>  $variables ce que contient {{1}}, {{2}}…, dans l'ordre
-     * @param list<string>  $example   une valeur d'exemple pour chacune
-     * @param list<string>  $buttons   les réponses proposées ; germ les comprend, elles ne se changent pas ici
-     * @param bool          $link      un bouton ouvre la page des disponibilités
-     * @param ?string       $whatsappName le modèle chez Meta ; null : texte libre, sans approbation
-     * @param ?list<string> $channels    les canaux qui l'envoient ; null : tous
-     * @param list<string>  $followUp     lignes ajoutées après le texte (liens personnels), pour l'aperçu
+     * @param list<string>  $variables    what {{1}}, {{2}}… hold, in order
+     * @param list<string>  $example      an example value for each one
+     * @param list<string>  $buttons      the answers offered; germ understands them, they are not changed here
+     * @param bool          $link         a button opens the availability page
+     * @param ?string       $whatsappName the template at Meta; null: free text, without approval
+     * @param ?list<string> $channels     the channels that send it; null: all
+     * @param list<string>  $followUp     lines added after the text (personal links), for the preview
      */
     public function __construct(
         public readonly string $code,
@@ -50,7 +50,7 @@ final class MessageTemplate
         return strtr($text, $replacements);
     }
 
-    /** « {{1}} le prénom, {{2}} la date » */
+    /** "{{1}} the first name, {{2}} the date" */
     public function variablesHelp(): string
     {
         $parts = [];

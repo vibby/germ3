@@ -5,9 +5,9 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Une personne a demandé, sans être connectée, à recevoir les messages du
- * planning. La demande attend qu'un admin la valide ou la refuse ; elle est
- * effacée dans les deux cas.
+ * A person asked, without being logged in, to receive the schedule's
+ * messages. The request waits for an admin to approve or refuse it; it is
+ * deleted in both cases.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'demande_inscription')]
@@ -18,7 +18,7 @@ class SignupRequest
     #[ORM\Column]
     private ?int $id = null;
 
-    /** « Prénom Nom », tel que la personne l'a écrit. */
+    /** "First name Surname", as the person wrote it. */
     #[ORM\Column(name: 'nom', length: 201)]
     private string $name;
 
@@ -34,7 +34,7 @@ class SignupRequest
     #[ORM\Column(name: 'cree_le')]
     private \DateTimeImmutable $createdAt;
 
-    /** Langue de la page où la personne a fait sa demande. */
+    /** Language of the page where the person made their request. */
     #[ORM\Column(name: 'langue', length: 5, nullable: true)]
     private ?string $language = null;
 
@@ -58,7 +58,7 @@ class SignupRequest
         return $this->name;
     }
 
-    /** Null pour une demande d'avant les prénoms : seul le nom était demandé. */
+    /** Null for a request from before first names: only the name was asked for. */
     public function getFirstName(): ?string
     {
         return $this->firstName;

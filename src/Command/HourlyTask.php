@@ -5,7 +5,7 @@ namespace App\Command;
 use App\Settings\Settings;
 use Symfony\Component\Clock\ClockInterface;
 
-/** Résultat du dernier passage de la tâche horaire, affiché dans Paramètres. */
+/** Result of the hourly task's last run, shown in Settings. The stored JSON keeps its French keys (le, erreurs). */
 final class HourlyTask
 {
     private const SETTING = 'tache_horaire';
@@ -37,7 +37,7 @@ final class HourlyTask
         return [
             'on' => $the,
             'errors' => array_values(array_map('strval', $data['erreurs'] ?? [])),
-            // Lancée toutes les heures : trois heures sans passage, elle est sans doute arrêtée.
+            // Run every hour: three hours without a run, it has probably stopped.
             'late' => $the < $this->clock->now()->modify('-3 hours'),
         ];
     }

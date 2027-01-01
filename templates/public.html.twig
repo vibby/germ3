@@ -1,10 +1,10 @@
-{# Mise en page des pages publiques : design system ALPS de l'Église adventiste (thème campfire). #}
+{# Layout of the public pages: ALPS design system of the Adventist Church (campfire theme). #}
 <!DOCTYPE html>
 <html lang="{{ app.request.locale }}" class="u-theme--campfire">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {# Thème clair ou sombre selon le système : le navigateur n'a rien à inverser. #}
+    {# Light or dark theme according to the system: the browser has nothing to invert. #}
     <meta name="color-scheme" content="light dark">
     <meta name="robots" content="noindex, nofollow">
     {% block meta %}{% endblock %}
@@ -20,7 +20,7 @@
 </head>
 <body class="body">
     {{ include('_dark_theme.html.twig') }}
-    {# Même grille ALPS en 7 colonnes que les pages des responsables (base.html.twig), sans leur menu. #}
+    {# Same ALPS 7-column grid as the coordinators' pages (base.html.twig), without their menu. #}
     <div class="l-wrap">
     <div class="l-wrap__content l-content">
     <header class="c-header u-border--bottom g-public-header" role="banner">
@@ -34,7 +34,7 @@
                 <ul class="c-secondary-nav__list">
                     <twig:Alps:LanguageChoice inList />
                     <twig:Alps:ThemeToggle />
-                    <twig:Alps:AccountLink :href="path('schedule')" :title="'Administration panel'|trans" >{# Icône « settings » d'ALPS #}<span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="gray" aria-hidden="true" focusable="false"><path d="M12.767 8.343c-0.735-1.272-0.293-2.903 0.986-3.643l-1.376-2.383c-0.393 0.23-0.85 0.363-1.338 0.363-1.47 0-2.662-1.2-2.662-2.68h-2.752c0.004 0.457-0.11 0.92-0.355 1.343-0.735 1.272-2.367 1.705-3.649 0.967l-1.376 2.383c0.396 0.225 0.739 0.555 0.983 0.977 0.733 1.27 0.294 2.897-0.98 3.64l1.376 2.383c0.392-0.228 0.847-0.359 1.332-0.359 1.466 0 2.654 1.192 2.662 2.665h2.752c-0.001-0.452 0.113-0.91 0.355-1.329 0.733-1.27 2.362-1.703 3.642-0.971l1.376-2.383c-0.393-0.225-0.734-0.554-0.977-0.974zM7 9.835c-1.566 0-2.835-1.269-2.835-2.835s1.269-2.835 2.835-2.835c1.566 0 2.835 1.269 2.835 2.835s-1.269 2.835-2.835 2.835z"/></svg></span>{{ 'Admin'|trans }}</twig:Alps:AccountLink>
+                    <twig:Alps:AccountLink :href="path('schedule')" :title="'Administration panel'|trans" >{# ALPS "settings" icon #}<span class="u-icon u-icon--xs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 14" fill="gray" aria-hidden="true" focusable="false"><path d="M12.767 8.343c-0.735-1.272-0.293-2.903 0.986-3.643l-1.376-2.383c-0.393 0.23-0.85 0.363-1.338 0.363-1.47 0-2.662-1.2-2.662-2.68h-2.752c0.004 0.457-0.11 0.92-0.355 1.343-0.735 1.272-2.367 1.705-3.649 0.967l-1.376 2.383c0.396 0.225 0.739 0.555 0.983 0.977 0.733 1.27 0.294 2.897-0.98 3.64l1.376 2.383c0.392-0.228 0.847-0.359 1.332-0.359 1.466 0 2.654 1.192 2.662 2.665h2.752c-0.001-0.452 0.113-0.91 0.355-1.329 0.733-1.27 2.362-1.703 3.642-0.971l1.376-2.383c-0.393-0.225-0.734-0.554-0.977-0.974zM7 9.835c-1.566 0-2.835-1.269-2.835-2.835s1.269-2.835 2.835-2.835c1.566 0 2.835 1.269 2.835 2.835s-1.269 2.835-2.835 2.835z"/></svg></span>{{ 'Admin'|trans }}</twig:Alps:AccountLink>
                 </ul>
             </nav>
             </div>
@@ -69,7 +69,7 @@
         </div>
     </footer>
     </div>
-    {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel. #}
+    {# ALPS's Sabbath column: the Church's symbol, as it is. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbath">
         <a class="l-sabbath__logo g-sabbath__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decorative: true} %}</a>
     </div>

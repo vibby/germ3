@@ -4,12 +4,12 @@ namespace App\Google;
 
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
-/** Client de l'API Google Sheets v4, avec le client HTTP de Symfony. */
+/** Google Sheets API v4 client, with Symfony's HTTP client. */
 final class GoogleSheetsClient implements SheetsClient
 {
     private const API = 'https://sheets.googleapis.com/v4/spreadsheets/';
 
-    /** Zone lue : largement assez pour 13 samedis et les lignes du culte. */
+    /** Area read: plenty for 13 Saturdays and the service rows. */
     private const RANGE = 'A1:AZ200';
 
     public function __construct(
@@ -61,7 +61,7 @@ final class GoogleSheetsClient implements SheetsClient
         return [
             'sheetId' => (int) ($sheet['properties']['sheetId'] ?? 0),
             'title' => (string) $sheet['properties']['title'],
-            'fusions' => $merges,
+            'merges' => $merges,
         ];
     }
 

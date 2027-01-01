@@ -4,26 +4,26 @@ namespace App\Telegram;
 
 use App\Settings\Settings;
 
-/** Le bot Telegram du planning, saisi dans les paramètres. */
+/** The schedule's Telegram bot, entered in the settings. */
 final class TelegramSettings
 {
     public function __construct(private readonly Settings $settings)
     {
     }
 
-    /** Jeton donné par @BotFather. */
+    /** Token given by @BotFather. */
     public function token(): string
     {
         return $this->settings->read('telegram_jeton') ?? '';
     }
 
-    /** Nom du bot, sans @ (« germ_planning_bot »), lu chez Telegram. */
+    /** Bot name, without @ ("germ_planning_bot"), read from Telegram. */
     public function botName(): string
     {
         return $this->settings->read('telegram_bot') ?? '';
     }
 
-    /** Envoyé par Telegram avec chaque notification, pour prouver qu'elle vient de lui. */
+    /** Sent by Telegram with each notification, to prove it comes from it. */
     public function webhookSecret(): string
     {
         return $this->settings->read('telegram_secret_webhook') ?? '';
@@ -34,7 +34,7 @@ final class TelegramSettings
         return '' !== $this->token() && '' !== $this->botName() && '' !== $this->webhookSecret();
     }
 
-    /** Lien qui ouvre le bot et lui transmet ce jeton (« /start jeton »). */
+    /** Link that opens the bot and passes it this token ("/start token"). */
     public function startLink(string $token): string
     {
         return sprintf('https://t.me/%s?start=%s', $this->botName(), $token);

@@ -2,7 +2,7 @@
 
 namespace App\Language;
 
-/** Un échec (service extérieur, fichier…), à montrer à la personne. Son texte se traduit (voir AvecMessage). */
+/** A failure (external service, file…), to show to the person. Its text is translated (see HasMessage). */
 final class Failure extends \RuntimeException
 {
     use HasMessage;

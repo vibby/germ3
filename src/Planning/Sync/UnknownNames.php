@@ -11,7 +11,7 @@ use App\Repository\AssignmentRepository;
 use App\Repository\PersonRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
-/** Les noms lus dans le Sheet qui ne correspondent à personne de connu, et leur résolution. */
+/** The names read in the Sheet that match nobody known, and how they are resolved. */
 final class UnknownNames
 {
     public function __construct(
@@ -39,8 +39,8 @@ final class UnknownNames
     }
 
     /**
-     * Crée la personne. Elle reçoit les postes qu'elle tient déjà dans le
-     * planning, ou garde ces places sans les postes.
+     * Creates the person. They receive the positions they already hold in the
+     * schedule, or keep these slots without the positions.
      */
     public function create(string $name, bool $withDuties = true): \App\Entity\Person
     {
@@ -58,8 +58,8 @@ final class UnknownNames
     }
 
     /**
-     * Le nom devient une autre orthographe de la personne. Elle reçoit les postes
-     * tenus sous ce nom, ou garde ces places sans les postes.
+     * The name becomes another spelling of the person. They receive the
+     * positions held under this name, or keep these slots without the positions.
      */
     public function associate(string $name, \App\Entity\Person $person, bool $withDuties): void
     {
@@ -76,10 +76,10 @@ final class UnknownNames
     }
 
     /**
-     * Ce texte du Sheet n'est pas une personne (« Baptême », une assemblée…) :
-     * ses places l'affichent tel quel, et il restera un texte aux prochains imports.
+     * This Sheet text is not a person ("Baptême", an assembly…): its slots
+     * show it as it is, and it will stay a text on the next imports.
      *
-     * @return int le nombre de places concernées
+     * @return int the number of slots concerned
      */
     public function keepAsText(string $name): int
     {
@@ -93,7 +93,7 @@ final class UnknownNames
         return \count($slots);
     }
 
-    /** @return non-empty-list<\App\Entity\Assignment> dans tous les trimestres */
+    /** @return non-empty-list<\App\Entity\Assignment> in every quarter */
     private function slots(string $name): array
     {
         $key = Text::key($name);

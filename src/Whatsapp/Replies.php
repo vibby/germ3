@@ -22,21 +22,21 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Comprend les réponses aux rappels : confirmation ou désistement.
+ * Understands the answers to reminders: confirmation or withdrawal.
  *
- * Seuls les boutons et quelques réponses courtes sont reconnus. Au moindre
- * doute, le message reste à lire par le responsable. Le Sheet n'est pas modifié.
- * Un désistement lance une demande de remplacement (voir Remplacements).
+ * Only the buttons and a few short answers are recognised. At the slightest
+ * doubt, the message is left for the coordinator to read. The Sheet is not changed.
+ * A withdrawal starts a replacement request (see Replacements).
  */
 final class Replies
 {
-    /** Boutons « réponse rapide » du modèle de rappel. */
+    /** "Quick reply" buttons of the reminder template. */
     public const BUTTON_YES = 'Je confirme';
     public const BUTTON_NO = 'Je ne suis plus disponible';
 
     /** Message entier, sans accents ni ponctuation. */
     private const YES = ['JE CONFIRME', 'OUI', 'OUI JE CONFIRME', 'OK', 'D ACCORD'];
-    /** Réponses au message des services du trimestre. */
+    /** Answers to the quarter's services message. */
     private const ALL_GOOD = ['TOUT EST BON', 'C EST BON', 'OUI', 'OK', 'D ACCORD', 'JE CONFIRME', 'PARFAIT', 'MERCI'];
 
     private const NO = ['JE NE SUIS PLUS DISPONIBLE', 'JE NE SUIS PAS DISPONIBLE', 'PLUS DISPONIBLE', 'JE NE PEUX PAS', 'JE PEUX PAS', 'NON', 'NON JE NE PEUX PAS'];
@@ -55,10 +55,10 @@ final class Replies
     }
 
     /**
-     * À appeler avant d'enregistrer le message.
+     * To call before saving the message.
      *
-     * @param bool             $quoted   le message répond à un message précis
-     * @param ?\App\Entity\SentMessage $reminder ce message, si c'est un de nos rappels
+     * @param bool                     $quoted   the message answers a specific message
+     * @param ?\App\Entity\SentMessage $reminder that message, if it is one of our reminders
      */
     public function handle(\App\Entity\ReceivedMessage $message, bool $quoted, ?\App\Entity\SentMessage $reminder): void
     {
@@ -74,22 +74,22 @@ final class Replies
         }
         $slots = $this->assignments->findBy(['person' => $person, 'date' => $day]);
         $prior = $this->received->lastReply($person, $day);
-        // Un « ok » isolé après une première réponse peut parler d'autre chose.
+        // A lone "ok" after a first answer may be about something else.
         if ([] === $slots || (null !== $prior && !$quoted && Status::Confirmed === $response)) {
             return;
         }
 
         $message->understand($response, $day);
-        // Meta peut livrer dans le désordre : la réponse écrite en dernier l'emporte.
+        // Meta may deliver out of order: the answer written last wins.
         if (null === $prior || $prior->getSentAt() <= $message->getSentAt()) {
             $this->apply($slots, $response);
         }
     }
 
     /**
-     * « Tout est bon », en réponse au message des services du trimestre : toutes
-     * les places à venir de la personne, ce trimestre, sont confirmées. Un autre
-     * texte reste à lire par le responsable.
+     * "Tout est bon", in answer to the quarter's services message: all the
+     * person's upcoming slots, this quarter, are confirmed. Another text is
+     * left for the coordinator to read.
      */
     public function allGood(\App\Entity\ReceivedMessage $message, \App\Entity\SentMessage $sending): void
     {
@@ -104,9 +104,9 @@ final class Replies
     }
 
     /**
-     * Confirme les places à venir, encore planifiées, du trimestre de ce message des services.
+     * Confirms the upcoming slots, still planned, of this services message's quarter.
      *
-     * @return list<\App\Entity\Assignment> les places confirmées, par date
+     * @return list<\App\Entity\Assignment> the slots confirmed, by date
      */
     public function confirmQuarter(\App\Entity\SentMessage $sending): array
     {
@@ -128,10 +128,10 @@ final class Replies
     }
 
     /**
-     * Après une nouvelle réponse sur la page des disponibilités : un samedi à venir où
-     * la personne est placée mais plus disponible vaut désistement.
+     * After a new answer on the availability page: an upcoming Saturday where
+     * the person is placed but no longer available counts as a withdrawal.
      *
-     * @return int nombre de jours libérés
+     * @return int number of days freed
      */
     public function withdrawUnavailable(\App\Entity\Person $person, QuarterPeriod $period): int
     {
@@ -154,7 +154,7 @@ final class Replies
         return \count($byDay);
     }
 
-    /** Une réponse courte (oui, non, tout est bon…), même si elle n'a rien changé : ce n'est pas un message à qui répondre. */
+    /** A short answer (yes, no, all good…), even if it changed nothing: it is not a message to answer. */
     public static function isShortReply(string $text): bool
     {
         $key = trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', Text::key($text)));
@@ -173,7 +173,7 @@ final class Replies
         };
     }
 
-    /** Sans rappel cité, il faut un seul samedi possible et un numéro qui n'est pas partagé. */
+    /** Without a quoted reminder, there must be a single possible Saturday and a number that is not shared. */
     private function onlyRemindedDay(\App\Entity\ReceivedMessage $message, \DateTimeImmutable $today): ?\DateTimeImmutable
     {
         $number = $message->getPhone() ?? $message->getPerson()->getPhone();
@@ -186,10 +186,10 @@ final class Replies
     }
 
     /**
-     * Confirmation ou désistement. Un désistement libère la place, prévient le
-     * responsable et demande un remplaçant. Le flush est à faire par l'appelant.
+     * Confirmation or withdrawal. A withdrawal frees the slot, tells the
+     * coordinator and asks for a replacement. The flush is up to the caller.
      *
-     * @param non-empty-list<\App\Entity\Assignment> $slots de la même personne, le même jour
+     * @param non-empty-list<\App\Entity\Assignment> $slots of the same person, on the same day
      */
     public function apply(array $slots, Status $response): void
     {
@@ -213,7 +213,7 @@ final class Replies
                 try {
                     $reached += $this->replacements->request($slot);
                 } catch (\Throwable $e) {
-                    // La réception du message ne doit pas échouer.
+                    // Receiving the message must not fail.
                     $this->logger->warning('Demande de remplacement non envoyée : {erreur}', ['error' => $e->getMessage()]);
                 }
             }

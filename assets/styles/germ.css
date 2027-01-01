@@ -1,12 +1,12 @@
 /*
- * germ, au-dessus du design system ALPS (thème campfire, chargé avant ce
- * fichier). ALPS donne la typographie, les couleurs, l'en-tête, les boutons et
- * les utilitaires u-* ; germ ajoute ce qu'il n'a pas, sous forme de composants
- * (templates/components) qui portent les classes g-*.
+ * germ, on top of the ALPS design system (campfire theme, loaded before this
+ * file). ALPS gives the typography, the colours, the header, the buttons and
+ * the u-* utilities; germ adds what it lacks, as components
+ * (templates/components) that carry the g-* classes.
  */
 :root{color-scheme:only light}
 
-/* ---------- Jetons : les couleurs du thème campfire d'ALPS ---------- */
+/* ---------- Tokens: the colours of ALPS's campfire theme ---------- */
 :root{
   --g-ink:#361300;      /* u-theme--color--darker */
   --g-brown:#6f2727;       /* liens, accents */
@@ -22,7 +22,7 @@
   --g-pending:#b45309;
   --g-error:#c00;
   --g-space:1rem;
-  --g-page:#fff;          /* fond de la page */
+  --g-page:#fff;          /* page background */
   --g-surface:#fff;       /* sections, cartes */
   --g-hover:#fcfaf8;
   --g-symbol:#6f2727;
@@ -33,7 +33,7 @@
   --g-link-telegram:#2a6496;
 }
 
-/* ---------- Thème sombre : u-theme--dark d'ALPS, posé sur body selon le système (_theme_sombre.html.twig) ---------- */
+/* ---------- Dark theme: ALPS's u-theme--dark, put on body according to the system (_dark_theme.html.twig) ---------- */
 .u-theme--dark{
   --g-ink:#f6e3d6;
   --g-brown:#ffa06c;
@@ -68,14 +68,14 @@ body.u-theme--dark{background:var(--g-page);color:var(--g-text)}
 .u-theme--campfire .u-theme--dark .u-color--error{color:var(--g-error)}
 .u-theme--campfire .u-theme--dark input[type=email],.u-theme--campfire .u-theme--dark input[type=number],.u-theme--campfire .u-theme--dark input[type=password],.u-theme--campfire .u-theme--dark input[type=search],.u-theme--campfire .u-theme--dark input[type=text],.u-theme--campfire .u-theme--dark input[type=url],.u-theme--campfire .u-theme--dark input[type=tel],.u-theme--campfire .u-theme--dark input[type=date],.u-theme--campfire .u-theme--dark textarea,.u-theme--campfire .u-theme--dark select{background-color:var(--g-surface);border-color:#8a7d75;color:var(--g-text)}
 .u-theme--dark ::placeholder{color:var(--g-gray-light)}
-/* Bandeau et pied des pages publiques : déjà sombres, un peu plus profonds. */
+/* Banner and footer of the public pages: already dark, a little deeper. */
 .u-theme--dark .u-theme--background-color--darker{background-color:#2a0f00!important}
 .u-theme--dark .g-table tbody tr:hover{background:var(--g-hover)}
 .u-theme--dark .g-phone{box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 2px #555}
-/* Le faux téléphone garde son écran clair : ses couleurs ne suivent pas le thème. */
+/* The fake phone keeps its light screen: its colours do not follow the theme. */
 .u-theme--dark .g-phone{--g-ink:#361300;--g-orange:#cd4900;--g-peach:#fff1e9}
 .u-theme--dark .g-phone__screen{color:#222}
-/* ALPS colore tout <button> en mode sombre : les boutons de germ qui n'en ont pas l'air gardent leur style. */
+/* ALPS colours every <button> in dark mode: germ's buttons that do not look like buttons keep their style. */
 .u-theme--campfire .u-theme--dark .g-steps .g-steps__button,.u-theme--campfire .u-theme--dark .g-steps .g-steps__button:hover{background:transparent;border-color:transparent;color:inherit}
 .u-theme--campfire .u-theme--dark button.g-link,.u-theme--campfire .u-theme--dark button.g-link:hover{background:none;border:0;color:var(--g-brown)}
 .u-theme--campfire .u-theme--dark .c-header .g-menu-button button,.u-theme--campfire .u-theme--dark .c-header .g-menu-button button:hover{background:none;border:0;color:var(--g-brown)}
@@ -87,13 +87,13 @@ body.u-theme--dark{background:var(--g-page);color:var(--g-text)}
 .u-theme--campfire .u-theme--dark tr:nth-child(even){background-color:var(--g-hover)}
 
 /* ---------- Corrections d'ALPS hors de ses composants ---------- */
-/* ALPS retire le soulignement et la couleur des liens. */
+/* ALPS removes the underline and the colour of links. */
 main a:not(.o-button):not(.g-brand):not(.c-secondary-nav__link):not(.c-subnav__link){color:var(--g-brown);text-decoration:underline}
-/* ALPS masque les cases à cocher natives sans les redessiner. */
+/* ALPS hides native checkboxes without redrawing them. */
 input[type=checkbox],input[type=radio]{-webkit-appearance:auto;appearance:auto;accent-color:var(--g-brown)}
 :focus-visible{outline:2px solid var(--g-orange);outline-offset:2px}
 summary{cursor:pointer}
-/* Adresses et identifiants longs : coupés plutôt que de déborder sur téléphone. */
+/* Long addresses and ids: broken rather than overflowing on phones. */
 code{overflow-wrap:anywhere}
 button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 
@@ -110,18 +110,18 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-help{font-size:.875rem;color:var(--g-gray)}
 
 /* ---------- Mise en page ALPS en 7 colonnes (l-wrap) ---------- */
-/* Le contenu occupe 6 colonnes (l-wrap__content), la colonne du sabbat la 7e. La gouttière suit celle d'ALPS. */
+/* The content takes 6 columns (l-wrap__content), the Sabbath column the 7th. The gutter follows ALPS's. */
 :root{--g-gutter:.9375rem}
 @media (min-width:901px){:root{--g-gutter:1.25rem}}
 .g-content{display:block;padding:2.5rem var(--g-gutter)}
 .g-content:has(.g-header){padding-top:0}
-/* Colonne du sabbat : le symbole de l'Église, tel quel, suit le défilement. */
+/* Sabbath column: the Church's symbol, as it is, follows the scrolling. */
 .g-sabbath__logo{position:sticky;top:0;color:var(--g-symbol)}
 .g-sabbath__logo svg{display:block;width:100%;height:auto}
 .u-theme--dark .g-sabbath__logo{color:#fff}
 
-/* ---------- En-tête du site (organisme c-header d'ALPS) ---------- */
-/* Marque : la feuille germ ; le symbole de l'Église est dans la colonne du sabbat. */
+/* ---------- Site header (ALPS's c-header organism) ---------- */
+/* Mark: germ's leaf; the Church's symbol is in the Sabbath column. */
 .g-brand{display:inline-flex;align-items:center;gap:10px;font:400 1.375rem/1 "Noto Serif",Georgia,serif;color:var(--g-ink)}
 .g-brand svg{width:34px;height:auto;color:var(--g-symbol);flex:none}
 .g-brand-germ{display:inline-flex;align-items:center;gap:6px;padding-left:10px;border-left:1px solid var(--g-rule)}
@@ -129,13 +129,13 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .c-header .g-brand{flex-direction:column;align-items:flex-start;gap:4px}
 .c-header .g-brand-germ{padding-left:0;border-left:0;font-size:1.75rem}
 .g-brand-subtitle{font:600 .6875rem/1 "Noto Sans",Helvetica,Arial,sans-serif;letter-spacing:1px;text-transform:uppercase;color:var(--g-gray)}
-/* Sur grand écran, la bande de la navigation secondaire d'ALPS recouvre les liens de la principale : les clics la traversent, sauf sur ses propres liens. */
+/* On a large screen, the band of ALPS's secondary navigation covers the primary one's links: clicks go through it, except on its own links. */
 .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav,.c-header__nav-secondary .c-secondary-nav__list{pointer-events:none}
 .c-header__nav-secondary .c-secondary-nav__list-item{pointer-events:auto}
 /*
- * Navigation principale, d'une seule ligne chez ALPS : elle débordait de l'écran, ou passait sous les liens du compte.
- * Dès 501 px elle passe à la ligne ; de 901 à 1299 px elle va sous le logo (comme ALPS de 701 à 900 px) ;
- * dès 1300 px, à côté du logo, sous les liens du compte, elle va jusqu'au bord droit.
+ * Primary navigation, on a single line in ALPS: it overflowed the screen, or went under the account links.
+ * From 501 px it wraps; from 901 to 1299 px it goes under the logo (like ALPS from 701 to 900 px);
+ * from 1300 px, next to the logo, under the account links, it goes up to the right edge.
  */
 @media (min-width:501px){
   .c-header__nav-primary .c-primary-nav{width:100%}
@@ -150,19 +150,19 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
   .c-header__nav-primary .c-primary-nav__list{justify-content:flex-end}
   .c-header__nav-primary .c-primary-nav__list-item:last-child .c-primary-nav__link{padding-right:0}
 }
-/* Téléphone (sous 501 px, où ALPS masque la navigation principale) : le bouton « Menu » ouvre le tiroir ; sans JavaScript, la liste reste affichée. */
+/* Phone (under 501 px, where ALPS hides the primary navigation): the "Menu" button opens the drawer; without JavaScript, the list stays shown. */
 .c-header .c-header__nav-secondary .g-menu-button.is-priority{display:none}
 .g-person-icon{flex:none;margin-right:.35em;vertical-align:-.1em}
 .g-menu-icon{flex:none;margin-right:.4em;vertical-align:-.1em}
 .g-logout-icon{flex:none;margin-right:.35em;vertical-align:-.15em}
-/* Sur un téléphone, la langue et la sortie restent des icônes : leurs libellés feraient passer la ligne à deux. */
+/* On a phone, the language and logout stay icons: their labels would make the line wrap onto two. */
 @media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link span.g-logout-label,.c-header__nav-secondary .c-secondary-nav__link span.g-narrow-label{margin:0;position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .c-header .g-menu-button button,.c-header .g-menu-button button:hover{background:none;border:0;color:var(--g-ink);cursor:pointer;font-weight:700;text-transform:uppercase;padding:.625rem .41667rem;min-height:44px}
 @media (max-width:500px){
   .g-js .c-header .c-header__nav-secondary .g-menu-button.is-priority{display:flex}
   .body:not(.g-js) .c-header__nav-primary .c-primary-nav{display:block;width:100%}
   .body:not(.g-js) .c-primary-nav__list-item{display:inline-block}
-  /* ALPS replie ces liens vers le haut (wrap-reverse, hauteur fixe) : un lien de trop passait sur le logo. */
+  /* ALPS folds these links upwards (wrap-reverse, fixed height): one link too many went over the logo. */
   .c-header__nav-secondary,.c-header__nav-secondary .c-secondary-nav__list{height:auto}
   .c-header__nav-secondary .c-secondary-nav__list{flex-wrap:wrap;column-gap:.25rem}
 }
@@ -183,7 +183,7 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-footer .c-footer__legal{position:static;display:block;margin:0;opacity:.9}
 
 /* ---------- Composants ---------- */
-/* <twig:EnTete> : bandeau c-page-header__simple d'ALPS, d'un bord à l'autre de la colonne de contenu, puis la barre du fil d'Ariane et des actions. */
+/* <twig:PageHeader>: ALPS's c-page-header__simple banner, from one edge of the content column to the other, then the bar of the breadcrumb and the actions. */
 .g-header{margin:0 calc(-1 * var(--g-gutter));padding:2.5rem var(--g-gutter) 1.5rem}
 .g-header .c-page-header__simple--inner{min-height:0;gap:.5rem}
 .g-header__text>*{margin:0}
@@ -196,7 +196,7 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .c-breadcrumbs{padding:0}
 .c-breadcrumbs__list{display:flex;flex-wrap:wrap;gap:.375rem;list-style:none;margin:0;padding:0}
 .c-breadcrumbs__list-item span[aria-hidden]{margin-right:.375rem}
-/* Pages publiques (public.html.twig) : même grille, en-tête sans menu, grand bandeau. */
+/* Public pages (public.html.twig): same grid, header without a menu, large banner. */
 .g-public-header .c-header--inner{flex-direction:row;align-items:center;flex-wrap:wrap;gap:.75rem}
 .g-public-header .g-brand{flex-direction:column;align-items:flex-start;gap:4px}
 .g-public-header .g-brand-germ{padding-left:0;border-left:0;font-size:1.75rem}
@@ -206,12 +206,12 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-content__public{padding-top:2.5rem}
 .g-footer .g-row{list-style:none;margin:0;padding:0}
 .g-footer p{margin:0}
-/* Pages sans menu (connexion, invitation) : l'en-tête de page reste sobre, dans le cadre. */
+/* Pages without a menu (login, invitation): the page header stays plain, inside the frame. */
 .g-frame .g-header{margin:0;padding:0;background:none!important}
 .g-frame .g-header h1{color:var(--g-ink)!important}
 .g-frame .g-header__intro{color:var(--g-gray)}
 
-/* <twig:Section> : le bloc encadré de chaque page. */
+/* <twig:Section>: each page's framed block. */
 .g-section{border:1px solid var(--g-rule);background:var(--g-surface);padding:1.25rem}
 .g-section.is-warning{border-left:4px solid var(--g-pending)}
 .g-section.is-danger{border-color:var(--g-error)}
@@ -220,7 +220,7 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-section__intro{margin:-.25rem 0 1rem}
 @media (max-width:640px){.g-section{padding:1rem}}
 
-/* <twig:Accordeon> : partie repliable d'une section. */
+/* <twig:Accordion>: collapsible part of a section. */
 .g-accordion{border-top:1px solid var(--g-rule-soft)}
 .g-accordion:last-child{border-bottom:1px solid var(--g-rule-soft)}
 .g-accordion__title{display:flex;align-items:center;gap:.75rem;padding:.75rem 0;font-weight:700;font-size:.9375rem;list-style:none}
@@ -230,7 +230,7 @@ button:disabled,.o-button[disabled]{opacity:.5;cursor:not-allowed}
 .g-accordion__title>span:first-child{flex:1}
 .g-accordion__content{padding:0 0 1rem 1.25rem;font-size:.9375rem}
 
-/* <twig:Alerte> et messages flash. */
+/* <twig:Alert> and flash messages. */
 .g-flash{padding:.75rem 1rem;border-left:4px solid var(--g-brown);background:var(--g-background)}
 .g-flash>*{margin:0}
 .g-flash>*+*{margin-top:.5rem}
@@ -246,12 +246,12 @@ main>.g-flash{margin-bottom:1.25rem}
 .g-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
 fieldset.g-field{border:0;padding:0;margin:0}
 
-/* <twig:Actions> et boutons. */
+/* <twig:Actions> and buttons. */
 .g-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
 .g-actions .o-button,.g-row .o-button{margin:0}
 .g-button--danger{color:var(--g-error)!important;border-color:var(--g-error)!important}
 .g-button--danger:hover{background:var(--g-error)!important;color:#fff!important}
-/* Bouton qui se présente comme un lien. */
+/* Button that looks like a link. */
 .g-link,body button.g-link,body button.g-link:hover,body button.g-link:focus{background:none;border:0;padding:0 .25rem;color:var(--g-brown);text-decoration:underline;cursor:pointer;font:inherit;text-transform:none;letter-spacing:normal;min-height:0;box-shadow:none}
 
 /* <twig:Pastille> */
@@ -260,7 +260,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-pill.is-pending,.g-pill.is-warning{border-color:var(--g-pending);color:var(--g-pending)}
 .g-pill.is-empty,.g-pill.is-error{border-color:var(--g-error);color:var(--g-error)}
 .g-pill.is-accent{border-color:var(--g-orange);color:var(--g-orange)}
-/* Ancien nom, gardé pour les boutons de modèles WhatsApp. */
+/* Old name, kept for the WhatsApp template buttons. */
 .g-badge{display:inline-block;padding:0 6px;border:1px solid var(--g-pending);color:var(--g-pending);font-size:.75rem;font-weight:700}
 
 /* <twig:Vide> */
@@ -275,7 +275,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-card__title{font-size:1.0625rem;font-weight:700;margin:0}
 .g-cards-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr))}
 
-/* Bloc de texte cité : modèle de message, adresse à copier. */
+/* Quoted block of text: message template, address to copy. */
 .g-quote{margin:0;padding:.75rem 1rem;background:var(--g-background);white-space:pre-line}
 .g-copy{display:flex;gap:.5rem;align-items:stretch}
 .g-copy input{flex:1;font-family:monospace;font-size:.875rem}
@@ -286,7 +286,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-table thead th{font-size:.75rem;letter-spacing:.04em;text-transform:uppercase;color:var(--g-gray)}
 .g-table tbody tr:hover{background:var(--g-hover)}
 .g-scroll{overflow-x:auto}
-/* Téléphone : chaque ligne d'un tableau .g-cards devient une carte ; chaque cellule rappelle sa colonne (data-label). */
+/* Phone: each row of a .g-cards table becomes a card; each cell recalls its column (data-label). */
 @media (max-width:640px){
   .g-scroll{overflow-x:visible}
   .g-cards{min-width:0!important}
@@ -303,7 +303,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 }
 
 /* ---------- Pages ---------- */
-/* Planning : une personne à une place, avec son état. */
+/* Schedule: a person in a slot, with their state. */
 .g-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border:1px solid var(--g-rule);font-size:.875rem;white-space:nowrap}
 .g-chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
 .g-chip.is-ok svg{color:var(--g-ok)}
@@ -311,33 +311,33 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-chip.is-empty{border-style:dashed;border-color:var(--g-error);color:var(--g-error);font-weight:700}
 .g-badge{display:inline-block;padding:0 6px;border:1px solid var(--g-pending);color:var(--g-pending);font-size:.75rem;font-weight:700}
 
-/* Messages WhatsApp, présentés comme une conversation. */
+/* WhatsApp messages, shown as a conversation. */
 .g-chat{display:flex;flex-direction:column;gap:.5rem;padding:1rem;background:var(--g-background)}
 .g-bubble{max-width:300px;padding:10px 12px;border:1px solid var(--g-rule);border-radius:12px;background:var(--g-surface);white-space:pre-line}
 .g-bubble.is-out{align-self:flex-end;background:var(--g-bubble-sent)}
 .g-bubble time{display:block;text-align:right;color:var(--g-gray-light);font-size:.75rem}
 .g-replies{display:flex;gap:6px;margin-top:.5rem}
 
-/* Case à cocher sur toute une ligne. */
+/* Checkbox across a whole row. */
 .g-check{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid var(--g-rule)}
 .g-check input{width:22px;height:22px;margin:0}
 
-/* Un des trois choix d'un samedi (page des disponibilités). */
+/* One of the three choices of a Saturday (availability page). */
 .g-choice{display:inline-flex;align-items:center;gap:.375rem;padding:.375rem .75rem;border:1px solid var(--g-rule);cursor:pointer}
 .g-choice:has(input:checked){border-color:var(--g-brown);background:var(--g-peach)}
-/* « E-mail » ne se coupe pas au trait d'union. */
+/* "E-mail" does not break at the hyphen. */
 .g-choice__name{white-space:nowrap}
-/* Le canal, puis son aide en dessous (« à camille@example.org »). */
+/* The channel, then its help below ("to camille@example.org"). */
 .g-choice__text{display:flex;flex-direction:column;align-items:flex-start}
 .g-choice__text .g-help{margin:0;overflow-wrap:anywhere}
 @media (max-width:640px){.g-three-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:.375rem;width:100%;align-items:stretch}.g-three-choices .g-choice{justify-content:center;text-align:center;font-size:.875rem;padding:.5rem .25rem;flex-direction:column}}
 
-/* Cartes ou cases en grille, autant de colonnes que la largeur permet. */
+/* Cards or boxes in a grid, as many columns as the width allows. */
 .g-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1rem}
-/* Grande feuille du bandeau des pages publiques. */
+/* Large leaf of the public pages' banner. */
 #bandeau .germ-marque{width:12rem;--germ-tige:#ffa06c}
 
-/* Planning : une semaine par bloc repliable ; jamais d'ascenseur horizontal. */
+/* Schedule: one week per collapsible block; never a horizontal scrollbar. */
 .g-dot{display:inline-block;width:.625rem;height:.625rem;border-radius:50%;background:var(--g-ok);vertical-align:middle}
 .g-dot.is-wait{background:var(--g-pending)}
 .g-dot.is-empty{background:var(--g-surface);border:2px solid var(--g-error)}
@@ -361,7 +361,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
   .g-week__date{min-width:0}
 }
 
-/* Proposition de remplissage : une carte par date. */
+/* Fill proposal: one card per date. */
 .g-proposals{display:grid;gap:1rem;grid-template-columns:repeat(auto-fill,minmax(20rem,1fr));margin:1rem 0}
 .g-proposal{border:1px solid var(--g-rule);background:var(--g-surface);padding:1rem;display:grid;gap:.5rem;align-content:start}
 .g-proposal__date{font-size:1.0625rem;font-weight:700;margin:0}
@@ -373,7 +373,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-proposal select{width:100%}
 .g-proposal select.is-empty{border-color:var(--g-error)}
 
-/* Liste d'éléments à traiter (« À vérifier »…). */
+/* List of items to handle ("To check"…). */
 .g-list{list-style:none;margin:0;padding:0}
 .g-list__item{padding:.75rem 0;border-top:1px solid var(--g-rule-soft);display:flex;flex-direction:column;gap:.5rem;font-size:.9375rem}
 .g-list__item:first-child{border-top:0;padding-top:0}
@@ -386,44 +386,44 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-week{margin:0}
 .g-row--tight{gap:.375rem}
 .g-subtitle{font-size:.875rem;font-weight:700;margin:.5rem 0 0}
-/* Case à cocher sur toute une ligne. */
+/* Checkbox across a whole row. */
 .g-check{display:flex;align-items:center;gap:.75rem;min-height:48px;border-bottom:1px solid var(--g-rule-soft)}
 .g-check:last-child{border-bottom:0}
 .g-check input{width:22px;height:22px;margin:0;flex:none}
 .g-wrap{overflow-wrap:anywhere}
-/* Messages reçus. */
+/* Messages received. */
 .g-messages{display:flex;flex-direction:column;border:1px solid var(--g-rule);background:var(--g-surface)}
 .g-message{padding:.75rem 1rem;border-top:1px solid var(--g-rule-soft);display:flex;flex-direction:column;gap:.375rem;font-size:.9375rem}
 .g-message:first-child{border-top:0}
 .g-message__text{margin:0;white-space:pre-line;overflow-wrap:anywhere}
-/* Une personne à rappeler. */
+/* A person to remind. */
 .g-reminder{display:flex;gap:.75rem;align-items:flex-start;padding:.75rem 0;border-bottom:1px solid var(--g-rule-soft);cursor:pointer}
 .g-reminder input{width:20px;height:20px;margin:.125rem 0 0;flex:none}
 .g-reminder__text{display:flex;flex-direction:column;gap:.25rem}
 .u-flex--justify-end{justify-content:flex-end}
-/* Une ligne de réponse par samedi. */
+/* One row of answers per Saturday. */
 .g-saturday{border:0;margin:0;padding:.75rem 0;border-bottom:1px solid var(--g-rule-soft);display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:center;justify-content:space-between}
 .g-saturday__date{font-weight:700}
 .g-code{display:block;padding:.5rem .75rem;background:var(--g-background);border:1px solid var(--g-rule-soft);font-size:.8125rem;overflow-wrap:anywhere}
 .g-errors{margin:0;padding-left:1.25rem;color:var(--g-error);font-size:.9375rem}
 .g-section .g-subtitle{margin-top:1rem;text-transform:uppercase;letter-spacing:.04em;color:var(--g-gray);font-size:.75rem}
-/* Bouton de validation toujours visible au bas d'un long formulaire. */
+/* Submit button always visible at the bottom of a long form. */
 .g-actions--sticky{position:sticky;bottom:0;z-index:2;padding:.75rem 0;background:linear-gradient(to top,var(--g-page) 70%,transparent)}
 .g-proposal__event{color:var(--g-gray)}
 /* Pages sans menu (connexion, mot de passe, invitation). */
 .g-frame{max-width:28rem;margin:3rem auto 0;display:flex;flex-direction:column;gap:1.25rem}
 .g-frame>*{margin:0}
 .g-frame .g-brand{align-self:flex-start}
-/* Une place qui porte un texte du Sheet (« Baptême »…) et non une personne. */
+/* A slot that carries a Sheet text ("Baptême"…) and not a person. */
 .g-chip.is-note{border-color:var(--g-rule);background:var(--g-background);color:var(--g-gray);font-style:italic;white-space:normal}
 .g-dot.is-note{background:var(--g-rule)}
-/* Un nom inconnu : la coche des rôles vaut pour les deux choix qui suivent. */
+/* An unknown name: the roles tick applies to the two choices that follow. */
 .g-unknown__choice{flex-direction:column;align-items:flex-start;gap:.5rem}
 .g-unknown__roles{display:flex;align-items:center;gap:.5rem;padding:.375rem .625rem;background:var(--g-background);border-left:3px solid var(--g-orange)}
 .g-unknown__roles input{width:18px;height:18px;margin:0}
 .g-unknown__text{padding-top:.5rem;border-top:1px dashed var(--g-rule-soft);width:100%}
 
-/* ---------- Page d'accueil : démonstration sur un faux téléphone ---------- */
+/* ---------- Home page: demo on a fake phone ---------- */
 .g-demo{display:grid;gap:2rem;align-items:start}
 @media (min-width:56em){.g-demo{grid-template-columns:auto 1fr}.g-phone{position:sticky;top:1rem}}
 .g-phone{width:316px;max-width:100%;margin-inline:auto;padding:12px 8px;border-radius:44px;background:#1d1d1f;box-shadow:0 20px 50px rgba(54,19,0,.25),inset 0 0 0 2px #444}
@@ -473,7 +473,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 @media (prefers-reduced-motion:reduce){.g-phone__bubble,.g-phone__finger--tap,.g-phone__finger--tap::after{animation:none}}
 .g-steps{list-style:none;margin:0 0 1rem;padding:0;display:grid;gap:.5rem}
 .g-steps .g-steps__button,.g-steps .g-steps__button:hover,.g-steps .g-steps__button:focus{all:unset;box-sizing:border-box;display:grid;grid-template-columns:2.2rem 1fr;column-gap:.6rem;width:100%;padding:.8rem;border:0;border-radius:6px;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer}
-/* Fond et cadre sur le li, pas sur le bouton : le mode sombre forcé de certains navigateurs ne fonce pas le fond des boutons. */
+/* Background and frame on the li, not on the button: some browsers' forced dark mode does not darken buttons' background. */
 .g-steps>li{border:1px solid var(--g-rule);border-radius:6px;background:var(--g-surface)}
 .g-steps>li:hover{border-color:var(--g-orange)}
 .g-steps>li[aria-current]{border-color:var(--g-orange);background:var(--g-peach)}
@@ -485,7 +485,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-steps .g-steps__title{text-transform:none;font-size:1.05em;color:var(--g-ink)}
 .g-steps .g-steps__text{color:var(--g-gray);text-transform:none;font-weight:400}
 @media (max-width:55.99em){.g-steps__text{display:none}.g-steps [aria-current] .g-steps__text{display:block}}
-/* Messages de l'assistant : aperçu par canal et état sur chaque canal. */
+/* The assistant's messages: preview per channel and state on each channel. */
 .g-previews{align-items:start}
 .g-stack--tight{gap:.5rem}
 .g-preview{border:1px solid var(--g-rule);background:var(--g-surface);padding:1rem;min-height:100%}
@@ -502,7 +502,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-status-list li:last-child{border-bottom:0;padding-bottom:0}
 .g-channel-status{display:flex;gap:.5rem;align-items:baseline}
 .g-channel-status .g-pill{flex:none}
-/* Page publique : le formulaire d'inscription, mis en avant. */
+/* Public page: the sign-up form, highlighted. */
 .g-join{display:grid;grid-template-columns:1fr minmax(0,26rem);gap:2rem;align-items:center;padding:2.5rem;background:var(--g-peach);border-left:6px solid var(--g-orange);scroll-margin-top:1rem}
 .g-join{margin-top:2.5rem}
 .g-join .g-join__steps{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.6rem;counter-reset:etape}
@@ -511,33 +511,33 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-join__card{display:flex;flex-direction:column;gap:1rem;padding:1.5rem;background:var(--g-surface);border-top:4px solid var(--g-orange);box-shadow:0 10px 30px rgba(54,19,0,.12)}
 @media (max-width:55.99em){.g-join{grid-template-columns:1fr;padding:1.5rem 1rem;gap:1.25rem}}
 
-/* Un champ court et son bouton, sur une ligne (départements de la page Postes). */
+/* A short field and its button, on one line (departments on the Positions page). */
 .g-short-input{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
 .g-short-input input[type=text]{flex:1 1 12rem;max-width:22rem;width:auto}
 
-/* Carte des personnes (Leaflet). */
+/* People map (Leaflet). */
 .g-map__canvas{height:min(70vh,36rem);border:1px solid var(--g-rule);border-radius:.25rem;margin:.5rem 0;z-index:0}
 .g-map__canvas .leaflet-popup-content{font-family:"Noto Sans","Helvetica","Arial",sans-serif;font-size:.9rem;line-height:1.35}
 .g-map__list{margin:1rem 0}
 .g-map__list summary{cursor:pointer}
 .u-theme--dark .g-map__canvas .leaflet-tile-pane{filter:brightness(.8) contrast(1.1)}
-/* L'église : une croix foncée détourée de blanc, lisible sur tous les fonds. */
+/* The church: a dark cross outlined in white, readable on every background. */
 .g-map__church{background:none;border:0}
 .g-map__church svg{fill:#3b1d0f;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #fff)}
 .g-map__cross{fill:currentColor;vertical-align:-2px}
 .g-map__pill{display:inline-block;width:.75rem;height:.75rem;border-radius:50%;background:var(--g-brown);border:2px solid #fff;box-shadow:0 0 0 1px var(--g-rule);vertical-align:-1px}
-/* Liste / Carte : deux onglets au-dessus des filtres. */
+/* List / Map: two tabs above the filters. */
 .g-views{display:flex;gap:1.25rem;border-bottom:1px solid var(--g-rule);margin:0 0 1rem}
 .g-views a{padding:.35rem 0;text-decoration:none;border-bottom:3px solid transparent;margin-bottom:-1px;font-weight:600}
 .g-views a[aria-current="page"]{border-bottom-color:var(--g-brown);color:inherit}
-/* La bulle reste blanche (Leaflet) : ses liens gardent la couleur du thème clair. */
+/* The bubble stays white (Leaflet): its links keep the light theme's colour. */
 .g-map__canvas .leaflet-popup-content a,.g-map__canvas .leaflet-control a{color:#6f2727}
-/* Adresse : le code postal, court, à côté de la commune. */
+/* Address: the postcode, short, next to the town. */
 .g-address__city{display:grid;grid-template-columns:minmax(6rem,9rem) 1fr;gap:.75rem}
 .g-identity{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
 @media (max-width:500px){.g-identity{grid-template-columns:1fr}}
 
-/* Liste des personnes : filtres et pages. */
+/* People list: filters and pages. */
 .g-filters{align-items:flex-end;margin:1rem 0 .5rem}
 .g-filters .g-field{margin:0}
 .g-field__error{color:var(--g-error);font-size:.875rem;margin:.25rem 0 0}
@@ -545,12 +545,12 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-pages{margin:1rem 0;gap:.25rem}
 .g-token{font-size:1rem;user-select:all}
 
-/* ---------- Grille ALPS : 7 colonnes visibles, au plus 2000 px ---------- */
+/* ---------- ALPS grid: 7 visible columns, at most 2000 px ---------- */
 /*
- * ALPS calcule ses colonnes sur toute la largeur de l'écran (100vw / 7), sans maximum, et dessine leurs filets
- * (has-grid) en #f5f5f5, presque invisibles. germ plafonne la grille à 2000 px, centrée, et marque chaque colonne
- * d'un filet léger. Les blocs se posent sur les colonnes : texte et formulaires sur 4, tableaux sur les 6,
- * cartes par tiers (2 colonnes chacune).
+ * ALPS computes its columns over the whole screen width (100vw / 7), without a maximum, and draws their rules
+ * (has-grid) in #f5f5f5, almost invisible. germ caps the grid at 2000 px, centred, and marks each column
+ * with a light rule. Blocks sit on the columns: text and forms over 4, tables over the 6,
+ * cards in thirds (2 columns each).
  */
 :root{--g-width:min(100vw,2000px);--g-col:calc(var(--g-width) / 7);--g-grid:rgba(54,19,0,.08)}
 .u-theme--dark{--g-grid:rgba(255,255,255,.07)}
@@ -567,9 +567,9 @@ body.body{background:var(--g-background)}
   .g-grid,.g-cards-grid{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:calc(2 * var(--g-gutter))}
 }
 /*
- * Page en deux zones (Personnes, Trimestres, Paramètres) : sur grand écran, le principal sur 4 colonnes,
- * le côté (filtres, sommaire, raccourcis) sur les 2 dernières, toujours visible. Sur téléphone, une seule
- * colonne, le côté d'abord.
+ * Page in two areas (People, Quarters, Settings): on a large screen, the main part over 4 columns,
+ * the side (filters, contents, shortcuts) over the last 2, always visible. On a phone, a single
+ * column, the side first.
  */
 .g-with-sidebar{display:flex;flex-direction:column;gap:1.5rem}
 .g-with-sidebar>*,.g-with-sidebar__sidebar>*{margin:0}
@@ -588,18 +588,18 @@ body.body{background:var(--g-background)}
   .g-with-sidebar__sidebar{grid-column:2;grid-row:1;position:sticky;top:1.25rem}
   .g-summary__list{flex-direction:column;gap:0}
   .g-with-sidebar .g-narrow{max-width:none}
-  /* Les filtres, rangés l'un sous l'autre dans le côté. */
+  /* The filters, stacked one under the other in the side. */
   .g-with-sidebar__sidebar .g-filters{flex-direction:column;align-items:stretch;margin:0}
   .g-with-sidebar__sidebar .g-filters input,.g-with-sidebar__sidebar .g-filters select{width:100%}
   .g-with-sidebar__sidebar .g-filters .o-button{align-self:flex-start}
 }
-/* Planning : les événements d'une semaine côte à côte, par tiers de la grille (2 colonnes chacun). */
+/* Schedule: a week's events side by side, in thirds of the grid (2 columns each). */
 @media (min-width:1100px){
   .g-week__detail{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:calc(2 * var(--g-gutter));align-items:start}
   .g-week__detail>p{grid-column:1/-1;margin:0}
   .g-week__detail .g-duties>div{grid-template-columns:minmax(6rem,40%) 1fr}
 }
-/* Planning sur grand écran : le détail du samedi choisi dans le panneau de droite (contrôleur semaine-choisie). */
+/* Schedule on a large screen: the chosen Saturday's detail in the right-hand panel (chosen-week controller). */
 @media (min-width:1100px){
   .g-schedule.est-panneau{display:grid;grid-template-columns:minmax(0,calc(var(--g-col) * 4 - 2 * var(--g-gutter))) minmax(0,1fr);column-gap:calc(2 * var(--g-gutter));align-items:start}
   .est-panneau .g-all{display:none}
@@ -614,17 +614,17 @@ body.body{background:var(--g-background)}
   .g-schedule__panel .g-event{width:100%;margin:0}
   .g-schedule__panel .g-duties>div{grid-template-columns:minmax(6rem,40%) 1fr}
 }
-/* <twig:Langues> : choix de la langue (pages publiques, connexion). */
+/* Language choice (public pages, login). */
 .g-frame__languages{align-self:flex-end;margin-bottom:-.75rem!important}
-/* Choix de la langue (Alps:ChoixDeLangue) : le sous-menu d'ALPS, ouvert aussi au clavier. */
+/* Language choice (Alps:LanguageChoice): ALPS's submenu, also opened with the keyboard. */
 .g-languages-alone .c-secondary-nav__list{margin:0;padding:0}
-/* En-tête public : « Langue » et « Admin » sur une ligne, comme les liens du compte des pages d'administration. */
+/* Public header: "Language" and "Admin" on one line, like the account links of the administration pages. */
 /*
- * Page d'accueil sur les 6 colonnes de contenu : chaque bloc commence et finit sur un filet, avec la même
- * gouttière que les cartes (2 × gouttière, le filet au milieu). Le téléphone et les étapes en 3 + 3, puis
- * en 2 + 4 quand la colonne est assez large pour le téléphone ; l'inscription en 3 + 3 ; le tableau par
- * tiers ; les deux derniers textes côte à côte. Le bandeau pêche et le tableau vont d'un filet à l'autre :
- * leur texte commence, comme partout, une gouttière après le filet.
+ * Home page over the 6 content columns: each block starts and ends on a rule, with the same gutter as the
+ * cards (2 × gutter, the rule in the middle). The phone and the steps in 3 + 3, then in 2 + 4 when the
+ * column is wide enough for the phone; the sign-up in 3 + 3; the table in thirds; the last two texts side
+ * by side. The peach banner and the table go from one rule to the other: their text starts, as everywhere,
+ * one gutter after the rule.
  */
 .g-halves{display:grid;column-gap:calc(2 * var(--g-gutter))}
 @media (min-width:901px){
@@ -645,22 +645,22 @@ body.body{background:var(--g-background)}
   .g-demo>.g-demo__steps{grid-column:3/span 4}
 }
 
-/* Choix de langue : ALPS ouvre le sous-menu au survol ; le contrôleur langues l'ouvre aussi au clic et au clavier. */
+/* Language choice: ALPS opens the submenu on hover; the languages controller also opens it on click and with the keyboard. */
 .g-languages.this-is-active .c-secondary-nav__subnav,.g-languages:focus-within .c-secondary-nav__subnav{display:flex;visibility:visible;opacity:1}
 .g-languages .c-subnav__link[aria-current]{font-weight:700}
-/* En-tête public et pages de connexion : la navigation secondaire d'ALPS, à sa place dans la page plutôt qu'en haut à droite d'un en-tête. */
+/* Public header and login pages: ALPS's secondary navigation, in its place in the page rather than at the top right of a header. */
 .g-public-header .c-header__nav-secondary{position:static;order:0;width:auto;margin:0 0 0 auto}
 .c-header__nav-secondary.g-languages-alone{position:static;order:0;width:auto;margin:0}
 
-/* Bascule clair / sombre : la lune en mode clair (passer au sombre), le soleil en mode sombre. */
+/* Light / dark switch: the moon in light mode (switch to dark), the sun in dark mode. */
 body button.g-theme-toggle,body button.g-theme-toggle:hover,body button.g-theme-toggle:focus{background:none;border:0;box-shadow:none;border-radius:0;padding:.625rem .41667rem;width:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;font:inherit;color:inherit}
 body button.g-theme-toggle:hover{color:var(--g-brown)}
 .g-theme-toggle svg{flex:none}
-/* ALPS peint les boutons et les tracés de leurs icônes ; celui-ci reste un lien de la navigation. */
+/* ALPS paints buttons and their icons' strokes; this one stays a navigation link. */
 body .g-theme-toggle svg path,body .g-theme-toggle svg circle{fill:currentColor}
 body .g-theme-toggle svg [stroke]{fill:none;stroke:currentColor}
 .u-theme--campfire .u-theme--dark button.g-theme-toggle,.u-theme--campfire .u-theme--dark button.g-theme-toggle:hover,.u-theme--campfire .u-theme--dark button.g-theme-toggle:focus{background:none;border:0;color:var(--g-brown)}
 .g-theme-toggle .g-sun-icon,.u-theme--dark .g-theme-toggle .g-moon-icon{display:none}
 .u-theme--dark .g-theme-toggle .g-sun-icon{display:block}
-/* Sur un téléphone, les éléments de la navigation secondaire se serrent pour tenir sur une ligne. */
+/* On a phone, the items of the secondary navigation squeeze together to fit on one line. */
 @media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link,body .c-header__nav-secondary button.g-theme-toggle{padding-left:.3rem;padding-right:.3rem}}

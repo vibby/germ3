@@ -2,7 +2,7 @@
 const { test, expect } = require('@playwright/test');
 const { preparer } = require('../donnees');
 
-// Les pages qu'une personne au planning ouvre par ses liens personnels, sans compte.
+// The pages a person on the schedule opens through their personal links, without an account.
 let jetons;
 test.beforeEach(() => {
   jetons = preparer();
@@ -63,6 +63,6 @@ test('les pages personnelles suivent la langue choisie', async ({ page }) => {
   await page.goto('/disponibilites/' + jetons.availability);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('h1')).not.toHaveText('Tes disponibilités');
-  // Le trimestre est écrit en espagnol.
+  // The quarter is written in Spanish.
   await expect(page.locator('main')).not.toContainText(/janvier|avril|juillet|octobre/);
 });

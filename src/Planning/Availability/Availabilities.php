@@ -12,8 +12,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * Les disponibilités que chacun donne pour un trimestre, par un lien
- * personnel. Sans réponse, une personne est disponible tous les samedis.
+ * The availability everyone gives for a quarter, through a personal link.
+ * Without an answer, a person is available every Saturday.
  */
 final class Availabilities
 {
@@ -26,9 +26,9 @@ final class Availabilities
     }
 
     /**
-     * Crée un lien personnel, valable jusqu'à la fin du trimestre.
+     * Creates a personal link, valid until the end of the quarter.
      *
-     * @return string le jeton, à mettre dans l'adresse ; il n'est gardé nulle part
+     * @return string the token, to put in the address; it is kept nowhere
      */
     public function createLink(\App\Entity\Person $person, QuarterPeriod $period): string
     {
@@ -55,7 +55,7 @@ final class Availabilities
         return null !== $link && $link->isValid($this->clock->now()) ? $link : null;
     }
 
-    /** Révoque tous les liens de la personne pour ce trimestre. @return int nombre de liens révoqués */
+    /** Revokes all the person's links for this quarter. @return int number of links revoked */
     public function revoke(\App\Entity\Person $person, QuarterPeriod $period): int
     {
         $n = 0;
@@ -76,8 +76,8 @@ final class Availabilities
     }
 
     /**
-     * @param list<string> $available samedis disponibles
-     * @param list<string> $uncertain  samedis « je ne sais pas encore » ; les autres samedis du trimestre sont indisponibles
+     * @param list<string> $available Saturdays available
+     * @param list<string> $uncertain "I don't know yet" Saturdays; the quarter's other Saturdays are unavailable
      */
     public function answer(\App\Entity\Person $person, QuarterPeriod $period, array $available, array $uncertain = []): \App\Entity\AvailabilityResponse
     {
@@ -98,7 +98,7 @@ final class Availabilities
         return $this->response($person, QuarterPeriod::containing($saturday))?->isAvailable($saturday) ?? true;
     }
 
-    /** @return array<int, \App\Entity\AvailabilityResponse> id de la personne => réponse */
+    /** @return array<int, \App\Entity\AvailabilityResponse> person id => answer */
     public function responsesFor(QuarterPeriod $period): array
     {
         $byPerson = [];
@@ -109,7 +109,7 @@ final class Availabilities
         return $byPerson;
     }
 
-    /** Efface liens et réponses des trimestres finis depuis plus d'un an. @return int lignes effacées */
+    /** Deletes links and answers of quarters that ended more than a year ago. @return int rows deleted */
     public function deleteOld(): int
     {
         $limit = QuarterPeriod::containing($this->clock->now()->modify('-1 year')->format('Y-m-d'))->code();

@@ -6,8 +6,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Des phrases mises bout à bout, chacune traduite : « Texte enregistré. » suivi de ce qu'a fait chaque canal. Un
- * texte simple est sa propre clé.
+ * Sentences put end to end, each one translated: "Text saved." followed by what each channel did. A plain
+ * text is its own key.
  */
 final class Phrases implements TranslatableInterface
 {

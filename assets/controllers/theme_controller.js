@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Bascule clair / sombre. Le cookie germ_theme ne garde qu'un choix contraire à la préférence
- * du navigateur : revenir au mode que préfère le navigateur efface le cookie, et la page suit
- * de nouveau le système.
+ * Light / dark switch. The germ_theme cookie only keeps a choice contrary to the browser's
+ * preference: going back to the mode the browser prefers erases the cookie, and the page
+ * follows the system again.
  */
 export default class extends Controller {
     static targets = ['button'];

@@ -4,7 +4,7 @@ namespace App\Planning;
 
 enum Status: string
 {
-    /** Placée dans le planning, pas encore de réponse. */
+    /** Placed in the schedule, no answer yet. */
     case Planned = 'planifie';
     case Confirmed = 'confirme';
     case Refused = 'refuse';

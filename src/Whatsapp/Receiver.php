@@ -13,8 +13,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Enregistre les notifications de Meta : messages reçus et suivi des envois.
- * Elles peuvent arriver en double ou dans le désordre.
+ * Records Meta's notifications: messages received and delivery tracking.
+ * They may arrive twice or out of order.
  */
 final class Receiver
 {
@@ -36,7 +36,7 @@ final class Receiver
     ) {
     }
 
-    /** Message d'une demande de remplacement auquel répond le message en cours. */
+    /** Message of a replacement request that the current message answers. */
     private ?\App\Entity\SentMessage $quotedRequest = null;
 
     /** @param array<mixed> $notification */
@@ -55,7 +55,7 @@ final class Receiver
                     }
                     $received = $this->message($id, $message, self::listReply($value, 'contacts'));
                     $this->em->persist($received);
-                    // Un par un : le suivant peut être un doublon ou une autre réponse.
+                    // One by one: the next one may be a duplicate or another answer.
                     $this->em->flush();
                     if (null !== $this->quotedRequest) {
                         try {
@@ -64,7 +64,7 @@ final class Receiver
                             $this->logger->warning('Réponse à une demande de remplacement non traitée : {erreur}', ['error' => $e->getMessage()]);
                         }
                     }
-                    // Une réaction (emoji posé sur un message) n'appelle pas de réponse.
+                    // A reaction (emoji put on a message) calls for no answer.
                     if ('reaction' !== ($message['type'] ?? null) && null === $this->quotedRequest) {
                         $this->sendLinks($received);
                     }
@@ -97,13 +97,13 @@ final class Receiver
         $seconds = $message['timestamp'] ?? null;
         $date = (new \DateTimeImmutable())->setTimestamp(is_numeric($seconds) ? (int) $seconds : time());
 
-        // Le rappel cité dit qui répond, même si un numéro est partagé ou absent.
+        // The quoted reminder says who answers, even if a number is shared or missing.
         $quoted = self::textOrNull($message['context']['id'] ?? null);
         $reminder = null === $quoted ? null : $this->sent->findOneBy(['externalId' => $quoted]);
         $person = $reminder?->getPerson() ?? $this->person($number, $sender);
-        // Réponse au message des services du trimestre : « Tout est bon » confirme ses places.
+        // Answer to the quarter's services message: "Tout est bon" confirms their slots.
         $services = \App\Entity\SentMessage::SUBJECT_SERVICES === $reminder?->getSubject() ? $reminder : null;
-        // Réponse à un message qui n'est pas un rappel (lien des disponibilités) : rien à confirmer.
+        // Answer to a message that is not a reminder (availability link): nothing to confirm.
         if (null !== $reminder?->getSubject()) {
             $reminder = $quoted = null;
         }
@@ -120,9 +120,9 @@ final class Receiver
     }
 
     /**
-     * Un message (texte, photo, vocal…) qui n'est pas une réponse comprise : le
-     * bot ne sait pas répondre, il envoie le message générique avec les liens
-     * vers les réglages et les prochains services.
+     * A message (text, photo, voice…) that is not an understood answer: the
+     * bot cannot answer, it sends the generic message with the links to the
+     * settings and the next services.
      */
     private function sendLinks(\App\Entity\ReceivedMessage $received): void
     {
@@ -133,7 +133,7 @@ final class Receiver
         try {
             $response = $this->personalSpace->response($person);
             if (null !== $response) {
-                // Réponse dans les 24 heures qui suivent son message : un texte libre est permis.
+                // Answer within the 24 hours after their message: free text is allowed.
                 $this->client->sendText($received->getPhone(), PersonalSpace::asText($response));
             }
         } catch (\Throwable $e) {
@@ -141,7 +141,7 @@ final class Receiver
         }
     }
 
-    /** Par son numéro ou, s'il manque, d'après ses messages précédents. */
+    /** By their number or, if it is missing, from their earlier messages. */
     private function person(?string $number, ?string $sender): ?\App\Entity\Person
     {
         $person = null === $number ? null : $this->people->findOneBy(['phone' => $number]);

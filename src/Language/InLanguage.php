@@ -6,8 +6,8 @@ use App\Entity\Person;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * Prépare un e-mail dans la langue de son destinataire, quelle que soit celle de la page qui l'envoie
- * (un responsable en anglais invite une personne qui lit le français).
+ * Prepares an e-mail in its recipient's language, whatever the language of the page that sends it
+ * (a coordinator using English invites a person who reads French).
  */
 final class InLanguage
 {

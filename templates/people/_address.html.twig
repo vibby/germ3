@@ -1,7 +1,7 @@
 {#
- # Adresse postale en trois champs. Paramètres : saisie (rue, code_postal, commune),
- # aide (texte sous le bloc, facultatif), legende_cachee (quand une section porte déjà ce titre),
- # probleme ({champ, message} : le code postal ou la commune à préciser, voir Localisation::completer).
+ # Postal address in three fields. Parameters: input (street, postcode, town),
+ # help (text under the block, optional), legend_hidden (when a section already carries this title),
+ # problem ({field, message}: the postcode or the town to specify, see Locator::complete).
  #}
 {% set problem = problem ?? null %}
 <fieldset class="g-field" id="adresse">

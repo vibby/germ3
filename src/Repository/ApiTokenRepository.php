@@ -20,7 +20,7 @@ class ApiTokenRepository extends ServiceEntityRepository
         return $this->findOneBy(['fingerprint' => \App\Entity\ApiToken::fingerprint($token)]);
     }
 
-    /** @return list<\App\Entity\ApiToken> les plus récents d'abord */
+    /** @return list<\App\Entity\ApiToken> most recent first */
     public function de(\App\Entity\Person $person): array
     {
         return $this->findBy(['person' => $person], ['createdAt' => 'DESC', 'id' => 'DESC']);

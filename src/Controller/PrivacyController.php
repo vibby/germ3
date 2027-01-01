@@ -14,7 +14,7 @@ final class PrivacyController extends AbstractController
     {
     }
 
-    /** Page publique, demandée par Meta. Absente tant qu'on ne sait pas qui répond des données. */
+    /** Public page, required by Meta. Missing as long as it is not known who is responsible for the data. */
     #[Route(['fr' => '/confidentialite', 'en' => '/en/privacy', 'de' => '/de/datenschutz', 'es' => '/es/privacidad', 'pt' => '/pt/privacidade'], name: 'privacy', methods: ['GET'])]
     public function page(): Response
     {
@@ -25,7 +25,7 @@ final class PrivacyController extends AbstractController
         return $this->render('privacy/page.html.twig', ['contact' => $this->coordinates]);
     }
 
-    /** Mentions légales (éditeur, directeur de la publication, hébergeur). Absentes tant qu'elles ne sont pas toutes saisies. */
+    /** Legal notice (publisher, publication director, host). Missing as long as it is not all entered. */
     #[Route(['fr' => '/mentions-legales', 'en' => '/en/legal-notice', 'de' => '/de/impressum', 'es' => '/es/aviso-legal', 'pt' => '/pt/aviso-legal'], name: 'legal_notice', methods: ['GET'])]
     public function legalNotice(): Response
     {

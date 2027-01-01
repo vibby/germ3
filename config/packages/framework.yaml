@@ -5,9 +5,9 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
-    # En production, seule l'adresse du site est acceptée (écrite par la CI dans
-    # .env.local) : un en-tête Host truqué ne peut pas détourner les liens des
-    # e-mails (mot de passe oublié, invitations). Vide : pas de contrôle.
+    # In production, only the site's address is accepted (written by the CI into
+    # .env.local): a forged Host header cannot hijack the links in the
+    # e-mails (forgotten password, invitations). Empty: no check.
     trusted_hosts: '%env(default::SYMFONY_TRUSTED_HOSTS)%'
 
     #esi: true

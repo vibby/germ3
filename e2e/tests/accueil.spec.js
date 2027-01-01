@@ -5,7 +5,7 @@ test.describe('Page d’accueil', () => {
   test('présente germ et mène à l’administration', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText('Le planning des services de l’église');
-    // Le nom de l'organisation vient des paramètres de confidentialité.
+    // The organisation's name comes from the privacy settings.
     await expect(page.locator('.o-kicker', { hasText: 'Association Exemple' })).toBeVisible();
     const admin = page.getByRole('link', { name: 'Admin' });
     await expect(admin).toHaveAttribute('href', '/planning');
@@ -16,7 +16,7 @@ test.describe('Page d’accueil', () => {
   test('le choix de langue s’ouvre, se ferme et change la langue', async ({ page }) => {
     await page.goto('/');
     const entree = page.locator('.g-languages');
-    // Le lien « Langue » d'ALPS, qui ouvre son sous-menu.
+    // ALPS's "Language" link, which opens its submenu.
     const bouton = entree.getByRole('link', { name: 'Langue', exact: true });
     const anglais = entree.getByRole('link', { name: 'English' });
 
@@ -32,34 +32,34 @@ test.describe('Page d’accueil', () => {
 
     await bouton.click();
     await anglais.click();
-    // La même page, à son adresse en anglais.
+    // The same page, at its English address.
     await expect(page).toHaveURL('/en');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.locator('h1')).toHaveText('The church service schedule');
     await expect(page.getByRole('link', { name: 'Admin' })).toBeVisible();
 
-    // Le choix est gardé d'une page à l'autre ; une ancienne adresse française mène à la page en anglais.
+    // The choice is kept from one page to the next; an old French address leads to the English page.
     await page.goto('/confidentialite');
     await expect(page).toHaveURL('/en/privacy');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
   });
 
   test('la démonstration joue les étapes, dans la langue de la page', async ({ page }) => {
-    // La démo prend le temps de la lecture : le message arrive en quelques secondes, la page s'ouvre vers 20 s.
+    // The demo takes reading time: the message arrives in a few seconds, the page opens at around 20 s.
     test.setTimeout(90_000);
     await page.goto('/langue/de');
     await page.goto('/#parcours');
     const etapes = page.locator('#parcours .g-steps__button');
     await expect(etapes).toHaveCount(6);
 
-    // Étape 2 : le lien des disponibilités arrive dans le fil, en allemand.
+    // Step 2: the availability link arrives in the thread, in German.
     await etapes.nth(1).click();
-    // La démo ne joue que téléphone visible : sur un petit écran, les étapes sont dessous.
+    // The demo only plays with the phone visible: on a small screen, the steps are below.
     await page.locator('.g-phone').first().scrollIntoViewIfNeeded();
-    // L'étape jouée est marquée sur son élément de liste.
+    // The step being played is marked on its list item.
     await expect(page.locator('#parcours .g-steps > li').nth(1)).toHaveAttribute('aria-current', 'step');
     await expect(page.locator('.g-phone__thread')).toContainText('Hallo Camille', { timeout: 20_000 });
-    // Puis la page s'ouvre : la capture allemande.
+    // Then the page opens: the German screenshot.
     await expect(page.locator('.g-phone__view img')).toHaveAttribute('src', /\/images\/demo\/de\/dispos/, { timeout: 45_000 });
 
     // Pause, puis lecture.
@@ -89,7 +89,7 @@ test.describe('Page d’accueil', () => {
     await formulaire.getByLabel('Ton prénom').fill('Maëlle');
     await formulaire.getByLabel('Ton nom de famille').fill('Exemple');
     await formulaire.getByLabel('Ton e-mail').fill('pas-une-adresse@');
-    // La saisie du navigateur est contournée pour voir la réponse du serveur.
+    // The browser's validation is bypassed to see the server's answer.
     await formulaire.evaluate((f) => f.setAttribute('novalidate', ''));
     await formulaire.getByRole('button', { name: 'Envoyer ma demande' }).click();
     await expect(page.locator('#rejoindre [role=alert]')).toBeVisible();

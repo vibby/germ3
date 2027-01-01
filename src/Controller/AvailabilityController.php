@@ -15,12 +15,12 @@ use Psr\Cache\CacheItemPoolInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Page publique où chacun indique ses disponibilités, par son lien personnel.
- * Le jeton de l'adresse est le secret : pas de compte, pas de jeton CSRF.
+ * Public page where everyone gives their availability, through their personal link.
+ * The address's token is the secret: no account, no CSRF token.
  */
 final class AvailabilityController extends AbstractController
 {
-    /** Au-delà, une adresse IP qui essaie des liens invalides est bloquée dix minutes. */
+    /** Beyond that, an IP address that tries invalid links is blocked for ten minutes. */
     private const ATTEMPTS = 30;
 
     public function __construct(
@@ -52,7 +52,7 @@ final class AvailabilityController extends AbstractController
         $this->language->follow($request, $person);
 
         if ($request->isMethod('POST')) {
-            // Un samedi sans choix reste disponible.
+            // A Saturday without a choice stays available.
             $choices = $request->request->all('response');
             $state = fn (string $saturday) => \is_string($choices[$saturday] ?? null) ? $choices[$saturday] : \App\Entity\AvailabilityResponse::AVAILABLE;
             $this->availabilities->answer(
@@ -61,7 +61,7 @@ final class AvailabilityController extends AbstractController
                 array_values(array_filter($period->saturdays(), fn ($s) => !\in_array($state($s), [\App\Entity\AvailabilityResponse::UNAVAILABLE, \App\Entity\AvailabilityResponse::UNCERTAIN], true))),
                 array_values(array_filter($period->saturdays(), fn ($s) => \App\Entity\AvailabilityResponse::UNCERTAIN === $state($s))),
             );
-            // Déjà placée un samedi devenu indisponible : la place est proposée à d'autres.
+            // Already placed on a Saturday that became unavailable: the slot is offered to others.
             $this->replies->withdrawUnavailable($person, $period);
 
             return $this->protect($this->redirectToRoute('availability', ['token' => $token, 'saved' => 1], Response::HTTP_SEE_OTHER));
@@ -84,7 +84,7 @@ final class AvailabilityController extends AbstractController
         ]));
     }
 
-    /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
+    /** No search engine, no cache, no address passed on to another site. */
     private function protect(Response $response): Response
     {
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

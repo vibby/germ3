@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** Le flux iCal d'une personne, interrogé par son agenda (Google, iPhone, Outlook). Le jeton est le secret. */
+/** A person's iCal feed, polled by their calendar (Google, iPhone, Outlook). The token is the secret. */
 final class CalendarController extends AbstractController
 {
     private const ATTEMPTS = 30;

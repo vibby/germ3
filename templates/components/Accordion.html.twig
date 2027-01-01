@@ -1,7 +1,7 @@
 {#
- # Partie repliable (details/summary natif, comme c-accordion d'ALPS) :
- #   <twig:Accordion title="Accès à l'API" status="to fill in" :open="true">…</twig:Accordion>
- # etat : court texte à droite du titre ; ton (attention, ok) le colore.
+ # Collapsible part (native details/summary, like ALPS's c-accordion):
+ #   <twig:Accordion title="API access" status="to fill in" :open="true">…</twig:Accordion>
+ # status: short text to the right of the title; tone (warning, ok) colours it.
  #}
 {% props title, open = false, status = null, tone = null %}
 <details {{ attributes.defaults({class: 'g-accordion'}) }}{{ open ? ' open' }}>

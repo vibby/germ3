@@ -9,10 +9,10 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
-/** Efface messages WhatsApp et disponibilités après la durée annoncée dans la politique de confidentialité. */
+/** Deletes WhatsApp messages and availabilities after the period announced in the privacy policy. */
 final class Purge
 {
-    /** À changer aussi dans templates/confidentialite/page.html.twig. */
+    /** To change in templates/privacy/page.html.twig too. */
     private const RETENTION = '-1 year';
 
     public function __construct(
@@ -26,7 +26,7 @@ final class Purge
     ) {
     }
 
-    /** @return int nombre de messages, liens et réponses de disponibilités effacés */
+    /** @return int number of messages, links and availability answers deleted */
     public function delete(): int
     {
         $limit = $this->clock->now()->modify(self::RETENTION);

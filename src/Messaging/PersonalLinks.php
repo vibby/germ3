@@ -10,9 +10,9 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Les deux liens personnels d'une personne, valables 30 jours : ses prochains
- * services et ses réglages. Envoyés en réponse à un message écrit au bot, et au
- * pied de chaque e-mail. Seule l'empreinte du jeton est gardée.
+ * A person's two personal links, valid for 30 days: their next services and
+ * their settings. Sent in reply to a message written to the bot, and at the
+ * foot of every e-mail. Only the token's fingerprint is kept.
  */
 final class PersonalLinks
 {

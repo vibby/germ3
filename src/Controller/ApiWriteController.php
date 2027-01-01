@@ -83,7 +83,7 @@ final class ApiWriteController extends AbstractController
             throw InvalidInput::field('person_id', sprintf('%s does not have the role “%s” at this venue.', $person->getFullName(), $duty->getLabel()));
         }
         $result = $this->synchronizer->fill($quarter, [$date => [$duty->getId() => [$person]]]);
-        if (0 === $result['ecrites']) {
+        if (0 === $result['written']) {
             throw new Conflict('Nothing is written: no free slot left, the person is already there, or the cell was edited in the Google Sheet meanwhile.');
         }
         $assignment = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['quarter' => $quarter, 'date' => new \DateTimeImmutable($date), 'duty' => $duty, 'person' => $person], ['id' => 'DESC']);

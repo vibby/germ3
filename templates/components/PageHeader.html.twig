@@ -1,11 +1,11 @@
 {#
- # En-tête de page (germ) sur ALPS : bandeau c-page-header__simple (surtitre o-kicker, titre, introduction),
- # puis une barre avec le fil d'Ariane (Alps:FilAriane) et les actions, puis les messages flash.
+ # Page header (germ) on ALPS: c-page-header__simple banner (o-kicker kicker, title, introduction),
+ # then a bar with the breadcrumb (Alps:Breadcrumb) and the actions, then the flash messages.
  #   <twig:PageHeader title="People" intro="…" :back="{text: 'Schedule', href: path('schedule')}">
- #       <twig:block name="actions"><twig:Alps:Button href="…">Ajouter</twig:Alps:Button></twig:block>
+ #       <twig:block name="actions"><twig:Alps:Button href="…">Add</twig:Alps:Button></twig:block>
  #   </twig:PageHeader>
- # :messages="false" laisse la page afficher elle-même ses messages flash.
- # titre, surtitre et intro sont traduits ici (clés : le texte français, translations/messages.*.yaml).
+ # :messages="false" lets the page show its flash messages itself.
+ # title, kicker and intro are translated here (keys: the English text, translations/messages.*.yaml).
  #}
 {% props title, kicker = null, intro = null, back = null, messages = true %}
 <header {{ attributes.defaults({class: 'g-header c-page-header c-page-header__simple u-theme--background-color--darker'}) }}>

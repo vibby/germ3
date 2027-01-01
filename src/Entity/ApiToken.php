@@ -6,15 +6,15 @@ use App\Repository\ApiTokenRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Jeton personnel d'accès à l'API, créé par un responsable pour un script
- * ou une application : en lecture seule, ou aussi en écriture. Il donne les
- * droits de son titulaire, pas plus. Seule son empreinte est gardée : le jeton n'est montré qu'une fois.
+ * Personal API access token, created by a coordinator for a script or an
+ * application: read-only, or with write access too. It gives its holder's
+ * rights, no more. Only its fingerprint is kept: the token is shown only once.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\ApiTokenRepository::class)]
 #[ORM\Table(name: 'jeton_api')]
 class ApiToken
 {
-    /** Le début de chaque jeton : on le reconnaît dans un fichier ou un message. */
+    /** The start of every token: it can be recognised in a file or a message. */
     public const PREFIX = 'germ_';
 
     #[ORM\Id]
@@ -22,19 +22,19 @@ class ApiToken
     #[ORM\Column]
     private ?int $id = null;
 
-    /** Le titulaire ; supprimer sa fiche supprime ses jetons. */
+    /** The holder; deleting their record deletes their tokens. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
-    /** À quoi il sert, pour s'y retrouver (« Tableau de bord »). */
+    /** What it is for, to find one's way ("Dashboard"). */
     #[ORM\Column(name: 'nom', length: 100)]
     private string $name;
 
     #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
     private string $fingerprint;
 
-    /** Les 4 derniers caractères, pour reconnaître le jeton dans la liste. */
+    /** The last 4 characters, to recognise the token in the list. */
     #[ORM\Column(name: 'fin', length: 4)]
     private string $ending;
 
@@ -47,7 +47,7 @@ class ApiToken
     #[ORM\Column(name: 'utilise_le', nullable: true)]
     private ?\DateTimeImmutable $usedAt = null;
 
-    /** Le jeton peut aussi modifier le planning et les fiches ; sinon lecture seule. */
+    /** The token can also change the schedule and the records; otherwise read-only. */
     #[ORM\Column(name: 'ecriture', options: ['default' => false])]
     private bool $canWrite = false;
 

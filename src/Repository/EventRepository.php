@@ -14,7 +14,7 @@ final class EventRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\Event::class);
     }
 
-    /** @return list<\App\Entity\Event> dans l'ordre d'affichage */
+    /** @return list<\App\Entity\Event> in display order */
     public function inOrder(): array
     {
         return $this->findBy([], ['rank' => 'ASC', 'id' => 'ASC']);

@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Charge un morceau de page après coup (par exemple l'état d'un modèle chez
- * Meta, lent à répondre) : <p data-controller="loader" data-loader-url-value="…">.
+ * Loads a piece of page afterwards (for instance the state of a template at
+ * Meta, slow to answer): <p data-controller="loader" data-loader-url-value="…">.
  */
 export default class extends Controller {
     static values = { url: String };

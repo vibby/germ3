@@ -17,7 +17,7 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 use function Symfony\Component\Translation\t;
 
-/** Pour les responsables : qui a donné ses disponibilités, et combien de personnes sont libres chaque samedi. */
+/** For coordinators: who has given their availability, and how many people are free each Saturday. */
 final class AvailabilityTrackingController extends AbstractController
 {
     public function __construct(private readonly Availabilities $availabilities)
@@ -30,7 +30,7 @@ final class AvailabilityTrackingController extends AbstractController
         $period = self::period($period);
         $replies = $this->availabilities->responsesFor($period);
         $list = $people->findBy([], ['name' => 'ASC']);
-        // Le dernier envoi WhatsApp du lien, par personne.
+        // The last WhatsApp sending of the link, per person.
         $sendings = [];
         foreach ($messages->findBy(['subject' => \App\Entity\SentMessage::SUBJECT_AVAILABILITY, 'date' => $period->start()], ['id' => 'ASC']) as $message) {
             $sendings[$message->getPerson()->getId()] = $message;

@@ -2,7 +2,7 @@
 
 namespace App\Whatsapp;
 
-/** Un modèle de message tel que Meta le connaît. */
+/** A message template as Meta knows it. */
 final class WhatsappTemplate
 {
     public function __construct(
@@ -11,12 +11,12 @@ final class WhatsappTemplate
         public readonly string $category,
         public readonly string $text,
         public readonly ?string $reason = null,
-        /** @var ?list<string> les textes des boutons ; null : inconnus */
+        /** @var ?list<string> the buttons' texts; null: unknown */
         public readonly ?array $buttons = null,
     ) {
     }
 
-    /** Meta n'accepte pas de modification pendant une vérification. */
+    /** Meta accepts no change during a review. */
     public function isEditable(): bool
     {
         return \in_array($this->status, ['APPROVED', 'REJECTED', 'PAUSED'], true);

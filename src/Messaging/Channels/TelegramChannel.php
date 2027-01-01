@@ -9,7 +9,7 @@ use App\Telegram\TelegramSettings;
 use Symfony\Contracts\Translation\TranslatableInterface;
 use function Symfony\Component\Translation\t;
 
-/** Telegram : le texte et les boutons partent tels quels, sans approbation. */
+/** Telegram: the text and the buttons go as they are, without approval. */
 final class TelegramChannel implements MessageChannel
 {
     public const MAX_TEXT = 4096;

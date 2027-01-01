@@ -17,11 +17,11 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Les boutons d'un e-mail : « Je confirme », « Je ne suis plus disponible »,
- * « Tout est bon », « Je le remplace ». Le jeton de l'adresse est le secret.
+ * An e-mail's buttons: "Je confirme", "Je ne suis plus disponible",
+ * "Tout est bon", "Je le remplace". The address's token is the secret.
  *
- * L'adresse seule ne change rien : les messageries ouvrent parfois les liens
- * pour les vérifier. La page demande de confirmer d'un bouton (POST).
+ * The address alone changes nothing: mail services sometimes open links to
+ * check them. The page asks to confirm with a button (POST).
  */
 final class ReplyController extends AbstractController
 {
@@ -73,7 +73,7 @@ final class ReplyController extends AbstractController
         ]));
     }
 
-    /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
+    /** No search engine, no cache, no address passed on to another site. */
     private static function protect(Response $response): Response
     {
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

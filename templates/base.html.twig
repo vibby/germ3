@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    {# Thème clair ou sombre selon le système : le navigateur n'a rien à inverser. #}
+    {# Light or dark theme according to the system: the browser has nothing to invert. #}
     <meta name="color-scheme" content="light dark">
     {% block meta %}{% endblock %}
     <meta name="robots" content="noindex, nofollow">
     <title>{% block title %}germ{% endblock %}</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
-    {# Design system ALPS de l'Église adventiste (thème campfire). #}
+    {# ALPS design system of the Adventist Church (campfire theme). #}
     <link rel="stylesheet" href="{{ asset('alps/css/main-campfire.css') }}">
     <script src="{{ asset('alps/js/head-script.min.js') }}"></script>
     <link rel="stylesheet" href="{{ asset('styles/polices.css') }}">
@@ -20,7 +20,7 @@
 </head>
 <body class="body" data-controller="menu" data-action="keydown.esc->menu#close">
     {{ include('_dark_theme.html.twig') }}
-    {# Mise en page ALPS en 7 colonnes : le contenu sur 6 (l-wrap__content), la colonne du sabbat sur la 7e (l-wrap__sabbath). #}
+    {# ALPS 7-column layout: the content over 6 (l-wrap__content), the Sabbath column on the 7th (l-wrap__sabbath). #}
     <div class="l-wrap">
     <div class="l-wrap__content l-content">
     {% set route = app.request.attributes.get('_route') %}
@@ -40,7 +40,7 @@
         {% set account = null %}
     {% endif %}
     {% block header %}
-    {# En-tête ALPS : components/Alps/EnTeteDuSite. Le bouton « Menu » ouvre le tiroir (c-drawer) sur téléphone. #}
+    {# ALPS header: components/Alps/SiteHeader. The "Menu" button opens the drawer (c-drawer) on phones. #}
     <twig:Alps:SiteHeader>
         <twig:block name="account">
             <twig:Alps:AccountLink button itemClass="g-menu-button" aria-expanded="false" aria-controls="tiroir" data-menu-target="button" data-action="menu#open"><svg class="g-menu-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M1 3h14M1 8h14M1 13h14" fill="none" stroke="currentColor" stroke-width="2"/></svg>{{ 'Menu'|trans }}</twig:Alps:AccountLink>
@@ -65,7 +65,7 @@
         </twig:block>
     </twig:Alps:SiteHeader>
     {% endblock %}
-    {# Le contenu est rendu avant les messages flash : une page avec un en-tête (EnTete) les affiche sous son bandeau, les autres en haut du contenu. #}
+    {# The content is rendered before the flash messages: a page with a header (PageHeader) shows them under its banner, the others at the top of the content. #}
     {% set content %}{{ block('body') is defined ? block('body') }}{% endset %}
     <main class="g-content" id="contenu">
         {% block messages %}{{ include('_messages.html.twig') }}{% endblock %}
@@ -85,14 +85,14 @@
     {% endif %}
     {% endblock %}
     </div>
-    {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel, mène à la page publique. #}
+    {# ALPS's Sabbath column: the Church's symbol, as it is, leads to the public page. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbath">
         <a class="l-sabbath__logo g-sabbath__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decorative: true} %}</a>
     </div>
     </div>
 
     {% if app.user %}
-    {# Tiroir de navigation d'ALPS (c-drawer), ouvert par le bouton « Menu ». Sans JavaScript, le menu de l'en-tête reste affiché. #}
+    {# ALPS's navigation drawer (c-drawer), opened by the "Menu" button. Without JavaScript, the header's menu stays shown. #}
     <div class="c-drawer l-wrap g-drawer" id="tiroir" data-menu-target="drawer" aria-hidden="true" inert>
         <button type="button" class="c-drawer__toggle g-drawer__close" data-action="menu#close" aria-label="{{ 'Close the menu'|trans }}"><svg viewBox="0 0 16 16" width="28" height="28" aria-hidden="true" focusable="false"><path d="M3 3l10 10M13 3L3 13" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
         <div class="c-drawer__container u-theme--background-color--darker">

@@ -18,13 +18,13 @@ use Symfony\Component\RateLimiter\RateLimiterFactory;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
-/** Page d'accueil publique : ce qu'est l'application, pour les personnes au planning, Google et Meta. */
+/** Public home page: what the application is, for the people on the schedule, Google and Meta. */
 final class HomeController extends AbstractController
 {
     /**
-     * Page publique, avec le formulaire d'inscription : une personne demande à
-     * recevoir les messages du planning. La réponse est la même que l'adresse
-     * soit connue ou non.
+     * Public page, with the sign-up form: a person asks to receive the
+     * schedule's messages. The answer is the same whether the address is known
+     * or not.
      */
     #[Route(['fr' => '/', 'en' => '/en', 'de' => '/de', 'es' => '/es', 'pt' => '/pt'], name: 'home', methods: ['GET', 'POST'])]
     public function page(Request $request, ContactDetails $coordinates, Templates $templates, SignupRequests $requests, RateLimiterFactory $rejoindreLimiter, TranslatorInterface $translator): Response
@@ -41,7 +41,7 @@ final class HomeController extends AbstractController
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
             ];
             $error = $requests->refusal($input['first_name'], $input['last_name'], $input['email']);
-            // Champ invisible : seuls les robots le remplissent. Ils croient avoir réussi.
+            // Invisible field: only robots fill it. They believe they succeeded.
             $robot = '' !== (string) $request->request->get('website');
             if (null === $error && !$robot) {
                 if (!$rejoindreLimiter->create((string) $request->getClientIp())->consume()->isAccepted()) {
@@ -64,7 +64,7 @@ final class HomeController extends AbstractController
         ], new Response('', null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    /** L'ancienne page d'inscription, dont le lien a pu être partagé. */
+    /** The old sign-up page, whose link may have been shared. */
     #[Route(['fr' => '/rejoindre', 'en' => '/en/join', 'de' => '/de/beitreten', 'es' => '/es/unirse', 'pt' => '/pt/aderir'], name: 'join', methods: ['GET'])]
     public function join(): Response
     {
@@ -72,26 +72,27 @@ final class HomeController extends AbstractController
     }
 
     /**
-     * Le parcours de démonstration, vu du téléphone d'une personne au planning.
-     * Les textes sont ceux que l'application envoie vraiment, modifiés ou non. Les images sont
-     * des captures des pages, avec des données inventées (public/images/demo) ;
-     * x et y : le centre de l'élément touché, en pixels CSS d'un écran de 360 px.
+     * The demo walkthrough, seen from the phone of a person on the schedule.
+     * The texts are those the application really sends, modified or not. The
+     * images are screenshots of the pages, with invented data
+     * (public/images/demo); x and y: the centre of the tapped element, in CSS
+     * pixels of a 360 px screen.
      *
-     * @return list<array{titre: string, quand: string, texte: string, actions: list<array<string, mixed>>}>
+     * @return list<array{title: string, when: string, text: string, actions: list<array<string, mixed>>}>
      */
     public static function journey(Templates $templates, TranslatorInterface $translator): array
     {
         $t = static fn (string $text, array $values = []): string => $translator->trans($text, $values);
         // The buttons of the messages are French content: translated through their key.
         $french = static fn (string $text): string => FrenchContent::translate($translator, $text);
-        // Les messages de l'assistant : le texte de départ dans la langue de la page ; un texte modifié par les
-        // responsables reste tel quel (il n'existe qu'en une langue).
+        // The assistant's messages: the original text in the page's language; a text modified by the
+        // coordinators stays as it is (it exists in only one language).
         $message = static fn (string $code, array $values): string => $templates->isModified($code)
             ? $templates->fill($code, $values)
             : $templates->template($code)->fill(FrenchContent::translate($translator, $templates->template($code)->default), $values);
         $site = 'germ.beauvivre.fr';
         $captures = DemoScreenshots::for($translator->getLocale());
-        // Le centre du n-ième élément touché sur une page.
+        // The centre of the n-th tapped element on a page.
         $pressed = static fn (string $page, int $n): array => ['type' => 'toucherPage', 'x' => $captures[$page]['taps'][$n][0], 'y' => $captures[$page]['taps'][$n][1]];
 
         return [

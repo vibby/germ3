@@ -2,8 +2,8 @@
 const { defineConfig, devices } = require('@playwright/test');
 
 /*
- * Tests de bout en bout des pages publiques. Le serveur intégré de PHP sert l'application en dev, sur la base
- * germ_e2e (DATABASE_URL), que e2e/preparer.php remplit de données inventées avant chaque scénario.
+ * End-to-end tests of the public pages. PHP's built-in server serves the application in dev, on the germ_e2e
+ * database (DATABASE_URL), which e2e/preparer.php fills with invented data before each scenario.
  *   cd e2e && npm ci && npx playwright test
  */
 const PORT = process.env.E2E_PORT || '8090';
@@ -12,7 +12,7 @@ process.env.E2E_DATABASE_URL = DATABASE_URL;
 
 module.exports = defineConfig({
   testDir: './tests',
-  // Une seule base : les scénarios passent l'un après l'autre.
+  // A single database: the scenarios run one after the other.
   workers: 1,
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
@@ -30,9 +30,9 @@ module.exports = defineConfig({
   ],
   webServer: {
     command: `php -S 127.0.0.1:${PORT} -t ../public routeur.php`,
-    // Un fichier statique : la base n'est remplie qu'ensuite, par preparation-globale.js.
+    // A static file: the database is only filled afterwards, by preparation-globale.js.
     url: `http://127.0.0.1:${PORT}/favicon.svg`,
-    // Le journal de Symfony en dev est bavard ; E2E_JOURNAL=1 le montre.
+    // Symfony's dev log is chatty; E2E_JOURNAL=1 shows it.
     stdout: 'ignore',
     stderr: process.env.E2E_JOURNAL ? 'pipe' : 'ignore',
     reuseExistingServer: !process.env.CI,

@@ -1,6 +1,6 @@
 <div class="g-chat g-preview g-preview--whatsapp">
     <div class="g-bubble is-in">
-        {#- pre-line : pas d'espace autour du texte -#}
+        {#- pre-line: no space around the text -#}
         <span data-preview-target="preview">{{ filled }}</span>{% for row in template.followUp %}{{ "\n" ~ row }}{% endfor -%}
         {% if template.buttons or template.link %}<div class="g-replies">{% for b in template.buttons %}<span class="g-badge">{{ b }}</span>{% endfor %}{% if template.link %}<span class="g-badge">↗ {{ constant('App\\Planning\\Cycle\\LinkSending::BUTTON') }}</span>{% endif %}</div>{% endif -%}
     </div>

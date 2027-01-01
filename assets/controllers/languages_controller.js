@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Sous-menu « Langue » d'ALPS : ALPS l'ouvre au survol ; ce contrôleur l'ouvre aussi au clic et au clavier
- * (classe this-is-active d'ALPS), et le ferme avec Échap ou un clic ailleurs.
+ * ALPS's "Language" submenu: ALPS opens it on hover; this controller also opens it on click and with the keyboard
+ * (ALPS's this-is-active class), and closes it with Escape or a click elsewhere.
  */
 export default class extends Controller {
     static targets = ['entry', 'button'];

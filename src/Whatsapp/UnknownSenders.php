@@ -14,7 +14,7 @@ use Doctrine\ORM\EntityManagerInterface;
 
 use function Symfony\Component\Translation\t;
 
-/** Ceux qui ont écrit sans être reconnus, et leur résolution. */
+/** Those who wrote without being recognised, and how they are resolved. */
 final class UnknownSenders
 {
     public function __construct(
@@ -26,16 +26,16 @@ final class UnknownSenders
     }
 
     /**
-     * @param list<\App\Entity\ReceivedMessage> $messages du plus récent au plus ancien
+     * @param list<\App\Entity\ReceivedMessage> $messages from the most recent to the oldest
      *
-     * @return list<array{message: \App\Entity\ReceivedMessage, nom: string, proche: ?\App\Entity\Person}> un par expéditeur
+     * @return list<array{message: \App\Entity\ReceivedMessage, name: string, near: ?\App\Entity\Person}> one per sender
      */
     public function among(array $messages): array
     {
         $unknown = [];
         foreach ($messages as $message) {
             $key = $message->getPhone() ?? $message->getSender();
-            // Sans numéro ni identifiant, on ne saurait pas reconnaître le message suivant.
+            // Without a number or an id, the next message could not be recognised.
             if (null !== $message->getPerson() || null === $key || isset($unknown[$key])) {
                 continue;
             }
@@ -49,7 +49,7 @@ final class UnknownSenders
         return array_values($unknown);
     }
 
-    /** Envoyer un message ne vaut pas accord pour recevoir des rappels : il est donné à part. */
+    /** Sending a message is not consent to receive reminders: it is given separately. */
     public function create(\App\Entity\ReceivedMessage $message, string $name, bool $consent): \App\Entity\Person
     {
         $this->check($message);
@@ -59,7 +59,7 @@ final class UnknownSenders
         $person = new \App\Entity\Person($name);
         $person->giveWhatsappConsent($consent);
         $this->em->persist($person);
-        // Ce nom attendait peut-être déjà dans le planning.
+        // This name may already have been waiting in the schedule.
         foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $assignment) {
             if ($person->answersTo($assignment->getNameInSheet())) {
                 $assignment->recognize($person);
@@ -71,7 +71,7 @@ final class UnknownSenders
         return $person;
     }
 
-    /** @return ?string le numéro de la fiche qui vient d'être remplacé */
+    /** @return ?string the record's number that has just been replaced */
     public function associate(\App\Entity\ReceivedMessage $message, \App\Entity\Person $person): ?string
     {
         $this->check($message);
@@ -88,7 +88,7 @@ final class UnknownSenders
         }
     }
 
-    /** Le numéro va dans la fiche, pour reconnaître les prochains messages, et les anciens sont rattachés. */
+    /** The number goes into the record, to recognise the next messages, and the old ones are attached. */
     private function link(\App\Entity\ReceivedMessage $message, \App\Entity\Person $person): void
     {
         $phone = Phone::normalize($message->getPhone() ?? '');
@@ -104,7 +104,7 @@ final class UnknownSenders
         $this->em->flush();
     }
 
-    /** Par le numéro, sinon par le nom de profil, qui contient souvent aussi le nom de famille. */
+    /** By the number, otherwise by the profile name, which often also holds the surname. */
     private function closest(\App\Entity\ReceivedMessage $message): ?\App\Entity\Person
     {
         $number = $message->getPhone();

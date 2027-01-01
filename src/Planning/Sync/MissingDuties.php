@@ -9,7 +9,7 @@ use App\Entity\Quarter;
 use App\Repository\AssignmentRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
-/** Les personnes placées dans le Sheet sur un poste qu'elles n'ont pas. */
+/** The people placed in the Sheet on a position they do not hold. */
 final class MissingDuties
 {
     public function __construct(
@@ -37,7 +37,7 @@ final class MissingDuties
         $this->em->flush();
     }
 
-    /** La personne reste à ces places sans recevoir le poste ; une nouvelle place sera signalée. */
+    /** The person stays in these slots without receiving the position; a new slot will be reported. */
     public function accept(\App\Entity\Person $person, \App\Entity\Duty $duty, \App\Entity\Quarter $quarter): void
     {
         foreach ($this->slots($quarter) as $a) {

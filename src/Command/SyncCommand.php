@@ -17,8 +17,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
- * Relit les Google Sheets des trimestres en cours et efface les vieux messages. Lancée chaque heure par la
- * tâche planifiée d'OVH (bin/cron.php).
+ * Rereads the Google Sheets of the current quarters and deletes old messages. Run every hour by
+ * OVH's scheduled task (bin/cron.php).
  */
 #[AsCommand(name: 'germ:synchroniser', description: 'Relit les Google Sheets des trimestres en cours et lance les étapes du prochain trimestre')]
 final class SyncCommand extends Command
@@ -51,7 +51,7 @@ final class SyncCommand extends Command
         } else {
             foreach ($this->quarters->findAll() as $quarter) {
                 $saturdays = $quarter->getSaturdays();
-                // Un trimestre terminé depuis plus d'une semaine n'est plus relu.
+                // A quarter that ended more than a week ago is no longer reread.
                 if ([] !== $saturdays && end($saturdays) < $aWeekAgo) {
                     continue;
                 }
@@ -63,7 +63,7 @@ final class SyncCommand extends Command
                 }
             }
         }
-        // Les étapes du prochain trimestre (création du Sheet…), si l'automatisme est activé.
+        // The next quarter's steps (creating the Sheet…), if automation is on.
         try {
             $cycle = $this->cycle->skip();
             foreach ($cycle['done'] as $row) {
@@ -73,12 +73,12 @@ final class SyncCommand extends Command
         } catch (\Throwable $e) {
             $errors[] = 'Cycle du trimestre : '.$e->getMessage();
         }
-        // Rappels à J-14 et J-3, avec le même automatisme que les étapes du trimestre.
+        // Reminders 14 and 3 days ahead, with the same automation as the quarter's steps.
         if ($this->cycle->isActive()) {
             try {
                 $reminders = $this->reminders->sendDue();
-                if ($reminders['envoyes'] > 0) {
-                    $io->writeln($reminders['envoyes'].' rappel(s) envoyé(s) par WhatsApp.');
+                if ($reminders['sent'] > 0) {
+                    $io->writeln($reminders['sent'].' rappel(s) envoyé(s) par WhatsApp.');
                 }
                 $errors = [...$errors, ...$reminders['errors']];
             } catch (\Throwable $e) {
@@ -94,9 +94,9 @@ final class SyncCommand extends Command
         }
         $this->task->record($errors);
 
-        // Une erreur de synchronisation est notée dans Paramètres sans faire
-        // échouer la tâche : après 10 échecs d'affilée, OVH la désactiverait,
-        // et l'effacement des vieux messages avec.
+        // A sync error is noted in Settings without failing
+        // the task: after 10 failures in a row, OVH would disable it,
+        // and the deletion of old messages with it.
         return Command::SUCCESS;
     }
 }

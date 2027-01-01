@@ -2,7 +2,7 @@
     <p class="g-preview__subject"><strong>{{ template.subject }}</strong><br><span class="g-help">De : Onésime, assistant eADN</span></p>
     <p class="g-preview__body" data-preview-target="preview">{{ filled }}</p>
     {% if template.buttons or template.link %}
-        {# Imitation des boutons de l’e-mail (o-button d’ALPS, voir components/Alps/Bouton), sans lien : de simples span. #}
+        {# Imitation of the e-mail's buttons (ALPS's o-button, see components/Alps/Button), without a link: plain spans. #}
         <p class="g-row g-row--tight">{% for b in template.buttons %}<span class="o-button o-button--small g-preview__button">{{ b }}</span>{% endfor %}{% if template.link %}<span class="o-button o-button--small o-button--outline g-preview__button">Mes disponibilités</span>{% endif %}</p>
     {% endif %}
 </div>

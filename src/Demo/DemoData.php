@@ -14,16 +14,16 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 /**
- * Les données de démonstration : des personnes aux prénoms inventés, avec
- * rôles, adresses à Nantes et coordonnées, deux départements, et le trimestre
- * d'ici un mois, rempli, sans Google Sheet relié. Aucune donnée réelle.
- * Chargées par la commande germ:demo (dev) et par « Réinitialiser les
- * données de test » (Outils de développement).
+ * The demo data: people with invented first names, with roles, addresses in
+ * Nantes and contact details, two departments, and the quarter a month from
+ * now, filled, with no Google Sheet linked. No real data.
+ * Loaded by the germ:demo command (dev) and by "Reset the test data"
+ * (Development tools).
  *
- * Avec les comptes (en dev seulement) : le super admin admin@example.com et
- * la responsable claire@example.org, mot de passe « password ». Ailleurs, ces
- * deux fiches existent sans mot de passe : un mot de passe connu de tous ne
- * doit pas ouvrir un site public.
+ * With the accounts (in dev only): the super admin admin@example.com and the
+ * coordinator claire@example.org, password "password". Elsewhere, these two
+ * records exist without a password: a password everyone knows must not open a
+ * public site.
  */
 final class DemoData
 {
@@ -31,7 +31,7 @@ final class DemoData
     public const DEPARTMENT_ADMIN = 'claire@example.org';
     public const PASSWORD = 'password';
 
-    /** Prénom, rôles, rue, code postal, commune, latitude, longitude, canal. */
+    /** First name, roles, street, postcode, town, latitude, longitude, channel. */
     private const PEOPLE = [
         ['CLAIRE', ['Sonorisation', 'Vidéo'], '2 place Royale', '44000', 'Nantes', 47.2149, -1.5592, 'email'],
         ['LÉA', ['Diaporama', 'Vidéo'], '1 place du Commerce', '44000', 'Nantes', 47.2131, -1.5604, 'whatsapp'],
@@ -49,7 +49,7 @@ final class DemoData
         ['TIMÉO', ['Musique'], null, null, null, null, null, 'email'],
     ];
 
-    /** Noms de famille inventés, dans l'ordre de PERSONNES. */
+    /** Invented surnames, in the order of PEOPLE. */
     private const FAMILIES = ['Morel', 'Durand', 'Lefort', 'Garnier', 'Rivière', 'Fontaine', 'Barbier', 'Chevalier', 'Masson', 'Perrin', 'Colin', 'Leclerc', 'Roussel', 'Gautier'];
 
     public function __construct(
@@ -102,7 +102,7 @@ final class DemoData
             $person->locate($latitude, $longitude);
             $mail = mb_strtolower(strtr($name, ['É' => 'E', 'È' => 'E'])).'@example.org';
             if ('whatsapp' === $channel) {
-                // Numéros fictifs (plage réservée à la fiction, 06 39 98 00 00 à 06 39 98 00 99).
+                // Fictitious numbers (range reserved for fiction, 06 39 98 00 00 to 06 39 98 00 99).
                 $person->setPhone(sprintf('+3363998%04d', $i));
                 $person->giveWhatsappConsent(true);
             } else {
@@ -110,7 +110,7 @@ final class DemoData
             }
             $person->chooseChannel($channel);
             if ('CLAIRE' === $name) {
-                // Responsable du département Son et vidéo.
+                // Coordinator of the Sound and video department.
                 $person->setAdmin(true);
                 $person->setDepartment($sound);
                 $person->setPassword($fingerprint);
@@ -127,7 +127,7 @@ final class DemoData
     }
 
     /**
-     * Le trimestre d'ici un mois, sans Google Sheet relié, rempli à tour de rôle.
+     * The quarter a month from now, with no Google Sheet linked, filled in turn.
      *
      * @param array<string, \App\Entity\Duty>    $duties
      * @param array<string, \App\Entity\Person> $people
@@ -135,7 +135,7 @@ final class DemoData
     private function quarter(array $duties, array $people): int
     {
         $today = new \DateTimeImmutable('today');
-        // Le trimestre d'ici un mois : en fin de trimestre, le suivant, qui a encore tous ses samedis à venir.
+        // The quarter a month from now: at the end of a quarter, the next one, which still has all its Saturdays ahead.
         $marker = $today->modify('+1 month');
         $start = $marker->setDate((int) $marker->format('Y'), intdiv((int) $marker->format('n') - 1, 3) * 3 + 1, 1);
         $end = $start->modify('+3 months');
@@ -160,7 +160,7 @@ final class DemoData
             }
             foreach ($saturdays as $s => $saturday) {
                 for ($position = 0; $position < min($duty->getSlots(), \count($candidates)); ++$position) {
-                    // Les dernières places du trimestre restent libres, pour voir ce qu'il reste à pourvoir.
+                    // The quarter's last slots stay free, to show what is left to fill.
                     if ($s >= \count($saturdays) - 2 && $position > 0) {
                         continue;
                     }

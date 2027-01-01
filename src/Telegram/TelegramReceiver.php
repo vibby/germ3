@@ -14,12 +14,12 @@ use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Ce que le bot reçoit :
- * - « /start jeton », quand la personne l'ouvre par son lien : la conversation est reliée à sa fiche ;
- * - un clic sur un bouton d'un message du planning : la réponse est appliquée ;
- * - « /stop » : la conversation est déliée ;
- * - un autre texte d'une personne reliée : il est gardé pour la page Messages.
- *   Celui d'une conversation inconnue n'est pas gardé.
+ * What the bot receives:
+ * - "/start token", when the person opens it through their link: the conversation is linked to their record;
+ * - a click on a button of a schedule message: the answer is applied;
+ * - "/stop": the conversation is unlinked;
+ * - another text from a linked person: it is kept for the Messages page.
+ *   One from an unknown conversation is not kept.
  */
 final class TelegramReceiver
 {
@@ -38,7 +38,7 @@ final class TelegramReceiver
     ) {
     }
 
-    /** @param array<mixed> $notification une « Update » de Telegram */
+    /** @param array<mixed> $notification a Telegram "Update" */
     public function handle(array $notification): void
     {
         if (\is_array($notification['callback_query'] ?? null)) {
@@ -53,7 +53,7 @@ final class TelegramReceiver
     {
         $chat = self::identifier($message['chat']['id'] ?? null);
         $text = \is_string($message['text'] ?? null) ? trim($message['text']) : '';
-        // Les groupes ne sont pas des conversations avec une personne.
+        // Groups are not conversations with a person.
         if (null === $chat || 'private' !== ($message['chat']['type'] ?? null)) {
             return;
         }
@@ -80,7 +80,7 @@ final class TelegramReceiver
 
             return;
         }
-        // Telegram renvoie la notification s'il n'a pas eu de réponse à temps.
+        // Telegram sends the notification again if it got no answer in time.
         $identifier = sprintf('telegram:%s:%s', $chat, self::identifier($message['message_id'] ?? null) ?? bin2hex(random_bytes(8)));
         if (null !== $this->received->findOneBy(['externalId' => $identifier])) {
             return;
@@ -89,7 +89,7 @@ final class TelegramReceiver
         $sentAt = \is_int($message['date'] ?? null) ? (new \DateTimeImmutable())->setTimestamp($message['date']) : $this->clock->now();
         $this->em->persist(\App\Entity\ReceivedMessage::byTelegram($identifier, $person, mb_substr($name, 0, 255), $text, $sentAt));
         $this->em->flush();
-        // Le bot ne sait pas répondre : il donne les liens vers les réglages et les prochains services.
+        // The bot cannot answer: it gives the links to the settings and the next services.
         $response = $this->personalSpace->response($person);
         if (null !== $response) {
             $this->write($chat, $response['text'], $response['links']);
@@ -124,7 +124,7 @@ final class TelegramReceiver
             return;
         }
         $message = null === $button ? null : $this->messages->byReplyToken($button[0]);
-        // Le bouton doit venir de la conversation de la personne à qui le message a été envoyé.
+        // The button must come from the conversation of the person the message was sent to.
         if (null === $message || $message->getPerson()->getTelegramChat() !== $chat
             || !\in_array($button[1], $this->responder->possible($message), true)) {
             $this->client->acknowledgeClick($id, 'Ce bouton ne marche plus.');
@@ -143,7 +143,7 @@ final class TelegramReceiver
         $this->write($chat, $thanks);
     }
 
-    /** @param list<array{texte: string, adresse: string}> $links boutons qui ouvrent une page */
+    /** @param list<array{text: string, address: string}> $links buttons that open a page */
     private function write(string $chat, string $text, array $links = []): void
     {
         if ('' === $text) {

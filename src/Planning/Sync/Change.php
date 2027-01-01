@@ -4,7 +4,7 @@ namespace App\Planning\Sync;
 
 use App\Entity\Duty;
 
-/** Une place modifiée dans le Sheet par un responsable. */
+/** A slot changed in the Sheet by a coordinator. */
 final class Change
 {
     public function __construct(

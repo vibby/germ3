@@ -12,14 +12,14 @@ use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Autorisation OAuth du propriétaire des Sheets : l'application agit avec son
- * compte Google (lecture, écriture, plus tard copie des fichiers trimestriels).
+ * OAuth authorization of the Sheets' owner: the application acts with their
+ * Google account (reading, writing, copying the quarterly files).
  */
 final class GoogleAuthorization
 {
     /**
-     * drive.file : seulement les fichiers choisis dans le sélecteur Google
-     * (Google Picker) et ceux que l'application crée.
+     * drive.file: only the files chosen in the Google picker (Google Picker)
+     * and those the application creates.
      */
     public const SCOPES = ['https://www.googleapis.com/auth/drive.file'];
     public const SETTING_ID = 'google_client_id';
@@ -38,8 +38,8 @@ final class GoogleAuthorization
     }
 
     /**
-     * Identifiants saisis dans l'application ; à défaut, ceux de la
-     * configuration du serveur (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET).
+     * Credentials entered in the application; failing that, those of the
+     * server configuration (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET).
      */
     public function clientId(): string
     {
@@ -51,7 +51,7 @@ final class GoogleAuthorization
         return $this->settings->read(self::SETTING_SECRET) ?: $this->defaultClientSecret;
     }
 
-    /** Clé d'API du sélecteur Google : publique, restreinte au site dans Google Cloud. */
+    /** The Google picker's API key: public, restricted to the site in Google Cloud. */
     public function apiKey(): string
     {
         return $this->settings->read(self::SETTING_API_KEY) ?? '';
@@ -62,7 +62,7 @@ final class GoogleAuthorization
         $this->settings->write(self::SETTING_API_KEY, trim($key));
     }
 
-    /** Numéro du projet Google Cloud : le début de l'ID client, demandé par le sélecteur. */
+    /** The Google Cloud project number: the start of the client ID, asked for by the picker. */
     public function projectNumber(): string
     {
         return preg_match('/^(\d+)-/', $this->clientId(), $m) ? $m[1] : '';
@@ -84,9 +84,9 @@ final class GoogleAuthorization
     }
 
     /**
-     * Enregistre de nouveaux identifiants. Un secret vide garde l'ancien.
-     * Changer d'ID client déconnecte le compte : l'autorisation donnée à
-     * l'ancien client ne vaut pas pour le nouveau.
+     * Saves new credentials. An empty secret keeps the old one.
+     * Changing the client ID disconnects the account: the authorization given
+     * to the old client does not hold for the new one.
      */
     public function changeCredentials(string $clientId, string $clientSecret): void
     {
@@ -123,15 +123,15 @@ final class GoogleAuthorization
             'redirect_uri' => $redirectUri,
             'response_type' => 'code',
             'scope' => implode(' ', self::SCOPES),
-            // offline + consent : Google renvoie un jeton de renouvellement.
-            // select_account : Google demande quel compte utiliser, pour pouvoir en changer.
+            // offline + consent: Google returns a refresh token.
+            // select_account: Google asks which account to use, so that it can be changed.
             'access_type' => 'offline',
             'prompt' => 'select_account consent',
             'state' => $state,
         ]);
     }
 
-    /** Échange le code reçu au retour de Google et garde le jeton de renouvellement. */
+    /** Exchanges the code received on the way back from Google and keeps the refresh token. */
     public function saveCode(string $code, string $redirectUri): void
     {
         $response = $this->token([
@@ -149,7 +149,7 @@ final class GoogleAuthorization
         $this->cache->delete('google_jeton_acces');
     }
 
-    /** Jeton d'accès valide une heure, gardé en cache 50 minutes. */
+    /** Access token valid for an hour, cached for 50 minutes (cache key kept in French). */
     public function accessToken(): string
     {
         return $this->cache->get('google_jeton_acces', function (ItemInterface $item): string {

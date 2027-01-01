@@ -23,9 +23,9 @@ use Twig\Environment;
 use function Symfony\Component\Translation\t;
 
 /**
- * Création de compte sur invitation : un admin donne une adresse e-mail, la
- * personne reçoit un lien pour elle seule, valable 24 heures, et choisit son
- * mot de passe. Le compte créé est dans le groupe admin.
+ * Account creation by invitation: an admin gives an e-mail address, the person
+ * receives a link for them alone, valid for 24 hours, and chooses their
+ * password. The account created is in the admin group.
  */
 final class Invitations
 {
@@ -47,7 +47,7 @@ final class Invitations
     ) {
     }
 
-    /** Pourquoi on ne peut pas inviter cette adresse, ou null. */
+    /** Why this address cannot be invited, or null. */
     public function refusal(string $email, ?\App\Entity\Person $person): string|TranslatableMessage|null
     {
         if (false === filter_var($email, \FILTER_VALIDATE_EMAIL)) {
@@ -66,9 +66,9 @@ final class Invitations
     }
 
     /**
-     * Envoie le lien. Les invitations précédentes vers cette adresse ne servent plus.
+     * Sends the link. Earlier invitations to this address no longer work.
      *
-     * @throws \InvalidArgumentException                                          adresse refusée
+     * @throws \InvalidArgumentException                                          address refused
      * @throws \Symfony\Component\Mailer\Exception\TransportExceptionInterface
      */
     public function invite(string $email, ?\App\Entity\Person $person, string $invitedBy, ?\App\Entity\Department $department = null): Invitation
@@ -90,7 +90,7 @@ final class Invitations
         $this->em->persist($invitation);
         $this->em->flush();
 
-        // Dans la langue de la personne invitée, pas dans celle du responsable.
+        // In the invited person's language, not in the coordinator's.
         $language = InLanguage::of($person);
         $variables = [
             'first_name' => null === $person ? null : $person->getFirstName(),
@@ -107,7 +107,7 @@ final class Invitations
         return $invitation;
     }
 
-    /** @return list<Invitation> invitations encore valables, les plus récentes d'abord */
+    /** @return list<Invitation> invitations still valid, most recent first */
     public function pending(): array
     {
         $now = $this->clock->now();
@@ -118,7 +118,7 @@ final class Invitations
         ));
     }
 
-    /** Les invitations encore valables d'une personne. @return list<Invitation> */
+    /** A person's invitations that are still valid. @return list<Invitation> */
     public function pendingFor(\App\Entity\Person $person): array
     {
         return array_values(array_filter($this->pending(), fn (Invitation $i) => $i->getPerson()?->getId() === $person->getId()));
@@ -137,7 +137,7 @@ final class Invitations
         return null !== $match && $match->isValid($this->clock->now()) ? $match : null;
     }
 
-    /** Pourquoi on ne peut pas créer le compte avec ce nom, ou null. */
+    /** Why the account cannot be created with this name, or null. */
     public function nameRefusal(Invitation $invitation, string $firstName, string $lastName): string|TranslatableMessage|null
     {
         if (true === $invitation->getPerson()?->isIdentified()) {
@@ -153,7 +153,7 @@ final class Invitations
         };
     }
 
-    /** Crée le compte (ou complète la fiche prévue) ; le lien ne sert plus. */
+    /** Creates the account (or completes the planned record); the link no longer works. */
     public function accept(Invitation $invitation, string $firstName, string $lastName, string $password, ?string $language = null): \App\Entity\Person
     {
         $person = $invitation->getPerson() ?? $this->people->findOneBy(['email' => $invitation->getEmail()]);
@@ -180,7 +180,7 @@ final class Invitations
         return $person;
     }
 
-    /** Invitations expirées depuis plus d'un jour. @return int lignes effacées */
+    /** Invitations expired more than a day ago. @return int rows deleted */
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()

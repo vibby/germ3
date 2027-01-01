@@ -1,4 +1,4 @@
-// Avant tous les tests : la base germ_e2e est créée et remplie (le serveur démarre ensuite).
+// Before all the tests: the germ_e2e database is created and filled (the server starts afterwards).
 const { preparer } = require('./donnees');
 
 module.exports = async () => {

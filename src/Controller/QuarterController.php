@@ -35,7 +35,7 @@ final class QuarterController extends AbstractController
     {
         $cyclePeriod = QuarterPeriod::nextAfter($cycle->today());
         $next = $generator->upcomingPeriod();
-        // Le trimestre juste avant, s'il est relié : le nouveau Sheet peut reprendre sa mise en page et ses responsables.
+        // The quarter just before, if it is linked: the new Sheet can take over its layout and its coordinators.
         $previous = $generator->quarterOf($next->previous());
 
         return $this->render('quarters/list.html.twig', [
@@ -80,7 +80,7 @@ final class QuarterController extends AbstractController
         try {
             $this->addFlash('success', self::summary($this->synchronizer->pull($quarter)));
         } catch (\DomainException $e) {
-            // Ses dates sont déjà celles d'un autre trimestre : il n'est pas gardé.
+            // Its dates are already another quarter's: it is not kept.
             $this->em->clear();
             $this->em->remove($this->quarters->find($quarter->getId()));
             $this->em->flush();
@@ -101,7 +101,7 @@ final class QuarterController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $period = $generator->upcomingPeriod();
-        // Un double envoi du formulaire ne doit pas créer aussi le trimestre d'après.
+        // Sending the form twice must not also create the quarter after.
         if ($period->code() !== $request->request->get('period')) {
             $this->addFlash('error', 'This quarter already has a Google Sheet, or the page was out of date. Check the list before trying again.');
 
@@ -157,7 +157,7 @@ final class QuarterController extends AbstractController
         }
         if ($quarter->isLinked()) {
             $quarter->unlink();
-            // Les copies des cellules ne servaient qu'à comparer avec le Sheet.
+            // The copies of the cells were only used to compare with the Sheet.
             $this->em->createQuery('DELETE FROM App\Entity\SyncedCell c WHERE c.quarter = :t')->setParameter('t', $quarter)->execute();
             $this->em->flush();
             $this->addFlash('success', t('%quarter% is unlinked from its Google Sheet: the schedule stays in germ, and nothing more is read from or written to the file, which is not deleted.', ['%quarter%' => $quarter->getLabel()]));
@@ -167,8 +167,8 @@ final class QuarterController extends AbstractController
     }
 
     /**
-     * Un trimestre délié reprend ses dates dans un autre Google Sheet : le fichier
-     * est lu entièrement et devient la source du planning.
+     * An unlinked quarter takes its dates again in another Google Sheet: the
+     * file is read in full and becomes the schedule's source.
      */
     #[Route(['fr' => '/trimestres/{id}/relier', 'en' => '/en/quarters/{id}/link', 'de' => '/de/quartale/{id}/verbinden', 'es' => '/es/trimestres/{id}/vincular', 'pt' => '/pt/trimestres/{id}/vincular'], name: 'quarter_link', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function link(\App\Entity\Quarter $quarter, Request $request): Response
@@ -194,7 +194,7 @@ final class QuarterController extends AbstractController
         try {
             $report = $this->synchronizer->pull($quarter);
         } catch (\Throwable $e) {
-            // Rien n'a été repris du fichier : le trimestre reste délié.
+            // Nothing was taken from the file: the quarter stays unlinked.
             $this->em->clear();
             $this->quarters->find($quarter->getId())->unlink();
             $this->em->flush();
@@ -202,7 +202,7 @@ final class QuarterController extends AbstractController
 
             return $back;
         }
-        // Les places de samedis que le nouveau fichier n'a pas disparaissent : pas de rappel pour elles.
+        // Slots on Saturdays the new file does not have disappear: no reminder for them.
         $saturdays = $quarter->getSaturdays();
         foreach ($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['quarter' => $quarter]) as $slot) {
             if (!\in_array($slot->getDuty()->saturdayOf($slot->getDate()->format('Y-m-d')), $saturdays, true)) {

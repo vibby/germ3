@@ -1,21 +1,21 @@
 framework:
     rate_limiter:
-        # Mot de passe oublié : 3 e-mails par heure pour une même adresse.
+        # Forgotten password: 3 e-mails per hour for the same address.
         mot_de_passe_oublie:
             policy: fixed_window
             limit: 3
             interval: '1 hour'
-        # Demandes d'inscription libre : 5 par heure depuis une même adresse IP.
+        # Open sign-up requests: 5 per hour from the same IP address.
         rejoindre:
             policy: fixed_window
             limit: 5
             interval: '1 hour'
-        # Réponse automatique (avec les liens personnels) à qui écrit au bot : une par personne et par heure.
+        # Automatic reply (with the personal links) to whoever writes to the bot: one per person per hour.
         reponse_aux_messages:
             policy: fixed_window
             limit: 1
             interval: '1 hour'
-        # API : 120 requêtes par minute et par jeton.
+        # API: 120 requests per minute per token.
         api:
             policy: sliding_window
             limit: 120

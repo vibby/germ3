@@ -8,11 +8,11 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use function Symfony\Component\String\u;
 
 /**
- * Les communes et leurs codes postaux, par le service de géocodage de l'IGN
- * (Base Adresse Nationale). La fiche d'une commune n'y porte qu'un code postal
- * (44000 pour Nantes, qui en a quatre) : les autres se lisent sur ses voies,
- * cherchées par code commune, ce qui couvre aussi les arrondissements de
- * Paris, Lyon et Marseille. Seul le nom de la commune ou le code postal part.
+ * Towns and their postcodes, from IGN's geocoding service (Base Adresse
+ * Nationale). A town's entry carries only one postcode there (44000 for
+ * Nantes, which has four): the others are read on its streets, searched by
+ * town code, which also covers the arrondissements of Paris, Lyon and
+ * Marseille. Only the town name or the postcode is sent.
  */
 final class IgnTowns implements Towns
 {
@@ -31,25 +31,25 @@ final class IgnTowns implements Towns
         $matches = [];
         foreach ($this->search(['q' => mb_substr($town, 0, 100), 'type' => 'municipality', 'limit' => 20]) as $venue) {
             if (self::key($venue['name'] ?? '') === $searched && isset($venue['citycode'])) {
-                $matches[$venue['citycode']] ??= ['town' => (string) $venue['name'], 'codes_postaux' => []];
-                $matches[$venue['citycode']]['codes_postaux'][] = (string) ($venue['postcode'] ?? '');
+                $matches[$venue['citycode']] ??= ['town' => (string) $venue['name'], 'postcodes' => []];
+                $matches[$venue['citycode']]['postcodes'][] = (string) ($venue['postcode'] ?? '');
             }
         }
-        // Une seule commune de ce nom : ses voies donnent ses autres codes postaux.
+        // A single town with this name: its streets give its other postcodes.
         if (1 === \count($matches)) {
             $code = array_key_first($matches);
             foreach (['rue', 'avenue', 'chemin'] as $lane) {
                 foreach ($this->search(['q' => $lane, 'citycode' => $code, 'limit' => 50]) as $venue) {
-                    $matches[$code]['codes_postaux'][] = (string) ($venue['postcode'] ?? '');
+                    $matches[$code]['postcodes'][] = (string) ($venue['postcode'] ?? '');
                 }
             }
         }
 
         return array_values(array_map(function (array $c) {
-            $codes = array_values(array_unique(array_filter($c['codes_postaux'])));
+            $codes = array_values(array_unique(array_filter($c['postcodes'])));
             sort($codes);
 
-            return ['town' => $c['town'], 'codes_postaux' => $codes];
+            return ['town' => $c['town'], 'postcodes' => $codes];
         }, $matches));
     }
 
@@ -60,7 +60,7 @@ final class IgnTowns implements Towns
         }
         $names = [];
         foreach ($this->search(['q' => $postcode, 'type' => 'municipality', 'limit' => 20]) as $venue) {
-            // Les arrondissements (« Paris 11e Arrondissement ») se rangent sous leur commune, lue sur les voies.
+            // Arrondissements ("Paris 11e Arrondissement") go under their town, read on the streets.
             if (($venue['postcode'] ?? null) === $postcode && !preg_match('/\d+(er|e) Arrondissement$/u', $venue['name'] ?? '')) {
                 $names[] = (string) $venue['name'];
             }
@@ -72,7 +72,7 @@ final class IgnTowns implements Towns
         return array_values(array_unique(array_filter($names)));
     }
 
-    /** @return list<array<string, mixed>> les propriétés des lieux trouvés */
+    /** @return list<array<string, mixed>> the properties of the places found */
     private function search(array $query): array
     {
         try {
@@ -84,7 +84,7 @@ final class IgnTowns implements Towns
         return array_values(array_filter(array_map(fn ($f) => $f['properties'] ?? null, $response['features'] ?? []), 'is_array'));
     }
 
-    /** « St-Herblain », « saint herblain » et « Saint-Herblain » se valent. */
+    /** "St-Herblain", "saint herblain" and "Saint-Herblain" are equivalent. */
     public static function key(string $name): string
     {
         $key = trim((string) preg_replace('/[^a-z0-9]+/', ' ', u($name)->ascii()->lower()->toString()));

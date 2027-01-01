@@ -14,14 +14,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use function Symfony\Component\Translation\t;
 
 /**
- * Prépare le Google Sheet du trimestre suivant à partir de celui d'un
- * trimestre : même mise en page, mêmes responsables (colonne A) et mêmes
- * libellés (colonne B), nouvelles dates, grille vide.
+ * Prepares the next quarter's Google Sheet from a quarter's one: same layout,
+ * same coordinators (column A) and same labels (column B), new dates, empty
+ * grid.
  *
- * N'utilise que l'API Sheets : le nouveau fichier est créé à la racine du
- * Drive du compte connecté et n'est partagé avec personne.
+ * Uses only the Sheets API: the new file is created at the root of the
+ * connected account's Drive and is shared with nobody.
  *
- * Peut aussi créer un Sheet vierge, sans trimestre de départ.
+ * Can also create a blank Sheet, without a starting quarter.
  */
 final class QuarterGenerator
 {
@@ -49,7 +49,7 @@ final class QuarterGenerator
         return null === $period ? null : $this->quarterOf($period);
     }
 
-    /** Le prochain trimestre civil qui n'a pas encore de Google Sheet relié. */
+    /** The next calendar quarter that has no Google Sheet linked yet. */
     public function upcomingPeriod(?\DateTimeImmutable $today = null): QuarterPeriod
     {
         $today ??= new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
@@ -63,7 +63,7 @@ final class QuarterGenerator
 
     public function quarterOf(QuarterPeriod $period): ?\App\Entity\Quarter
     {
-        // Repéré par ses dates : le nom donné à un trimestre est libre.
+        // Found by its dates: the name given to a quarter is free.
         $firstSaturday = $period->saturdays()[0];
         foreach ($this->quarters->findAll() as $t) {
             if (\in_array($firstSaturday, $t->getSaturdays(), true) || $t->getLabel() === $period->label()) {
@@ -109,18 +109,18 @@ final class QuarterGenerator
             ['deleteSheet' => ['sheetId' => $new['sheetId']]],
             ['updateSheetProperties' => ['properties' => ['sheetId' => $sheet, 'title' => $structure['title']], 'fields' => 'title']],
         ];
-        // Les fusions dans la grille (un événement sur plusieurs lignes) sont propres au trimestre.
-        foreach ($structure['fusions'] as $f) {
+        // Merges in the grid (an event over several rows) belong to the quarter.
+        foreach ($structure['merges'] as $f) {
             if ($f['startRowIndex'] > $dateRow && $f['startRowIndex'] < $gridEnd && $f['startColumnIndex'] >= $firstOne) {
                 $requests[] = ['unmergeCells' => ['range' => $zone($f['startRowIndex'], $f['endRowIndex'], $f['startColumnIndex'], $f['endColumnIndex'])]];
             }
         }
-        // Vide la grille sous la ligne des samedis ; la mise en forme reste.
+        // Empties the grid below the Saturdays' row; the formatting stays.
         if ($gridEnd > $dateRow + 1) {
             $requests[] = ['updateCells' => ['range' => $zone($dateRow + 1, $gridEnd, $firstOne, $last + 1), 'fields' => 'userEnteredValue']];
         }
-        // 13 ou 14 samedis : on ajuste le nombre de colonnes. L'ajout se fait
-        // avant la dernière colonne, pour que les titres fusionnés suivent.
+        // 13 or 14 Saturdays: the number of columns is adjusted. Columns are added
+        // before the last column, so that merged titles follow.
         if ($after > $before) {
             $requests[] = ['insertDimension' => ['range' => ['sheetId' => $sheet, 'dimension' => 'COLUMNS', 'startIndex' => $last, 'endIndex' => $last + $after - $before], 'inheritFromBefore' => true]];
         } elseif ($after < $before) {
@@ -144,8 +144,8 @@ final class QuarterGenerator
     }
 
     /**
-     * Crée un Google Sheet sans partir d'un trimestre existant, avec la mise en
-     * page habituelle (voir ModeleVierge) et une grille vide.
+     * Creates a Google Sheet without starting from an existing quarter, with
+     * the usual layout (see BlankTemplate) and an empty grid.
      */
     public function generateBlank(QuarterPeriod $period): \App\Entity\Quarter
     {
@@ -171,11 +171,11 @@ final class QuarterGenerator
     }
 
     /**
-     * Les lignes de dates à recaler, avec leur écart au samedi de la colonne
-     * (0 pour les samedis, 1 pour « EN SEMAINE » le dimanche, 4 pour le
-     * mercredi…). Une date isolée n'en fait pas partie : elle est effacée.
+     * The date rows to realign, with their gap to the column's Saturday (0
+     * for Saturdays, 1 for "EN SEMAINE" on Sunday, 4 for Wednesday…). An
+     * isolated date is not one of them: it is erased.
      *
-     * @return array<int, int> indice de ligne => écart en jours
+     * @return array<int, int> row index => gap in days
      */
     private function dateRows(array $values, int $dateRow, array $columns): array
     {
@@ -205,8 +205,8 @@ final class QuarterGenerator
     }
 
     /**
-     * Le bas de page (version, réunions, coordonnées) est gardé. Il commence à
-     * la première ligne vide après la dernière ligne de dates de la semaine.
+     * The footer (version, meetings, contact details) is kept. It starts at
+     * the first empty row after the week's last row of dates.
      */
     private function gridEnd(array $values, int $dateRow, int $lastDateRow, int $rowCount): int
     {
@@ -222,7 +222,7 @@ final class QuarterGenerator
         return $rowCount;
     }
 
-    /** La cellule « PLANNING … » au-dessus des dates. */
+    /** The "PLANNING …" cell above the dates. */
     private function titleCell(array $values, int $dateRow): ?string
     {
         for ($l = 0; $l < $dateRow; ++$l) {

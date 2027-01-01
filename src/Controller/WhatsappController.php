@@ -31,7 +31,7 @@ final class WhatsappController extends AbstractController
     {
     }
 
-    /** Aperçu des rappels d'un samedi, puis envoi à ceux qu'on a cochés. */
+    /** Preview of a Saturday's reminders, then sending to those ticked. */
     #[Route(['fr' => '/rappels/{id}/{date}', 'en' => '/en/reminders/{id}/{date}', 'de' => '/de/erinnerungen/{id}/{date}', 'es' => '/es/recordatorios/{id}/{date}', 'pt' => '/pt/lembretes/{id}/{date}'], name: 'reminders', requirements: ['id' => '\d+', 'date' => '\d{4}-\d{2}-\d{2}'], methods: ['GET', 'POST'])]
     public function reminders(\App\Entity\Quarter $quarter, string $date, Request $request, Reminders $reminders, ClockInterface $clock): Response
     {
@@ -57,8 +57,8 @@ final class WhatsappController extends AbstractController
             foreach ($result['errors'] as $error) {
                 $this->addFlash('error', $error);
             }
-            if ($result['envoyes'] > 0) {
-                $this->addFlash('success', t('%n% reminder(s) sent.', ['%n%' => $result['envoyes']]));
+            if ($result['sent'] > 0) {
+                $this->addFlash('success', t('%n% reminder(s) sent.', ['%n%' => $result['sent']]));
             } elseif ([] === $result['errors']) {
                 $this->addFlash('error', 'No reminder sent: nobody is ticked, or these reminders have just gone out.');
             }
@@ -75,7 +75,7 @@ final class WhatsappController extends AbstractController
         ]);
     }
 
-    /** Les derniers messages reçus. */
+    /** The last messages received. */
     #[Route(['fr' => '/messages', 'en' => '/en/messages', 'de' => '/de/nachrichten', 'es' => '/es/mensajes', 'pt' => '/pt/mensagens'], name: 'messages', methods: ['GET'])]
     public function messages(\App\Repository\ReceivedMessageRepository $receivedOnes, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
     {
@@ -90,7 +90,7 @@ final class WhatsappController extends AbstractController
         ]);
     }
 
-    /** Qui a écrit ce message ? Une nouvelle personne, ou quelqu'un de déjà connu. */
+    /** Who wrote this message? A new person, or someone already known. */
     #[Route(['fr' => '/messages/{id}/identifier', 'en' => '/en/messages/{id}/identify', 'de' => '/de/nachrichten/{id}/zuordnen', 'es' => '/es/mensajes/{id}/identificar', 'pt' => '/pt/mensagens/{id}/identificar'], name: 'message_identify', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function identify(\App\Entity\ReceivedMessage $message, Request $request, UnknownSenders $unknown, \App\Repository\PersonRepository $people): Response
     {
@@ -156,7 +156,7 @@ final class WhatsappController extends AbstractController
         return $this->redirectToRoute('settings');
     }
 
-    /** Demande à Meta l'état du numéro d'envoi et de son nom affiché. */
+    /** Asks Meta for the state of the sending number and of its display name. */
     #[Route(['fr' => '/parametres/whatsapp/numero', 'en' => '/en/settings/whatsapp/number', 'de' => '/de/einstellungen/whatsapp/nummer', 'es' => '/es/ajustes/whatsapp/numero', 'pt' => '/pt/definicoes/whatsapp/numero'], name: 'settings_whatsapp_number', methods: ['POST'])]
     public function checkNumber(Request $request, WhatsappClient $client): Response
     {

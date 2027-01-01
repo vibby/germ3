@@ -12,9 +12,9 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * J-15 : remplit les places libres du trimestre avec les disponibilités
- * données (sans réponse, une personne est disponible) et l'écrit dans le
- * Google Sheet. Les cases déjà remplies à la main ne changent pas.
+ * D-15: fills the quarter's free slots with the availability given (without
+ * an answer, a person is available) and writes it into the Google Sheet.
+ * Cells already filled by hand do not change.
  */
 final class AutoFill implements CycleStep
 {
@@ -37,7 +37,7 @@ final class AutoFill implements CycleStep
     {
         $quarter = $this->generator->quarterOf($period)
             ?? throw new \RuntimeException('aucun Google Sheet n’est relié à ce trimestre.');
-        // Les dernières saisies à la main dans le Sheet comptent.
+        // The last entries made by hand in the Sheet count.
         $this->synchronizer->pull($quarter);
 
         $today = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
@@ -57,11 +57,11 @@ final class AutoFill implements CycleStep
                 }
             }
         }
-        $result = [] === $toWrite ? ['ecrites' => 0, 'ignorees' => 0] : $this->synchronizer->fill($quarter, $toWrite);
+        $result = [] === $toWrite ? ['written' => 0, 'skipped' => 0] : $this->synchronizer->fill($quarter, $toWrite);
 
-        $summary = sprintf('%d place(s) remplie(s) %s.', $result['ecrites'], $quarter->isLinked() ? 'dans le Google Sheet' : 'dans le planning');
-        if ($result['ignorees'] > 0) {
-            $summary .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $result['ignorees']);
+        $summary = sprintf('%d place(s) remplie(s) %s.', $result['written'], $quarter->isLinked() ? 'dans le Google Sheet' : 'dans le planning');
+        if ($result['skipped'] > 0) {
+            $summary .= sprintf(' %d laissée(s) de côté (case remplie entre-temps ou introuvable).', $result['skipped']);
         }
         if ([] !== $empty) {
             $summary .= sprintf(' %d place(s) sans personne disponible : %s.', \count($empty), implode(', ', $empty));

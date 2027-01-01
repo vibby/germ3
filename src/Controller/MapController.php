@@ -7,7 +7,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\Attribute\Route;
 
-/** L'ancienne adresse de la carte : elle est devenue une présentation de la page Personnes. */
+/** The map's old address: it has become a view of the People page. */
 final class MapController extends AbstractController
 {
     #[Route(['fr' => '/carte', 'en' => '/en/map', 'de' => '/de/karte', 'es' => '/es/mapa', 'pt' => '/pt/mapa'], name: 'map', methods: ['GET'])]

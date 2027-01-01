@@ -2,10 +2,10 @@ import { Controller } from '@hotwired/stimulus';
 import { trans } from '../translations.js';
 
 /*
- * « Choisir dans Google Drive » (Google Picker). Le fichier choisi devient
- * accessible à germ (autorisation drive.file) ; son identifiant va dans le champ caché.
+ * "Choose in Google Drive" (Google Picker). The chosen file becomes
+ * accessible to germ (drive.file authorization); its id goes into the hidden field.
  *   data-controller="google-picker" data-google-picker-url-value="…"
- *   targets : bouton, champ, etat, libelle (facultatif), envoi
+ *   targets: button, field, status, label (optional), submit
  */
 export default class extends Controller {
     static targets = ['button', 'field', 'status', 'label', 'submit'];
@@ -39,7 +39,7 @@ export default class extends Controller {
                 .setOAuthToken(d.jeton)
                 .setDeveloperKey(d.cle)
                 .setAppId(d.projet)
-                // La clé API peut être limitée au site : Google compare cette origine.
+                // The API key may be restricted to the site: Google compares this origin.
                 .setOrigin(window.location.protocol + '//' + window.location.host)
                 .addView(vue)
                 .setCallback((donnees) => this.picked(donnees))

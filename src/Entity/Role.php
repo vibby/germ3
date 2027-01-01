@@ -6,9 +6,9 @@ use App\Repository\RoleRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Ce qu'une personne sait faire : sonorisation, prise de parole, musique…
- * Un même rôle sert à plusieurs postes, d'événements et de lieux différents ;
- * une personne est proposée aux postes de son rôle dans son lieu.
+ * What a person can do: sound, speaking, music…
+ * The same role is used for several positions, of different events and
+ * venues; a person is offered the positions of their role in their venue.
  */
 #[ORM\Entity(repositoryClass: RoleRepository::class)]
 #[ORM\Table(name: 'role')]

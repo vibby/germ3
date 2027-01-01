@@ -1,10 +1,10 @@
 {#
  # ALPS · atoms/buttons — o-button.
- # Source : github.com/adventistchurch/alps, source/patterns/00-atoms/buttons (version 3.12.2, voir public/alps/LISEZMOI.md).
- # Lien si href est donné, sinon <button>.
- #   variant : primary (plein), secondary (contour), white et outline-white (sur fond foncé),
- #              subtle (lien de germ), danger (contour rouge de germ)
- #   confirm : question posée avant d'envoyer le formulaire (contrôleur Stimulus « confirmation »)
+ # Source: github.com/adventistchurch/alps, source/patterns/00-atoms/buttons (version 3.12.2, see public/alps/LISEZMOI.md).
+ # A link if href is given, otherwise a <button>.
+ #   variant: primary (filled), secondary (outline), white and outline-white (on a dark background),
+ #            subtle (germ's link), danger (germ's red outline)
+ #   confirm: question asked before sending the form ("confirmation" Stimulus controller)
  #}
 {% props variant = 'primary', type = 'submit', href = null, small = false, confirm = null %}
 {% set classes = {

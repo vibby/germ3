@@ -3,43 +3,43 @@
 namespace App\Google;
 
 /**
- * Accès au Google Sheet d'un trimestre. Les tests le remplacent par un faux.
+ * Access to a quarter's Google Sheet. The tests replace it with a fake.
  */
 interface SheetsClient
 {
     /**
-     * Valeurs brutes de la première feuille : dates en numéros de série,
-     * textes tels quels.
+     * Raw values of the first sheet: dates as serial numbers, texts as they
+     * are.
      *
      * @return list<list<mixed>>
      */
     public function read(string $spreadsheetId): array;
 
-    /** Écrit une valeur dans une cellule (notation A1, première feuille). */
+    /** Writes a value in a cell (A1 notation, first sheet). */
     public function write(string $spreadsheetId, string $a1, string $value): void;
 
     /**
-     * Écrit plusieurs cellules de la première feuille, telles quelles.
+     * Writes several cells of the first sheet, as they are.
      *
-     * @param array<string, string|int> $values adresse A1 => valeur
+     * @param array<string, string|int> $values A1 address => value
      */
     public function writeMany(string $spreadsheetId, array $values): void;
 
     /**
-     * Première feuille : identifiant, nom et cellules fusionnées.
+     * First sheet: id, name and merged cells.
      *
-     * @return array{sheetId: int, titre: string, fusions: list<array{startRowIndex: int, endRowIndex: int, startColumnIndex: int, endColumnIndex: int}>}
+     * @return array{sheetId: int, title: string, merges: list<array{startRowIndex: int, endRowIndex: int, startColumnIndex: int, endColumnIndex: int}>}
      */
     public function structure(string $spreadsheetId): array;
 
     /**
-     * Crée un nouveau fichier dans le Drive du compte connecté.
+     * Creates a new file in the connected account's Drive.
      *
-     * @return array{id: string, sheetId: int} le fichier et sa feuille vide
+     * @return array{id: string, sheetId: int} the file and its empty sheet
      */
     public function create(string $title): array;
 
-    /** Copie une feuille dans un autre fichier ; renvoie l'identifiant de la copie. */
+    /** Copies a sheet into another file; returns the copy's id. */
     public function copySheet(string $since, int $sheetId, string $to): int;
 
     /**

@@ -2,7 +2,7 @@
 
 {% block title %}{{ 'Schedule'|trans }} · germ{% endblock %}
 
-{# Google compare l'origine du site à la restriction de la clé API du sélecteur Drive. #}
+{# Google compares the site's origin with the restriction of the Drive picker's API key. #}
 {% block meta %}<meta name="referrer" content="strict-origin-when-cross-origin">{% endblock %}
 
 {% macro chip(a) %}
@@ -107,8 +107,8 @@
             <twig:Empty>{{ 'No position is attached to the department %name% yet. A super admin does this from the Positions page.'|trans({'%name%': department.name}) }}</twig:Empty>
         {% endif %}
 
-        {# Une semaine par bloc : la synthèse, puis le détail par événement. Sur grand écran, le détail du samedi choisi
-           s'affiche dans le panneau de droite (contrôleur semaine-choisie) ; sinon, chaque semaine se déplie sur place. #}
+        {# One week per block: the summary, then the detail by event. On a large screen, the chosen Saturday's detail
+           is shown in the right-hand panel (chosen-week controller); otherwise, each week unfolds in place. #}
         <div class="g-schedule" data-controller="chosen-week">
         <div class="g-weeks" data-controller="accordions">
             <div class="g-row u-flex--justify-between">

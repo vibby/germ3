@@ -20,14 +20,14 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
- * J-15, après le remplissage : chaque personne placée reçoit la liste de ses
- * services du trimestre, avec « Tout est bon » et un lien vers ses
- * disponibilités. Une personne placée nulle part ne reçoit rien. Relancée,
- * l'étape n'écrit pas deux fois à la même personne.
+ * D-15, after the filling: each placed person receives the list of their
+ * services for the quarter, with "Tout est bon" and a link to their
+ * availability. A person placed nowhere receives nothing. Run again, the step
+ * does not write twice to the same person.
  */
 final class SabbathMessages implements CycleStep
 {
-    /** Modèle à faire approuver par Meta (Paramètres › WhatsApp). */
+    /** Template to have approved by Meta (Settings › WhatsApp). */
     public const TEMPLATE = 'services_du_trimestre';
     public const TEXT = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. Voici tes services de {{2}} : {{3}}. Si tout est bon, dis-le-nous ; sinon, modifie tes disponibilités et ta place sera proposée à quelqu’un d’autre.';
     public const EXAMPLE = ['Camille', 'janvier – mars 2027', 'samedi 2 janv. (sonorisation), samedi 6 mars (vidéo)'];
@@ -83,12 +83,12 @@ final class SabbathMessages implements CycleStep
             $this->em->flush();
         }
 
-        // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
+        // Nobody reachable for lack of WhatsApp: the step will run again once WhatsApp is ready.
         $reached = array_sum($byChannel);
         if (0 === $reached + $already && [] !== $unreachable && !$this->messenger->whatsappIsReady()) {
             throw new \RuntimeException('WhatsApp is not configured.');
         }
-        // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
+        // Everything failed: the template is probably not approved. The step will run again.
         if (0 === $reached && [] !== $failures) {
             throw new \RuntimeException(sprintf('aucun message envoyé (%s).', reset($failures)));
         }
@@ -114,9 +114,9 @@ final class SabbathMessages implements CycleStep
     }
 
     /**
-     * Les services à venir de chacun, par date : « samedi 2 janv. (sonorisation) ».
+     * Everyone's upcoming services, by date: "samedi 2 janv. (sonorisation)".
      *
-     * @return array<int, array{personne: \App\Entity\Person, services: list<string>}>
+     * @return array<int, array{person: \App\Entity\Person, services: list<string>}>
      */
     private function services(\App\Entity\Quarter $quarter): array
     {

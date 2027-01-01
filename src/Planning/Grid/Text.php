@@ -3,16 +3,16 @@
 namespace App\Planning\Grid;
 
 /**
- * Normalisation et découpage du texte des cellules du planning.
+ * Normalising and splitting the text of the schedule's cells.
  */
 final class Text
 {
-    /** Valeurs qui ne désignent pas une personne : thème, poste générique ou programme. */
+    /** Values that do not stand for a person: theme, generic position or programme. */
     private const NOT_PEOPLE = ['PASTEUR', 'SANTE', 'COMMUNION'];
 
     /**
-     * Mots d'un programme, d'un groupe ou d'un événement (sans accents) : une
-     * case qui en contient un est une note, pas une personne.
+     * Words of a programme, a group or an event (without accents): a cell
+     * that holds one is a note, not a person.
      */
     private const PROGRAM_WORDS = [
         'AGAPE', 'AINES', 'AMBASSADEURS', 'ANNULE', 'ANNULEE', 'ASSEMBLEE', 'AVENTURIERS', 'BAPTEME', 'BAPTEMES',
@@ -23,7 +23,7 @@ final class Text
         'TEMOIGNAGE', 'TEMOIGNAGES', 'TISONS', 'UNION', 'VISITE',
     ];
 
-    /** Petits mots qui ne sont pas dans un nom tel qu'on l'écrit au planning. */
+    /** Small words that are not in a name as it is written in the schedule. */
     private const LINK_WORDS = ['À', 'AU', 'AUX', 'AVEC', 'CHEZ', 'DE', 'DES', 'DU', 'EN', 'ET', 'LA', 'LE', 'LES', 'PAR', 'POUR', 'SUR'];
 
     public static function withoutAccents(string $text): string
@@ -33,7 +33,7 @@ final class Text
         return $translit ? $translit->transliterate($text) : $text;
     }
 
-    /** Libellé de ligne : majuscules sans accents, points et espaces réduits. */
+    /** Row label: capitals without accents, dots and spaces reduced. */
     public static function label(string $text): string
     {
         $text = mb_strtoupper(self::withoutAccents($text));
@@ -43,8 +43,8 @@ final class Text
     }
 
     /**
-     * Un libellé de ligne déjà normalisé correspond-il au motif écrit par un
-     * responsable ? « * » à la fin du motif accepte n'importe quelle suite.
+     * Does an already normalised row label match the pattern written by a
+     * coordinator? "*" at the end of the pattern accepts any continuation.
      */
     public static function matches(string $reason, string $normalizedLabel): bool
     {
@@ -55,15 +55,15 @@ final class Text
             : $normalizedLabel === $expected;
     }
 
-    /** Nom de personne : majuscules, espaces réduits ; les accents sont gardés. */
+    /** A person's name: capitals, spaces reduced; accents are kept. */
     public static function name(string $text): string
     {
         return mb_strtoupper(trim((string) preg_replace('/\s+/u', ' ', $text)));
     }
 
     /**
-     * Clé de comparaison des noms : sans accents ni casse. Un complément entre
-     * parenthèses ne compte pas : « Noah (Plessé) » est Noah.
+     * Comparison key for names: without accents or case. An addition in
+     * brackets does not count: "Noah (Plessé)" is Noah.
      */
     public static function key(string $name): string
     {
@@ -72,23 +72,23 @@ final class Text
         return mb_strtoupper(self::withoutAccents(self::name('' === $without ? $name : $without)));
     }
 
-    /** Texte d'une note sur une seule ligne, comme il s'affiche au planning. */
+    /** A note's text on a single line, as shown in the schedule. */
     public static function note(string $text): string
     {
         return mb_substr(trim((string) preg_replace('/\s+/u', ' ', $text)), 0, 255);
     }
 
     /**
-     * Ce morceau de case ressemble-t-il à une note plutôt qu'à un nom : une
-     * erreur, un horaire, une question, un mot de programme (« Baptême »,
-     * « Explorateurs »…) ou un petit mot de liaison (« Semaine de prière ») ?
+     * Does this piece of a cell look like a note rather than a name: an
+     * error, a time, a question, a programme word ("Baptême",
+     * "Explorateurs"…) or a small linking word ("Semaine de prière")?
      */
     public static function looksLikeNote(string $text): bool
     {
         if (!self::isPerson($text) || preg_match('/[?!:;«»"]|^\(/u', trim($text))) {
             return true;
         }
-        // « À » garde son accent : un « A » seul est l'initiale d'un nom (« Pascal A »).
+        // "À" keeps its accent: a lone "A" is a name's initial ("Pascal A").
         $text = mb_strtoupper((string) preg_replace('/\([^)]*\)/u', ' ', $text));
         if (preg_match("/(^|\s)[DL]['’]/u", $text)) {
             return true;
@@ -100,7 +100,7 @@ final class Text
             || [] !== array_intersect($withoutAccents, self::PROGRAM_WORDS);
     }
 
-    /** « Pascal P. » et « Pascal G. » : l'initiale est là pour distinguer deux personnes. */
+    /** "Pascal P." and "Pascal G.": the initial is there to tell two people apart. */
     public static function differentInitials(string $a, string $b): bool
     {
         $initial = static fn (string $name) => preg_match('/ (\p{L})\.?$/u', self::key($name), $m) ? $m[1] : null;
@@ -109,8 +109,8 @@ final class Text
     }
 
     /**
-     * Ni « Pasteur », ni une erreur de formule du Sheet (« #VALUE! », « #REF! »…),
-     * ni un horaire ou une date (« 15H », « MARDI 2/03 ») : un nom n'a pas de chiffre.
+     * Neither "Pasteur", nor a Sheet formula error ("#VALUE!", "#REF!"…), nor
+     * a time or a date ("15H", "MARDI 2/03"): a name has no digit.
      */
     public static function isPerson(string $name): bool
     {
@@ -122,12 +122,11 @@ final class Text
     }
 
     /**
-     * Sépare les noms d'une cellule.
+     * Splits the names of a cell.
      *
-     * Les retours à la ligne et « / » séparent toujours. Un espace ne sépare que
-     * si la cellule contient moins de noms que de places : on évite ainsi de
-     * couper un nom composé tenu seul. Une initiale (« P. ») reste attachée au
-     * prénom qui la précède.
+     * Line breaks and "/" always split. A space only splits if the cell holds
+     * fewer names than slots: this avoids cutting a compound name held alone.
+     * An initial ("P.") stays attached to the first name before it.
      *
      * @return list<string>
      */
@@ -163,9 +162,9 @@ final class Text
     }
 
     /**
-     * Les noms d'une cellule, place par place. Une ligne vide ou « - » avant un
-     * nom laisse la place libre : dans une case partagée par deux postes,
-     * « -⏎NOAH » place Noah dans le deuxième.
+     * The names of a cell, slot by slot. An empty line or "-" before a name
+     * leaves the slot free: in a cell shared by two positions, "-⏎NOAH" puts
+     * Noah in the second one.
      *
      * @return list<?string>
      */
@@ -180,8 +179,8 @@ final class Text
     }
 
     /**
-     * Les lignes d'une case. Une ligne tout entière entre parenthèses complète
-     * la précédente : « Noah⏎(Plessé) » est une seule personne.
+     * The lines of a cell. A line entirely in brackets completes the previous
+     * one: "Noah⏎(Plessé)" is a single person.
      *
      * @return list<string>
      */
@@ -199,7 +198,7 @@ final class Text
         return $rows;
     }
 
-    /** Écrit une liste de noms dans le format du Sheet : un nom par ligne, « - » pour une place libre. */
+    /** Writes a list of names in the Sheet's format: one name per line, "-" for a free slot. */
     public static function join(array $names): string
     {
         return implode("\n", array_map(static fn (?string $n) => $n ?? '-', $names));

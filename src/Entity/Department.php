@@ -6,9 +6,9 @@ use App\Repository\DepartmentRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Un département de l'église (son et vidéo, musique, corps pastoral…) : des
- * postes, et les responsables qui remplissent leur planning. Un responsable
- * sans département est super admin.
+ * A department of the church (sound and video, music, pastoral team…):
+ * positions, and the coordinators who fill their schedule. A coordinator
+ * without a department is a super admin.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\DepartmentRepository::class)]
 #[ORM\Table(name: 'departement')]

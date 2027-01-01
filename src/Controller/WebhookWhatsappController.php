@@ -10,8 +10,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Adresse publique appelée par Meta. Sans compte : c'est le jeton de
- * vérification, puis la signature de chaque notification, qui protègent.
+ * Public address called by Meta. Without an account: the verification token,
+ * then each notification's signature, protect it.
  */
 #[Route('/webhook/whatsapp')]
 final class WebhookWhatsappController
@@ -20,11 +20,11 @@ final class WebhookWhatsappController
     {
     }
 
-    /** Meta vérifie l'adresse quand on l'enregistre : on lui renvoie son défi. */
+    /** Meta checks the address when it is registered: its challenge is sent back. */
     #[Route('', name: 'webhook_whatsapp', methods: ['GET'])]
     public function verify(Request $request): Response
     {
-        // PHP remplace les points des paramètres (hub.mode…) par des tirets bas.
+        // PHP replaces the dots of parameters (hub.mode…) with underscores.
         $expected = $this->settings->verifyToken();
         if ('' === $expected
             || 'subscribe' !== $request->query->getString('hub_mode')
@@ -53,7 +53,7 @@ final class WebhookWhatsappController
             try {
                 $receiving->record($notification);
             } catch (UniqueConstraintViolationException) {
-                // Le même message arrive deux fois en même temps : Meta réessaiera.
+                // The same message arrives twice at the same time: Meta will try again.
                 return new Response('', Response::HTTP_SERVICE_UNAVAILABLE);
             }
         }

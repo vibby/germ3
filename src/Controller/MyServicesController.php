@@ -16,9 +16,9 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Page publique, ouverte par le lien que le bot envoie à qui lui écrit : les
- * prochains services de la personne, chacun avec « Je ne peux pas ». Le jeton
- * de l'adresse est le secret.
+ * Public page, opened by the link the bot sends to whoever writes to it: the
+ * person's next services, each with "Je ne peux pas". The address's token is
+ * the secret.
  */
 final class MyServicesController extends AbstractController
 {
@@ -75,7 +75,7 @@ final class MyServicesController extends AbstractController
         ]));
     }
 
-    /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
+    /** No search engine, no cache, no address passed on to another site. */
     private static function protect(Response $response): Response
     {
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

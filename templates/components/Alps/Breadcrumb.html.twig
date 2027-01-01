@@ -1,8 +1,8 @@
 {#
- # ALPS · molecules/navigation/breadcrumbs — c-breadcrumbs : les pages parentes, puis la page courante.
- # Source : github.com/adventistchurch/alps, source/patterns/01-molecules/navigation (version 3.12.2).
+ # ALPS · molecules/navigation/breadcrumbs — c-breadcrumbs: the parent pages, then the current page.
+ # Source: github.com/adventistchurch/alps, source/patterns/01-molecules/navigation (version 3.12.2).
  #   <twig:Alps:Breadcrumb :links="[{text: 'Schedule', href: path('schedule')}]" current="Fill proposal" />
- # Ancienne forme, un seul lien de retour : <twig:Alps:Breadcrumb text="Planning" :href="path('schedule')" />
+ # Old form, a single back link: <twig:Alps:Breadcrumb text="Schedule" :href="path('schedule')" />
  #}
 {% props links = [], current = null, text = null, href = null %}
 {% set links = text ? [{text: text, href: href}] : links %}

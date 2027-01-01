@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-/* Aperçus du message pendant la saisie, un par canal : {{1}}, {{2}}… remplacés par l'exemple. */
+/* Previews of the message while it is typed, one per channel: {{1}}, {{2}}… replaced by the example. */
 export default class extends Controller {
     static targets = ['text', 'preview'];
     static values = { example: Array };

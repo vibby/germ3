@@ -5,7 +5,7 @@ namespace App\Entity;
 use App\Repository\VenueRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Un lieu de culte : Nantes, Nord Loire, Les Brouzils. Chaque personne en a un. */
+/** A place of worship: Nantes, Nord Loire, Les Brouzils. Each person has one. */
 #[ORM\Entity(repositoryClass: \App\Repository\VenueRepository::class)]
 #[ORM\Table(name: 'lieu')]
 class Venue
@@ -18,7 +18,7 @@ class Venue
     #[ORM\Column(name: 'nom', length: 100, unique: true)]
     private string $name;
 
-    /** Le lieu d'une personne à qui on n'en a pas encore donné. */
+    /** The venue of a person who has not been given one yet. */
     #[ORM\Column(name: 'par_defaut', options: ['default' => false])]
     private bool $isDefault;
 

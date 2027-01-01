@@ -12,9 +12,9 @@ use App\Repository\ReceivedMessageRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Ce qu'une personne a transmis, du plus récent au plus ancien : ses messages
- * WhatsApp et Telegram, ses réponses par les boutons (e-mail, Telegram) et
- * ses réponses aux disponibilités sur le site.
+ * What a person has sent, from the most recent to the oldest: their WhatsApp
+ * and Telegram messages, their answers with the buttons (e-mail, Telegram)
+ * and their availability answers on the site.
  */
 final class History
 {
@@ -27,7 +27,7 @@ final class History
     }
 
     /**
-     * @return list<array{le: \DateTimeImmutable, par: string, texte: string, reponse: ?Status, jour: ?\DateTimeImmutable}>
+     * @return list<array{on: \DateTimeImmutable, by: string, text: string, response: ?Status, day: ?\DateTimeImmutable}>
      */
     public function latest(\App\Entity\Person $person): array
     {
@@ -61,7 +61,7 @@ final class History
         };
     }
 
-    /** « Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv. ; ne sait pas encore pour… » */
+    /** "Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv. ; ne sait pas encore pour…" (kept in French) */
     private static function availabilities(\App\Entity\AvailabilityResponse $r): string
     {
         [$year, $number] = explode('-T', $r->getPeriod());
@@ -73,7 +73,7 @@ final class History
             $parts[] = 'ne sait pas encore pour le '.implode(', ', array_map([Synchronizer::class, 'readableDate'], $r->getUncertain()));
         }
 
-        // « janv. » finit déjà par un point.
+        // "janv." already ends with a full stop.
         return rtrim(sprintf('Disponibilités de %s : %s', mb_strtolower((new QuarterPeriod((int) $year, (int) $number))->label()), [] === $parts ? 'disponible tous les samedis' : implode(' ; ', $parts)), '.').'.';
     }
 }

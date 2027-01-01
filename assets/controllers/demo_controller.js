@@ -1,15 +1,15 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Démonstration du parcours sur un faux téléphone : la conversation avec
- * l'assistant, les boutons touchés, et les pages de l'application qui
- * s'ouvrent depuis les liens. Le scénario vient de PresentationController.
+ * Demo of the journey on a fake phone: the conversation with the assistant,
+ * the buttons tapped, and the application's pages that open from the links.
+ * The script comes from HomeController.
  *
- * Lecture automatique quand le téléphone est visible, sauf si la personne a
- * demandé moins d'animations ; « Pause » l'arrête, chaque étape se rejoue.
+ * Plays automatically when the phone is visible, unless the person asked for
+ * fewer animations; "Pause" stops it, each step can be replayed.
  */
 const LARGEUR_CAPTURE = 360;
-/* Temps de lecture d'un message reçu : de quoi le lire posément (environ 15 caractères par seconde). */
+/* Reading time for a received message: enough to read it calmly (about 15 characters per second). */
 const lecture = (texte) => Math.min(14000, 3000 + texte.length * 65);
 
 export default class extends Controller {
@@ -26,7 +26,7 @@ export default class extends Controller {
             this.visible = entree.isIntersecting;
             if (this.visible && !this.lancee) {
                 this.lancee = true;
-                // Les captures sont chargées quand le téléphone apparaît : pas d'image vide au milieu d'un geste.
+                // The screenshots are loaded when the phone appears: no empty image in the middle of a gesture.
                 this.stepsValue.flatMap((e) => e.actions).filter((a) => a.image).forEach((a) => { new Image().src = this.url(a.image); });
                 this.goTo(0, !this.enPause);
             }
@@ -64,7 +64,7 @@ export default class extends Controller {
         }
     }
 
-    /* Montre l'étape i : les messages des étapes d'avant sont déjà là, celle-ci se joue. */
+    /* Shows step i: the messages of the earlier steps are already there, this one plays. */
     async goTo(index, jouer) {
         const generation = ++this.generation;
         this.fini = false;
@@ -111,7 +111,7 @@ export default class extends Controller {
         });
     }
 
-    /* Attend, en tenant compte de la pause ; s'arrête si une autre étape a été choisie. */
+    /* Waits, taking the pause into account; stops if another step has been chosen. */
     async wait(ms, generation) {
         let reste = ms;
         while (reste > 0) {
@@ -239,7 +239,7 @@ export default class extends Controller {
         return this.viewTarget.offsetTop;
     }
 
-    /* La barre de chargement du navigateur, puis la nouvelle page en haut. */
+    /* The browser's loading bar, then the new page at the top. */
     async load(image, g) {
         this.loadingTarget.classList.remove('g-phone__loading--end');
         void this.loadingTarget.offsetWidth;
@@ -256,7 +256,7 @@ export default class extends Controller {
         this.loadingTarget.classList.remove('g-phone__loading--active', 'g-phone__loading--end');
     }
 
-    /* Fait défiler la page pour que le point y (pixels de la capture) soit vers le milieu. */
+    /* Scrolls the page so that point y (pixels of the screenshot) is towards the middle. */
     async scrollPage(y, g) {
         const hauteurVue = this.viewTarget.clientHeight;
         const max = Math.max(0, this.hauteurPage * this.scale() - hauteurVue);
@@ -264,7 +264,7 @@ export default class extends Controller {
         if (Math.abs(cible - (this.decalage || 0)) < 40 && y * this.scale() - (this.decalage || 0) < hauteurVue - 40) {
             return;
         }
-        // Le doigt pose et glisse vers le haut, comme un vrai défilement.
+        // The finger lands and slides upwards, like a real scroll.
         const x = this.viewTarget.clientWidth * 0.7;
         const depart = this.bar() + hauteurVue * 0.75;
         const doigt = this.fingerTarget;

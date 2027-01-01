@@ -1,6 +1,6 @@
 import { Controller } from '@hotwired/stimulus';
 
-/* Demande confirmation avant d'envoyer le formulaire d'un bouton (suppression…). */
+/* Asks for confirmation before sending a button's form (deletion…). */
 export default class extends Controller {
     static values = { question: String };
 

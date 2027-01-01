@@ -7,15 +7,15 @@ use App\Repository\EventRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Un rendez-vous de chaque semaine dans un lieu : culte du samedi matin,
- * samedi après-midi, dimanche, mercredi soir… Ses postes sont des lignes du
- * Google Sheet du trimestre, dont les colonnes sont les samedis : l'événement
- * a lieu « décalage » jours après le samedi de sa colonne.
+ * A weekly appointment at a venue: Saturday morning service, Saturday
+ * afternoon, Sunday, Wednesday evening… Its positions are rows of the
+ * quarter's Google Sheet, whose columns are the Saturdays: the event takes
+ * place "day offset" days after its column's Saturday.
  *
- * Ses lignes sont cherchées dans sa section du Sheet : celle qui s'ouvre sur
- * la ligne dont le libellé (colonne B) correspond à « section », jusqu'à la
- * section suivante. Sans section, l'événement est lu dans le haut du Sheet,
- * avec le culte du samedi matin.
+ * Its rows are looked for in its section of the Sheet: the one that opens on
+ * the row whose label (column B) matches "section", up to the next section.
+ * Without a section, the event is read at the top of the Sheet, with the
+ * Saturday morning service.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\EventRepository::class)]
 #[ORM\Table(name: 'evenement')]
@@ -33,18 +33,18 @@ class Event
     #[ORM\JoinColumn(name: 'lieu_id', nullable: false)]
     private \App\Entity\Venue $venue;
 
-    /** Jours après le samedi : 0 le samedi, 1 le dimanche, 4 le mercredi. */
+    /** Days after the Saturday: 0 on Saturday, 1 on Sunday, 4 on Wednesday. */
     #[ORM\Column(name: 'decalage')]
     private int $dayOffset;
 
-    /** « 19:30 », ou null si l'heure n'est pas fixée. */
+    /** "19:30", or null if the time is not set. */
     #[ORM\Column(name: 'heure', length: 5, nullable: true)]
     private ?string $time;
 
     #[ORM\Column(name: 'ordre')]
     private int $rank;
 
-    /** Libellé de la ligne qui ouvre sa section du Sheet (« EN SEMAINE », « MERCREDI* ») ; null : le haut du Sheet. */
+    /** Label of the row that opens its section of the Sheet ("EN SEMAINE", "MERCREDI*"); null: the top of the Sheet. */
     #[ORM\Column(name: 'section', length: 100, nullable: true)]
     private ?string $section;
 
@@ -108,13 +108,13 @@ class Event
         return Text::label($this->section ?? '') === Text::label($other->section ?? '');
     }
 
-    /** La date de l'événement la semaine d'un samedi (Y-m-d). */
+    /** The event's date in a Saturday's week (Y-m-d). */
     public function dateForSaturday(string $saturday): string
     {
         return 0 === $this->dayOffset ? $saturday : (new \DateTimeImmutable($saturday))->modify(sprintf('+%d days', $this->dayOffset))->format('Y-m-d');
     }
 
-    /** Le samedi de la colonne du Sheet pour une date de l'événement (Y-m-d). */
+    /** The Saturday of the Sheet's column for a date of the event (Y-m-d). */
     public function saturdayOf(string $date): string
     {
         return 0 === $this->dayOffset ? $date : (new \DateTimeImmutable($date))->modify(sprintf('-%d days', $this->dayOffset))->format('Y-m-d');

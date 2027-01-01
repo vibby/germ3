@@ -1,4 +1,4 @@
-{# Département d'un responsable ; attend departements, choisi (id, 0 : aucun) et peut-être id_champ. #}
+{# A coordinator's department; expects departments, chosen (id, 0: none) and maybe field_id. #}
 {% set field_id = field_id ?? 'field-department' %}
 <twig:Field label="Department" name="department" :id="field_id" help="Department coordinator: sees in the schedule only the positions of their department, and can only fill them. Without a department: super admin, who manages everything (people, positions, quarters, settings).">
     <select name="department" id="{{ field_id }}">

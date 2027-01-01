@@ -1,9 +1,9 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Tiroir de navigation d'ALPS (c-drawer) : le bouton « Menu » l'ouvre, la croix ou Échap le ferment.
- * Ouvert, il prend le focus et le rend au bouton à la fermeture ; la page derrière ne défile plus (menu-is-active d'ALPS).
- * Sans JavaScript, le tiroir reste fermé et le menu de l'en-tête reste affiché (classe g-js absente).
+ * ALPS's navigation drawer (c-drawer): the "Menu" button opens it, the cross or Escape closes it.
+ * When open, it takes the focus and gives it back to the button on closing; the page behind no longer scrolls (ALPS's menu-is-active).
+ * Without JavaScript, the drawer stays closed and the header's menu stays shown (g-js class missing).
  */
 export default class extends Controller {
     static targets = ['button', 'drawer'];

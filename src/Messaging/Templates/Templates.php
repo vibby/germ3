@@ -16,8 +16,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use function Symfony\Component\Translation\t;
 
 /**
- * Les messages de l'assistant et leur texte, le même pour tous les canaux.
- * Un texte modifié est gardé dans les réglages ; sinon, celui de départ.
+ * The assistant's messages and their text, the same for every channel.
+ * A modified text is kept in the settings; otherwise, the original one.
  */
 final class Templates
 {
@@ -89,7 +89,7 @@ final class Templates
         if (null !== $text && '' !== $text) {
             return $text;
         }
-        // Avant les messages communs à tous les canaux, seul le rappel se modifiait, pour WhatsApp.
+        // Before the messages common to every channel, only the reminder could be changed, for WhatsApp.
         if ('rappel' === $code && '' !== ($old = (string) $this->settings->read('whatsapp_texte'))) {
             return $old;
         }
@@ -108,13 +108,13 @@ final class Templates
         return $this->template($code)->fill($this->text($code), $values);
     }
 
-    /** L'appelant a vérifié le texte (erreurDeTexte et chaque canal). */
+    /** The caller has checked the text (textError and each channel). */
     public function save(string $code, string $text): void
     {
         $this->settings->write('message_'.$code, $text === $this->template($code)->default ? '' : $text);
     }
 
-    /** Les règles communes à tous les canaux. */
+    /** The rules common to every channel. */
     public static function textError(MessageTemplate $template, string $text): string|TranslatableInterface|null
     {
         $n = \count($template->variables);

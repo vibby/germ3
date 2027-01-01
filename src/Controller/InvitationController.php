@@ -16,7 +16,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 use function Symfony\Component\Translation\t;
 
-/** Un admin invite une adresse e-mail ; la personne crée son compte par le lien reçu. */
+/** An admin invites an e-mail address; the person creates their account through the link received. */
 final class InvitationController extends AbstractController
 {
     public function __construct(private readonly Invitations $invitations, private readonly \App\Map\Locator $locator)
@@ -58,7 +58,7 @@ final class InvitationController extends AbstractController
         return $this->back($request, $person);
     }
 
-    /** La page des responsables : ceux du groupe admin, l'invitation d'un nouveau, les invitations en attente. */
+    /** The coordinators' page: those of the admin group, inviting a new one, the pending invitations. */
     #[Route(['fr' => '/personnes/responsables', 'en' => '/en/people/coordinators', 'de' => '/de/personen/koordinatoren', 'es' => '/es/personas/coordinadores', 'pt' => '/pt/pessoas/coordenadores'], name: 'admins', methods: ['GET'])]
     public function admins(\App\Repository\PersonRepository $people, \App\Repository\DepartmentRepository $departments): Response
     {
@@ -73,9 +73,10 @@ final class InvitationController extends AbstractController
     }
 
     /**
-     * Déclasse un responsable en simple membre : il quitte le groupe admin et
-     * son département, son mot de passe est effacé (ses sessions ne valent plus
-     * rien), ses invitations en attente sont annulées. Sa fiche reste.
+     * Demotes a coordinator to a mere member: they leave the admin group and
+     * their department, their password is erased (their sessions are worth
+     * nothing any more), their pending invitations are cancelled. Their record
+     * stays.
      */
     #[Route(['fr' => '/personnes/{id}/declasser', 'en' => '/en/people/{id}/demote', 'de' => '/de/personen/{id}/herabstufen', 'es' => '/es/personas/{id}/degradar', 'pt' => '/pt/pessoas/{id}/rebaixar'], name: 'person_demote', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function demote(\App\Entity\Person $person, Request $request, \Doctrine\ORM\EntityManagerInterface $em): Response
@@ -102,7 +103,7 @@ final class InvitationController extends AbstractController
         return $this->back($request, $person);
     }
 
-    /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Responsables. */
+    /** Sent or cancelled from a person's record, go back there; otherwise, to the Coordinators page. */
     private function back(Request $request, ?\App\Entity\Person $person): Response
     {
         return $request->request->getBoolean('from_record') && null !== $person
@@ -147,7 +148,7 @@ final class InvitationController extends AbstractController
             };
             if (null === $error) {
                 $person = $this->invitations->accept($invitation, $firstName, $family, $password, $request->getLocale());
-                // Une adresse laissée vide ne retire pas celle de la fiche.
+                // An address left empty does not remove the record's.
                 if ('' !== implode('', $address)) {
                     $this->locator->locate($person, $address);
                     $em->flush();
@@ -161,7 +162,7 @@ final class InvitationController extends AbstractController
         return self::protect($this->render('invitation/account.html.twig', [
             'invitation' => $invitation,
             'first_name' => $invitation->getPerson()?->getFirstName(),
-            // Le prénom et le nom ne sont demandés que s'ils manquent.
+            // The first name and surname are only asked for if they are missing.
             'identified' => true === $invitation->getPerson()?->isIdentified(),
             'input' => [
                 'first_name' => '' !== $firstName ? $firstName : ($invitation->getPerson()?->getFirstName() ?? ''),

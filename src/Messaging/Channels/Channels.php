@@ -5,7 +5,7 @@ namespace App\Messaging\Channels;
 use App\Entity\Person;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
-/** Tous les canaux de messages, dans l'ordre de Personne::CANAUX. */
+/** Every message channel, in the order of Person::CHANNELS. */
 final class Channels
 {
     /** @var array<string, MessageChannel> */

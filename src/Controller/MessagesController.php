@@ -18,8 +18,8 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use function Symfony\Component\Translation\t;
 
 /**
- * Les textes des messages de l'assistant : un seul texte par message, publié
- * d'un coup sur chaque canal (WhatsApp, e-mail, Telegram…).
+ * The texts of the assistant's messages: a single text per message, published
+ * at once on each channel (WhatsApp, e-mail, Telegram…).
  */
 final class MessagesController extends AbstractController
 {
@@ -82,7 +82,7 @@ final class MessagesController extends AbstractController
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
-    /** Morceau de page chargé après coup : Meta peut être lent à répondre. */
+    /** Piece of page loaded afterwards: Meta can be slow to answer. */
     #[Route(['fr' => '/parametres/messages/{code}/etat/{channel}', 'en' => '/en/settings/messages/{code}/status/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/status/{channel}', 'es' => '/es/ajustes/mensajes/{code}/estado/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/estado/{channel}'], name: 'settings_message_status', methods: ['GET'])]
     public function status(string $code, string $channel): Response
     {
@@ -95,7 +95,7 @@ final class MessagesController extends AbstractController
         ]);
     }
 
-    /** Publie de nouveau le texte enregistré sur un canal (une soumission à Meta refusée ou remise à plus tard). */
+    /** Publishes the saved text again on a channel (a submission to Meta refused or put off). */
     #[Route(['fr' => '/parametres/messages/{code}/publier/{channel}', 'en' => '/en/settings/messages/{code}/publish/{channel}', 'de' => '/de/einstellungen/nachrichten/{code}/veroeffentlichen/{channel}', 'es' => '/es/ajustes/mensajes/{code}/publicar/{channel}', 'pt' => '/pt/definicoes/mensagens/{code}/publicar/{channel}'], name: 'settings_message_publish', methods: ['POST'])]
     public function publish(string $code, string $channel, Request $request): Response
     {
@@ -118,7 +118,7 @@ final class MessagesController extends AbstractController
         return $this->redirectToRoute('settings_message', ['code' => $code]);
     }
 
-    /** Les anciennes pages, sous WhatsApp. */
+    /** The old pages, under WhatsApp. */
     #[Route(['fr' => '/parametres/whatsapp/modele', 'en' => '/en/settings/whatsapp/template', 'de' => '/de/einstellungen/whatsapp/vorlage', 'es' => '/es/ajustes/whatsapp/plantilla', 'pt' => '/pt/definicoes/whatsapp/modelo'], name: 'legacy_whatsapp_template', methods: ['GET'])]
     #[Route(['fr' => '/parametres/whatsapp/modeles/{code}', 'en' => '/en/settings/whatsapp/templates/{code}', 'de' => '/de/einstellungen/whatsapp/vorlagen/{code}', 'es' => '/es/ajustes/whatsapp/plantillas/{code}', 'pt' => '/pt/definicoes/whatsapp/modelos/{code}'], name: 'legacy_whatsapp_fixed_template', methods: ['GET'])]
     public function oldPage(string $code = 'rappel'): Response

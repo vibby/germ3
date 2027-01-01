@@ -18,14 +18,14 @@ use Symfony\Component\Routing\Attribute\Route;
 
 use function Symfony\Component\Translation\t;
 
-/** Aperçu modifiable d'un remplissage, puis écriture dans le Google Sheet. */
+/** Editable preview of a filling, then writing into the Google Sheet. */
 final class FillController extends AbstractController
 {
     #[Route(['fr' => '/remplissage/{id}', 'en' => '/en/fill/{id}', 'de' => '/de/ausfuellen/{id}', 'es' => '/es/rellenar/{id}', 'pt' => '/pt/preencher/{id}'], name: 'fill', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
     public function fill(\App\Entity\Quarter $quarter, Request $request, Proposal $proposal, Synchronizer $synchronizer, \App\Repository\DutyRepository $duties, \App\Repository\PersonRepository $people, \App\Repository\AssignmentRepository $assignments, ClockInterface $clock, \App\Security\Scope $scope): Response
     {
         $today = $clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
-        // Un responsable de département ne propose et n'écrit que ses postes.
+        // A department coordinator only suggests and writes their own positions.
         $dutyList = $scope->duties($duties->inOrder());
         $peopleList = $people->findBy([], ['name' => 'ASC']);
         $error = null;
@@ -54,14 +54,14 @@ final class FillController extends AbstractController
             }
             try {
                 $result = $synchronizer->fill($quarter, $toWrite);
-                $this->addFlash($result['ecrites'] > 0 ? 'success' : 'error', new Phrases(
-                    $quarter->isLinked() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $result['ecrites']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $result['ecrites']]),
-                    $result['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $result['ignorees']]) : null,
+                $this->addFlash($result['written'] > 0 ? 'success' : 'error', new Phrases(
+                    $quarter->isLinked() ? t('%n% place(s) filled in the Google Sheet.', ['%n%' => $result['written']]) : t('%n% place(s) filled in the schedule.', ['%n%' => $result['written']]),
+                    $result['skipped'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $result['skipped']]) : null,
                 ));
 
                 return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
             } catch (\Throwable $e) {
-                // On garde les choix à l'écran.
+                // The choices on screen are kept.
                 $error = t('The Google Sheet could not be filled: %error%', ['%error%' => Translatable::of($e)]);
             }
         } else {

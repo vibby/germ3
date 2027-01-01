@@ -1,7 +1,7 @@
 <?php
 
-// Serveur intégré de PHP : les fichiers de public/ tels quels, le reste par Symfony.
-// Il ne recopie pas l'environnement dans $_SERVER : sans cela, Symfony prendrait la base de .env.
+// PHP's built-in server: the files of public/ as they are, the rest through Symfony.
+// It does not copy the environment into $_SERVER: without that, Symfony would take the database from .env.
 foreach (['APP_ENV', 'APP_DEBUG', 'DATABASE_URL'] as $name) {
     if (false !== ($value = getenv($name))) {
         $_SERVER[$name] = $_ENV[$name] = $value;

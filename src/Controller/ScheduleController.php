@@ -46,12 +46,12 @@ final class ScheduleController extends AbstractController
             }
             $open = false;
             foreach ($quarter->getSaturdays() as $date) {
-                // Les semaines finies (vendredi qui suit leur samedi passé) ne sont pas affichées.
+                // Finished weeks (the Friday after their Saturday has passed) are not shown.
                 if ($date < $today->modify('-6 days')->format('Y-m-d')) {
                     ++$pastOnes;
                     continue;
                 }
-                // Une semaine : ses événements, chacun avec ses postes et leurs places.
+                // A week: its events, each with its positions and their slots.
                 $events = [];
                 $tally = ['slots' => 0, 'confirmed' => 0, 'waiting' => 0, 'empty' => 0];
                 foreach ($dutyList as $duty) {
@@ -62,7 +62,7 @@ final class ScheduleController extends AbstractController
                     for ($p = 0; $p < $duty->getSlots(); ++$p) {
                         $a = $slots[$day][$duty->getKey()][$p] ?? null;
                         $boxes[] = $a;
-                        // Une note (« Baptême »…) n'est pas une place à tenir.
+                        // A note ("Baptême"…) is not a slot to hold.
                         if (true === $a?->isNote()) {
                             continue;
                         }
@@ -75,7 +75,7 @@ final class ScheduleController extends AbstractController
                     }
                     $events[$event->getId()]['duties'][] = ['duty' => $duty, 'slots' => $boxes];
                 }
-                // La semaine en cours (jusqu'au vendredi qui suit son samedi), ou sinon la prochaine, est ouverte.
+                // The current week (until the Friday after its Saturday), or else the next one, is open.
                 $toOpen = !$open && $date >= $today->modify('-6 days')->format('Y-m-d');
                 $open = $open || $toOpen;
                 $rows[] = [
@@ -101,7 +101,7 @@ final class ScheduleController extends AbstractController
             'rows' => $rows,
             'picker_ready' => null !== $quarter && !$quarter->isLinked() && $google->pickerReady(),
             'past_ones' => $pastOnes,
-            // Reconnaître un nom, donner un rôle : des fiches de personnes, donc pour un super admin.
+            // Recognising a name, giving a role: people's records, so for a super admin.
             'unknowns' => null === $quarter || !$super ? [] : $unknown->of($quarter),
             'missing' => null === $quarter || !$super ? [] : $missing->of($quarter),
             'to_fill' => null !== $quarter && self::remainingToFill($proposal->freeSlots($quarter, $today), $dutyList),
@@ -125,8 +125,8 @@ final class ScheduleController extends AbstractController
     }
 
     /**
-     * @param array<string, array<int, int>> $free  date => id du poste => places libres
-     * @param list<\App\Entity\Duty>       $duties
+     * @param array<string, array<int, int>> $free   date => position id => free slots
+     * @param list<\App\Entity\Duty>         $duties
      */
     private static function remainingToFill(array $free, array $duties): bool
     {
@@ -141,7 +141,7 @@ final class ScheduleController extends AbstractController
         return false;
     }
 
-    /** « Semaine du 2 janvier 2027 », « Semaine du 1er mai 2027 ». */
+    /** "Semaine du 2 janvier 2027", "Semaine du 1er mai 2027". */
     private static function week(string $saturday, string $language, TranslatorInterface $translator): string
     {
         if ('fr' !== $language) {

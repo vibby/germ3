@@ -6,8 +6,8 @@ use App\Repository\InvitationRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Lien de création de compte envoyé par un admin à une adresse e-mail :
- * à usage unique, valable 24 heures. Seule son empreinte est gardée.
+ * Account creation link sent by an admin to an e-mail address: single-use,
+ * valid for 24 hours. Only its fingerprint is kept.
  */
 #[ORM\Entity(repositoryClass: InvitationRepository::class)]
 #[ORM\Table(name: 'invitation')]
@@ -21,7 +21,7 @@ class Invitation
     #[ORM\Column(name: 'email', length: 180)]
     private string $email;
 
-    /** La fiche à laquelle rattacher le compte ; sinon, une fiche est créée. */
+    /** The record to attach the account to; otherwise, a record is created. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'personne_id', nullable: true, onDelete: 'CASCADE')]
     private ?\App\Entity\Person $person;
@@ -29,7 +29,7 @@ class Invitation
     #[ORM\Column(name: 'invite_par', length: 100)]
     private string $invitedBy;
 
-    /** Le département du futur responsable ; null : super admin. Supprimer le département annule l'invitation. */
+    /** The future coordinator's department; null: super admin. Deleting the department cancels the invitation. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'departement_id', onDelete: 'CASCADE')]
     private ?\App\Entity\Department $department = null;

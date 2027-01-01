@@ -13,9 +13,9 @@ use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Mime\Email;
 
 /**
- * J-90 : le Google Sheet du trimestre, copié du précédent s'il est relié, sinon
- * vierge. Les responsables sont prévenus, dans germ et par e-mail : le fichier
- * est dans le Drive du compte Google de germ, à ranger et à partager.
+ * D-90: the quarter's Google Sheet, copied from the previous one if it is
+ * linked, otherwise blank. The coordinators are told, in germ and by e-mail:
+ * the file is in the Drive of germ's Google account, to file and to share.
  */
 final class SheetCreation implements CycleStep
 {
@@ -68,7 +68,7 @@ final class SheetCreation implements CycleStep
                     ->text(sprintf("Bonjour %s,\n\n%s\n\n%s\n\n— germ", $admin->getFirstName(), $text, 'Vous pourrez ensuite y inscrire les responsables ; chaque personne au planning recevra le lien de leurs disponibilités un mois avant le trimestre.')));
                 ++$notified;
             } catch (\Throwable $e) {
-                // Le Sheet est créé : un e-mail refusé ne doit pas faire refaire l'étape.
+                // The Sheet is created: a refused e-mail must not make the step run again.
                 $this->logger->warning('E-mail du nouveau Google Sheet non envoyé : {erreur}', ['error' => $e->getMessage()]);
             }
         }

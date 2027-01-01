@@ -8,11 +8,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Translation\LocaleSwitcher;
 
 /**
- * La langue d'une personne sur ses pages personnelles (disponibilités, réglages, services, réponse) :
- *  - si elle a choisi une langue avec le sélecteur, sa fiche la retient ;
- *  - sinon, la page prend la langue de sa fiche ;
- *  - sans l'une ni l'autre, la langue de son navigateur est retenue quand elle répond (formulaire envoyé).
- * Ses e-mails partent ensuite dans cette langue.
+ * A person's language on their personal pages (availability, settings, services, reply):
+ *  - if they chose a language with the selector, their record keeps it;
+ *  - otherwise, the page takes their record's language;
+ *  - with neither, their browser's language is kept when they reply (form sent).
+ * Their e-mails are then sent in that language.
  */
 final class PersonLanguage
 {

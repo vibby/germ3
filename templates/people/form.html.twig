@@ -4,7 +4,7 @@
 {% block title %}{{ title }} · germ{% endblock %}
 
 {% block body %}
-{# Sa propre fiche : ni « Déclasser », ni changement de département, ni suppression (garde-fou). #}
+{# One's own record: no "Demote", no change of department, no deletion (safeguard). #}
 {% set self = person and app.user and app.user.id is defined and app.user.id == person.id %}
 <div class="g-page">
     <twig:PageHeader :title="title" :back="{text: 'People', href: path('people')}" />
@@ -86,7 +86,7 @@
         {% if person and person.isAdmin %}
             <twig:Section id="acces" title="Admin group" :intro="person.canLogIn ? 'Logs in to germ with their e-mail (above) and password. If forgotten: “Forgot your password?” on the login page.' : 'Member of the admin group, without a password: send them an invitation (below) so they can create their account.'">
                 {% if self %}
-                    {# Garde-fou : on ne se déclasse pas soi-même ; le département reste celui de la fiche. #}
+                    {# Safeguard: one does not demote oneself; the department stays the record's. #}
                     <input type="hidden" name="department" value="{{ person.department.id ?? 0 }}">
                     <p data-self>{{ person.department ? 'Department %name%'|trans({'%name%': person.department.name}) : 'Super admin'|trans }}. <span class="g-help">{{ 'This is your account: to change your department or step down, ask another super admin.'|trans }}</span></p>
                 {% else %}
@@ -102,7 +102,7 @@
         <twig:Actions><twig:Alps:Button>{{ 'Save'|trans }}</twig:Alps:Button></twig:Actions>
     </form>
     {% if person and person.isAdmin and not self %}
-        {# Hors du formulaire de la fiche (pas de formulaire imbriqué) : le bouton « Déclasser » s'y rattache par form="declasser". #}
+        {# Outside the record's form (no nested form): the "Demote" button attaches to it through form="declasser". #}
         <form method="post" id="declasser" action="{{ path('person_demote', {id: person.id}) }}" hidden>
             <input type="hidden" name="_token" value="{{ csrf_token('declasser_' ~ person.id) }}">
             <input type="hidden" name="from_record" value="1">

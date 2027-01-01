@@ -149,7 +149,7 @@ final class EnvoiDesLiensTest extends WebTestCase
 
         self::assertSame(LinkSending::TEMPLATE, $this->whatsapp->submitted[0][1]);
         self::assertSame([], $this->whatsapp->submitted[0][5]);
-        self::assertSame(['text' => 'Mes disponibilités', 'address' => 'http://localhost/disponibilites/{{1}}', 'exemple' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->submittedLinks[0]);
+        self::assertSame(['text' => 'Mes disponibilités', 'address' => 'http://localhost/disponibilites/{{1}}', 'example' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->submittedLinks[0]);
 
         $this->client->request('GET', '/parametres/messages/inconnu');
         self::assertResponseStatusCodeSame(404);

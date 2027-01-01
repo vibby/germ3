@@ -12,11 +12,11 @@ use Symfony\Component\Mailer\Transport\TransportInterface;
 use Symfony\Component\Mime\RawMessage;
 
 /**
- * Chez OVH, PHP ne peut pas lire le code de retour de sendmail : proc_close()
- * rend -1 alors que l'e-mail est parti. Symfony y voit un échec (« Process
- * failed with exit code -1: »). Ce cas, sans aucun message d'erreur, est
- * compté comme envoyé et noté dans le journal ; un vrai refus de sendmail a un
- * code positif ou un message, et reste une erreur.
+ * At OVH, PHP cannot read sendmail's exit code: proc_close() returns -1 even
+ * though the e-mail was sent. Symfony sees a failure in it ("Process failed
+ * with exit code -1:"). This case, without any error message, is counted as
+ * sent and noted in the log; a real refusal from sendmail has a positive code
+ * or a message, and stays an error.
  */
 #[AsDecorator('mailer.transports')]
 final class OvhSendmailTransport implements TransportInterface

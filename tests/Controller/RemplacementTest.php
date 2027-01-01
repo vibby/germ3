@@ -122,7 +122,7 @@ final class RemplacementTest extends WebTestCase
         $iris = $this->person('IRIS');
         self::assertNull($prepared[$iris->getId()]['absence']);
         $sending = $reminders->send($this->quarter, self::SAMEDI, [$iris->getId() => $prepared[$iris->getId()]['last']->getId()]);
-        self::assertSame(1, $sending['envoyes']);
+        self::assertSame(1, $sending['sent']);
         self::assertSame([], $this->whatsapp->messages, 'rien par WhatsApp');
         $mail = self::getMailerMessages()[0];
         self::assertSame('Planning : rappel pour le samedi 16 janv.', $mail->getSubject());

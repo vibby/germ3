@@ -15,7 +15,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 use function Symfony\Component\Translation\t;
 
-/** Les demandes d'inscription faites sur la page publique, validées ou refusées par un responsable. */
+/** The sign-up requests made on the public page, approved or refused by a coordinator. */
 final class SignupRequestController extends AbstractController
 {
     public function __construct(private readonly SignupRequests $signupRequests)

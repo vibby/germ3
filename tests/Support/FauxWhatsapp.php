@@ -67,7 +67,7 @@ final class FauxWhatsapp implements WhatsappClient
         return $this->template;
     }
 
-    /** @var list<?array{texte: string, adresse: string, exemple: string}> */
+    /** @var list<?array{text: string, address: string, example: string}> */
     public array $submittedLinks = [];
 
     public function submitTemplate(?string $id, string $template, string $language, string $text, array $examples, array $buttons, ?array $link = null): void

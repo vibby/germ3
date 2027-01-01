@@ -16,22 +16,22 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 
-/** Rappelle à chacun, par WhatsApp ou par e-mail, ce qu'il fait un samedi donné. */
+/** Reminds everyone, by WhatsApp or by e-mail, what they do on a given Saturday. */
 final class Reminders
 {
     /**
-     * Texte de départ du modèle, modifiable dans les paramètres. Il ne dit pas de quel planning
-     * il s'agit : l'appartenance religieuse est une donnée sensible.
+     * Original text of the template, editable in the settings. It does not say which schedule
+     * it is about: religious affiliation is sensitive data.
      */
     public const TEXT = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. Petit rappel : tu es au planning du {{2}} pour {{3}}. En cas d’empêchement, préviens vite ton responsable.';
 
-    /** Valeurs d'exemple, demandées par Meta pour vérifier le modèle. */
+    /** Example values, asked for by Meta to review the template. */
     public const EXAMPLE = ['Camille', 'samedi 2 janv.', 'sonorisation'];
 
-    /** Rappels automatiques : tant de jours avant le service. */
+    /** Automatic reminders: so many days before the service. */
     public const DEADLINES = [14, 3];
 
-    /** Heures de Paris entre lesquelles les rappels automatiques partent. */
+    /** Paris hours between which automatic reminders are sent. */
     public const START_HOUR = 9;
     public const END_HOUR = 20;
 
@@ -47,15 +47,15 @@ final class Reminders
     }
 
     /**
-     * Passage de la tâche horaire : rappelle à J-14, puis à J-3, chaque personne de
-     * service. Un rappel déjà parti depuis l'échéance, même à la main, suffit. Un
-     * envoi refusé est retenté le lendemain.
+     * Hourly task run: reminds each person on duty 14 days ahead, then 3 days
+     * ahead. A reminder already sent since the deadline, even by hand, is
+     * enough. A refused sending is tried again the next day.
      *
-     * @return array{envoyes: int, erreurs: list<string>}
+     * @return array{sent: int, errors: list<string>}
      */
     public function sendDue(): array
     {
-        $result = ['envoyes' => 0, 'errors' => []];
+        $result = ['sent' => 0, 'errors' => []];
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         $time = (int) $now->format('G');
         if ($time < self::START_HOUR || $time >= self::END_HOUR) {
@@ -85,14 +85,14 @@ final class Reminders
                 continue;
             }
             $sending = $this->send($quarter, $date, $chosen);
-            $result['envoyes'] += $sending['envoyes'];
+            $result['sent'] += $sending['sent'];
             $result['errors'] = [...$result['errors'], ...array_map(fn (string $e) => sprintf('Rappel du %s, %s', Synchronizer::readableDate($date), $e), $sending['errors'])];
         }
 
         return $result;
     }
 
-    /** Le début de l'échéance en cours : J-14, ou J-3 une fois ce jour arrivé. */
+    /** The start of the current deadline: D-14, or D-3 once that day has come. */
     private function deadline(\DateTimeImmutable $day, \DateTimeImmutable $today): \DateTimeImmutable
     {
         $dueDates = self::DEADLINES;
@@ -107,7 +107,7 @@ final class Reminders
         return $day;
     }
 
-    /** Pas de rappel réussi depuis le début de l'échéance, ni d'échec dans les dernières 24 heures. */
+    /** No successful reminder since the start of the deadline, nor a failure in the last 24 hours. */
     private function isDue(\App\Entity\Person $person, \DateTimeImmutable $day, \DateTimeImmutable $dueDate, \DateTimeImmutable $now): bool
     {
         $start = new \DateTimeImmutable($dueDate->format('Y-m-d'), new \DateTimeZone('Europe/Paris'));
@@ -122,9 +122,9 @@ final class Reminders
     }
 
     /**
-     * Un rappel par personne, même si elle tient plusieurs postes.
+     * One reminder per person, even if they hold several positions.
      *
-     * @return array<int, array{personne: \App\Entity\Person, parametres: list<string>, texte: string, empechement: ?string, statut: Status, dernier: ?\App\Entity\SentMessage, echec: ?string}>
+     * @return array<int, array{person: \App\Entity\Person, parameters: list<string>, text: string, absence: ?string, status: Status, last: ?\App\Entity\SentMessage, failed: ?string}>
      */
     public function preparedOne(\App\Entity\Quarter $quarter, string $date): array
     {
@@ -146,7 +146,7 @@ final class Reminders
             $mostRecent = $this->messages->findOneBy(['person' => $person, 'date' => $day], ['id' => 'DESC']);
             $reminders[$id] = [
                 'person' => $person,
-                'parametres' => $parameters,
+                'parameters' => $parameters,
                 'text' => $this->text($parameters),
                 'absence' => $this->messenger->obstacle($person),
                 'status' => 1 === \count($statuses[$id]) ? reset($statuses[$id]) : Status::Planned,
@@ -159,10 +159,10 @@ final class Reminders
     }
 
     /**
-     * @param array<int, int> $chosen personne => dernier message affiché (0 : aucun). S'il y en a
-     *                                 eu un autre depuis, le formulaire a déjà été envoyé.
+     * @param array<int, int> $chosen person => last message shown (0: none). If there has been
+     *                                another since, the form has already been sent.
      *
-     * @return array{envoyes: int, erreurs: list<string>}
+     * @return array{sent: int, errors: list<string>}
      */
     public function send(\App\Entity\Quarter $quarter, string $date, array $chosen): array
     {
@@ -174,18 +174,18 @@ final class Reminders
             }
             $message = new \App\Entity\SentMessage($reminder['person'], new \DateTimeImmutable($date), $reminder['text'], $this->clock->now());
             try {
-                $this->messenger->send($message, $this->settings->template(), $reminder['parametres'], null, [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE]);
+                $this->messenger->send($message, $this->settings->template(), $reminder['parameters'], null, [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE]);
                 ++$sentOnes;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
                 $errors[] = sprintf('%s : %s', $reminder['person']->getName(), $e->getMessage());
             }
-            // Enregistré tout de suite : un arrêt en route ne fait pas oublier ce qui est parti.
+            // Saved at once: a stop along the way does not forget what was sent.
             $this->em->persist($message);
             $this->em->flush();
         }
 
-        return ['envoyes' => $sentOnes, 'errors' => $errors];
+        return ['sent' => $sentOnes, 'errors' => $errors];
     }
 
     /** @param list<string> $parameters */

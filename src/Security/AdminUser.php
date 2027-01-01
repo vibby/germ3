@@ -7,8 +7,8 @@ use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
- * Une personne du groupe admin, connectée. Distincte de l'entité Personne,
- * dont les « rôles » sont les tâches du planning.
+ * A logged-in person of the admin group. Distinct from the Person entity,
+ * whose "roles" are the schedule's tasks.
  */
 final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterface
 {
@@ -17,7 +17,7 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
         private readonly string $email,
         private readonly string $name,
         private readonly ?string $password,
-        /** null : super admin, tout l'outil ; sinon seulement le planning de ce département. */
+        /** null: super admin, the whole tool; otherwise only this department's schedule. */
         private readonly ?int $department = null,
     ) {
     }
@@ -28,8 +28,8 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
     }
 
     /**
-     * Garde-fou : un responsable ne se déclasse pas lui-même (ni « Déclasser », ni département sur sa fiche,
-     * ni suppression de sa fiche, ni invitation à soi-même). Un autre super admin le fait pour lui.
+     * Safeguard: a coordinator does not demote themselves (neither "Demote", nor a department on their record,
+     * nor deleting their record, nor an invitation to themselves). Another super admin does it for them.
      */
     public static function isSelf(mixed $user, ?\App\Entity\Person $person): bool
     {
@@ -46,7 +46,7 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
         return $this->email;
     }
 
-    /** Affiché dans l'en-tête. */
+    /** Shown in the header. */
     public function getName(): string
     {
         return mb_convert_case($this->name, \MB_CASE_TITLE);
@@ -57,7 +57,7 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
         return $this->department;
     }
 
-    /** Un changement de département change les rôles : Symfony déconnecte alors la session. */
+    /** A change of department changes the roles: Symfony then logs the session out. */
     public function getRoles(): array
     {
         return null === $this->department ? ['ROLE_SUPER_ADMIN'] : ['ROLE_ADMIN', 'ROLE_DEPARTEMENT_'.$this->department];
@@ -72,7 +72,7 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
     {
     }
 
-    /** L'empreinte ne va pas dans la session. */
+    /** The password hash does not go into the session. */
     public function __serialize(): array
     {
         return ['id' => $this->id, 'email' => $this->email, 'name' => $this->name, 'motDePasse' => null === $this->password ? null : hash('crc32c', $this->password), 'department' => $this->department];

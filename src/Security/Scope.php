@@ -9,8 +9,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 
 /**
- * Ce que le responsable connecté peut remplir : tous les postes pour un super
- * admin, ou seulement ceux de son département.
+ * What the logged-in coordinator can fill: every position for a super admin,
+ * or only those of their department.
  */
 final class Scope
 {
@@ -25,7 +25,7 @@ final class Scope
         return $this->security->isGranted('ROLE_SUPER_ADMIN');
     }
 
-    /** null pour un super admin. */
+    /** null for a super admin. */
     public function department(): ?\App\Entity\Department
     {
         if ($this->isSuperAdmin()) {
@@ -35,7 +35,7 @@ final class Scope
         $id = $user instanceof AdminUser ? $user->getDepartment() : null;
         $department = null === $id ? null : $this->em->find(\App\Entity\Department::class, $id);
         if (null === $department) {
-            // Ni super admin, ni département connu : rien.
+            // Neither super admin, nor a known department: nothing.
             throw new \LogicException('Responsable sans périmètre.');
         }
 
@@ -50,7 +50,7 @@ final class Scope
     /**
      * @param list<\App\Entity\Duty> $duties
      *
-     * @return list<\App\Entity\Duty> ceux que le responsable remplit, dans le même ordre
+     * @return list<\App\Entity\Duty> those the coordinator fills, in the same order
      */
     public function duties(array $duties): array
     {
@@ -58,8 +58,8 @@ final class Scope
     }
 
     /**
-     * Un super admin voit toutes les alertes ; un responsable de département,
-     * celles des postes de son département.
+     * A super admin sees every alert; a department coordinator, those of the
+     * positions of their department.
      *
      * @param list<\App\Entity\Alert> $alerts
      *

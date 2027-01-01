@@ -12,8 +12,8 @@ use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Passe les migrations après un déploiement, faute d'accès SSH sur OVH Perso.
- * Appelé par la CI juste après l'envoi FTP, avec le jeton DEPLOIEMENT_JETON.
+ * Runs the migrations after a deployment, for lack of SSH access on OVH Perso.
+ * Called by the CI right after the FTP upload, with the DEPLOIEMENT_JETON token.
  */
 final class DeployController
 {

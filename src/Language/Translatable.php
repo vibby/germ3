@@ -7,7 +7,7 @@ use Symfony\Component\Yaml\Yaml;
 use Symfony\Contracts\Translation\TranslatableInterface;
 
 /**
- * Les textes à montrer, traduits au moment de l'affichage (|trans des messages flash, des erreurs de Champ…) :
+ * Texts to show, translated when displayed (|trans of flash messages, of Field errors…):
  * the English text, with its %name% parameters, is the key.
  */
 final class Translatable
@@ -19,15 +19,15 @@ final class Translatable
     private static ?array $english = null;
 
     /**
-     * Le texte d'une erreur, traduisible s'il a été prévu pour : une erreur venue d'ailleurs (Meta, Google…) reste
-     * telle quelle, faute de clé au catalogue.
+     * An error's text, translatable if it was meant to be: an error from elsewhere (Meta, Google…) stays as it is,
+     * for lack of a key in the catalogue.
      */
     public static function of(\Throwable $error): TranslatableMessage
     {
         return method_exists($error, 'translatableText') ? $error->translatableText() : new TranslatableMessage($error->getMessage());
     }
 
-    /** Le texte français d'un texte traduisible, pour un journal ou une erreur (getMessage). */
+    /** The French text of a translatable text, for a log or an error (getMessage). */
     public static function inFrench(mixed $text): string
     {
         if ($text instanceof Phrases) {

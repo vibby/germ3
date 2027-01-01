@@ -13,8 +13,8 @@ use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Core\User\UserProviderInterface;
 
 /**
- * Les personnes du groupe admin, retrouvées par leur e-mail. Une personne qui
- * quitte le groupe, ou dont le mot de passe change, est déconnectée.
+ * The people of the admin group, found by their e-mail. A person who leaves
+ * the group, or whose password changes, is logged out.
  *
  * @implements UserProviderInterface<AdminUser>
  */
@@ -40,7 +40,7 @@ final class AdminUserProvider implements UserProviderInterface, PasswordUpgrader
         if ($person->getId() !== $user->getId()) {
             throw new UserNotFoundException();
         }
-        // Si le mot de passe a changé, Symfony compare les empreintes et déconnecte.
+        // If the password has changed, Symfony compares the hashes and logs out.
         return AdminUser::of($person);
     }
 

@@ -6,12 +6,12 @@ use App\Repository\SentMessageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Journal des messages envoyés, ou refusés, à une personne pour un samedi, par WhatsApp, e-mail ou Telegram. */
+/** Log of the messages sent, or refused, to a person for a Saturday, by WhatsApp, e-mail or Telegram. */
 #[ORM\Entity(repositoryClass: \App\Repository\SentMessageRepository::class)]
 #[ORM\Table(name: 'message_whatsapp')]
 class SentMessage
 {
-    /** États annoncés par Meta, du moins au plus avancé. */
+    /** States announced by Meta, from the least to the most advanced. */
     private const STATES = ['sent' => 'envoyé', 'failed' => 'non remis', 'delivered' => 'remis', 'read' => 'lu'];
 
     #[ORM\Id]
@@ -29,39 +29,39 @@ class SentMessage
     #[ORM\Column(name: 'texte', type: Types::TEXT)]
     private string $text;
 
-    /** Identifiant chez Meta, pour suivre la remise du message. */
+    /** Id at Meta, to follow the message's delivery. */
     #[ORM\Column(name: 'identifiant', length: 255, nullable: true)]
     private ?string $externalId = null;
 
     #[ORM\Column(name: 'erreur', type: Types::TEXT, nullable: true)]
     private ?string $error = null;
 
-    /** Dernier état connu ; null tant que Meta n'a rien annoncé. */
+    /** Last known state; null as long as Meta has announced nothing. */
     #[ORM\Column(name: 'etat', length: 16, nullable: true)]
     private ?string $state = null;
 
     #[ORM\Column(name: 'cree_le')]
     private \DateTimeImmutable $createdAt;
 
-    /** La demande de remplacement que porte ce message, s'il en porte une. */
+    /** The replacement request this message carries, if it carries one. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'demande_id', nullable: true, onDelete: 'SET NULL')]
     private ?\App\Entity\ReplacementRequest $request = null;
 
-    /** Autre chose qu'un rappel de service, par exemple SUJET_DISPONIBILITES. */
+    /** Something other than a service reminder, for instance SUBJECT_AVAILABILITY. */
     #[ORM\Column(name: 'sujet', length: 20, nullable: true)]
     private ?string $subject = null;
 
-    /** Personne::CANAL_WHATSAPP, CANAL_EMAIL ou CANAL_TELEGRAM. */
+    /** Person::CHANNEL_WHATSAPP, CHANNEL_EMAIL or CHANNEL_TELEGRAM. */
     #[ORM\Column(name: 'canal', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
     private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
 
-    /** Empreinte SHA-256 du jeton des réponses d'un e-mail ou d'un message Telegram (le jeton n'est pas gardé). */
+    /** SHA-256 fingerprint of the token for the answers of an e-mail or a Telegram message (the token is not kept). */
     #[ORM\Column(name: 'jeton_reponse', length: 64, unique: true, nullable: true)]
     private ?string $replyToken = null;
 
     public const SUBJECT_AVAILABILITY = 'disponibilites';
-    /** Les services du trimestre, envoyés à J-15. */
+    /** The quarter's services, sent 15 days ahead. */
     public const SUBJECT_SERVICES = 'services';
 
     public function __construct(\App\Entity\Person $person, \DateTimeImmutable $date, string $text, ?\DateTimeImmutable $createdAt = null)
@@ -106,7 +106,7 @@ class SentMessage
         $this->error = $error;
     }
 
-    /** Les états arrivent parfois dans le désordre : on ne revient jamais en arrière. */
+    /** States sometimes arrive out of order: it never goes backwards. */
     public function track(string $state, string $error): void
     {
         $order = array_keys(self::STATES);
@@ -132,14 +132,14 @@ class SentMessage
         return $this->channel;
     }
 
-    /** Envoyé par e-mail ou par Telegram, avec des réponses protégées par ce jeton. */
+    /** Sent by e-mail or by Telegram, with answers protected by this token. */
     public function byChannel(string $channel, string $token): void
     {
         $this->channel = $channel;
         $this->replyToken = hash('sha256', $token);
     }
 
-    /** Un rappel de service (ni disponibilités, ni services, ni demande de remplacement). */
+    /** A service reminder (neither availability, nor services, nor a replacement request). */
     public function isReminder(): bool
     {
         return null === $this->subject && null === $this->request;

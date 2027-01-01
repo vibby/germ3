@@ -1,8 +1,8 @@
 {#
- # ALPS · organisms/global/header — un élément de la navigation secondaire (c-secondary-nav__list-item, is-priority).
- # Source : github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
+ # ALPS · organisms/global/header — an item of the secondary navigation (c-secondary-nav__list-item, is-priority).
+ # Source: github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
  #   <twig:Alps:AccountLink :href="path('logout')" title="Log out">…</twig:Alps:AccountLink>
- # Sans href : un texte ; avec bouton : un <button>. Les attributs vont sur le lien (ou le bouton).
+ # Without href: a text; with button: a <button>. The attributes go on the link (or the button).
  #}
 {% props href = null, button = false, itemClass = '' %}
 {% set classes = 'c-secondary-nav__link u-font--secondary-nav u-color--gray' %}

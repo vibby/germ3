@@ -6,21 +6,21 @@ use App\Language\Phrases;
 
 use function Symfony\Component\Translation\t;
 
-/** Le numéro d'envoi tel que Meta le connaît, avec l'état de son nom affiché. */
+/** The sending number as Meta knows it, with the state of its display name. */
 final class WhatsappNumber
 {
     public function __construct(
         public readonly string $number,
         public readonly string $name,
-        /** APPROVED, PENDING_REVIEW, DECLINED, EXPIRED, AVAILABLE_WITHOUT_REVIEW, NON_EXISTS, NONE (Meta l'écrit parfois en minuscules) */
+        /** APPROVED, PENDING_REVIEW, DECLINED, EXPIRED, AVAILABLE_WITHOUT_REVIEW, NON_EXISTS, NONE (Meta sometimes writes it in lower case) */
         public readonly string $nameStatus,
-        /** L'état d'un changement de nom demandé, ou null s'il n'y en a pas. */
+        /** The state of a requested name change, or null if there is none. */
         public readonly ?string $newNameStatus = null,
         public readonly ?string $quality = null,
     ) {
     }
 
-    /** Meta laisse envoyer des messages depuis ce numéro. */
+    /** Meta lets messages be sent from this number. */
     public function canSend(): bool
     {
         return \in_array(strtoupper($this->nameStatus), ['APPROVED', 'AVAILABLE_WITHOUT_REVIEW'], true);
@@ -41,15 +41,15 @@ final class WhatsappNumber
     }
 
     /**
-     * Le nouveau nom est approuvé, mais Meta ne l'a pas encore appliqué au
-     * numéro (name_status reste NON_EXISTS, new_name_status vaut APPROVED).
+     * The new name is approved, but Meta has not applied it to the number yet
+     * (name_status stays NON_EXISTS, new_name_status is APPROVED).
      */
     public function approvedNamePending(): bool
     {
         return !$this->canSend() && null !== $this->newNameStatus && 'APPROVED' === strtoupper($this->newNameStatus);
     }
 
-    /** Une phrase pour le responsable, traduite à l'affichage (enFrancais() pour la lire en PHP). */
+    /** A sentence for the coordinator, translated when displayed (inFrench() to read it in PHP). */
     public function summary(): Phrases
     {
         if ($this->approvedNamePending()) {

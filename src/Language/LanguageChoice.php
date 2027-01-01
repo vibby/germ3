@@ -9,11 +9,11 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * Choisit la langue de la page, après le routeur (32) et avant le LocaleListener de Symfony (16), qui la reprend de
- * l'attribut _locale pour la requête, le traducteur et les liens générés.
+ * Chooses the page's language, after the router (32) and before Symfony's LocaleListener (16), which takes it from
+ * the _locale attribute for the request, the translator and the generated links.
  *
- * Chaque page a une adresse par langue. Quand la personne a choisi sa langue (cookie), une page demandée dans une
- * autre langue est renvoyée vers son adresse dans la langue choisie : les anciens liens restent bons.
+ * Each page has one address per language. When the person has chosen their language (cookie), a page requested in
+ * another language is redirected to its address in the chosen language: old links keep working.
  */
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 20)]
 final class LanguageChoice

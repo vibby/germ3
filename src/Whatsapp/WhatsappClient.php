@@ -2,54 +2,54 @@
 
 namespace App\Whatsapp;
 
-/** Envoi de messages WhatsApp. Les tests le remplacent par un faux. */
+/** Sending WhatsApp messages. The tests replace it with a fake. */
 interface WhatsappClient
 {
     /**
-     * Envoie un modèle de message validé par Meta.
+     * Sends a message template approved by Meta.
      *
-     * @param string       $number     format international, « +33… »
-     * @param list<string> $parameters valeurs de {{1}}, {{2}}…
-     * @param ?string      $linkEnd  fin de l'adresse du bouton lien, pour un modèle qui en a un
+     * @param string       $number     international format, "+33…"
+     * @param list<string> $parameters values of {{1}}, {{2}}…
+     * @param ?string      $linkEnd    end of the link button's address, for a template that has one
      *
-     * @return string identifiant du message chez Meta
+     * @return string the message's id at Meta
      *
      * @throws SendRefused
      */
     public function sendTemplate(string $number, string $template, string $language, array $parameters, ?string $linkEnd = null): string;
 
     /**
-     * Envoie un texte libre. Meta ne l'accepte que dans les 24 heures qui
-     * suivent le dernier message de la personne.
+     * Sends free text. Meta only accepts it within the 24 hours after the
+     * person's last message.
      *
-     * @param string $number format international, « +33… »
+     * @param string $number international format, "+33…"
      *
-     * @return string identifiant du message chez Meta
+     * @return string the message's id at Meta
      *
      * @throws SendRefused
      */
     public function sendText(string $number, string $text): string;
 
     /**
-     * Le numéro d'envoi chez Meta, avec l'état de son nom affiché.
+     * The sending number at Meta, with the state of its display name.
      *
      * @throws SendRefused
      */
     public function readNumber(): WhatsappNumber;
 
     /**
-     * Le modèle de ce nom chez Meta, ou null s'il n'existe pas.
+     * The template with this name at Meta, or null if it does not exist.
      *
      * @throws SendRefused
      */
     public function readTemplate(string $template, string $language): ?WhatsappTemplate;
 
     /**
-     * Crée le modèle (sans identifiant) ou remplace tout son contenu, et le soumet à Meta.
+     * Creates the template (without an id) or replaces all its content, and submits it to Meta.
      *
-     * @param list<string> $examples valeurs d'exemple de {{1}}, {{2}}…
-     * @param list<string> $buttons  boutons « réponse rapide »
-     * @param ?array{texte: string, adresse: string, exemple: string} $link bouton lien ; l'adresse finit par {{1}}
+     * @param list<string> $examples example values of {{1}}, {{2}}…
+     * @param list<string> $buttons  "quick reply" buttons
+     * @param ?array{text: string, address: string, example: string} $link link button; the address ends with {{1}}
      *
      * @throws SendRefused
      */

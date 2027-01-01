@@ -18,13 +18,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Environment;
 
 /**
- * Envoie les messages du planning par le canal que chaque personne a choisi.
+ * Sends the schedule's messages through the channel each person chose.
  *
- * - WhatsApp : un modèle approuvé par Meta ; les réponses arrivent par le webhook.
- * - E-mail : le même texte ; chaque bouton devient un lien personnel vers une
- *   page de germ, où la personne confirme sa réponse (voir ReplyController).
- * - Telegram : le même texte et les mêmes boutons ; un clic revient par le
- *   webhook du bot (voir ReceptionTelegram).
+ * - WhatsApp: a template approved by Meta; replies arrive through the webhook.
+ * - E-mail: the same text; each button becomes a personal link to a germ
+ *   page, where the person confirms their answer (see ReplyController).
+ * - Telegram: the same text and the same buttons; a click comes back through
+ *   the bot's webhook (see TelegramReceiver).
  */
 final class Messenger
 {
@@ -63,7 +63,7 @@ final class Messenger
         return $this->settings->isConfigured();
     }
 
-    /** Pourquoi on ne peut pas écrire à cette personne, ou null. */
+    /** Why this person cannot be written to, or null. */
     public function obstacle(\App\Entity\Person $person): ?string
     {
         if ($person->receivesByEmail()) {
@@ -86,11 +86,11 @@ final class Messenger
     }
 
     /**
-     * Envoie le message du journal et note comment il est parti.
+     * Sends the message, logs it and notes how it went.
      *
-     * @param list<string> $parameters valeurs de {{1}}, {{2}}… du modèle WhatsApp
-     * @param ?string      $availabilityToken lien personnel vers les disponibilités, si le message en a un
-     * @param list<string> $replies    les réponses possibles, parmi Reply::*
+     * @param list<string> $parameters        values of {{1}}, {{2}}… of the WhatsApp template
+     * @param ?string      $availabilityToken personal link to the availability page, if the message has one
+     * @param list<string> $replies           the possible answers, among Reply::*
      *
      * @throws SendRefused
      */
@@ -98,7 +98,7 @@ final class Messenger
     {
         $person = $message->getPerson();
         if ($person->receivesByTelegram()) {
-            // Court : Telegram limite les données d'un bouton à 64 octets.
+            // Short: Telegram limits a button's data to 64 bytes.
             $token = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
             $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $token);
             $buttons = array_map(fn (string $r) => ['text' => Reply::label($r), 'response' => Reply::buttonPayload($token, $r)], $replies);
@@ -128,7 +128,7 @@ final class Messenger
         $message->sent('email');
     }
 
-    /** Un mot sans réponse attendue (« Merci, c'est noté »). Un échec est seulement noté dans le journal. */
+    /** A word with no answer expected ("Merci, c'est noté"). A failure is only noted in the log. */
     public function write(\App\Entity\Person $person, string $text): void
     {
         try {
@@ -155,7 +155,7 @@ final class Messenger
      */
     private function email(\App\Entity\Person $person, string $subject, string $text, array $links): void
     {
-        // Au pied de chaque e-mail : sans réponse possible au bot, c'est le seul chemin vers ses services et ses réglages.
+        // At the foot of every e-mail: with no way to answer the bot, it is the only path to their services and settings.
         $variables = ['text' => $text, 'links' => $links, 'footer' => null === $person->getId() ? [] : $this->personalLinks->create($person)];
         try {
             $this->mailer->send((new Email())

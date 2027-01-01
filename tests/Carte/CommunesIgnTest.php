@@ -30,7 +30,7 @@ final class CommunesIgnTest extends TestCase
             'rue@44109' => [['postcode' => '44100'], ['postcode' => '44000'], ['postcode' => '44300']],
             'avenue@44109' => [['postcode' => '44200']],
         ], $requests);
-        self::assertSame([['town' => 'Nantes', 'codes_postaux' => ['44000', '44100', '44200', '44300']]], $ign->byName('Nantes'));
+        self::assertSame([['town' => 'Nantes', 'postcodes' => ['44000', '44100', '44200', '44300']]], $ign->byName('Nantes'));
         self::assertSame(['q' => 'Nantes', 'type' => 'municipality', 'limit' => '20', 'index' => 'address'], $requests[0]);
     }
 

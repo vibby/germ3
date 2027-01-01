@@ -5,7 +5,7 @@ namespace App\Entity;
 use App\Repository\ReplacementRequestRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Après un désistement : la place proposée par WhatsApp aux personnes disponibles. */
+/** After a withdrawal: the slot offered by WhatsApp to the available people. */
 #[ORM\Entity(repositoryClass: \App\Repository\ReplacementRequestRepository::class)]
 #[ORM\Table(name: 'demande_remplacement')]
 class ReplacementRequest
@@ -24,7 +24,7 @@ class ReplacementRequest
     #[ORM\JoinColumn(name: 'place_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Assignment $assignment;
 
-    /** Qui s'est désisté. */
+    /** Who withdrew. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'absent_id', nullable: true, onDelete: 'SET NULL')]
     private ?\App\Entity\Person $absentee;
@@ -39,7 +39,7 @@ class ReplacementRequest
     #[ORM\Column(name: 'creee_le')]
     private \DateTimeImmutable $createdAt;
 
-    /** Sans volontaire à cette heure-là, le responsable est prévenu. */
+    /** With no volunteer by that time, the coordinator is told. */
     #[ORM\Column(name: 'echeance')]
     private \DateTimeImmutable $deadline;
 

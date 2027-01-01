@@ -7,16 +7,16 @@ use App\Planning\Grid\GridReader;
 use App\Planning\Grid\Text;
 
 /**
- * Contenu et mise en page d'un Sheet vierge, à l'image des plannings
- * trimestriels existants : mêmes lignes, couleurs, tailles et fusions.
+ * Content and layout of a blank Sheet, in the image of the existing quarterly
+ * schedules: same rows, colours, sizes and merges.
  *
- * Le dépôt est public : ni nom de responsable, ni coordonnées, ni identifiant
- * de réunion ici. La colonne A vient des paramètres (voir Departements), le reste
- * est à remplir dans le Sheet.
+ * The repository is public: no coordinator's name, no contact details, no
+ * meeting id here. Column A comes from the settings (see Departments), the
+ * rest is to fill in the Sheet.
  */
 final class BlankTemplate
 {
-    /** Indice de la première colonne de samedi (C). */
+    /** Index of the first Saturday column (C). */
     private const FIRST = 2;
     private const DATES_ROW = 3;
     private const WEEK_ROW = 22;
@@ -25,13 +25,13 @@ final class BlankTemplate
     private const WEEK = 'EN SEMAINE';
     private const WEDNESDAY = "MERCREDI\n19H30";
 
-    /** Une couleur par mois du trimestre, sur la ligne des samedis. */
+    /** One colour per month of the quarter, on the Saturdays' row. */
     private const MONTH_COLORS = ['F9CB9C', '00FFFF', 'FFD966'];
     private const GREY = 'CCCCCC';
 
     /**
-     * Lignes 5 à 21 : département par défaut, libellé, couleur, taille du libellé, taille
-     * des cellules, hauteur en pixels (null : automatique).
+     * Rows 5 to 21: default department, label, colour, label size, cell size,
+     * height in pixels (null: automatic).
      */
     private const ROWS = [
         ['', 'ENTRETIEN', 'FFFFFF', 10, 11, 73],
@@ -54,9 +54,9 @@ final class BlankTemplate
     ];
 
     /**
-     * Les lignes qui ont un département, de haut en bas.
+     * The rows that have a department, from top to bottom.
      *
-     * @return array<string, array{libelle: string, departement: string, a1: string}> par libellé normalisé
+     * @return array<string, array{label: string, department: string, a1: string}> by normalised label
      */
     public static function rows(): array
     {
@@ -76,9 +76,9 @@ final class BlankTemplate
     }
 
     /**
-     * @param array<string, string> $departments clé de ligne => colonne A
+     * @param array<string, string> $departments row key => column A
      *
-     * @return array<string, string|int> adresse A1 => valeur
+     * @return array<string, string|int> A1 address => value
      */
     public static function cells(QuarterPeriod $period, array $departments): array
     {
@@ -106,7 +106,7 @@ final class BlankTemplate
         return $cells;
     }
 
-    /** @return list<array<string, mixed>> requêtes de spreadsheets.batchUpdate */
+    /** @return list<array<string, mixed>> spreadsheets.batchUpdate requests */
     public static function layout(int $sheet, QuarterPeriod $period): array
     {
         $saturdays = $period->saturdays();
@@ -156,7 +156,7 @@ final class BlankTemplate
             $requests[] = $format($zone(self::DATES_ROW, self::DATES_ROW + 1, $c, $c + 1), ['backgroundColor' => self::color(self::MONTH_COLORS[$month])]);
         }
 
-        // Le culte et le sabbat après-midi.
+        // The service and the Sabbath afternoon.
         $start = self::DATES_ROW + 1;
         $after = $start + \count(self::ROWS);
         foreach (self::ROWS as $i => [, , $color, $labelSize, $cellSize, $height]) {
@@ -170,7 +170,7 @@ final class BlankTemplate
         $requests[] = $format($zone($start, $after, 0, 1), ['backgroundColor' => self::color(self::GREY), 'textFormat' => self::text(9)]);
         $requests[] = ['updateBorders' => ['range' => $zone($start, $after, 1, $end)] + $gridLines];
 
-        // La semaine : une ligne de dates et une ligne à remplir, sans trait entre les deux.
+        // The week: a row of dates and a row to fill, with no line between the two.
         $requests[] = $size('ROWS', self::WEEK_ROW - 1, self::WEEK_ROW, 20);
         foreach ([
             [self::WEEK_ROW, 23, '"DIMANCHE" d', 'FFFFFF', 'FFFFFF'],
@@ -191,7 +191,7 @@ final class BlankTemplate
             $requests[] = ['updateBorders' => ['range' => $zone($l, $l + 2, 1, $end)] + $frame + ['innerVertical' => $dash]];
         }
 
-        // Bas de page : date de version, consigne, puis un cadre pour les coordonnées.
+        // Footer: version date, instruction, then a box for the contact details.
         $p = self::FOOTER_ROW;
         $requests[] = $format($zone($p, $p + 4, 1, 10), ['textFormat' => self::text(10), 'horizontalAlignment' => 'LEFT', 'wrapStrategy' => 'OVERFLOW_CELL']);
         $requests[] = $format($zone($p, $p + 1, 6, 7), ['horizontalAlignment' => 'RIGHT']);

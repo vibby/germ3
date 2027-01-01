@@ -1,7 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 import { trans } from '../translations.js';
 
-/* Un bouton « Tout déplier / Tout replier » pour une liste de <details>. */
+/* An "Expand all / Collapse all" button for a list of <details>. */
 export default class extends Controller {
     static targets = ['button', 'item'];
 

@@ -2,17 +2,17 @@
 
 namespace App\Planning\Filling;
 
-/** Répartit au moindre coût (méthode hongroise) : une colonne au plus par ligne, et inversement. */
+/** Allocates at the lowest cost (Hungarian method): at most one column per row, and vice versa. */
 final class Allocation
 {
-    /** Une ligne reste vide seulement si aucune colonne permise n'est libre. */
+    /** A row stays empty only if no allowed column is free. */
     private const EMPTY = 1e6;
     private const FORBIDDEN = 1e9;
 
     /**
-     * @param list<list<?float>> $costs ligne => colonne => coût ; null : interdit
+     * @param list<list<?float>> $costs row => column => cost; null: forbidden
      *
-     * @return list<?int> ligne => colonne choisie, ou null
+     * @return list<?int> row => chosen column, or null
      */
     public static function cheapest(array $costs): array
     {
@@ -21,7 +21,7 @@ final class Allocation
             return [];
         }
         $real = \count($costs[0]);
-        // Une colonne « vide » par ligne : il y a toujours une solution.
+        // One "empty" column per row: there is always a solution.
         $m = $real + $n;
         $cost = fn (int $i, int $j): float => $j > $real ? self::EMPTY : ($costs[$i - 1][$j - 1] ?? self::FORBIDDEN);
 

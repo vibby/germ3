@@ -5,7 +5,7 @@ namespace App\Entity;
 use App\Repository\PasswordResetTokenRepository;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Lien « mot de passe oublié » : à usage unique, valable une heure. Seule son empreinte est gardée. */
+/** "Forgotten password" link: single-use, valid for an hour. Only its fingerprint is kept. */
 #[ORM\Entity(repositoryClass: \App\Repository\PasswordResetTokenRepository::class)]
 #[ORM\Table(name: 'jeton_mot_de_passe')]
 class PasswordResetToken

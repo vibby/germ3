@@ -7,8 +7,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Réglages enregistrés en base. Les valeurs secrètes sont chiffrées avec une
- * clé tirée d'APP_SECRET : une copie de la base ne suffit pas à les lire.
+ * Settings stored in the database. Secret values are encrypted with a key
+ * derived from APP_SECRET: a copy of the database is not enough to read them.
  */
 final class Settings
 {
@@ -37,7 +37,7 @@ final class Settings
             $this->key(),
         );
 
-        // Illisible si APP_SECRET a changé : il faudra ressaisir la valeur.
+        // Unreadable if APP_SECRET has changed: the value will have to be entered again.
         return false === $plain ? null : $plain;
     }
 
@@ -56,7 +56,7 @@ final class Settings
         $this->em->flush();
     }
 
-    /** La valeur telle qu'elle est stockée en base. */
+    /** The value as stored in the database. */
     public function raw(string $name): ?string
     {
         return $this->em->find(\App\Entity\Setting::class, $name)?->getValue();

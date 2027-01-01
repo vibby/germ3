@@ -16,7 +16,7 @@ use function Symfony\Component\Translation\t;
 
 final class GoogleController extends AbstractController
 {
-    /** Pages où revenir après la connexion. */
+    /** Pages to come back to after connecting. */
     private const RETURN_ROUTES = ['quarters', 'settings'];
 
     public function __construct(private readonly GoogleAuthorization $authorization)
@@ -97,7 +97,7 @@ final class GoogleController extends AbstractController
         return $this->redirectToRoute($to);
     }
 
-    /** Ce dont le sélecteur Google a besoin dans le navigateur. */
+    /** What the Google picker needs in the browser. */
     #[Route(['fr' => '/google/selecteur', 'en' => '/en/google/picker', 'de' => '/de/google/auswahl', 'es' => '/es/google/selector', 'pt' => '/pt/google/seletor'], name: 'google_picker', methods: ['GET'])]
     public function picker(TranslatorInterface $translator): JsonResponse
     {

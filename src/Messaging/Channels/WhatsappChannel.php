@@ -18,13 +18,13 @@ use Symfony\Contracts\Translation\TranslatableInterface;
 use function Symfony\Component\Translation\t;
 
 /**
- * WhatsApp : hors réponse dans les 24 heures, un message suit un modèle que
- * Meta a approuvé. Changer le texte, c'est soumettre de nouveau le modèle ;
- * jusqu'à l'approbation, WhatsApp envoie l'ancien.
+ * WhatsApp: outside a reply within 24 hours, a message follows a template
+ * Meta has approved. Changing the text means submitting the template again;
+ * until it is approved, WhatsApp sends the old one.
  */
 final class WhatsappChannel implements MessageChannel
 {
-    /** Limite de Meta pour le corps d'un modèle ; 4 096 pour un texte libre. */
+    /** Meta's limit for a template body; 4,096 for free text. */
     public const MAX_TEXT = 1024;
     public const MAX_FREE_TEXT = 4096;
 
@@ -131,17 +131,17 @@ final class WhatsappChannel implements MessageChannel
 
     private static function isUpToDate(WhatsappTemplate $atMeta, MessageTemplate $template, string $text): bool
     {
-        // Meta rend le bouton lien d'abord, puis les réponses rapides.
+        // Meta returns the link button first, then the quick replies.
         $buttons = [...($template->link ? [LinkSending::BUTTON] : []), ...$template->buttons];
 
         return $atMeta->text === $text && \in_array($atMeta->buttons, [null, $buttons], true);
     }
 
-    /** Le bouton lien vers la page des disponibilités ; Meta veut une adresse d'exemple. */
+    /** The link button to the availability page; Meta wants an example address. */
     private function button(): array
     {
         $address = $this->urls->generate('availability', ['_locale' => 'fr', 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
 
-        return ['text' => LinkSending::BUTTON, 'address' => str_replace('JETON', '{{1}}', $address), 'exemple' => str_replace('JETON', 'exemple', $address)];
+        return ['text' => LinkSending::BUTTON, 'address' => str_replace('JETON', '{{1}}', $address), 'example' => str_replace('JETON', 'exemple', $address)];
     }
 }

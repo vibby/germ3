@@ -1,12 +1,12 @@
 {#
- # ALPS · organisms/global/header — l'entrée « Language » de la navigation secondaire :
- # le balisage exact de SecondaryNavItem d'ALPS : c-secondary-nav__list-item has-subnav, le lien et son icône u-icon,
- # la flèche c-subnav__arrow, puis le sous-menu c-secondary-nav__subnav (la variante à <select> d’ALPS n’est pas reprise).
- # Source : github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
- #   <twig:Alps:LanguageChoice />                       seul, dans sa propre navigation (pages de connexion)
- #   <ul class="c-secondary-nav__list"><twig:Alps:LanguageChoice inList />…</ul>   une entrée d'une liste existante
- # Le sous-menu s'ouvre au survol (ALPS), au clic et au clavier (contrôleur Stimulus langues, classe this-is-active
- # d'ALPS). Chaque langue est écrite dans sa langue ; le lien passe par /langue/{code}, qui garde le choix.
+ # ALPS · organisms/global/header — the "Language" entry of the secondary navigation:
+ # the exact markup of ALPS's SecondaryNavItem: c-secondary-nav__list-item has-subnav, the link and its u-icon icon,
+ # the c-subnav__arrow arrow, then the c-secondary-nav__subnav submenu (ALPS's <select> variant is not used).
+ # Source: github.com/adventistchurch/alps, source/patterns/02-organisms/global (version 3.12.2).
+ #   <twig:Alps:LanguageChoice />                       alone, in its own navigation (login pages)
+ #   <ul class="c-secondary-nav__list"><twig:Alps:LanguageChoice inList />…</ul>   an entry of an existing list
+ # The submenu opens on hover (ALPS), on click and with the keyboard (languages Stimulus controller, ALPS's
+ # this-is-active class). Each language is written in its own language; the link goes through /langue/{code}, which keeps the choice.
  #}
 {% props inList = false %}
 {% set current = app.request.locale %}

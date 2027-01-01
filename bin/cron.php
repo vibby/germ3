@@ -1,13 +1,13 @@
 <?php
 
 /*
- * Tâche planifiée de l'hébergement OVH (une fois par heure au plus).
- * Dans l'espace client : Hébergement › Plus › Tâches planifiées - Cron,
- * commande « germ/bin/cron.php », langage PHP 8.3, toutes les heures.
+ * Scheduled task of the OVH hosting (once an hour at most).
+ * In the customer area: Hosting › More › Scheduled tasks - Cron,
+ * command "germ/bin/cron.php", language PHP 8.3, every hour.
  *
- * OVH désactive la tâche après 10 sorties en erreur d'affilée : la commande
- * ne sort en erreur que si elle plante. Le résultat de chaque passage est
- * affiché dans Paramètres.
+ * OVH disables the task after 10 error exits in a row: the command only
+ * exits with an error if it crashes. The result of each run is shown in
+ * Settings.
  */
 
 use App\Kernel;
@@ -17,7 +17,7 @@ require dirname(__DIR__).'/vendor/autoload_runtime.php';
 
 return function (array $context) {
     $application = new Application(new Kernel($context['APP_ENV'], (bool) $context['APP_DEBUG']));
-    // Le Runtime de Symfony attend l'application, pas un code de sortie : il la lance lui-même.
+    // Symfony's Runtime expects the application, not an exit code: it runs it itself.
     $application->setDefaultCommand('germ:synchroniser', true);
 
     return $application;

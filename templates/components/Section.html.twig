@@ -1,7 +1,7 @@
 {#
- # Bloc de contenu encadré, avec son titre (h2) relié par aria-labelledby.
+ # Framed content block, with its title (h2) linked by aria-labelledby.
  #   <twig:Section id="ajout" title="Link a quarter" intro="…">…</twig:Section>
- # width : « narrow » (formulaires, 44rem) ou « full ».
+ # width: "narrow" (forms, 44rem) or "full".
  #}
 {% props title = null, id = null, intro = null, width = 'narrow', tone = null %}
 <section {{ attributes.defaults({class: 'g-section' ~ (width == 'narrow' ? ' g-narrow') ~ (tone ? ' is-' ~ tone)}) }}{% if title and id %} aria-labelledby="{{ id }}"{% endif %}>

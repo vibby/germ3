@@ -16,13 +16,13 @@ use App\Whatsapp\SendRefused;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * J-30 : envoie par WhatsApp à chaque bénévole (une personne qui a au moins
- * un poste) son lien personnel vers ses disponibilités. Relancée, l'étape
- * n'écrit pas deux fois à la même personne.
+ * D-30: sends each volunteer (a person who holds at least one position) their
+ * personal link to their availability by WhatsApp. Run again, the step does
+ * not write twice to the same person.
  */
 final class LinkSending implements CycleStep
 {
-    /** Modèle à faire approuver par Meta (Paramètres › WhatsApp). */
+    /** Template to have approved by Meta (Settings › WhatsApp). */
     public const TEMPLATE = 'lien_disponibilites';
     public const TEXT = 'Bonjour {{1}}, c’est Onésime, l’assistant du planning. Le planning de {{2}} se prépare : indique les samedis où tu es disponible. Sans réponse, tu es compté disponible tout le trimestre.';
     public const EXAMPLE = ['Camille', 'janvier – mars 2027'];
@@ -71,7 +71,7 @@ final class LinkSending implements CycleStep
                 $byChannel[$person->getChannel()] = ($byChannel[$person->getChannel()] ?? 0) + 1;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
-                // Le lien n'est parti nulle part : il ne doit pas traîner.
+                // The link went nowhere: it must not linger.
                 $this->availabilities->revoke($person, $period);
                 $failures[self::firstName($person)] = $e->getMessage();
             }
@@ -79,12 +79,12 @@ final class LinkSending implements CycleStep
             $this->em->flush();
         }
 
-        // Personne de joignable faute de WhatsApp : l'étape sera relancée une fois WhatsApp prêt.
+        // Nobody reachable for lack of WhatsApp: the step will run again once WhatsApp is ready.
         $reached = array_sum($byChannel);
         if (0 === $reached + $already && [] !== $unreachable && !$this->messenger->whatsappIsReady()) {
             throw new \RuntimeException('WhatsApp is not configured.');
         }
-        // Tout a échoué : sans doute le modèle n'est pas approuvé. L'étape sera relancée.
+        // Everything failed: the template is probably not approved. The step will run again.
         if (0 === $reached && [] !== $failures) {
             throw new \RuntimeException(sprintf('aucun lien envoyé (%s).', reset($failures)));
         }

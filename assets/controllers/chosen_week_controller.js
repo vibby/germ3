@@ -1,8 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
 
 /*
- * Planning sur grand écran : la liste des semaines à gauche, le détail du samedi choisi dans le panneau de droite.
- * Sur un écran étroit (ou sans JavaScript), chaque semaine reste un <details> qui se déplie sur place.
+ * Schedule on a large screen: the list of weeks on the left, the chosen Saturday's detail in the right-hand panel.
+ * On a narrow screen (or without JavaScript), each week stays a <details> that unfolds in place.
  */
 const LARGE = '(min-width: 1100px)';
 

@@ -7,9 +7,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Copie d'une cellule du Sheet telle qu'elle était à la dernière
- * synchronisation. Une cellule du Sheet qui en diffère a été modifiée par un
- * responsable ; l'agent n'écrit dans une cellule que si elle n'a pas changé.
+ * Copy of a Sheet cell as it was at the last sync. A Sheet cell that differs
+ * from it was changed by a coordinator; the agent writes in a cell only if it
+ * has not changed.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\SyncedCellRepository::class)]
 #[ORM\Table(name: 'cellule_synchronisee')]

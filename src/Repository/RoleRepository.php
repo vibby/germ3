@@ -15,13 +15,13 @@ class RoleRepository extends ServiceEntityRepository
         parent::__construct($registry, Role::class);
     }
 
-    /** @return list<Role> par ordre alphabétique */
+    /** @return list<Role> in alphabetical order */
     public function inOrder(): array
     {
         return $this->findBy([], ['label' => 'ASC']);
     }
 
-    /** Le rôle de ce nom, sans tenir compte des accents ni des majuscules. */
+    /** The role with this name, ignoring accents and case. */
     public function named(string $label): ?Role
     {
         foreach ($this->findAll() as $role) {

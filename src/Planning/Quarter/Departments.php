@@ -6,8 +6,8 @@ use App\Planning\Grid\Text;
 use App\Settings\Settings;
 
 /**
- * Le département de chaque ligne du planning, choisi dans les paramètres et
- * écrit en colonne A à la création d'un Sheet vierge.
+ * The department of each row of the schedule, chosen in the settings and
+ * written in column A when a blank Sheet is created.
  */
 final class Departments
 {
@@ -18,7 +18,7 @@ final class Departments
     {
     }
 
-    /** @return array<string, string> clé de ligne => département ('' : aucun) */
+    /** @return array<string, string> row key => department ('': none) */
     public function byRow(): array
     {
         $chosen = json_decode($this->settings->read(self::SETTING) ?? '[]', true) ?: [];
@@ -30,7 +30,7 @@ final class Departments
         return $departments;
     }
 
-    /** @param array<string, mixed> $input clé de ligne => département ; une ligne absente garde le sien */
+    /** @param array<string, mixed> $input row key => department; a missing row keeps its own */
     public function save(array $input): void
     {
         $departments = $this->byRow();

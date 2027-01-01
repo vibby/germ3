@@ -1,4 +1,4 @@
-{# État d'un message sur un canal ; chargé après la page pour WhatsApp. #}
+{# State of a message on a channel; loaded after the page for WhatsApp. #}
 <span class="g-channel-status">
     <twig:Badge :tone="{ok: 'ok', warning: 'warning', error: 'error'}[state.tone] ?? 'neutral'">{{ channel.label }}</twig:Badge>
     <span>{{ state.summary|trans }}{% if state.detail %} {{ state.detail|trans }}{% endif %}</span>

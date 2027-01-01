@@ -6,18 +6,18 @@ use App\Entity\Event;
 use App\Entity\Duty;
 
 /**
- * Lit la grille d'un Sheet trimestriel : un samedi par colonne, un poste par
- * ligne, libellé du poste en colonne B.
+ * Reads the grid of a quarterly Sheet: one Saturday per column, one position
+ * per row, the position's label in column B.
  *
- * Les lignes sont repérées par leur libellé et les colonnes par leur date,
- * jamais par leur position : un responsable peut insérer une ligne ou une
- * colonne sans rien casser.
+ * Rows are found by their label and columns by their date, never by their
+ * position: a coordinator can insert a row or a column without breaking
+ * anything.
  */
 final class GridReader
 {
     /**
-     * Ligne qui ferme la partie « culte du samedi matin », même sans événement
-     * pour la section qui suit : les programmes (sainte cène…) sont lus au-dessus.
+     * Row that closes the "Saturday morning service" part, even with no event
+     * for the section that follows: programmes (communion…) are read above it.
      */
     private const SERVICE_END = '/^(SABBAT APRES-MIDI|EN SEMAINE)/';
 
@@ -27,9 +27,9 @@ final class GridReader
     ];
 
     /**
-     * @param list<list<mixed>> $values lignes du Sheet, telles que les renvoie l'API
-     *                                   (valueRenderOption=UNFORMATTED_VALUE, dates en numéros de série)
-     * @param list<\App\Entity\Duty>        $duties   postes dont on lit la ligne
+     * @param list<list<mixed>>      $values the Sheet's rows, as the API returns them
+     *                                       (valueRenderOption=UNFORMATTED_VALUE, dates as serial numbers)
+     * @param list<\App\Entity\Duty> $duties positions whose row is read
      */
     public function read(array $values, array $duties): ReadGrid
     {
@@ -43,8 +43,8 @@ final class GridReader
 
         $rows = [];
         $worshipRows = [];
-        // La section en cours : null en haut du Sheet, puis l'événement dont la ligne
-        // ouvre la section, ou false après la fin du culte dans une section inconnue.
+        // The current section: null at the top of the Sheet, then the event whose row
+        // opens the section, or false after the end of the service in an unknown section.
         $section = null;
         for ($l = $dateRow + 1, $n = \count($values); $l < $n; ++$l) {
             $label = $values[$l][1] ?? null;
@@ -66,8 +66,8 @@ final class GridReader
                     ? null === $section
                     : $section instanceof \App\Entity\Event && $section->sameSectionAs($duty->getEvent());
                 if ($inItsSection && $duty->matches($normalized)) {
-                    // Bloc « EN SEMAINE », « MERCREDI » : la ligne du libellé porte les dates
-                    // de l'événement, les noms sont sur la ligne d'en dessous.
+                    // "EN SEMAINE", "MERCREDI" block: the label's row carries the event's
+                    // dates, the names are on the row below.
                     $rows[$duty->getKey()] ??= $this->hasDates($values[$l], $columns) ? $l + 1 : $l;
                 }
             }
@@ -113,16 +113,16 @@ final class GridReader
     }
 
     /**
-     * La première ligne qui contient des dates : celle des samedis.
+     * The first row that holds dates: the Saturdays' row.
      *
-     * @return array{int, array<string, int>} indice de ligne, date => indice de colonne
+     * @return array{int, array<string, int>} row index, date => column index
      */
     public function findDates(array $values): array
     {
         foreach ($values as $l => $row) {
             $dates = [];
             foreach ($row as $c => $value) {
-                // Entre 2000 et 2100 : une date sous forme de numéro de série.
+                // Between 2000 and 2100: a date as a serial number.
                 if ((\is_int($value) || \is_float($value)) && $value >= 36526 && $value <= 73051) {
                     $dates[self::dateFromSerial($value)] = $c;
                 }

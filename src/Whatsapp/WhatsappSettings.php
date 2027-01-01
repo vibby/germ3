@@ -4,13 +4,13 @@ namespace App\Whatsapp;
 
 use App\Settings\Settings;
 
-/** Accès à l'API WhatsApp de Meta, saisis dans les paramètres. */
+/** Access to Meta's WhatsApp API, entered in the settings. */
 final class WhatsappSettings
 {
     public const DEFAULT_TEMPLATE = 'rappel_planning';
     public const LANGUAGE = 'fr';
 
-    /** Modèle fourni par Meta à chaque compte, en anglais et sans paramètre : pour un premier essai. */
+    /** Template provided by Meta to every account, in English and without parameters: for a first try. */
     public const META_TEMPLATE = 'hello_world';
 
     public function __construct(private readonly Settings $settings)
@@ -22,7 +22,7 @@ final class WhatsappSettings
         return $this->settings->read('whatsapp_id_numero') ?? '';
     }
 
-    /** Identifiant du compte WhatsApp Business, qui porte les modèles. */
+    /** Id of the WhatsApp Business account, which holds the templates. */
     public function accountId(): string
     {
         return $this->settings->read('whatsapp_id_compte') ?? '';
@@ -48,13 +48,13 @@ final class WhatsappSettings
         return '' !== $this->accountId() && '' !== $this->token() && self::META_TEMPLATE !== $this->template();
     }
 
-    /** Clé secrète de l'application Meta, qui signe les notifications. */
+    /** Secret key of the Meta app, which signs the notifications. */
     public function appSecret(): string
     {
         return $this->settings->read('whatsapp_secret_application') ?? '';
     }
 
-    /** Jeton inventé par l'application, à recopier chez Meta. */
+    /** Token made up by the application, to copy at Meta. */
     public function verifyToken(): string
     {
         return $this->settings->read('whatsapp_jeton_verification') ?? '';
@@ -65,7 +65,7 @@ final class WhatsappSettings
         return '' !== $this->appSecret() && '' !== $this->verifyToken();
     }
 
-    /** Un secret vide garde l'ancien ; le jeton de vérification est créé une seule fois. */
+    /** An empty secret keeps the old one; the verification token is created only once. */
     public function saveReception(string $secret): void
     {
         if ('' !== $secret) {
@@ -76,7 +76,7 @@ final class WhatsappSettings
         }
     }
 
-    /** Un jeton vide garde l'ancien. */
+    /** An empty token keeps the old one. */
     public function save(string $numberId, string $token, string $template, string $accountId = ''): void
     {
         $this->settings->write('whatsapp_id_compte', $accountId);

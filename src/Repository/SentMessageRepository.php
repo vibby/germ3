@@ -16,13 +16,13 @@ class SentMessageRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\SentMessage::class);
     }
 
-    /** Le message envoyé par e-mail avec ce jeton de réponse. */
+    /** The message sent by e-mail with this reply token. */
     public function byReplyToken(string $token): ?\App\Entity\SentMessage
     {
         return '' === $token ? null : $this->findOneBy(['replyToken' => hash('sha256', $token)]);
     }
 
-    /** @return list<\DateTimeImmutable> les samedis à venir déjà rappelés à cette personne */
+    /** @return list<\DateTimeImmutable> the upcoming Saturdays already reminded to this person */
     public function remindedDays(\App\Entity\Person $person, \DateTimeImmutable $since): array
     {
         $rows = $this->createQueryBuilder('m')

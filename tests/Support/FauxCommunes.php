@@ -25,11 +25,11 @@ final class FauxCommunes implements Towns
     {
         $this->outage();
         if (\in_array(IgnTowns::key($town), array_map([IgnTowns::class, 'key'], $this->homonyms), true)) {
-            return [['town' => $town, 'codes_postaux' => ['93200']], ['town' => $town, 'codes_postaux' => ['97400']]];
+            return [['town' => $town, 'postcodes' => ['93200']], ['town' => $town, 'postcodes' => ['97400']]];
         }
         foreach ($this->towns as $name => $codes) {
             if (IgnTowns::key($name) === IgnTowns::key($town)) {
-                return [['town' => $name, 'codes_postaux' => $codes]];
+                return [['town' => $name, 'postcodes' => $codes]];
             }
         }
 

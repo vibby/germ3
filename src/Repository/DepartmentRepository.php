@@ -15,13 +15,13 @@ class DepartmentRepository extends ServiceEntityRepository
         parent::__construct($registry, \App\Entity\Department::class);
     }
 
-    /** @return list<\App\Entity\Department> par ordre alphabétique */
+    /** @return list<\App\Entity\Department> in alphabetical order */
     public function inOrder(): array
     {
         return $this->findBy([], ['name' => 'ASC']);
     }
 
-    /** Le département de ce nom, sans tenir compte des accents ni des majuscules. */
+    /** The department with this name, ignoring accents and case. */
     public function named(string $name, ?\App\Entity\Department $except = null): ?\App\Entity\Department
     {
         foreach ($this->findAll() as $department) {

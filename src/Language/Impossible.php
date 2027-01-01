@@ -2,7 +2,7 @@
 
 namespace App\Language;
 
-/** Une action impossible dans l’état présent, à montrer à la personne. Son texte se traduit (voir AvecMessage). */
+/** An action that is impossible in the present state, to show to the person. Its text is translated (see HasMessage). */
 final class Impossible extends \DomainException
 {
     use HasMessage;

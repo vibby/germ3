@@ -1,4 +1,4 @@
-# En test, le Google Sheet est un faux, en mémoire.
+# In test, the Google Sheet is a fake, in memory.
 services:
     App\Tests\Support\FauxSheets:
         public: true
@@ -9,7 +9,7 @@ services:
     App\Planning\Quarter\QuarterGenerator:
         autowire: true
         public: true
-    # Aucun message WhatsApp ne part pendant les tests.
+    # No WhatsApp message is sent during the tests.
     App\Tests\Support\FauxWhatsapp:
         public: true
     App\Whatsapp\WhatsappClient: '@App\Tests\Support\FauxWhatsapp'
@@ -20,7 +20,7 @@ services:
     App\Whatsapp\WhatsappSettings:
         autowire: true
         public: true
-    # Ni aucune adresse au géocodeur.
+    # Nor any address to the geocoder.
     App\Tests\Support\FauxGeocodeur:
         public: true
     App\Map\Geocoder: '@App\Tests\Support\FauxGeocodeur'

@@ -1,6 +1,6 @@
 {#
- # Petite étiquette d'état : neutre, ok, attente, vide, accent.
- #   <twig:Badge tone="ok">Approuvé</twig:Badge>
+ # Small state label: neutral, ok, pending, empty, accent.
+ #   <twig:Badge tone="ok">Approved</twig:Badge>
  #}
 {% props tone = 'neutral' %}
 <span {{ attributes.defaults({class: 'g-pill is-' ~ tone}) }}>{% block content %}{% endblock %}</span>

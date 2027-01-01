@@ -13,17 +13,16 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 /**
- * L'agenda personnel d'une personne au planning : un flux iCal de ses
- * services, auquel Google Agenda, l'iPhone ou Outlook s'abonnent.
+ * A person's personal calendar: an iCal feed of their services, which
+ * Google Calendar, the iPhone or Outlook subscribe to.
  *
- * Le lien ne périme pas : un agenda l'interroge pendant des mois. Son jeton
- * n'est pas gardé : c'est une signature (HMAC) de l'identifiant de la personne
- * et d'une version, calculée avec le secret de l'application. Renouveler le
- * lien change la version.
+ * The link does not expire: a calendar polls it for months. Its token is not
+ * stored: it is a signature (HMAC) of the person's id and of a version,
+ * computed with the application secret. Renewing the link changes the version.
  */
 final class Calendar
 {
-    /** Les services passés restent visibles deux mois. */
+    /** Past services stay visible for two months. */
     private const SINCE = '-2 months';
     private const OPEN_DURATION = 'PT2H';
     private const TIMEZONE = 'Europe/Paris';
@@ -43,13 +42,13 @@ final class Calendar
         return rtrim(strtr(base64_encode($signature), '+/', '-_'), '=');
     }
 
-    /** L'adresse https du flux. */
+    /** The feed's https address. */
     public function url(\App\Entity\Person $person): string
     {
         return $this->urls->generate('calendar_feed', ['_locale' => InLanguage::of($person), 'id' => $person->getId(), 'token' => $this->token($person)], UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
-    /** Pour l'iPhone, le Mac et Outlook : le lien ouvre l'abonnement. */
+    /** For the iPhone, the Mac and Outlook: the link opens the subscription. */
     public function webcalUrl(\App\Entity\Person $person): string
     {
         return (string) preg_replace('#^https?://#', 'webcal://', $this->url($person));
@@ -73,7 +72,7 @@ final class Calendar
         return null !== $person && hash_equals($this->token($person), $token) ? $person : null;
     }
 
-    /** Le flux iCal (RFC 5545) des services de la personne. */
+    /** The iCal feed (RFC 5545) of the person's services. */
     public function ics(\App\Entity\Person $person): string
     {
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('UTC'));
@@ -122,7 +121,7 @@ final class Calendar
         return implode("\r\n", array_map(self::fold(...), $rows))."\r\n";
     }
 
-    /** @return list<\App\Entity\Assignment> sauf ceux dont la personne s'est désistée */
+    /** @return list<\App\Entity\Assignment> except those the person withdrew from */
     private function services(\App\Entity\Person $person): array
     {
         $since = new \DateTimeImmutable($this->clock->now()->setTimezone(new \DateTimeZone(self::TIMEZONE))->modify(self::SINCE)->format('Y-m-d'));
@@ -149,7 +148,7 @@ final class Calendar
         return strtr($text, ['\\' => '\\\\', ';' => '\;', ',' => '\,', "\r\n" => '\n', "\n" => '\n']);
     }
 
-    /** Lignes de 75 octets au plus, sans couper un caractère. */
+    /** Lines of 75 bytes at most, without splitting a character. */
     private static function fold(string $row): string
     {
         $parts = [];
@@ -166,7 +165,7 @@ final class Calendar
         return implode("\r\n ", $parts);
     }
 
-    /** @return list<string> le fuseau de Paris, heure d'été comprise */
+    /** @return list<string> the Paris time zone, summer time included */
     private static function timezone(): array
     {
         return [

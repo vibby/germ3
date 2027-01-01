@@ -19,11 +19,11 @@ class PersonRepository extends ServiceEntityRepository
     }
 
     /**
-     * Une page de la liste des personnes, par ordre alphabétique : le nom (ou
-     * une autre orthographe) contient le texte cherché, sans tenir compte des
-     * majuscules ni des accents ; la personne a le rôle choisi.
+     * A page of the people list, in alphabetical order: the name (or another
+     * spelling) contains the searched text, ignoring case and accents; the
+     * person has the chosen role.
      *
-     * @return array{personnes: list<\App\Entity\Person>, total: int}
+     * @return array{people: list<\App\Entity\Person>, total: int}
      */
     public function search(string $name, ?int $roleId, int $page, int $perPage): array
     {
@@ -34,7 +34,7 @@ class PersonRepository extends ServiceEntityRepository
         return ['people' => iterator_to_array($pages, false), 'total' => \count($pages)];
     }
 
-    /** Toutes les personnes de ce filtre, sans pages (pour la carte). @return list<Person> */
+    /** All the people of this filter, without pages (for the map). @return list<Person> */
     public function filter(string $name, ?int $roleId): array
     {
         return $this->filtered($name, $roleId)->getQuery()->getResult();
@@ -46,7 +46,7 @@ class PersonRepository extends ServiceEntityRepository
         $name = trim($name);
         if ('' !== $name) {
             $reason = '%'.addcslashes($name, '%_\\').'%';
-            // Les autres orthographes sont du JSON, comparé tel quel : en majuscules, comme le Sheet.
+            // The other spellings are JSON, compared as is: in capitals, like the Sheet.
             $query->andWhere("p.name LIKE :nom OR p.alias LIKE :alias OR p.firstName LIKE :nom OR p.lastName LIKE :nom OR CONCAT(p.firstName, ' ', p.lastName) LIKE :nom")->setParameter('nom', $reason)->setParameter('alias', mb_strtoupper($reason));
         }
         if (null !== $roleId) {
@@ -56,7 +56,7 @@ class PersonRepository extends ServiceEntityRepository
         return $query;
     }
 
-    /** Pourquoi ce nom ne peut pas être donné à cette personne (null : une nouvelle). */
+    /** Why this name cannot be given to this person (null: a new one). */
     public function nameRefusalFor(string $name, ?\App\Entity\Person $person = null): string|TranslatableMessage|null
     {
         if ('' === Text::name($name)) {
@@ -78,8 +78,8 @@ class PersonRepository extends ServiceEntityRepository
     }
 
     /**
-     * Une personne au nom presque identique : sans doute une faute de frappe.
-     * Compte aussi les personnes créées mais pas encore enregistrées.
+     * A person with an almost identical name: probably a typo.
+     * Also counts people created but not yet saved.
      */
     public function nearest(string $name): ?\App\Entity\Person
     {

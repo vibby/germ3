@@ -23,11 +23,11 @@ use Symfony\Component\Routing\Attribute\Route;
 use function Symfony\Component\Translation\t;
 
 /**
- * Outils de développement, actifs seulement avec GERM_OUTILS_DEV=1.
+ * Development tools, active only with GERM_OUTILS_DEV=1.
  */
 final class DevToolsController extends AbstractController
 {
-    /** Dans l'ordre où on peut les supprimer. Les postes, les réglages et le compte Google restent. */
+    /** In the order they can be deleted in. Positions, settings and the Google account stay. */
     private const TO_EMPTY = [\App\Entity\ReceivedMessage::class, \App\Entity\SentMessage::class, \App\Entity\Assignment::class, \App\Entity\SyncedCell::class, \App\Entity\Alert::class, \App\Entity\Quarter::class, \App\Entity\SignupRequest::class, \App\Entity\Person::class, \App\Entity\Department::class];
 
     public function __construct(
@@ -36,7 +36,7 @@ final class DevToolsController extends AbstractController
     ) {
     }
 
-    /** Vide la base, puis charge les données de démonstration (celles de germ:demo). */
+    /** Empties the database, then loads the demo data (that of germ:demo). */
     #[Route(['fr' => '/dev/reinitialiser', 'en' => '/en/dev/reset', 'de' => '/de/dev/zuruecksetzen', 'es' => '/es/dev/restablecer', 'pt' => '/pt/dev/redefinir'], name: 'dev_reset', methods: ['POST'])]
     public function reset(Request $request, EntityManagerInterface $em, DemoData $demo): Response
     {
@@ -53,7 +53,7 @@ final class DevToolsController extends AbstractController
             }
         });
         $em->clear();
-        // Les comptes au mot de passe « password » en dev seulement : ailleurs, le site est public.
+        // The accounts with the password "password" in dev only: elsewhere, the site is public.
         $withAccounts = 'dev' === $this->environment;
         $load = $demo->load($withAccounts);
         $this->addFlash('success', new Phrases(

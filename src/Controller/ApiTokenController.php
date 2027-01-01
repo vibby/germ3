@@ -16,12 +16,12 @@ use Symfony\Component\Routing\Attribute\Route;
 use function Symfony\Component\Translation\t;
 
 /**
- * Les jetons d'API du responsable connecté : il les crée et les révoque.
- * Un jeton n'est montré qu'une fois, à sa création ; seule son empreinte est gardée.
+ * The logged-in coordinator's API tokens: they create and revoke them.
+ * A token is shown only once, when it is created; only its fingerprint is kept.
  */
 final class ApiTokenController extends AbstractController
 {
-    /** Durées proposées, en jours. */
+    /** Durations offered, in days. */
     public const DURATIONS = [30 => '30 jours', 90 => '3 mois', 365 => '1 an'];
 
     public function __construct(
@@ -66,7 +66,7 @@ final class ApiTokenController extends AbstractController
             'durations' => self::DURATIONS,
             'now' => $this->clock->now(),
         ], new Response(status: null === $error ? 200 : 422));
-        // Le jeton affiché ne doit rester dans aucun cache.
+        // The token shown must stay in no cache.
         $response->headers->set('Cache-Control', 'no-store');
 
         return $response;
@@ -85,7 +85,7 @@ final class ApiTokenController extends AbstractController
         return $this->redirectToRoute('api_tokens');
     }
 
-    /** La fiche du responsable connecté ; null pour le compte de secours. */
+    /** The logged-in coordinator's record; null for the fallback account. */
     private function owner(): ?\App\Entity\Person
     {
         $user = $this->getUser();

@@ -1,5 +1,5 @@
 {#
- # Carte d'une grille (une date, une personne…). titre en h2 ou h3 (niveau).
+ # A grid card (a date, a person…). title in h2 or h3 (level).
  #}
 {% props title = null, level = 3, id = null %}
 <article {{ attributes.defaults({class: 'g-card'}) }}{% if title and id %} aria-labelledby="{{ id }}"{% endif %}>

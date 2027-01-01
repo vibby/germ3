@@ -18,8 +18,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Page publique où une personne invitée par e-mail choisit comment recevoir
- * les messages du planning. Le jeton de l'adresse est le secret.
+ * Public page where a person invited by e-mail chooses how to receive the
+ * schedule's messages. The address's token is the secret.
  */
 final class SignupController extends AbstractController
 {
@@ -55,7 +55,7 @@ final class SignupController extends AbstractController
         return $this->settings($person, $request, 'signup', $token, $person->getSignupExpiresAt(), false);
     }
 
-    /** Les mêmes réglages, ouverts par le lien que le bot envoie à qui lui écrit. */
+    /** The same settings, opened by the link the bot sends to whoever writes to it. */
     #[Route(['fr' => '/mon-compte/{token}', 'en' => '/en/my-account/{token}', 'de' => '/de/mein-konto/{token}', 'es' => '/es/mi-cuenta/{token}', 'pt' => '/pt/minha-conta/{token}'], name: 'my_account', methods: ['GET', 'POST'], requirements: ['token' => '[A-Za-z0-9_-]+'])]
     public function myAccount(string $token, Request $request, PersonalSpace $space): Response
     {
@@ -105,11 +105,11 @@ final class SignupController extends AbstractController
             if (null === $error) {
                 $person->chooseChannel($input['channel']);
                 $person->setPhone($phone);
-                // Sans WhatsApp proposé, la case n'est pas affichée : l'accord déjà donné reste.
+                // Without WhatsApp offered, the box is not shown: consent already given stays.
                 if (isset($channels[\App\Entity\Person::CHANNEL_WHATSAPP])) {
                     $person->giveWhatsappConsent($input['whatsapp_consent'] && null !== $phone);
                 }
-                // Une adresse introuvable n'empêche pas d'enregistrer : les responsables le verront sur la carte.
+                // An address that cannot be found does not prevent saving: coordinators will see it on the map.
                 $this->locator->locate($person, $input);
                 $person->recordSignup($this->clock->now());
                 $this->em->flush();
@@ -118,7 +118,7 @@ final class SignupController extends AbstractController
             }
         }
 
-        // Le lien vers le bot est refait à chaque affichage : seul le dernier marche.
+        // The link to the bot is remade on each display: only the last one works.
         $telegramLink = null;
         if (\App\Entity\Person::CHANNEL_TELEGRAM === $person->getChannel() && null === $person->getTelegramChat() && $this->telegram->isConfigured()) {
             $telegramLink = $this->telegram->startLink($person->createTelegramToken($this->clock->now()));
@@ -143,7 +143,7 @@ final class SignupController extends AbstractController
         ], new Response('', null === $error ? 200 : 422)));
     }
 
-    /** Ni moteur de recherche, ni cache, ni adresse transmise à un autre site. */
+    /** No search engine, no cache, no address passed on to another site. */
     private static function protect(Response $response): Response
     {
         $response->headers->set('X-Robots-Tag', 'noindex, nofollow');

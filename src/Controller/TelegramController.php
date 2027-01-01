@@ -25,8 +25,8 @@ final class TelegramController extends AbstractController
     }
 
     /**
-     * Adresse publique appelée par Telegram. Sans compte : c'est le secret,
-     * convenu à l'activation et renvoyé dans chaque appel, qui protège.
+     * Public address called by Telegram. Without an account: the secret,
+     * agreed on activation and sent back in each call, protects it.
      */
     #[Route('/webhook/telegram', name: 'webhook_telegram', methods: ['POST'])]
     public function receive(Request $request, TelegramReceiver $receiving): Response
@@ -40,11 +40,11 @@ final class TelegramController extends AbstractController
             $receiving->handle($notification);
         }
 
-        // Toujours 200 : sinon Telegram renvoie la même notification.
+        // Always 200: otherwise Telegram sends the same notification again.
         return new Response('', Response::HTTP_OK);
     }
 
-    /** Le jeton de @BotFather : germ lit le nom du bot et active la réception. */
+    /** The @BotFather token: germ reads the bot's name and turns reception on. */
     #[Route(['fr' => '/parametres/telegram', 'en' => '/en/settings/telegram', 'de' => '/de/einstellungen/telegram', 'es' => '/es/ajustes/telegram', 'pt' => '/pt/definicoes/telegram'], name: 'settings_telegram', methods: ['POST'])]
     public function save(Request $request, TelegramClient $client): Response
     {
@@ -76,7 +76,7 @@ final class TelegramController extends AbstractController
         return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
     }
 
-    /** Nouveau lien d'inscription au bot, à transmettre à la personne. */
+    /** New link to sign up to the bot, to pass on to the person. */
     #[Route(['fr' => '/personnes/{id}/telegram', 'en' => '/en/people/{id}/telegram', 'de' => '/de/personen/{id}/telegram', 'es' => '/es/personas/{id}/telegram', 'pt' => '/pt/pessoas/{id}/telegram'], name: 'person_telegram', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function link(\App\Entity\Person $person, Request $request, EntityManagerInterface $em, ClockInterface $clock): Response
     {

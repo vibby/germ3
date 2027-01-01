@@ -5,8 +5,8 @@ namespace App\Entity;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Lien envoyé à une personne qui écrit au bot (WhatsApp ou Telegram) : il
- * ouvre ses réglages et ses prochains services. Seule l'empreinte est gardée.
+ * Link sent to a person who writes to the bot (WhatsApp or Telegram): it
+ * opens their settings and their next services. Only the fingerprint is kept.
  */
 #[ORM\Entity]
 #[ORM\Table(name: 'lien_personnel')]
@@ -21,7 +21,7 @@ class PersonalLink
     #[ORM\JoinColumn(name: 'personne_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Person $person;
 
-    /** SHA-256 du jeton. */
+    /** SHA-256 of the token. */
     #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
     private string $fingerprint;
 

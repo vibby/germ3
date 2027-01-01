@@ -8,14 +8,13 @@ use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\AutowireIterator;
 
 /**
- * Les étapes qui préparent chaque trimestre, à une date fixe avant son
- * premier jour (le 1er janvier, avril, juillet ou octobre). La tâche horaire
- * exécute chaque étape une fois, dans l'ordre, et rattrape une étape manquée
- * de quelques jours.
+ * The steps that prepare each quarter, on a fixed date before its first day
+ * (1 January, April, July or October). The hourly task runs each step once,
+ * in order, and catches up a step missed by a few days.
  */
 final class QuarterCycle
 {
-    /** code => [jours avant le début du trimestre, libellé] */
+    /** code => [days before the start of the quarter, label] */
     public const STEPS = [
         'sheet' => [90, 'Create the quarter’s Google Sheet'],
         'disponibilites' => [30, 'Send everyone the link to their availability'],
@@ -23,7 +22,7 @@ final class QuarterCycle
         'sabbats' => [15, 'Send everyone their services for the quarter'],
     ];
 
-    /** Au-delà, une étape non faite n'est plus lancée seule : un responsable décide. */
+    /** Beyond this, a step not done is no longer run on its own: a coordinator decides. */
     public const CATCH_UP_DAYS = 7;
 
     private const SETTING_ACTIVE = 'cycle_actif';
@@ -95,9 +94,8 @@ final class QuarterCycle
     }
 
     /**
-     * Passage de la tâche horaire : lance, dans l'ordre, les étapes dues du
-     * prochain trimestre. Une étape en erreur arrête les suivantes ; elle est
-     * relancée au passage suivant.
+     * Hourly task run: runs, in order, the next quarter's due steps. A step in
+     * error stops the following ones; it is run again on the next run.
      *
      * @return array{done: list<string>, errors: list<string>}
      */
@@ -127,7 +125,7 @@ final class QuarterCycle
         return $result;
     }
 
-    /** Lance une étape, à la main ou par la tâche horaire, et note le résultat. */
+    /** Runs a step, by hand or through the hourly task, and notes the result. */
     public function launch(string $code, QuarterPeriod $period): string
     {
         $action = $this->actions[$code] ?? throw new \InvalidArgumentException('Cette étape n’est pas encore programmée dans germ.');
@@ -142,7 +140,7 @@ final class QuarterCycle
         return $summary;
     }
 
-    /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string}>> */
+    /** @return array<string, array<string, array{le?: string, faite?: string, erreur?: string}>> stored as is (French keys) */
     private function state(): array
     {
         $state = json_decode((string) $this->settings->read(self::SETTING_STATE), true);
@@ -155,7 +153,7 @@ final class QuarterCycle
     {
         $state = $this->state();
         $state[$period->code()][$code] = ['le' => $this->clock->now()->format(\DATE_ATOM)] + $note;
-        // On ne garde que les trimestres récents.
+        // Only recent quarters are kept.
         ksort($state);
         $state = \array_slice($state, -4, null, true);
         $this->settings->write(self::SETTING_STATE, json_encode($state, \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));

@@ -31,7 +31,7 @@ final class LoginController extends AbstractController
         return $response;
     }
 
-    /** Interceptée par le pare-feu. */
+    /** Intercepted by the firewall. */
     #[Route(['fr' => '/deconnexion', 'en' => '/en/logout', 'de' => '/de/abmelden', 'es' => '/es/cerrar-sesion', 'pt' => '/pt/sair'], name: 'logout', methods: ['GET'])]
     public function logout(): never
     {

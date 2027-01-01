@@ -2,7 +2,7 @@
 
 namespace App\Language;
 
-/** Une saisie ou une demande refusée, à montrer à la personne. Son texte se traduit (voir AvecMessage). */
+/** An input or a request that was refused, to show to the person. Its text is translated (see HasMessage). */
 final class Refusal extends \InvalidArgumentException
 {
     use HasMessage;

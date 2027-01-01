@@ -7,13 +7,13 @@ use Symfony\Component\HttpKernel\Event\ResponseEvent;
 use Symfony\Component\HttpKernel\KernelEvents;
 
 /**
- * En-têtes de sécurité de toutes les pages :
- * - aucune page de germ ne peut être affichée dans le cadre d'un autre site
- *   (un bouton « Supprimer » cliqué à l'insu de l'admin) ;
- * - le navigateur ne devine pas le type d'un fichier ;
- * - l'adresse complète (qui peut porter un jeton) n'est pas transmise aux autres sites ;
- * - en HTTPS, le navigateur n'essaie plus jamais HTTP pendant un an.
- * Une page qui a déjà choisi un de ces en-têtes le garde.
+ * Security headers on every page:
+ * - no germ page can be shown inside another site's frame
+ *   (a "Delete" button clicked without the admin knowing);
+ * - the browser does not guess a file's type;
+ * - the full address (which may carry a token) is not passed on to other sites;
+ * - over HTTPS, the browser never tries HTTP again for a year.
+ * A page that has already chosen one of these headers keeps it.
  */
 #[AsEventListener(event: KernelEvents::RESPONSE)]
 final class SecurityHeaders

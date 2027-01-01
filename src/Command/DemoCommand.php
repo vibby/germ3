@@ -14,9 +14,9 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 use Symfony\Component\DependencyInjection\Attribute\When;
 
 /**
- * Charge les données de démonstration (App\Demo\DemoData), avec les deux
- * comptes au mot de passe « password ». N'existe qu'en dev : la commande n'est
- * pas déclarée en production.
+ * Loads the demo data (App\Demo\DemoData), with the two accounts whose
+ * password is "password". Exists only in dev: the command is not declared in
+ * production.
  */
 #[When(env: 'dev')]
 #[AsCommand(name: 'germ:demo', description: 'Charge les données de démonstration (développement seulement)')]

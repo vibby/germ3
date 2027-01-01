@@ -6,8 +6,8 @@ use App\Repository\AvailabilityLinkRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Lien personnel vers la page des disponibilités d'un trimestre. Seule
- * l'empreinte du jeton est gardée : une copie de la base ne donne pas les liens.
+ * Personal link to a quarter's availability page. Only the token's
+ * fingerprint is kept: a copy of the database does not give the links.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\AvailabilityLinkRepository::class)]
 #[ORM\Table(name: 'lien_disponibilites')]
@@ -26,7 +26,7 @@ class AvailabilityLink
     #[ORM\Column(name: 'periode', length: 7)]
     private string $period;
 
-    /** SHA-256 du jeton. */
+    /** SHA-256 of the token. */
     #[ORM\Column(name: 'empreinte', length: 64, unique: true)]
     private string $fingerprint;
 

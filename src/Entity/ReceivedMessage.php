@@ -7,7 +7,7 @@ use App\Repository\ReceivedMessageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Message reçu par WhatsApp, d'une personne connue ou non, ou par Telegram, d'une personne reliée au bot. */
+/** Message received by WhatsApp, from a known person or not, or by Telegram, from a person linked to the bot. */
 #[ORM\Entity(repositoryClass: \App\Repository\ReceivedMessageRepository::class)]
 #[ORM\Table(name: 'message_recu')]
 class ReceivedMessage
@@ -21,19 +21,19 @@ class ReceivedMessage
     #[ORM\JoinColumn(name: 'personne_id', onDelete: 'CASCADE')]
     private ?\App\Entity\Person $person;
 
-    /** Identifiant chez Meta, qui peut envoyer deux fois le même message. */
+    /** Id at Meta, which may send the same message twice. */
     #[ORM\Column(name: 'identifiant', length: 255, unique: true)]
     private string $externalId;
 
-    /** Format international ; absent si l'expéditeur a choisi un nom d'utilisateur. */
+    /** International format; missing if the sender chose a username. */
     #[ORM\Column(name: 'numero', length: 16, nullable: true)]
     private ?string $phone;
 
-    /** Identifiant de l'expéditeur chez Meta, qui reste quand le numéro manque. */
+    /** The sender's id at Meta, which stays when the number is missing. */
     #[ORM\Column(name: 'expediteur', length: 255, nullable: true)]
     private ?string $sender;
 
-    /** Nom affiché par WhatsApp, choisi par l'expéditeur. */
+    /** Name shown by WhatsApp, chosen by the sender. */
     #[ORM\Column(name: 'nom_profil', length: 255)]
     private string $profileName;
 
@@ -43,15 +43,15 @@ class ReceivedMessage
     #[ORM\Column(name: 'envoye_le')]
     private \DateTimeImmutable $sentAt;
 
-    /** Personne::CANAL_WHATSAPP, CANAL_TELEGRAM, ou CANAL_EMAIL pour une réponse donnée par le lien d'un e-mail. */
+    /** Person::CHANNEL_WHATSAPP, CHANNEL_TELEGRAM, or CHANNEL_EMAIL for an answer given through an e-mail's link. */
     #[ORM\Column(name: 'canal', length: 10, options: ['default' => \App\Entity\Person::CHANNEL_WHATSAPP])]
     private string $channel = \App\Entity\Person::CHANNEL_WHATSAPP;
 
-    /** Confirmation ou désistement ; null si le message n'a pas été compris. */
+    /** Confirmation or withdrawal; null if the message was not understood. */
     #[ORM\Column(name: 'reponse', length: 20, nullable: true, enumType: Status::class)]
     private ?Status $reply = null;
 
-    /** Le samedi dont parle la réponse. */
+    /** The Saturday the answer is about. */
     #[ORM\Column(name: 'jour', type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $day = null;
 
@@ -74,7 +74,7 @@ class ReceivedMessage
         return $message;
     }
 
-    /** Un bouton d'e-mail ou de Telegram : la réponse est enregistrée comme un message de la personne. */
+    /** An e-mail or Telegram button: the answer is recorded as a message from the person. */
     public static function buttonReply(string $channel, \App\Entity\Person $person, string $text, \DateTimeImmutable $sentAt): self
     {
         $message = new self(sprintf('%s:reponse:%s', $channel, bin2hex(random_bytes(12))), $person, null, null, '', $text, $sentAt);
@@ -94,7 +94,7 @@ class ReceivedMessage
         $this->day = $day;
     }
 
-    /** L'expéditeur a été identifié après coup. */
+    /** The sender was identified afterwards. */
     public function recognize(\App\Entity\Person $person): void
     {
         $this->person = $person;

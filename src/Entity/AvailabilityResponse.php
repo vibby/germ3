@@ -7,9 +7,9 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Ce qu'une personne a répondu pour un trimestre : les samedis où elle n'est
- * pas disponible, et ceux où elle ne sait pas encore. Les autres samedis, et
- * sans réponse tous les samedis, elle est disponible.
+ * What a person answered for a quarter: the Saturdays when they are not
+ * available, and those when they do not know yet. On the other Saturdays, and
+ * on every Saturday without an answer, they are available.
  */
 #[ORM\Entity(repositoryClass: \App\Repository\AvailabilityResponseRepository::class)]
 #[ORM\Table(name: 'reponse_disponibilites')]
@@ -33,7 +33,7 @@ class AvailabilityResponse
     #[ORM\Column(name: 'indisponible', type: Types::JSON)]
     private array $unavailable = [];
 
-    /** Samedis « je ne sais pas encore ». @var ?list<string> Y-m-d */
+    /** "I don't know yet" Saturdays. @var ?list<string> Y-m-d */
     #[ORM\Column(name: 'incertain', type: Types::JSON, nullable: true)]
     private ?array $uncertain = null;
 
@@ -117,7 +117,7 @@ class AvailabilityResponse
         return $this->answeredAt;
     }
 
-    /** Faux seulement pour « pas disponible » : « je ne sais pas encore » reste possible. */
+    /** False only for "not available": "I don't know yet" stays possible. */
     public function isAvailable(string $saturday): bool
     {
         return !\in_array($saturday, $this->unavailable, true);

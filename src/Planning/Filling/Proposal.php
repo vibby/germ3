@@ -13,19 +13,20 @@ use App\Repository\PersonRepository;
 use App\Repository\DutyRepository;
 
 /**
- * Propose qui mettre aux places libres d'un trimestre. N'écrit rien.
+ * Suggests whom to put in a quarter's free slots. Writes nothing.
  *
- * Toujours respecté : la personne a le poste, ne tient qu'une place par
- * samedi, et n'est pas mise un samedi où elle a dit ne pas être disponible
- * (sans réponse, elle est disponible). Ensuite, au mieux : éviter les samedis
- * où elle ne sait pas encore, espacer les services et les partager également.
+ * Always respected: the person holds the position, takes only one slot per
+ * Saturday, and is not put on a Saturday when they said they are not
+ * available (without an answer, they are available). Then, as well as
+ * possible: avoid the Saturdays when they do not know yet, space the services
+ * out and share them equally.
  */
 final class Proposal
 {
-    /** Écart en jours avec un autre service de la personne => pénalité. */
+    /** Gap in days with another service of the person => penalty. */
     private const TOO_CLOSE = [7 => 200, 14 => 40, 21 => 10];
     private const PER_SERVICE = 30;
-    /** « Je ne sais pas encore » : seulement si personne d'autre ne convient vraiment. */
+    /** "I don't know yet": only if nobody else really fits. */
     private const UNCERTAIN = 1000;
     private const PER_SERVICE_BEFORE = 10;
     private const PER_SERVICE_SAME_ROLE = 5;
@@ -40,9 +41,9 @@ final class Proposal
     }
 
     /**
-     * Les places libres des événements à venir, sauf les semaines de retraite spirituelle.
+     * The free slots of upcoming events, except spiritual retreat weeks.
      *
-     * @return array<string, array<int, int>> date => poste => nombre de places
+     * @return array<string, array<int, int>> date => position => number of slots
      */
     public function freeSlots(\App\Entity\Quarter $quarter, \DateTimeImmutable $today): array
     {
@@ -72,7 +73,7 @@ final class Proposal
         return $free;
     }
 
-    /** @return array<string, array<int, list<?\App\Entity\Person>>> date => poste => une personne par place libre, null si personne ne convient */
+    /** @return array<string, array<int, list<?\App\Entity\Person>>> date => position => one person per free slot, null if nobody fits */
     public function propose(\App\Entity\Quarter $quarter, \DateTimeImmutable $today): array
     {
         $free = $this->freeSlots($quarter, $today);
@@ -100,7 +101,7 @@ final class Proposal
             }
             $costs = [];
             foreach ($slots as $dutyId) {
-                // Les disponibilités sont demandées par samedi : elles valent pour sa semaine.
+                // Availability is asked per Saturday: it holds for its week.
                 $saturday = $duties[$dutyId]->saturdayOf($date);
                 $unavailable = $replies[QuarterPeriod::containing($saturday)->code()] ?? [];
                 $costs[] = array_map(function (\App\Entity\Person $p) use ($unavailable, $date, $saturday, $duties, $dutyId, $start, $services) {

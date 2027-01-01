@@ -6,15 +6,15 @@ use App\Planning\Grid\Text;
 use App\Settings\Settings;
 
 /**
- * Les textes du Sheet qu'un responsable a dit ne pas être des personnes
- * (« Garder comme texte ») : aux imports suivants, ils restent des notes.
- * Une ligne par texte dans le réglage, modifiable dans les paramètres.
+ * The Sheet texts a coordinator said are not people ("Keep as text"): on the
+ * following imports, they stay notes. One line per text in the setting,
+ * editable in the settings.
  */
 final class KnownNotes
 {
     public const SETTING = 'planning.notes';
 
-    /** @var ?array<string, string> clé => texte */
+    /** @var ?array<string, string> key => text */
     private ?array $cache = null;
 
     public function __construct(private readonly Settings $settings)
@@ -32,7 +32,7 @@ final class KnownNotes
         return isset($this->byKey()[Text::key($text)]);
     }
 
-    /** Une case qui ressemble à une note, ou qu'un responsable a déjà gardée comme texte. */
+    /** A cell that looks like a note, or that a coordinator has already kept as text. */
     public function isNote(string $text): bool
     {
         return Text::looksLikeNote($text) || $this->contains($text);

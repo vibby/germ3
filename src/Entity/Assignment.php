@@ -7,7 +7,7 @@ use App\Repository\AssignmentRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
-/** Une place d'un poste, un samedi. */
+/** A slot of a position, on a Saturday. */
 #[ORM\Entity(repositoryClass: \App\Repository\AssignmentRepository::class)]
 #[ORM\Table(name: 'affectation')]
 #[ORM\UniqueConstraint(name: 'affectation_place', columns: ['trimestre_id', 'date', 'poste_id', 'position'])]
@@ -32,22 +32,22 @@ class Assignment
     #[ORM\JoinColumn(name: 'poste_id', nullable: false, onDelete: 'CASCADE')]
     private \App\Entity\Duty $duty;
 
-    /** 0 pour la première place du poste, 1 pour la deuxième… */
+    /** 0 for the position's first slot, 1 for the second… */
     #[ORM\Column(name: 'position')]
     private int $position;
 
-    /** Null si le nom écrit dans le Sheet ne correspond à personne de connu. */
+    /** Null if the name written in the Sheet matches nobody known. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'personne_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Person $person = null;
 
-    /** Le nom tel qu'il est écrit dans le Sheet (ou le texte d'une note). */
+    /** The name as written in the Sheet (or the text of a note). */
     #[ORM\Column(name: 'nom_dans_le_sheet', length: 255)]
     private string $nameInSheet;
 
     /**
-     * La place porte un texte et non une personne (« Baptême », « Explorateurs »,
-     * une assemblée régionale…) : elle n'est ni à pourvoir ni à rappeler.
+     * The slot carries a text and not a person ("Baptême", "Explorateurs",
+     * a regional assembly…): it is neither to fill nor to remind.
      */
     #[ORM\Column(name: 'note', options: ['default' => false])]
     private bool $note = false;
@@ -58,7 +58,7 @@ class Assignment
     #[ORM\Column(name: 'modifiee_par', length: 20)]
     private string $modifiedBy = self::BY_SHEET;
 
-    /** Un responsable garde la personne à cette place bien qu'elle n'ait pas le poste. */
+    /** A coordinator keeps the person in this slot although they do not hold the position. */
     #[ORM\Column(name: 'sans_poste_accepte', options: ['default' => false])]
     private bool $acceptedWithoutDuty = false;
 
@@ -85,7 +85,7 @@ class Assignment
         $this->modifiedAt = new \DateTimeImmutable();
     }
 
-    /** La place garde ce texte tel quel, sans personne. */
+    /** The slot keeps this text as it is, without a person. */
     public function setNote(string $text, string $by = self::BY_SHEET): void
     {
         $this->assign(null, $text, $by);
@@ -102,7 +102,7 @@ class Assignment
         $this->acceptedWithoutDuty = true;
     }
 
-    /** Un nom resté inconnu correspond finalement à cette personne. */
+    /** A name that stayed unknown turns out to be this person. */
     public function recognize(\App\Entity\Person $person): void
     {
         $this->person = $person;

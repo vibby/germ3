@@ -19,15 +19,15 @@ class Person
     #[ORM\Column]
     private ?int $id = null;
 
-    /** Nom tel qu'il s'écrit dans le Sheet, normalisé (majuscules). */
+    /** Name as written in the Sheet, normalised (capitals). */
     #[ORM\Column(name: 'nom', length: 100, unique: true)]
     private string $name;
 
     /**
-     * Prénom et nom de famille, tels que la personne les écrit. Obligatoires
-     * à l'enregistrement d'une fiche ; null sur une fiche créée d'après le
-     * Google Sheet ou un message, à compléter. Le nom du planning ($name) en
-     * est tiré (voir App\People\ScheduleName).
+     * First name and surname, as the person writes them. Required when a
+     * record is saved; null on a record created from the Google Sheet or a
+     * message, to complete. The schedule name ($name) is taken from them (see
+     * App\People\ScheduleName).
      */
     #[ORM\Column(name: 'prenom', length: 100, nullable: true)]
     private ?string $firstName = null;
@@ -35,22 +35,22 @@ class Person
     #[ORM\Column(name: 'nom_de_famille', length: 100, nullable: true)]
     private ?string $lastName = null;
 
-    /** Autres orthographes rencontrées dans le Sheet. @var list<string> */
+    /** Other spellings met in the Sheet. @var list<string> */
     #[ORM\Column(name: 'alias', type: Types::JSON)]
     private array $alias = [];
 
-    /** Lieu de culte ; sans lieu, la personne est du lieu par défaut. */
+    /** Place of worship; without a venue, the person belongs to the default venue. */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'lieu_id', onDelete: 'SET NULL')]
     private ?\App\Entity\Venue $venue = null;
 
-    /** Rôles que la personne peut tenir. @var Collection<int, Role> */
+    /** Roles the person can hold. @var Collection<int, Role> */
     #[ORM\ManyToMany(targetEntity: Role::class)]
     #[ORM\OrderBy(['label' => 'ASC'])]
     #[ORM\JoinTable(name: 'personne_role', joinColumns: [new ORM\JoinColumn(name: 'personne_id', referencedColumnName: 'id', onDelete: 'CASCADE')], inverseJoinColumns: [new ORM\InverseJoinColumn(name: 'role_id', referencedColumnName: 'id', onDelete: 'CASCADE')])]
     private Collection $roles;
 
-    /** Adresse postale : numéro et rue, code postal, commune. */
+    /** Postal address: number and street, postcode, town. */
     #[ORM\Column(name: 'rue', length: 200, nullable: true)]
     private ?string $street = null;
 
@@ -60,22 +60,22 @@ class Person
     #[ORM\Column(name: 'commune', length: 100, nullable: true)]
     private ?string $town = null;
 
-    /** Coordonnées GPS (WGS 84), trouvées depuis l'adresse ou saisies ; les deux, ou aucune. */
+    /** GPS coordinates (WGS 84), found from the address or entered; both, or neither. */
     #[ORM\Column(name: 'latitude', nullable: true)]
     private ?float $latitude = null;
 
     #[ORM\Column(name: 'longitude', nullable: true)]
     private ?float $longitude = null;
 
-    /** Au format international (« +33… »), pour WhatsApp. */
+    /** In international format ("+33…"), for WhatsApp. */
     #[ORM\Column(name: 'telephone', length: 16, nullable: true)]
     private ?string $phone = null;
 
-    /** Date à laquelle la personne a accepté de recevoir des messages WhatsApp. */
+    /** Date on which the person agreed to receive WhatsApp messages. */
     #[ORM\Column(name: 'accord_whatsapp_le', nullable: true)]
     private ?\DateTimeImmutable $whatsappConsentAt = null;
 
-    /** Par où la personne reçoit les messages du planning : CANAL_WHATSAPP, CANAL_EMAIL ou CANAL_TELEGRAM. */
+    /** How the person receives the schedule's messages: CHANNEL_WHATSAPP, CHANNEL_EMAIL or CHANNEL_TELEGRAM. */
     #[ORM\Column(name: 'canal', length: 10, options: ['default' => self::CHANNEL_WHATSAPP])]
     private string $channel = self::CHANNEL_WHATSAPP;
 
@@ -84,36 +84,36 @@ class Person
     public const CHANNEL_TELEGRAM = 'telegram';
     public const CHANNELS = [self::CHANNEL_WHATSAPP => 'WhatsApp', self::CHANNEL_EMAIL => 'E-mail', self::CHANNEL_TELEGRAM => 'Telegram'];
 
-    /** Empreinte SHA-256 du jeton du lien où la personne choisit comment recevoir les messages. */
+    /** SHA-256 fingerprint of the token of the link where the person chooses how to receive messages. */
     #[ORM\Column(name: 'inscription_jeton', length: 64, unique: true, nullable: true)]
     private ?string $signupToken = null;
 
     #[ORM\Column(name: 'inscription_expire_le', nullable: true)]
     private ?\DateTimeImmutable $signupExpiresAt = null;
 
-    /** Dernière invitation envoyée à choisir ses messages. */
+    /** Last invitation sent to choose their messages. */
     #[ORM\Column(name: 'invitee_le', nullable: true)]
     private ?\DateTimeImmutable $invitedAt = null;
 
-    /** Dernière fois que la personne a fait ses choix elle-même. */
+    /** Last time the person made their choices themselves. */
     #[ORM\Column(name: 'inscrite_le', nullable: true)]
     private ?\DateTimeImmutable $signedUpAt = null;
 
-    /** Conversation avec le bot Telegram, connue quand la personne l'a ouvert par son lien. */
+    /** Conversation with the Telegram bot, known when the person opened it through their link. */
     #[ORM\Column(name: 'telegram_chat', length: 32, nullable: true)]
     private ?string $telegramChat = null;
 
     #[ORM\Column(name: 'telegram_reli_le', nullable: true)]
     private ?\DateTimeImmutable $telegramLinkedAt = null;
 
-    /** Empreinte SHA-256 du jeton du lien d'inscription au bot (le jeton n'est pas gardé). */
+    /** SHA-256 fingerprint of the token of the link to sign up to the bot (the token is not kept). */
     #[ORM\Column(name: 'telegram_jeton', length: 64, unique: true, nullable: true)]
     private ?string $telegramToken = null;
 
     #[ORM\Column(name: 'telegram_jeton_expire_le', nullable: true)]
     private ?\DateTimeImmutable $telegramTokenExpiresAt = null;
 
-    /** Version du lien d'agenda : le changer rend l'ancien lien inutilisable (voir App\Calendar\Calendar). */
+    /** Version of the calendar link: changing it makes the old link unusable (see App\Calendar\Calendar). */
     #[ORM\Column(name: 'agenda_version', options: ['default' => 1])]
     private int $calendarVersion = 1;
 
@@ -121,14 +121,14 @@ class Person
     private \DateTimeImmutable $createdAt;
 
     /**
-     * Pour un admin : le département dont il remplit les postes ; null : super admin.
-     * Pas de « SET NULL » : supprimer un département ne doit faire de personne un super admin.
+     * For an admin: the department whose positions they fill; null: super admin.
+     * No "SET NULL": deleting a department must not make anyone a super admin.
      */
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(name: 'departement_id', onDelete: 'RESTRICT')]
     private ?\App\Entity\Department $department = null;
 
-    /** Membre du groupe admin : peut se connecter à germ. */
+    /** Member of the admin group: can log in to germ. */
     #[ORM\Column(name: 'admin', options: ['default' => false])]
     private bool $admin = false;
 
@@ -137,13 +137,13 @@ class Person
     private ?string $email = null;
 
     /**
-     * Langue de ses e-mails (fr, en, de, es, pt), retenue quand la personne se
-     * sert de ses pages personnelles ou choisie sur sa fiche ; null : français.
+     * Language of their e-mails (fr, en, de, es, pt), kept when the person uses
+     * their personal pages or chosen on their record; null: French.
      */
     #[ORM\Column(name: 'langue', length: 5, nullable: true)]
     private ?string $language = null;
 
-    /** Empreinte du mot de passe (jamais le mot de passe lui-même). */
+    /** Password hash (never the password itself). */
     #[ORM\Column(name: 'mot_de_passe', nullable: true)]
     private ?string $password = null;
 
@@ -164,7 +164,7 @@ class Person
         return $this->language;
     }
 
-    /** Une langue qui n'est pas proposée est ignorée. */
+    /** A language that is not offered is ignored. */
     public function setLanguage(?string $language): void
     {
         if (null === $language || \App\Language\Languages::isOffered($language)) {
@@ -177,13 +177,13 @@ class Person
         return $this->name;
     }
 
-    /** Le prénom, ou à défaut le nom du planning, pour s'adresser à la personne (« Bonjour Léa »). */
+    /** The first name, or failing that the schedule name, to address the person ("Bonjour Léa"). */
     public function getFirstName(): string
     {
         return $this->firstName ?? mb_convert_case($this->name, \MB_CASE_TITLE);
     }
 
-    /** Le prénom saisi, null s'il manque encore. */
+    /** The first name entered, null if it is still missing. */
     public function getEnteredFirstName(): ?string
     {
         return $this->firstName;
@@ -194,13 +194,13 @@ class Person
         return $this->lastName;
     }
 
-    /** « Léa Durand », ou le nom du planning tant que la fiche n'est pas complétée. */
+    /** "Léa Durand", or the schedule name as long as the record is not completed. */
     public function getFullName(): string
     {
         return $this->isIdentified() ? $this->firstName.' '.$this->lastName : mb_convert_case($this->name, \MB_CASE_TITLE);
     }
 
-    /** Le prénom et le nom de famille sont renseignés. */
+    /** The first name and surname are filled in. */
     public function isIdentified(): bool
     {
         return null !== $this->firstName && null !== $this->lastName;
@@ -215,7 +215,7 @@ class Person
     private static function clean(string $text): ?string
     {
         $text = trim((string) preg_replace('/\s+/u', ' ', $text));
-        // Tout en minuscules ou tout en majuscules : « Léa », « Durand ». Une casse mêlée est gardée (« de La Fontaine »).
+        // All lower case or all capitals: "Léa", "Durand". Mixed case is kept ("de La Fontaine").
         if (\in_array($text, [mb_strtolower($text), mb_strtoupper($text)], true)) {
             $text = mb_convert_case($text, \MB_CASE_TITLE);
         }
@@ -223,7 +223,7 @@ class Person
         return '' === $text ? null : mb_substr($text, 0, 100);
     }
 
-    /** L'ancien nom reste reconnu : il est peut-être encore dans le Sheet. */
+    /** The old name stays recognised: it may still be in the Sheet. */
     public function rename(string $name): void
     {
         $old = $this->name;
@@ -258,8 +258,8 @@ class Person
     }
 
     /**
-     * Le nom correspond-il à cette personne ? Les accents ne comptent pas
-     * (« Célestin » et « Celestin »), comme dans les comparaisons de MySQL.
+     * Does the name match this person? Accents do not count ("Célestin" and
+     * "Celestin"), as in MySQL's comparisons.
      */
     public function answersTo(string $name): bool
     {
@@ -284,7 +284,7 @@ class Person
         return $this->roles->contains($role);
     }
 
-    /** A le rôle de ce poste (quel que soit son lieu). */
+    /** Has the role of this position (whatever its venue). */
     public function canTakeDuty(\App\Entity\Duty $duty): bool
     {
         return $this->hasRole($duty->getRole());
@@ -305,7 +305,7 @@ class Person
         return null === $this->venue ? $venue->isDefault() : $this->venue === $venue;
     }
 
-    /** Peut être proposée à ce poste : elle en a le rôle, et c'est un poste de son lieu. */
+    /** Can be offered this position: they have its role, and it is a position of their venue. */
     public function canHold(\App\Entity\Duty $duty): bool
     {
         return $this->canTakeDuty($duty) && $this->belongsToVenue($duty->getEvent()->getVenue());
@@ -318,7 +318,7 @@ class Person
         }
     }
 
-    /** Lui donne le rôle de ce poste. */
+    /** Gives them the role of this position. */
     public function addDuty(\App\Entity\Duty $duty): void
     {
         $this->addRole($duty->getRole());
@@ -350,7 +350,7 @@ class Person
         return $this->town;
     }
 
-    /** L'adresse sur une ligne (« 2 place Royale, 44000 Nantes »), ou null sans adresse. */
+    /** The address on one line ("2 place Royale, 44000 Nantes"), or null without an address. */
     public function getAddress(): ?string
     {
         $city = trim(($this->postcode ?? '').' '.($this->town ?? ''));
@@ -386,7 +386,7 @@ class Person
         return null !== $this->latitude && null !== $this->longitude;
     }
 
-    /** Les deux coordonnées, ou aucune (null). */
+    /** Both coordinates, or neither (null). */
     public function locate(?float $latitude, ?float $longitude): void
     {
         if (null === $latitude || null === $longitude) {
@@ -397,7 +397,7 @@ class Person
         if ($latitude < -90 || $latitude > 90 || $longitude < -180 || $longitude > 180) {
             throw new \InvalidArgumentException('Coordonnées hors limites.');
         }
-        // Six décimales : une dizaine de centimètres, bien assez.
+        // Six decimals: about ten centimetres, plenty.
         $this->latitude = round($latitude, 6);
         $this->longitude = round($longitude, 6);
     }
@@ -412,7 +412,7 @@ class Person
         return null === $this->phone ? null : Phone::readable($this->phone);
     }
 
-    /** @param ?string $phone numéro passé par Phone::normalize() */
+    /** @param ?string $phone number passed through Phone::normalize() */
     public function setPhone(?string $phone): void
     {
         $this->phone = $phone;
@@ -449,9 +449,9 @@ class Person
     }
 
     /**
-     * Nouveau lien pour choisir ses messages, valable DUREE_INSCRIPTION ; l'ancien ne marche plus.
+     * New link to choose their messages, valid for SIGNUP_DURATION; the old one no longer works.
      *
-     * @return string le jeton, à mettre dans le lien
+     * @return string the token, to put in the link
      */
     public function inviteToChoose(\DateTimeImmutable $now): string
     {
@@ -505,20 +505,20 @@ class Person
         return $this->calendarVersion;
     }
 
-    /** L'ancien lien d'agenda, peut-être transmis, ne marche plus. */
+    /** The old calendar link, perhaps passed on, no longer works. */
     public function renewCalendar(): void
     {
         ++$this->calendarVersion;
     }
 
     /**
-     * Nouveau lien d'inscription au bot, valable 30 jours ; l'ancien ne marche plus.
+     * New link to sign up to the bot, valid for 30 days; the old one no longer works.
      *
-     * @return string le jeton, à mettre dans le lien
+     * @return string the token, to put in the link
      */
     public function createTelegramToken(\DateTimeImmutable $now): string
     {
-        // Telegram n'accepte que lettres, chiffres, - et _ (64 au plus) après « start= ».
+        // Telegram only accepts letters, digits, - and _ (64 at most) after "start=".
         $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
         $this->telegramToken = hash('sha256', $token);
         $this->telegramTokenExpiresAt = $now->modify('+30 days');
@@ -532,7 +532,7 @@ class Person
             && null !== $this->telegramTokenExpiresAt && $now < $this->telegramTokenExpiresAt;
     }
 
-    /** La personne a ouvert le bot par son lien : le lien ne resservira pas. */
+    /** The person opened the bot through their link: the link will not be used again. */
     public function linkTelegram(string $chat, \DateTimeImmutable $now): void
     {
         $this->telegramChat = $chat;
@@ -545,7 +545,7 @@ class Person
         $this->telegramChat = $this->telegramLinkedAt = null;
     }
 
-    /** Ouvre une conversation avec la personne, dans WhatsApp ou WhatsApp Web. */
+    /** Opens a conversation with the person, in WhatsApp or WhatsApp Web. */
     public function getWhatsappAddress(): ?string
     {
         return null === $this->phone ? null : 'https://wa.me/'.ltrim($this->phone, '+');
@@ -566,7 +566,7 @@ class Person
         $this->department = $department;
     }
 
-    /** Admin sans département : tout l'outil. */
+    /** Admin without a department: the whole tool. */
     public function isSuperAdmin(): bool
     {
         return $this->admin && null === $this->department;
@@ -577,7 +577,7 @@ class Person
         return $this->admin;
     }
 
-    /** Sortir du groupe admin efface le mot de passe. */
+    /** Leaving the admin group erases the password. */
     public function setAdmin(bool $admin): void
     {
         $this->admin = $admin;
@@ -612,7 +612,7 @@ class Person
         $this->password = $fingerprint;
     }
 
-    /** Peut se connecter : admin, avec un e-mail et un mot de passe. */
+    /** Can log in: admin, with an e-mail and a password. */
     public function canLogIn(): bool
     {
         return $this->admin && null !== $this->email && null !== $this->password;

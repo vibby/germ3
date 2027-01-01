@@ -2,13 +2,13 @@
 
 namespace App\Map;
 
-/** Trouve les coordonnées GPS d'une adresse postale. */
+/** Finds the GPS coordinates of a postal address. */
 interface Geocoder
 {
     /**
-     * @return array{latitude: float, longitude: float, libelle: string}|null null si l'adresse n'est pas trouvée
+     * @return array{latitude: float, longitude: float, label: string}|null null if the address is not found
      *
-     * @throws \RuntimeException le service ne répond pas
+     * @throws \RuntimeException the service does not answer
      */
     public function find(string $address): ?array;
 }

@@ -1,2 +1,2 @@
-// Point d'entrée de germ : démarre Stimulus et ses contrôleurs (assets/controllers).
+// germ's entry point: starts Stimulus and its controllers (assets/controllers).
 import './stimulus_bootstrap.js';

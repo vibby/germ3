@@ -3,10 +3,10 @@ import * as L from 'leaflet';
 import { trans } from '../translations.js';
 
 /*
- * La carte de la page Personnes (présentation « Carte »). Chaque personne est
- * un cercle (pas d'image de marqueur à servir) ; une bulle donne son nom, son
- * adresse, ses rôles et le lien vers sa fiche. L'église est une croix. Les
- * filtres de la page (nom, rôle) ont déjà choisi les personnes.
+ * The map of the People page ("Map" view). Each person is a circle (no marker
+ * image to serve); a bubble gives their name, address, roles and the link to
+ * their record. The church is a cross. The page's filters (name, role) have
+ * already chosen the people.
  */
 const CROIX = '<svg viewBox="0 0 12 16" width="18" height="24" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg>';
 

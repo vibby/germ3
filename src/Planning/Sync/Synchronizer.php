@@ -21,16 +21,16 @@ use App\Repository\DutyRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Synchronisation dans les deux sens entre le Sheet d'un trimestre et la base.
+ * Two-way sync between a quarter's Sheet and the database.
  *
- * Le Sheet détient la grille (qui est placé où), la base tout le reste. Pour
- * savoir qui a modifié quoi, la base garde une copie de chaque cellule telle
- * qu'elle était à la dernière synchronisation (CelluleSynchronisee) :
+ * The Sheet holds the grid (who is placed where), the database everything
+ * else. To know who changed what, the database keeps a copy of each cell as
+ * it was at the last sync (SyncedCell):
  *
- * - Sheet → base : une cellule différente de sa copie a été modifiée par un
- *   responsable ; ses noms remplacent les affectations de la base.
- * - base → Sheet : l'agent n'écrit une cellule que si elle est encore
- *   identique à sa copie. Sinon la modification du responsable l'emporte.
+ * - Sheet → database: a cell that differs from its copy was changed by a
+ *   coordinator; its names replace the database's assignments.
+ * - database → Sheet: the agent writes a cell only if it is still identical
+ *   to its copy. Otherwise the coordinator's change wins.
  */
 final class Synchronizer
 {
@@ -47,20 +47,20 @@ final class Synchronizer
     ) {
     }
 
-    /** Sheet → base. Rien pour un trimestre délié. */
+    /** Sheet → database. Nothing for an unlinked quarter. */
     public function pull(\App\Entity\Quarter $quarter): Report
     {
         $report = new Report();
         if (!$quarter->isLinked()) {
             return $report;
         }
-        // Au premier import, et tant que la base ne connaît personne, chaque
-        // personne reconnue reçoit le rôle qu'elle tient.
+        // On the first import, and as long as the database knows nobody, each
+        // recognised person receives the role they hold.
         $report->firstSync = null === $quarter->getLastSync() || 0 === $this->people->count([]);
         $duties = $this->duties->inOrder();
         $grid = $this->reader->read($this->sheets->read($quarter->getSpreadsheetId()), $duties);
 
-        // Deux Sheets sur les mêmes dates feraient deux plannings et des rappels en double.
+        // Two Sheets on the same dates would make two schedules and duplicate reminders.
         foreach ($this->quarters->findAll() as $other) {
             $common = array_intersect($grid->saturdays(), $other->getSaturdays());
             if ($other !== $quarter && [] !== $common) {
@@ -75,7 +75,7 @@ final class Synchronizer
                 $this->alert($quarter, $report, sprintf('La ligne « %s » est introuvable dans le Sheet.', $duty->getLabel()));
                 continue;
             }
-            // Un poste ajouté après coup est importé comme un nouveau trimestre.
+            // A position added afterwards is imported like a new quarter.
             $firstImport = $report->firstSync || 0 === $this->cells->count(['quarter' => $quarter, 'duty' => $duty]);
             foreach ($grid->saturdays() as $date) {
                 ++$report->cellsRead;
@@ -84,7 +84,7 @@ final class Synchronizer
                 if (null !== $copy && $copy->getValue() === $text) {
                     continue;
                 }
-                // La colonne est celle du samedi ; l'affectation a la date de l'événement.
+                // The column is the Saturday's; the assignment has the event's date.
                 $this->apply($quarter, $duty, $duty->dateForSaturday($date), $this->dutyCells($text, $duty, $duties), $report, $firstImport);
                 ($copy ?? $this->newCopy($quarter, $duty, $date))->setValue($text);
             }
@@ -97,11 +97,11 @@ final class Synchronizer
     }
 
     /**
-     * base → Sheet : remplace une personne par une autre sur une place.
+     * database → Sheet: replaces one person with another in a slot.
      *
-     * Renvoie false, sans rien écrire, si un responsable a modifié la cellule
-     * depuis la dernière synchronisation : sa modification l'emporte, et la
-     * base est remise à jour depuis le Sheet.
+     * Returns false, without writing anything, if a coordinator changed the
+     * cell since the last sync: their change wins, and the database is
+     * updated from the Sheet.
      */
     public function replace(\App\Entity\Assignment $assignment, \App\Entity\Person $replacement, Status $status = Status::Confirmed): bool
     {
@@ -155,14 +155,14 @@ final class Synchronizer
     }
 
     /**
-     * base → Sheet : ajoute des personnes aux places libres, en une seule écriture.
+     * database → Sheet: adds people to the free slots, in a single write.
      *
-     * Relit d'abord le Sheet. Un nom déjà écrit n'est jamais remplacé : une
-     * personne pour qui il ne reste plus de place est laissée de côté.
+     * Rereads the Sheet first. A name already written is never replaced: a
+     * person for whom no slot is left is left aside.
      *
-     * @param array<string, array<int, list<\App\Entity\Person>>> $choices date => identifiant de poste => personnes
+     * @param array<string, array<int, list<\App\Entity\Person>>> $choices date => position id => people
      *
-     * @return array{ecrites: int, ignorees: int}
+     * @return array{written: int, skipped: int}
      */
     public function fill(\App\Entity\Quarter $quarter, array $choices): array
     {
@@ -178,7 +178,7 @@ final class Synchronizer
             foreach ($duties as $duty) {
                 $group = self::group($duty, $duties);
                 $requests = array_sum(array_map(fn (\App\Entity\Duty $r) => \count($byDuty[$r->getId()] ?? []), $group));
-                // Une case partagée est traitée une fois, avec son premier poste.
+                // A shared cell is handled once, with its first position.
                 if ($group[0] !== $duty || 0 === $requests) {
                     continue;
                 }
@@ -214,7 +214,7 @@ final class Synchronizer
             }
         }
         if ([] === $cells) {
-            return ['ecrites' => 0, 'ignorees' => $ignored];
+            return ['written' => 0, 'skipped' => $ignored];
         }
 
         $this->sheets->writeMany($quarter->getSpreadsheetId(), $cells);
@@ -228,15 +228,15 @@ final class Synchronizer
         }
         $this->em->flush();
 
-        return ['ecrites' => \count($newOnes), 'ignorees' => $ignored];
+        return ['written' => \count($newOnes), 'skipped' => $ignored];
     }
 
     /**
-     * Trimestre délié : les places libres sont remplies dans la base seule.
+     * Unlinked quarter: the free slots are filled in the database alone.
      *
      * @param array<string, array<int, list<\App\Entity\Person>>> $choices
      *
-     * @return array{ecrites: int, ignorees: int}
+     * @return array{written: int, skipped: int}
      */
     private function fillInDatabase(\App\Entity\Quarter $quarter, array $choices): array
     {
@@ -270,14 +270,14 @@ final class Synchronizer
         }
         $this->em->flush();
 
-        return ['ecrites' => $writtenOnes, 'ignorees' => $ignored];
+        return ['written' => $writtenOnes, 'skipped' => $ignored];
     }
 
     /**
-     * Sans tiret inutile à la fin, sauf s'il évite qu'un prénom composé seul
-     * dans la case soit relu comme deux personnes.
+     * Without a useless dash at the end, unless it prevents a compound first
+     * name alone in the cell from being reread as two people.
      *
-     * @param list<?string> $names un par place
+     * @param list<?string> $names one per slot
      */
     private static function cellText(array $names): string
     {
@@ -291,13 +291,13 @@ final class Synchronizer
     }
 
     /**
-     * Les noms d'une case qui reviennent à un poste. Quand plusieurs postes ont la
-     * même ligne, chacun prend ses places dans l'ordre d'affichage ; le dernier
-     * prend aussi les noms en trop.
+     * The names of a cell that go to a position. When several positions have
+     * the same row, each takes its slots in display order; the last one also
+     * takes the extra names.
      *
-     * @param list<\App\Entity\Duty> $duties dans l'ordre d'affichage
+     * @param list<\App\Entity\Duty> $duties in display order
      *
-     * @return array<int, ?string> rang dans la case => nom
+     * @return array<int, ?string> rank in the cell => name
      */
     private static function dutyNames(string $text, \App\Entity\Duty $duty, array $duties): array
     {
@@ -315,10 +315,10 @@ final class Synchronizer
     }
 
     /**
-     * Les cases d'un poste à l'import : [texte, est une note]. Une case qui déborde
-     * (plus de morceaux que de places) et contient une note, comme une assemblée
-     * écrite sur plusieurs lignes, devient une seule note pour chaque poste de
-     * la ligne. Sinon, chaque morceau est une personne ou une note.
+     * A position's cells on import: [text, is a note]. A cell that overflows
+     * (more pieces than slots) and holds a note, like an assembly written on
+     * several lines, becomes a single note for each position of the row.
+     * Otherwise, each piece is a person or a note.
      *
      * @param list<\App\Entity\Duty> $duties
      *
@@ -339,7 +339,7 @@ final class Synchronizer
     /**
      * @param list<\App\Entity\Duty> $duties
      *
-     * @return list<\App\Entity\Duty> les postes qui se partagent la même ligne
+     * @return list<\App\Entity\Duty> the positions that share the same row
      */
     private static function group(\App\Entity\Duty $duty, array $duties): array
     {
@@ -349,7 +349,7 @@ final class Synchronizer
     /** @param array<int, array{string, bool}|null> $boxes */
     private function apply(\App\Entity\Quarter $quarter, \App\Entity\Duty $duty, string $date, array $boxes, Report $report, bool $firstImport): void
     {
-        // Une erreur de formule (« #REF! ») n'est ni une personne ni une note.
+        // A formula error ("#REF!") is neither a person nor a note.
         $boxes = array_values(array_filter($boxes, static fn (?array $c) => null !== $c && !str_starts_with(trim($c[0]), '#')));
         $names = array_map(static fn (array $c) => $c[1] ? Text::note($c[0]) : Text::name($c[0]), $boxes);
         $isNote = array_map(static fn (array $c) => $c[1], $boxes);
@@ -394,19 +394,19 @@ final class Synchronizer
     }
 
     /**
-     * Seules les personnes déjà connues de germ sont placées ; un nom inconnu est
-     * signalé, jamais inventé. Au premier import d'un trimestre ou d'un poste,
-     * chaque personne reconnue reçoit le rôle qu'elle tient ; ensuite, une
-     * personne placée sans avoir le rôle est signalée.
+     * Only people already known to germ are placed; an unknown name is
+     * reported, never made up. On the first import of a quarter or a position,
+     * each recognised person receives the role they hold; afterwards, a person
+     * placed without the role is reported.
      */
     private function person(string $name, \App\Entity\Duty $duty, \App\Entity\Quarter $quarter, string $date, Report $report, bool $firstImport): ?\App\Entity\Person
     {
-        // Le Sheet ne crée jamais de personne : il contient aussi des notes et des
-        // horaires. Un nom inconnu va dans « À vérifier », à créer ou à écarter.
+        // The Sheet never creates a person: it also holds notes and
+        // times. An unknown name goes into "To check", to create or to set aside.
         $person = $this->findPerson($name);
         if (null === $person) {
-            // Pas d'alerte en base : la page Planning propose de créer la personne ou
-            // de l'associer, tant que la place n'a personne (voir NomsInconnus).
+            // No alert in the database: the Schedule page offers to create the person or
+            // to link them, as long as the slot has nobody (see UnknownNames).
             $report->alerts[] = sprintf(
                 'Le %s, %s : « %s » ne correspond à personne de connu.',
                 self::readableDate($date), mb_strtolower($duty->getLabel()), $name,
@@ -417,7 +417,7 @@ final class Synchronizer
         if ($firstImport) {
             $person->addDuty($duty);
         } elseif (!$person->canTakeDuty($duty)) {
-            // Comme pour un nom inconnu, la page Planning propose quoi faire (voir PostesManquants).
+            // As for an unknown name, the Schedule page suggests what to do (see MissingDuties).
             $report->alerts[] = sprintf(
                 'Le %s, %s : %s n’a pas ce rôle.',
                 self::readableDate($date), mb_strtolower($duty->getLabel()), $person->getName(),
@@ -430,7 +430,7 @@ final class Synchronizer
 
     private function findPerson(string $name): ?\App\Entity\Person
     {
-        // Les personnes créées pendant cette synchronisation ne sont pas encore en base.
+        // The people created during this sync are not in the database yet.
         foreach ($this->em->getUnitOfWork()->getScheduledEntityInsertions() as $entity) {
             if ($entity instanceof \App\Entity\Person && $entity->answersTo($name)) {
                 return $entity;
@@ -470,7 +470,7 @@ final class Synchronizer
         $this->em->persist(new \App\Entity\Alert($quarter, $message));
     }
 
-    /** « samedi 2 janv. » ; une autre langue de l'interface pour une page (les messages de l'assistant sont en français). */
+    /** "samedi 2 janv."; another interface language for a page (the assistant's messages are in French). */
     public static function readableDate(string $date, string $language = 'fr'): string
     {
         if ('fr' !== $language) {

@@ -26,7 +26,7 @@ use function Symfony\Component\Translation\t;
 
 final class PersonController extends AbstractController
 {
-    /** Personnes par page de la liste. */
+    /** People per page of the list. */
     public const PER_PAGE = 25;
 
     public function __construct(
@@ -48,16 +48,16 @@ final class PersonController extends AbstractController
     ) {
     }
 
-    /** Longueur minimale d'un mot de passe. */
+    /** Minimum length of a password. */
     public const MIN_PASSWORD_LENGTH = 10;
 
     #[Route(['fr' => '/personnes', 'en' => '/en/people', 'de' => '/de/personen', 'es' => '/es/personas', 'pt' => '/pt/pessoas'], name: 'people', methods: ['GET'])]
     public function list(\App\Security\Invitations $invitations, Request $request, \App\Map\MapView $plan): Response
     {
-        // Deux présentations des mêmes résultats : la liste, par pages, et la carte, entière.
+        // Two views of the same results: the list, by pages, and the map, whole.
         $map = 'map' === $request->query->get('view');
         $name = mb_substr(trim((string) $request->query->get('name')), 0, 100);
-        // « Tous les rôles » envoie role= (vide) : getInt() refuserait ce texte par une erreur 400.
+        // "All roles" sends role= (empty): getInt() would refuse this text with a 400 error.
         $roleId = ctype_digit($r = (string) $request->query->get('role')) ? ((int) $r ?: null) : null;
         $role = null === $roleId ? null : $this->roles->find($roleId);
         $page = max(1, ctype_digit($n = (string) $request->query->get('page')) ? (int) $n : 1);
@@ -81,7 +81,7 @@ final class PersonController extends AbstractController
             'filter' => ['name' => $name, 'role' => $role],
             'roles' => $this->roles->inOrder(),
             'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $result['total'], 'par_page' => self::PER_PAGE],
-            // Pour rattacher une demande d'inscription : toutes les fiches.
+            // To attach a sign-up request: every record.
             'all' => [] === $requests ? [] : $this->people->findBy([], ['name' => 'ASC']),
             'invitations' => $invitations->pending(),
             'departments' => $this->departments->inOrder(),
@@ -98,7 +98,7 @@ final class PersonController extends AbstractController
         return $this->form($request, null);
     }
 
-    /** Depuis « À vérifier » : à qui correspond ce nom du Sheet ? */
+    /** From "To check": who does this Sheet name belong to? */
     #[Route(['fr' => '/personnes/identifier', 'en' => '/en/people/identify', 'de' => '/de/personen/zuordnen', 'es' => '/es/personas/identificar', 'pt' => '/pt/pessoas/identificar'], name: 'person_identify', methods: ['POST'])]
     public function identify(Request $request, UnknownNames $unknown): Response
     {
@@ -124,7 +124,7 @@ final class PersonController extends AbstractController
         return $this->redirectToRoute('schedule', ['quarter' => $request->request->getInt('quarter')]);
     }
 
-    /** Depuis « À vérifier » : une personne placée sur un poste dont elle n'a pas le rôle. */
+    /** From "To check": a person placed on a position whose role they do not have. */
     #[Route(['fr' => '/personnes/{id}/poste-manquant', 'en' => '/en/people/{id}/missing-position', 'de' => '/de/personen/{id}/fehlende-aufgabe', 'es' => '/es/personas/{id}/puesto-faltante', 'pt' => '/pt/pessoas/{id}/funcao-em-falta'], name: 'person_missing_duty', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function missingDuty(\App\Entity\Person $person, Request $request, MissingDuties $missing, \App\Repository\QuarterRepository $quarters): Response
     {
@@ -172,7 +172,7 @@ final class PersonController extends AbstractController
     {
         $input = [
             'name' => $person?->getName() ?? '',
-            // Une fiche à compléter propose son nom du planning comme prénom.
+            // A record to complete offers its schedule name as the first name.
             'first_name' => $person?->getEnteredFirstName() ?? (null === $person ? '' : mb_convert_case($person->getName(), \MB_CASE_TITLE)),
             'last_name' => $person?->getLastName() ?? '',
             'alias' => implode(', ', $person?->getAlias() ?? []),
@@ -198,7 +198,7 @@ final class PersonController extends AbstractController
             $firstName = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('first_name')));
             $family = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('last_name')));
             $input = [
-                // Le nom du planning est tiré du prénom et du nom de famille.
+                // The schedule name is taken from the first name and surname.
                 'name' => '' === $firstName ? '' : $this->scheduleName->for($firstName, $family, $person),
                 'first_name' => $firstName,
                 'last_name' => $family,
@@ -210,7 +210,7 @@ final class PersonController extends AbstractController
                 'whatsapp_consent' => $request->request->getBoolean('whatsapp_consent'),
                 'roles' => array_map('intval', $request->request->all('roles')),
                 'venue' => (int) $request->request->get('venue'),
-                // On entre au groupe admin par une invitation, on en sort par « Déclasser » : la fiche n'y touche pas.
+                // One enters the admin group through an invitation and leaves it through "Demote": the record does not touch it.
                 'admin' => $person?->isAdmin() ?? false,
                 'department' => (int) $request->request->get('department'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
@@ -233,7 +233,7 @@ final class PersonController extends AbstractController
             $error ??= \App\Entity\Person::CHANNEL_EMAIL === $input['channel'] && '' === $input['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
             $error ??= $this->loginError($person, $input['admin'], $input['email']);
             $error ??= $this->departmentError($input['department']);
-            // Garde-fou : un super admin ne se range pas lui-même dans un département (il perdrait la gestion de l'outil).
+            // Safeguard: a super admin does not put themselves in a department (they would lose management of the tool).
             $error ??= \App\Security\AdminUser::isSelf($this->getUser(), $person) && $input['department'] !== ($person->getDepartment()?->getId() ?? 0)
                 ? 'You cannot change your own department: ask another super admin.' : null;
             [$gps, $gpsError] = self::coordinates($input['latitude'], $input['longitude']);
@@ -256,7 +256,7 @@ final class PersonController extends AbstractController
             'channels' => \App\Entity\Person::CHANNELS,
             'telegram_configured' => $this->telegram->isConfigured(),
             'history' => null === $person ? [] : $this->history->latest($person),
-            // L'invitation en attente vers cette fiche, ou vers son adresse.
+            // The pending invitation to this record, or to its address.
             'invitation' => null === $person ? null : (array_values(array_filter($this->pendingInvitations->pending(), fn ($i) => $i->getPerson() === $person || (null !== $person->getEmail() && $i->getEmail() === $person->getEmail())))[0] ?? null),
             'departments' => $this->departments->inOrder(),
             'agenda' => null === $person?->getId() ? null : $this->calendar->url($person),
@@ -280,7 +280,7 @@ final class PersonController extends AbstractController
      * @param list<int>    $roleIds
      */
     /**
-     * Les coordonnées saisies : les deux, ou aucune. La virgule décimale est acceptée.
+     * The coordinates entered: both, or neither. The decimal comma is accepted.
      *
      * @return array{0: ?array{float, float}, 1: ?string}
      */
@@ -347,9 +347,9 @@ final class PersonController extends AbstractController
         $person->setLanguage('' === $language ? null : $language);
         $person->chooseChannel($channel);
         $person->setAdmin($admin);
-        // Le département ne compte que pour un admin ; sans département, un admin est super admin.
+        // The department only counts for an admin; without a department, an admin is a super admin.
         $person->setDepartment($admin && 0 !== $departmentId ? $this->departments->find($departmentId) : null);
-        // Les noms du planning restés inconnus jusqu'ici.
+        // The schedule names that have stayed unknown until now.
         foreach ($this->assignments->findBy(['person' => null, 'note' => false]) as $assignment) {
             if ($person->answersTo($assignment->getNameInSheet())) {
                 $assignment->recognize($person);

@@ -18,8 +18,8 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 use Twig\Environment;
 
 /**
- * « Mot de passe oublié » : un lien à usage unique, valable une heure, envoyé
- * par e-mail à une personne du groupe admin.
+ * "Forgotten password": a single-use link, valid for an hour, sent by e-mail
+ * to a person of the admin group.
  */
 final class PasswordReset
 {
@@ -40,8 +40,8 @@ final class PasswordReset
     }
 
     /**
-     * Envoie le lien si l'adresse est celle d'un admin. Ne dit jamais si
-     * l'adresse est connue.
+     * Sends the link if the address is an admin's. Never says whether the
+     * address is known.
      *
      * @throws \Symfony\Component\Mailer\Exception\TransportExceptionInterface
      */
@@ -60,7 +60,7 @@ final class PasswordReset
         $this->em->flush();
 
         $link = $this->urls->generate('new_password', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
-        // Dans la langue de la page où la personne l'a demandé.
+        // In the language of the page where the person asked for it.
         $variables = ['first_name' => $person->getFirstName(), 'link' => $link, 'language' => $this->translator->getLocale()];
         $this->mailer->send((new Email())
             ->to($email)
@@ -69,7 +69,7 @@ final class PasswordReset
             ->html($this->twig->render('password/email.html.twig', $variables)));
     }
 
-    /** La personne du lien, s'il est encore valable. */
+    /** The link's person, if it is still valid. */
     public function find(string $token): ?\App\Entity\PasswordResetToken
     {
         $found = $this->tokens->findOneBy(['fingerprint' => self::fingerprint($token)]);
@@ -77,7 +77,7 @@ final class PasswordReset
         return null !== $found && $found->isValid($this->clock->now()) && $found->getPerson()->isAdmin() ? $found : null;
     }
 
-    /** Enregistre le nouveau mot de passe ; ce lien et les autres liens de la personne ne servent plus. */
+    /** Saves the new password; this link and the person's other links no longer work. */
     public function change(\App\Entity\PasswordResetToken $token, string $password): \App\Entity\Person
     {
         $person = $token->getPerson();
@@ -91,7 +91,7 @@ final class PasswordReset
         return $person;
     }
 
-    /** Liens expirés depuis plus d'un jour. @return int lignes effacées */
+    /** Links expired more than a day ago. @return int rows deleted */
     public function deleteOld(): int
     {
         return $this->em->createQueryBuilder()

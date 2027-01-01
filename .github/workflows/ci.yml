@@ -1,4 +1,4 @@
-name: Tests et déploiement
+name: Tests and deployment
 
 on:
   push:
@@ -32,17 +32,17 @@ jobs:
           extensions: intl, pdo_mysql
           tools: composer:v2
       - run: composer install --no-interaction --no-progress
-      - name: Base de test et migrations
+      - name: Test database and migrations
         run: |
           php bin/console doctrine:database:create --env=test --if-not-exists
           php bin/console doctrine:migrations:migrate --env=test --no-interaction --allow-no-migration
-      # Les entités doivent décrire la base que les migrations construisent (noms de tables et de colonnes compris).
-      - name: Correspondance entre entités et base
+      # The entities must describe the database the migrations build (table and column names included).
+      - name: Entities match the database
         run: php bin/console doctrine:schema:validate --env=test
       - run: php bin/phpunit
 
   e2e:
-    # Les pages publiques dans un vrai navigateur (Playwright), sur ordinateur et sur téléphone.
+    # The public pages in a real browser (Playwright), on desktop and on phone.
     runs-on: ubuntu-latest
     services:
       mysql:
@@ -77,27 +77,27 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
-      - name: Rapport en cas d'échec
+      - name: Report on failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: rapport-playwright
+          name: playwright-report
           path: |
             e2e/playwright-report/
             e2e/test-results/
           retention-days: 7
 
   deploiement:
-    # Part de main. S'arrête en erreur, avec la liste de ce qui manque, tant
-    # que l'hébergement n'est pas configuré dans les réglages du dépôt.
+    # Starts from main. Stops with an error, listing what is missing, as long
+    # as the hosting is not configured in the repository's settings.
     needs: [tests, e2e]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    # Les secrets et variables du déploiement sont dans cet environnement GitHub.
+    # The deployment's secrets and variables are in this GitHub environment.
     environment: beauvivre
     concurrency: deploiement
     steps:
-      - name: Vérification de la configuration
+      - name: Configuration check
         env:
           FTP_SERVER: ${{ vars.FTP_SERVER }}
           FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
@@ -107,27 +107,27 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
         run: |
-          manque=0
-          for nom in FTP_SERVER FTP_USERNAME FTP_PASSWORD APP_SECRET GERM_ADMIN_PASSWORD_HASH DATABASE_URL DEPLOIEMENT_JETON; do
-            if [ -z "${!nom}" ]; then
-              echo "::error::${nom} n'est pas défini (Settings › Environments › beauvivre ; FTP_SERVER dans Environment variables, les autres dans Environment secrets)."
-              manque=1
+          missing=0
+          for name in FTP_SERVER FTP_USERNAME FTP_PASSWORD APP_SECRET GERM_ADMIN_PASSWORD_HASH DATABASE_URL DEPLOIEMENT_JETON; do
+            if [ -z "${!name}" ]; then
+              echo "::error::${name} is not set (Settings › Environments › beauvivre; FTP_SERVER in Environment variables, the others in Environment secrets)."
+              missing=1
             fi
           done
           if [ -n "${DEPLOIEMENT_JETON}" ] && [ ${#DEPLOIEMENT_JETON} -lt 32 ]; then
-            echo "::error::DEPLOIEMENT_JETON doit faire au moins 32 caractères."
-            manque=1
+            echo "::error::DEPLOIEMENT_JETON must be at least 32 characters long."
+            missing=1
           fi
-          case "${FTP_SERVER}" in *://*|*/*) echo "::error::FTP_SERVER doit être un nom d'hôte seul, par exemple ftp.cluster0XX.hosting.ovh.net, sans ftp:// ni chemin."; manque=1;; esac
-          exit $manque
+          case "${FTP_SERVER}" in *://*|*/*) echo "::error::FTP_SERVER must be a bare host name, for instance ftp.cluster0XX.hosting.ovh.net, without ftp:// or a path."; missing=1;; esac
+          exit $missing
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
           tools: composer:v2
-      - name: Dépendances de production
+      - name: Production dependencies
         run: composer install --no-dev --no-interaction --no-progress --no-scripts --optimize-autoloader --classmap-authoritative
-      - name: Version et configuration de production
+      - name: Version and production configuration
         env:
           APP_SECRET: ${{ secrets.APP_SECRET }}
           GERM_ADMIN_PASSWORD_HASH: ${{ secrets.GERM_ADMIN_PASSWORD_HASH }}
@@ -135,19 +135,19 @@ jobs:
           GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
           GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
           DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
-          # Facultatif : sans lui, les e-mails partent par la fonction mail() d'OVH.
+          # Optional: without it, e-mails go through OVH's mail() function.
           MAILER_DSN: ${{ secrets.MAILER_DSN }}
           APP_URL: ${{ vars.APP_URL || 'https://germ.beauvivre.fr' }}
         run: |
           git rev-parse --short=12 HEAD > REVISION
-          # Seul l'hôte du site est accepté (en-tête Host), points échappés pour l'expression régulière.
-          hote=$(printf '%s' "${APP_URL}" | sed -E 's#^https?://##; s#[:/].*$##; s#\.#\\.#g')
+          # Only the site's host is accepted (Host header), dots escaped for the regular expression.
+          host=$(printf '%s' "${APP_URL}" | sed -E 's#^https?://##; s#[:/].*$##; s#\.#\\.#g')
           {
             echo "APP_ENV=prod"
             echo "APP_DEBUG=0"
             echo "APP_SECRET=${APP_SECRET}"
             echo "DEFAULT_URI=${APP_URL}"
-            echo "SYMFONY_TRUSTED_HOSTS='^${hote}\$'"
+            echo "SYMFONY_TRUSTED_HOSTS='^${host}\$'"
             echo "GERM_ADMIN_PASSWORD_HASH='${GERM_ADMIN_PASSWORD_HASH}'"
             echo "DATABASE_URL='${DATABASE_URL}'"
             echo "GOOGLE_CLIENT_ID='${GOOGLE_CLIENT_ID}'"
@@ -158,16 +158,16 @@ jobs:
             echo "GERM_OUTILS_DEV=${{ vars.GERM_OUTILS_DEV == '1' && '1' || '0' }}"
           } > .env.local
       - name: CSS et JavaScript (AssetMapper)
-        # Copie versionnée dans public/assets : OVH sert ces fichiers sans passer par PHP.
+        # Versioned copy in public/assets: OVH serves these files without going through PHP.
         run: php bin/console asset-map:compile
-      - name: Envoi par FTP
+      - name: FTP upload
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ vars.FTP_SERVER }}
           port: ${{ vars.FTP_PORT || 21 }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ vars.FTP_PROTOCOL || 'ftp' }}  # OVH Perso n'accepte pas le FTPS
+          protocol: ${{ vars.FTP_PROTOCOL || 'ftp' }}  # OVH Perso does not accept FTPS
           server-dir: ${{ vars.FTP_DIR || '/germ/' }}
           exclude: |
             **/.git*
@@ -184,7 +184,7 @@ jobs:
             .env.dev
             .env.test
             .editorconfig
-      - name: Migrations de la base
+      - name: Database migrations
         env:
           DEPLOIEMENT_JETON: ${{ secrets.DEPLOIEMENT_JETON }}
         run: |

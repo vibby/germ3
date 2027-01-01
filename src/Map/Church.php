@@ -6,11 +6,10 @@ use App\Privacy\ContactDetails;
 use App\Settings\Settings;
 
 /**
- * La position de l'église sur la carte : l'adresse postale saisie dans les
- * Paramètres (Politique de confidentialité), géocodée par l'IGN. Le résultat
- * est gardé avec l'adresse : il n'est recherché qu'au premier affichage, et
- * de nouveau quand l'adresse change. Un service qui ne répond pas sera
- * réessayé au prochain affichage.
+ * The church's position on the map: the postal address entered in Settings
+ * (Privacy policy), geocoded by IGN. The result is kept with the address: it
+ * is looked up only on the first display, and again when the address changes.
+ * A service that does not answer will be tried again on the next display.
  */
 final class Church
 {
@@ -36,7 +35,7 @@ final class Church
         }
         try {
             $found = $this->geocoder->find($address);
-            // L'adresse peut commencer par le nom de l'association : on réessaie avec les seules lignes chiffrées (rue, code postal).
+            // The address may start with the association's name: try again with only the lines holding digits (street, postcode).
             if (null === $found) {
                 $rows = array_filter(preg_split('/\R|,/u', $address) ?: [], fn ($l) => preg_match('/\d/', $l));
                 $found = [] === $rows ? null : $this->geocoder->find(implode(' ', $rows));
