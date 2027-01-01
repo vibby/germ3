@@ -107,7 +107,7 @@ final class QuarterGenerator
         ];
         $requests = [
             ['deleteSheet' => ['sheetId' => $new['sheetId']]],
-            ['updateSheetProperties' => ['properties' => ['sheetId' => $sheet, 'title' => $structure['titre']], 'fields' => 'title']],
+            ['updateSheetProperties' => ['properties' => ['sheetId' => $sheet, 'title' => $structure['title']], 'fields' => 'title']],
         ];
         // Les fusions dans la grille (un événement sur plusieurs lignes) sont propres au trimestre.
         foreach ($structure['fusions'] as $f) {

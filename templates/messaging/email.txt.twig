@@ -1,16 +1,16 @@
-{{ texte }}
-{% for l in liens %}
+{{ text }}
+{% for l in links %}
 
-{{ l.texte }} : {{ l.adresse }}
+{{ l.text }} : {{ l.address }}
 {%- endfor %}
-{% if pied is not empty %}
+{% if footer is not empty %}
 
 --
-{% for l in pied %}
-{{ l.texte }} : {{ l.adresse }}
+{% for l in footer %}
+{{ l.text }} : {{ l.address }}
 {% endfor %}
 {% endif %}
-{% if liens is not empty or pied is not empty %}
+{% if links is not empty or footer is not empty %}
 
 Ces liens sont personnels : ne transfère pas cet e-mail.
 {% endif %}

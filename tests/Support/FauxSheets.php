@@ -56,7 +56,7 @@ final class FauxSheets implements SheetsClient
 
     public function structure(string $spreadsheetId): array
     {
-        return ['sheetId' => 7, 'titre' => 'PLANNING TRIMESTRIEL', 'fusions' => $this->merges[$spreadsheetId] ?? []];
+        return ['sheetId' => 7, 'title' => 'PLANNING TRIMESTRIEL', 'fusions' => $this->merges[$spreadsheetId] ?? []];
     }
 
     public function create(string $title): array

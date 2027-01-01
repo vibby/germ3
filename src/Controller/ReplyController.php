@@ -48,7 +48,7 @@ final class ReplyController extends AbstractController
         if (null === $message || !\in_array($response, $this->responder->possible($message), true)) {
             $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('reply/page.html.twig', ['introuvable' => true, 'coordonnees' => $this->coordinates], new Response('', 404)));
+            return self::protect($this->render('reply/page.html.twig', ['not_found' => true, 'contact' => $this->coordinates], new Response('', 404)));
         }
 
         $person = $message->getPerson();
@@ -62,14 +62,14 @@ final class ReplyController extends AbstractController
         }
 
         return self::protect($this->render('reply/page.html.twig', [
-            'introuvable' => false,
-            'coordonnees' => $this->coordinates,
-            'prenom' => $person->getFirstName(),
+            'not_found' => false,
+            'contact' => $this->coordinates,
+            'first_name' => $person->getFirstName(),
             'question' => $message->getText(),
-            'reponse' => Reply::label($response),
-            'passe' => $past,
+            'response' => Reply::label($response),
+            'past' => $past,
             'date' => $date,
-            'resultat' => $result,
+            'result' => $result,
         ]));
     }
 

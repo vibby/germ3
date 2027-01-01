@@ -69,7 +69,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
         $this->client->submit($crawler->selectButton('Enregistrer les identifiants')->form([
             'client_id' => self::ID,
             'client_secret' => 'GOCSPX-secret-de-test',
-            'cle_api' => 'AIza-cle-de-test',
+            'api_key' => 'AIza-cle-de-test',
         ]));
         $em = static::getContainer()->get(EntityManagerInterface::class);
         $em->persist(new \App\Entity\GoogleAccount('jeton-de-renouvellement'));
@@ -85,7 +85,7 @@ final class GoogleIdentifiantsTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         self::assertSame(
-            ['jeton' => 'jeton-d-acces-de-test', 'cle' => 'AIza-cle-de-test', 'projet' => '123456'],
+            ['token' => 'jeton-d-acces-de-test', 'key' => 'AIza-cle-de-test', 'project' => '123456'],
             json_decode($this->client->getResponse()->getContent(), true),
         );
     }

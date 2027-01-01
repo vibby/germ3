@@ -10,8 +10,8 @@
         <span class="g-field__label">{{ 'Or copy this link into your calendar (“add by URL”)'|trans }}</span>
         <div class="g-copy" data-controller="copy"><input type="text" readonly value="{{ agenda.https }}" aria-label="{{ 'Calendar link'|trans }}" data-copy-target="source"><twig:Alps:Button variant="secondary" small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button></div>
     </div>
-    <form method="post" action="{{ path('my_services', {token: jeton}) }}">
-        <input type="hidden" name="renouveler_agenda" value="1">
+    <form method="post" action="{{ path('my_services', {token: token}) }}">
+        <input type="hidden" name="renew_calendar" value="1">
         <p class="g-help">{{ 'This calendar link does not expire: do not share it. If it has been shared,'|trans }} <button class="g-link" type="submit">{{ 'create a new link'|trans }}</button> {{ ': the old one will stop working.'|trans }}</p>
     </form>
 </section>

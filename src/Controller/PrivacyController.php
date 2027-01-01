@@ -22,7 +22,7 @@ final class PrivacyController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $this->render('privacy/page.html.twig', ['coordonnees' => $this->coordinates]);
+        return $this->render('privacy/page.html.twig', ['contact' => $this->coordinates]);
     }
 
     /** Mentions légales (éditeur, directeur de la publication, hébergeur). Absentes tant qu'elles ne sont pas toutes saisies. */
@@ -33,7 +33,7 @@ final class PrivacyController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        return $this->render('privacy/legal_notice.html.twig', ['coordonnees' => $this->coordinates]);
+        return $this->render('privacy/legal_notice.html.twig', ['contact' => $this->coordinates]);
     }
 
     #[Route(['fr' => '/parametres/mentions-legales', 'en' => '/en/settings/legal-notice', 'de' => '/de/einstellungen/impressum', 'es' => '/es/ajustes/aviso-legal', 'pt' => '/pt/definicoes/aviso-legal'], name: 'settings_legal_notice', methods: ['POST'])]
@@ -44,7 +44,7 @@ final class PrivacyController extends AbstractController
         }
         $error = $this->coordinates->saveLegalNotice(...array_map(
             static fn (string $field) => trim((string) $request->request->get($field)),
-            ['directeur', 'hebergeur', 'hebergeur_adresse', 'hebergeur_telephone'],
+            ['director', 'host', 'host_address', 'host_phone'],
         ));
         $success = $this->coordinates->legalNoticeComplete()
             ? 'Legal notice saved. The page is online.'
@@ -62,7 +62,7 @@ final class PrivacyController extends AbstractController
         }
         $error = $this->coordinates->save(...array_map(
             static fn (string $field) => trim((string) $request->request->get($field)),
-            ['responsable', 'email', 'adresse'],
+            ['coordinator', 'email', 'address'],
         ));
         $this->addFlash(null === $error ? 'success' : 'error', $error ?? 'Contact details saved. The privacy policy is online.');
 

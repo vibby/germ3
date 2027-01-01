@@ -4,35 +4,35 @@
  # confidentialité). Données : carte (voir App\Map\MapView).
  #}
 <div class="g-map" data-controller="map"
-     data-map-points-value="{{ carte.points|json_encode }}"
-     data-map-church-value="{{ carte.eglise ? carte.eglise|json_encode : '{}' }}"
-     data-map-tiles-value="{{ carte.tuiles }}/{z}/{x}/{y}.png"
+     data-map-points-value="{{ map.points|json_encode }}"
+     data-map-church-value="{{ map.church ? map.church|json_encode : '{}' }}"
+     data-map-tiles-value="{{ map.tiles }}/{z}/{x}/{y}.png"
      data-map-selected-value="{{ app.request.query.get('personne')|default('') }}">
-    {% if carte.points is empty %}
+    {% if map.points is empty %}
         <p class="g-help" id="carte-vide">
-            {%- if personnes is empty -%}
+            {%- if people is empty -%}
                 {{ 'No one to place.'|trans }}
             {%- else -%}
                 {{ 'None of these people has GPS coordinates yet. Enter a postal address on a record: its coordinates are found when it is saved.'|trans }}
             {%- endif -%}
         </p>
     {% endif %}
-    {% if carte.points is not empty or carte.eglise %}
+    {% if map.points is not empty or map.church %}
         <div class="g-map__canvas" data-map-target="canvas" role="region" aria-label="{{ 'Map of people'|trans }}"></div>
         <p class="g-help g-row">
             <span><span class="g-map__pill" aria-hidden="true"></span> {{ 'a person'|trans }}</span>
-            {% if carte.eglise %}<span id="carte-eglise"><svg class="g-map__cross" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'the church, %adresse%'|trans({'%adresse%': carte.eglise.adresse|replace({"\n": ', '})}) }}</span>
+            {% if map.church %}<span id="carte-eglise"><svg class="g-map__cross" viewBox="0 0 12 16" width="12" height="16" aria-hidden="true" focusable="false"><path d="M4.5 0h3v4.5H12v3H7.5V16h-3V7.5H0v-3h4.5z"/></svg> {{ 'the church, %adresse%'|trans({'%adresse%': map.church.address|replace({"\n": ', '})}) }}</span>
             {% else %}<span id="carte-sans-eglise">{{ 'To place the church, enter its postal address in the'|trans }} <a href="{{ path('settings') }}#confidentialite">{{ 'Settings'|trans }}</a> {{ '(Privacy policy).'|trans }}</span>{% endif %}
         </p>
     {% endif %}
-    {% if carte.points is not empty %}
+    {% if map.points is not empty %}
         <details class="g-map__list">
             <summary>{{ 'List of people on the map'|trans }}</summary>
             <ul class="g-list" id="carte-personnes">
-                {% for p in carte.points %}
+                {% for p in map.points %}
                     <li class="g-list__item">
-                        <button type="button" class="g-link" data-action="map#show" data-id="{{ p.id }}">{{ p.nom }}</button>
-                        {% if p.adresse %}<span class="u-color--gray"> · {{ p.adresse }}</span>{% endif %}
+                        <button type="button" class="g-link" data-action="map#show" data-id="{{ p.id }}">{{ p.name }}</button>
+                        {% if p.address %}<span class="u-color--gray"> · {{ p.address }}</span>{% endif %}
                     </li>
                 {% endfor %}
             </ul>
@@ -40,15 +40,15 @@
     {% endif %}
 </div>
 
-{% if carte.sans_position is not empty %}
+{% if map.without_position is not empty %}
     <twig:Section id="sans-position" title="Addresses not found" tone="warning" intro="These records have an address but no GPS coordinates: correct the address or enter the coordinates.">
         <ul class="g-list">
-            {% for p in carte.sans_position %}
+            {% for p in map.without_position %}
                 <li class="g-list__item"><a href="{{ path('person_edit', {id: p.id}) }}#gps">{{ p.fullName }}</a> <span class="u-color--gray">· {{ p.address }}</span></li>
             {% endfor %}
         </ul>
     </twig:Section>
 {% endif %}
-{% if carte.sans_adresse > 0 %}
-    <p class="g-help" id="carte-sans-adresse">{{ '{1} %count% person has no postal address.|[0,Inf[ %count% people have no postal address.'|trans({'%count%': carte.sans_adresse}) }}</p>
+{% if map.without_address > 0 %}
+    <p class="g-help" id="carte-sans-adresse">{{ '{1} %count% person has no postal address.|[0,Inf[ %count% people have no postal address.'|trans({'%count%': map.without_address}) }}</p>
 {% endif %}

@@ -1,5 +1,5 @@
 {# Aperçu d'un canal qui n'a pas le sien : le texte et les boutons. #}
 <div class="g-preview">
-    <p class="g-preview__body" data-preview-target="preview">{{ rempli }}</p>
-    {% if modele.buttons %}<p class="g-row g-row--tight">{% for b in modele.buttons %}<span class="g-badge">{{ b }}</span>{% endfor %}</p>{% endif %}
+    <p class="g-preview__body" data-preview-target="preview">{{ filled }}</p>
+    {% if template.buttons %}<p class="g-row g-row--tight">{% for b in template.buttons %}<span class="g-badge">{{ b }}</span>{% endfor %}</p>{% endif %}
 </div>

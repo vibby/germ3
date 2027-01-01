@@ -25,7 +25,7 @@ final class HourlyTask
         ], \JSON_UNESCAPED_UNICODE | \JSON_THROW_ON_ERROR));
     }
 
-    /** @return array{le: \DateTimeImmutable, erreurs: list<string>, en_retard: bool}|null */
+    /** @return array{on: \DateTimeImmutable, errors: list<string>, late: bool}|null */
     public function lastRun(): ?array
     {
         $data = json_decode((string) $this->settings->read(self::SETTING), true);
@@ -35,10 +35,10 @@ final class HourlyTask
         $the = new \DateTimeImmutable($data['le']);
 
         return [
-            'le' => $the,
-            'erreurs' => array_values(array_map('strval', $data['erreurs'] ?? [])),
+            'on' => $the,
+            'errors' => array_values(array_map('strval', $data['erreurs'] ?? [])),
             // Lancée toutes les heures : trois heures sans passage, elle est sans doute arrêtée.
-            'en_retard' => $the < $this->clock->now()->modify('-3 hours'),
+            'late' => $the < $this->clock->now()->modify('-3 hours'),
         ];
     }
 }

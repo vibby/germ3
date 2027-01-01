@@ -7,17 +7,17 @@
     <twig:PageHeader title="Assistant messages" intro="Each message has a single text, sent on the channel each person has chosen: WhatsApp, e-mail or Telegram. Edit it once, it changes everywhere." :back="{text: 'Settings', href: path('settings')}" />
     <div class="g-stack g-narrow">
         {% for m in messages %}
-            <twig:Card :title="m.modele.title" :id="'message-' ~ m.modele.code" class="g-message" data-code="{{ m.modele.code }}">
-                <p class="g-help">{{ m.modele.when|trans }}</p>
-                <p class="g-quote">{{ m.texte }}</p>
+            <twig:Card :title="m.template.title" :id="'message-' ~ m.template.code" class="g-message" data-code="{{ m.template.code }}">
+                <p class="g-help">{{ m.template.when|trans }}</p>
+                <p class="g-quote">{{ m.text }}</p>
                 <p class="g-row g-row--tight">
-                    {% if m.modifie %}<twig:Badge tone="accent">{{ 'text changed'|trans }}</twig:Badge>{% endif %}
-                    {% for canal in m.canaux %}<twig:Badge :tone="canal.isConfigured ? 'ok' : 'neutral'">{{ canal.label }}</twig:Badge>{% endfor %}
+                    {% if m.modified %}<twig:Badge tone="accent">{{ 'text changed'|trans }}</twig:Badge>{% endif %}
+                    {% for channel in m.channels %}<twig:Badge :tone="channel.isConfigured ? 'ok' : 'neutral'">{{ channel.label }}</twig:Badge>{% endfor %}
                 </p>
-                {% for canal in m.canaux|filter(c => c.statusIsSlow(m.modele)) %}
-                    <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: m.modele.code, channel: canal.code}) }}" data-url="{{ path('settings_message_status', {code: m.modele.code, channel: canal.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
+                {% for channel in m.channels|filter(c => c.statusIsSlow(m.template)) %}
+                    <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: m.template.code, channel: channel.code}) }}" data-url="{{ path('settings_message_status', {code: m.template.code, channel: channel.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
                 {% endfor %}
-                <p><a href="{{ path('settings_message', {code: m.modele.code}) }}">{{ 'Edit the text'|trans }}</a></p>
+                <p><a href="{{ path('settings_message', {code: m.template.code}) }}">{{ 'Edit the text'|trans }}</a></p>
             </twig:Card>
         {% endfor %}
     </div>

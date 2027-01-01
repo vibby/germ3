@@ -31,12 +31,12 @@ final class PasswordController extends AbstractController
                 $this->forgotten->request((string) $request->request->get('email'));
                 $sent = true;
             } catch (TransportExceptionInterface $e) {
-                $logger->error('E-mail de mot de passe non envoyé : {erreur}', ['erreur' => $e->getMessage()]);
+                $logger->error('E-mail de mot de passe non envoyé : {erreur}', ['error' => $e->getMessage()]);
                 $error = 'The e-mail could not be sent. Try again later, or ask another coordinator.';
             }
         }
 
-        return self::protect($this->render('password/forgot.html.twig', ['envoye' => $sent, 'erreur' => $error]));
+        return self::protect($this->render('password/forgot.html.twig', ['sent' => $sent, 'error' => $error]));
     }
 
     #[Route(['fr' => '/mot-de-passe/{token}', 'en' => '/en/password/{token}', 'de' => '/de/passwort/{token}', 'es' => '/es/contrasena/{token}', 'pt' => '/pt/senha/{token}'], name: 'new_password', requirements: ['token' => '[A-Za-z0-9_-]{20,}'], methods: ['GET', 'POST'])]
@@ -51,7 +51,7 @@ final class PasswordController extends AbstractController
             if (!$this->isCsrfTokenValid('mot_de_passe_nouveau', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $password = (string) $request->request->get('mot_de_passe');
+            $password = (string) $request->request->get('password');
             $error = match (true) {
                 mb_strlen($password) < PersonController::MIN_PASSWORD_LENGTH => t('The password must have at least %n% characters.', ['%n%' => PersonController::MIN_PASSWORD_LENGTH]),
                 $password !== (string) $request->request->get('confirmation') => 'The two entries are different.',
@@ -61,14 +61,14 @@ final class PasswordController extends AbstractController
                 $person = $this->forgotten->change($found, $password);
                 $this->addFlash('success', 'Password changed. Log in with the new one.');
 
-                return $this->redirectToRoute('login', ['identifiant' => $person->getEmail()]);
+                return $this->redirectToRoute('login', ['username' => $person->getEmail()]);
             }
         }
 
         return self::protect($this->render('password/new.html.twig', [
-            'prenom' => $found->getPerson()->getFirstName(),
+            'first_name' => $found->getPerson()->getFirstName(),
             'email' => $found->getPerson()->getEmail(),
-            'erreur' => $error,
+            'error' => $error,
             'minimum' => PersonController::MIN_PASSWORD_LENGTH,
         ], new Response(status: null === $error ? 200 : 422)));
     }

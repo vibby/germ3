@@ -79,7 +79,7 @@ final class ApiEcritureTest extends WebTestCase
         foreach ($this->em->getRepository(\App\Entity\Duty::class)->findAll() as $duty) {
             foreach ($quarter->getSaturdays() as $saturday) {
                 $date = (new \DateTimeImmutable($saturday))->modify(sprintf('+%d days', $duty->getEvent()->getDayOffset()))->format('Y-m-d');
-                if (\count($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['date' => new \DateTimeImmutable($date), 'duty' => $duty])) < $duty->getPlaces()) {
+                if (\count($this->em->getRepository(\App\Entity\Assignment::class)->findBy(['date' => new \DateTimeImmutable($date), 'duty' => $duty])) < $duty->getSlots()) {
                     return [$date, $duty];
                 }
             }

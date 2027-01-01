@@ -55,38 +55,38 @@ final class PersonController extends AbstractController
     public function list(\App\Security\Invitations $invitations, Request $request, \App\Map\MapView $plan): Response
     {
         // Deux présentations des mêmes résultats : la liste, par pages, et la carte, entière.
-        $map = 'carte' === $request->query->get('vue');
-        $name = mb_substr(trim((string) $request->query->get('nom')), 0, 100);
+        $map = 'map' === $request->query->get('view');
+        $name = mb_substr(trim((string) $request->query->get('name')), 0, 100);
         // « Tous les rôles » envoie role= (vide) : getInt() refuserait ce texte par une erreur 400.
         $roleId = ctype_digit($r = (string) $request->query->get('role')) ? ((int) $r ?: null) : null;
         $role = null === $roleId ? null : $this->roles->find($roleId);
         $page = max(1, ctype_digit($n = (string) $request->query->get('page')) ? (int) $n : 1);
         if ($map) {
             $everyOne = $this->people->filter($name, $role?->getId());
-            $result = ['personnes' => $everyOne, 'total' => \count($everyOne)];
+            $result = ['people' => $everyOne, 'total' => \count($everyOne)];
             $page = 1;
         } else {
             $result = $this->people->search($name, $role?->getId(), $page, self::PER_PAGE);
         }
         $pages = $map ? 1 : max(1, (int) ceil($result['total'] / self::PER_PAGE));
         if ($page > $pages) {
-            return $this->redirectToRoute('people', array_filter(['nom' => $name, 'role' => $role?->getId(), 'page' => $pages]));
+            return $this->redirectToRoute('people', array_filter(['name' => $name, 'role' => $role?->getId(), 'page' => $pages]));
         }
         $requests = $this->signupRequests->pending();
 
         $response = $this->render('people/list.html.twig', [
-            'vue' => $map ? 'carte' : 'liste',
-            'carte' => $map ? $plan->of($result['personnes']) : null,
-            'personnes' => $result['personnes'],
-            'filtre' => ['nom' => $name, 'role' => $role],
+            'view' => $map ? 'map' : 'list',
+            'map' => $map ? $plan->of($result['people']) : null,
+            'people' => $result['people'],
+            'filter' => ['name' => $name, 'role' => $role],
             'roles' => $this->roles->inOrder(),
             'pagination' => ['page' => $page, 'pages' => $pages, 'total' => $result['total'], 'par_page' => self::PER_PAGE],
             // Pour rattacher une demande d'inscription : toutes les fiches.
-            'toutes' => [] === $requests ? [] : $this->people->findBy([], ['name' => 'ASC']),
+            'all' => [] === $requests ? [] : $this->people->findBy([], ['name' => 'ASC']),
             'invitations' => $invitations->pending(),
-            'departements' => $this->departments->inOrder(),
-            'demandes' => array_map(fn ($d) => ['demande' => $d, 'fiche' => $this->signupRequests->likelyPerson($d)], $requests),
-            'lieu_par_defaut' => $this->venues->byDefault()?->getName() ?? '',
+            'departments' => $this->departments->inOrder(),
+            'requests' => array_map(fn ($d) => ['request' => $d, 'record' => $this->signupRequests->likelyPerson($d)], $requests),
+            'default_venue' => $this->venues->byDefault()?->getName() ?? '',
         ]);
 
         return $map ? \App\Map\MapView::escape($response) : $response;
@@ -105,23 +105,23 @@ final class PersonController extends AbstractController
         if (!$this->isCsrfTokenValid('personne_identifier', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $name = (string) $request->request->get('nom');
+        $name = (string) $request->request->get('name');
         try {
             if (\in_array($request->request->get('action'), ['texte', 'ecarter'], true)) {
                 $unknown->keepAsText($name);
                 $this->addFlash('success', t('“%nom%” is kept as text in the schedule: it is not a person.', ['%nom%' => $name]));
             } elseif ('creer' === $request->request->get('action')) {
-                $this->addFlash('success', t('%nom% is now in the list of people.', ['%nom%' => $unknown->create($name, $request->request->getBoolean('avec_postes'))->getName()]));
+                $this->addFlash('success', t('%nom% is now in the list of people.', ['%nom%' => $unknown->create($name, $request->request->getBoolean('with_duties'))->getName()]));
             } else {
-                $person = $this->people->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
-                $unknown->associate($name, $person, $request->request->getBoolean('avec_postes'));
+                $person = $this->people->find($request->request->getInt('person')) ?? throw new \DomainException('Choose the person to link.');
+                $unknown->associate($name, $person, $request->request->getBoolean('with_duties'));
                 $this->addFlash('success', t('“%texte%” is now recognised as %nom%.', ['%texte%' => $name, '%nom%' => $person->getName()]));
             }
         } catch (\DomainException $e) {
             $this->addFlash('error', Translatable::of($e));
         }
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $request->request->getInt('trimestre')]);
+        return $this->redirectToRoute('schedule', ['quarter' => $request->request->getInt('quarter')]);
     }
 
     /** Depuis « À vérifier » : une personne placée sur un poste dont elle n'a pas le rôle. */
@@ -131,8 +131,8 @@ final class PersonController extends AbstractController
         if (!$this->isCsrfTokenValid('poste_manquant', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $duty = $this->duties->find($request->request->getInt('poste')) ?? throw $this->createNotFoundException();
-        $quarter = $quarters->find($request->request->getInt('trimestre')) ?? throw $this->createNotFoundException();
+        $duty = $this->duties->find($request->request->getInt('duty')) ?? throw $this->createNotFoundException();
+        $quarter = $quarters->find($request->request->getInt('quarter')) ?? throw $this->createNotFoundException();
         if ('ajouter' === $request->request->get('action')) {
             $missing->addDuty($person, $duty);
             $this->addFlash('success', t('%nom% now has the role “%poste%”.', ['%nom%' => $person->getName(), '%poste%' => $duty->getLabel()]));
@@ -141,7 +141,7 @@ final class PersonController extends AbstractController
             $this->addFlash('success', t('%nom% stays in the schedule without having the role “%poste%”.', ['%nom%' => $person->getName(), '%poste%' => $duty->getLabel()]));
         }
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+        return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
     }
 
     #[Route(['fr' => '/personnes/{id}', 'en' => '/en/people/{id}', 'de' => '/de/personen/{id}', 'es' => '/es/personas/{id}', 'pt' => '/pt/pessoas/{id}'], name: 'person_edit', requirements: ['id' => '\d+'], methods: ['GET', 'POST'])]
@@ -171,94 +171,94 @@ final class PersonController extends AbstractController
     private function form(Request $request, ?\App\Entity\Person $person): Response
     {
         $input = [
-            'nom' => $person?->getName() ?? '',
+            'name' => $person?->getName() ?? '',
             // Une fiche à compléter propose son nom du planning comme prénom.
-            'prenom' => $person?->getEnteredFirstName() ?? (null === $person ? '' : mb_convert_case($person->getName(), \MB_CASE_TITLE)),
-            'nom_de_famille' => $person?->getLastName() ?? '',
+            'first_name' => $person?->getEnteredFirstName() ?? (null === $person ? '' : mb_convert_case($person->getName(), \MB_CASE_TITLE)),
+            'last_name' => $person?->getLastName() ?? '',
             'alias' => implode(', ', $person?->getAlias() ?? []),
-            'telephone' => $person?->getReadablePhone() ?? '',
+            'phone' => $person?->getReadablePhone() ?? '',
             ...\App\Map\Locator::fromPerson($person),
             'latitude' => null === $person?->getLatitude() ? '' : (string) $person->getLatitude(),
             'longitude' => null === $person?->getLongitude() ? '' : (string) $person->getLongitude(),
-            'accord_whatsapp' => null !== $person?->getWhatsappConsentAt(),
+            'whatsapp_consent' => null !== $person?->getWhatsappConsentAt(),
             'roles' => array_map(fn (Role $r) => $r->getId(), $person?->getRoles() ?? []),
-            'lieu' => ($person?->getVenue() ?? $this->venues->byDefault())?->getId() ?? 0,
+            'venue' => ($person?->getVenue() ?? $this->venues->byDefault())?->getId() ?? 0,
             'admin' => $person?->isAdmin() ?? false,
-            'departement' => $person?->getDepartment()?->getId() ?? 0,
+            'department' => $person?->getDepartment()?->getId() ?? 0,
             'email' => $person?->getEmail() ?? '',
-            'langue' => $person?->getLanguage() ?? '',
-            'canal' => $person?->getChannel() ?? \App\Entity\Person::CHANNEL_WHATSAPP,
-            'inviter' => false,
+            'language' => $person?->getLanguage() ?? '',
+            'channel' => $person?->getChannel() ?? \App\Entity\Person::CHANNEL_WHATSAPP,
+            'invite' => false,
         ];
         $error = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('personne', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $firstName = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('prenom')));
-            $family = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom_de_famille')));
+            $firstName = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('first_name')));
+            $family = trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('last_name')));
             $input = [
                 // Le nom du planning est tiré du prénom et du nom de famille.
-                'nom' => '' === $firstName ? '' : $this->scheduleName->for($firstName, $family, $person),
-                'prenom' => $firstName,
-                'nom_de_famille' => $family,
+                'name' => '' === $firstName ? '' : $this->scheduleName->for($firstName, $family, $person),
+                'first_name' => $firstName,
+                'last_name' => $family,
                 'alias' => trim((string) $request->request->get('alias')),
-                'telephone' => trim((string) $request->request->get('telephone')),
+                'phone' => trim((string) $request->request->get('phone')),
                 ...\App\Map\Locator::input($request),
                 'latitude' => trim((string) $request->request->get('latitude')),
                 'longitude' => trim((string) $request->request->get('longitude')),
-                'accord_whatsapp' => $request->request->getBoolean('accord_whatsapp'),
+                'whatsapp_consent' => $request->request->getBoolean('whatsapp_consent'),
                 'roles' => array_map('intval', $request->request->all('roles')),
-                'lieu' => (int) $request->request->get('lieu'),
+                'venue' => (int) $request->request->get('venue'),
                 // On entre au groupe admin par une invitation, on en sort par « Déclasser » : la fiche n'y touche pas.
                 'admin' => $person?->isAdmin() ?? false,
-                'departement' => (int) $request->request->get('departement'),
+                'department' => (int) $request->request->get('department'),
                 'email' => mb_strtolower(trim((string) $request->request->get('email'))),
-                'langue' => (string) $request->request->get('langue'),
-                'canal' => (string) $request->request->get('canal', \App\Entity\Person::CHANNEL_WHATSAPP),
-                'inviter' => $request->request->getBoolean('inviter'),
+                'language' => (string) $request->request->get('language'),
+                'channel' => (string) $request->request->get('channel', \App\Entity\Person::CHANNEL_WHATSAPP),
+                'invite' => $request->request->getBoolean('invite'),
             ];
             $alias = array_values(array_filter(array_map([Text::class, 'name'], preg_split('/[,\n]/', $input['alias']) ?: [])));
-            $phone = Phone::normalize($input['telephone']);
+            $phone = Phone::normalize($input['phone']);
             $error = match (true) {
                 '' === $firstName => 'Enter the first name.',
                 '' === $family => 'Enter the last name.',
                 mb_strlen($firstName) > 100 || mb_strlen($family) > 100 => 'First name and last name are at most 100 characters.',
-                default => $this->error($person, $input['nom'], $alias),
+                default => $this->error($person, $input['name'], $alias),
             };
-            if (null === $error && '' !== $input['telephone'] && null === $phone) {
+            if (null === $error && '' !== $input['phone'] && null === $phone) {
                 $error = 'This phone number is not valid. Examples: 06 39 98 00 01, or +44 7700 900123 abroad.';
             }
-            $error ??= $input['inviter'] && '' === $input['email'] ? 'Enter their e-mail address to send them the invitation.' : null;
-            $error ??= \App\Entity\Person::CHANNEL_EMAIL === $input['canal'] && '' === $input['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
+            $error ??= $input['invite'] && '' === $input['email'] ? 'Enter their e-mail address to send them the invitation.' : null;
+            $error ??= \App\Entity\Person::CHANNEL_EMAIL === $input['channel'] && '' === $input['email'] ? 'Enter an e-mail address so that this person receives the messages by e-mail.' : null;
             $error ??= $this->loginError($person, $input['admin'], $input['email']);
-            $error ??= $this->departmentError($input['departement']);
+            $error ??= $this->departmentError($input['department']);
             // Garde-fou : un super admin ne se range pas lui-même dans un département (il perdrait la gestion de l'outil).
-            $error ??= \App\Security\AdminUser::isSelf($this->getUser(), $person) && $input['departement'] !== ($person->getDepartment()?->getId() ?? 0)
+            $error ??= \App\Security\AdminUser::isSelf($this->getUser(), $person) && $input['department'] !== ($person->getDepartment()?->getId() ?? 0)
                 ? 'You cannot change your own department: ask another super admin.' : null;
             [$gps, $gpsError] = self::coordinates($input['latitude'], $input['longitude']);
             $error ??= $gpsError;
             $problem = null === $error ? $this->locator->complete($input) : null;
             $error ??= $problem['message'] ?? \App\Map\Locator::error($input);
             if (null === $error) {
-                return $this->save($person, $input['nom'], $alias, $input['roles'], $input['lieu'], $phone, $input['accord_whatsapp'], $input['admin'], $input['email'], $input['canal'], $input['inviter'], $input['departement'], ['rue' => $input['rue'], 'code_postal' => $input['code_postal'], 'commune' => $input['commune']], $gps, $firstName, $family, $input['langue']);
+                return $this->save($person, $input['name'], $alias, $input['roles'], $input['venue'], $phone, $input['whatsapp_consent'], $input['admin'], $input['email'], $input['channel'], $input['invite'], $input['department'], ['street' => $input['street'], 'postcode' => $input['postcode'], 'town' => $input['town']], $gps, $firstName, $family, $input['language']);
             }
         }
 
         return $this->render('people/form.html.twig', [
-            'personne' => $person,
-            'saisie' => $input,
-            'erreur' => $error,
-            'probleme_adresse' => $problem ?? null,
+            'person' => $person,
+            'input' => $input,
+            'error' => $error,
+            'address_problem' => $problem ?? null,
             'roles' => $this->roles->inOrder(),
-            'postes' => $this->duties->inOrder(),
-            'lieux' => $this->venues->inOrder(),
-            'canaux' => \App\Entity\Person::CHANNELS,
-            'telegram_configure' => $this->telegram->isConfigured(),
-            'historique' => null === $person ? [] : $this->history->latest($person),
+            'duties' => $this->duties->inOrder(),
+            'venues' => $this->venues->inOrder(),
+            'channels' => \App\Entity\Person::CHANNELS,
+            'telegram_configured' => $this->telegram->isConfigured(),
+            'history' => null === $person ? [] : $this->history->latest($person),
             // L'invitation en attente vers cette fiche, ou vers son adresse.
             'invitation' => null === $person ? null : (array_values(array_filter($this->pendingInvitations->pending(), fn ($i) => $i->getPerson() === $person || (null !== $person->getEmail() && $i->getEmail() === $person->getEmail())))[0] ?? null),
-            'departements' => $this->departments->inOrder(),
+            'departments' => $this->departments->inOrder(),
             'agenda' => null === $person?->getId() ? null : $this->calendar->url($person),
         ], new Response(status: null === $error ? 200 : 422));
     }
@@ -324,7 +324,7 @@ final class PersonController extends AbstractController
         return null;
     }
 
-    private function save(?\App\Entity\Person $person, string $name, array $alias, array $roleIds, int $venueId, ?string $phone, bool $whatsappConsent, bool $admin, string $email, string $channel = \App\Entity\Person::CHANNEL_WHATSAPP, bool $invite = false, int $departmentId = 0, array $address = ['rue' => '', 'code_postal' => '', 'commune' => ''], ?array $gps = null, string $firstName = '', string $lastName = '', string $language = ''): Response
+    private function save(?\App\Entity\Person $person, string $name, array $alias, array $roleIds, int $venueId, ?string $phone, bool $whatsappConsent, bool $admin, string $email, string $channel = \App\Entity\Person::CHANNEL_WHATSAPP, bool $invite = false, int $departmentId = 0, array $address = ['street' => '', 'postcode' => '', 'town' => ''], ?array $gps = null, string $firstName = '', string $lastName = '', string $language = ''): Response
     {
         if (null === $person) {
             $person = new \App\Entity\Person($name);

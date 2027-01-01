@@ -1,8 +1,8 @@
-{{ (prenom ? 'Hello %prenom%,' : 'Hello,')|trans({'%prenom%': prenom}) }}
+{{ (first_name ? 'Hello %prenom%,' : 'Hello,')|trans({'%prenom%': first_name}) }}
 
-{{ '%qui% invites you to manage the schedule in germ. To create your account, open this link:'|trans({'%qui%': invite_par}) }}
+{{ '%qui% invites you to manage the schedule in germ. To create your account, open this link:'|trans({'%qui%': invited_by}) }}
 
-{{ lien }}
+{{ link }}
 
 {{ 'It is for you alone, works only once and stays valid for 24 hours.'|trans }}
 

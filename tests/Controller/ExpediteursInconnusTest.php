@@ -65,8 +65,8 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->receive('3', null, 'Zoé Martin', 'FR.9', '2027-01-09');
 
         $crawler = $this->client->request('GET', '/messages');
-        self::assertSame('Zoé Martin', $crawler->filter('[data-inconnu] input[name=nom]')->first()->attr('value'));
-        $form = $crawler->selectButton('Créer')->form(['nom' => 'Zoé']);
+        self::assertSame('Zoé Martin', $crawler->filter('[data-unknown] input[name=name]')->first()->attr('value'));
+        $form = $crawler->selectButton('Créer')->form(['name' => 'Zoé']);
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'ZOÉ est maintenant dans la liste');
@@ -79,7 +79,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         self::assertSame(0, $this->withoutPerson());
 
         // Le même formulaire renvoyé ne crée rien.
-        $this->client->submit($form, ['nom' => 'Zoé B.']);
+        $this->client->submit($form, ['name' => 'Zoé B.']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'déjà associé à ZOÉ');
         self::assertNull($this->person('ZOÉ B.'));
@@ -89,12 +89,12 @@ final class ExpediteursInconnusTest extends WebTestCase
     {
         $this->receive('1', '+33639980009', '', 'FR.9');
         $this->client->request('GET', '/messages');
-        $this->client->submitForm('Créer', ['nom' => 'Hugo']);
+        $this->client->submitForm('Créer', ['name' => 'Hugo']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'désigne déjà HUGO');
         self::assertSame(1, $this->withoutPerson());
 
-        $this->client->submitForm('Créer', ['nom' => 'Hugo B.', 'accord_whatsapp' => true]);
+        $this->client->submitForm('Créer', ['name' => 'Hugo B.', 'whatsapp_consent' => true]);
         self::assertNotNull($this->person('HUGO B.')->getWhatsappConsentAt());
     }
 
@@ -104,7 +104,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->receive('2', '+33639980007', 'Quelqu’un', 'FR.7', '2027-01-09');
         $crawler = $this->client->request('GET', '/messages');
         self::assertSame(2, $crawler->selectButton('Associer')->count());
-        self::assertSame('Hugo', $crawler->filter('select[name=personne] option[selected]')->text(), 'Reconnu par son prénom.');
+        self::assertSame('Hugo', $crawler->filter('select[name=person] option[selected]')->text(), 'Reconnu par son prénom.');
         $this->client->submit($crawler->selectButton('Associer')->eq(0)->form());
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'reconnu comme HUGO');
@@ -113,7 +113,7 @@ final class ExpediteursInconnusTest extends WebTestCase
 
         // Iris a changé de numéro : l'ancien est annoncé.
         $iris = (string) $this->person('IRIS')->getId();
-        $this->client->submit($crawler->selectButton('Associer')->form(['personne' => $iris]));
+        $this->client->submit($crawler->selectButton('Associer')->form(['person' => $iris]));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'remplace le 06 39 98 00 01');
         self::assertSame('+33639980007', $this->person('IRIS')->getPhone());
@@ -125,7 +125,7 @@ final class ExpediteursInconnusTest extends WebTestCase
         $this->receive('1', null, 'iris_44', 'FR.1');
         $iris = (string) $this->person('IRIS')->getId();
         $this->client->request('GET', '/messages');
-        $this->client->submitForm('Associer', ['personne' => $iris]);
+        $this->client->submitForm('Associer', ['person' => $iris]);
 
         self::assertSame('+33639980001', $this->person('IRIS')->getPhone());
         self::assertSame(0, $this->withoutPerson());

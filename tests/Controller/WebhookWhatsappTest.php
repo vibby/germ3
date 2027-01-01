@@ -376,7 +376,7 @@ final class WebhookWhatsappTest extends WebTestCase
         $crawler = $this->client->request('GET', $tally[1]);
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#vers-services');
-        $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['canal' => 'whatsapp', 'telephone' => '06 39 98 00 05', 'accord_whatsapp' => true]));
+        $this->client->submit($crawler->selectButton('Enregistrer mes choix')->form(['channel' => 'whatsapp', 'phone' => '06 39 98 00 05', 'whatsapp_consent' => true]));
         $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'C’est enregistré');
         $this->em->clear();

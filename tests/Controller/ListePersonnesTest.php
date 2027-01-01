@@ -55,21 +55,21 @@ final class ListePersonnesTest extends WebTestCase
         self::assertSame(['Léa', 'Noah', 'Zoé'], $this->names('/personnes'));
         self::assertSelectorTextContains('#compte-personnes', '3 personnes');
         // Sans tenir compte des majuscules ni des accents ; aussi par une autre orthographe.
-        self::assertSame(['Zoé'], $this->names('/personnes?nom=zoe'));
-        self::assertSame(['Zoé'], $this->names('/personnes?nom=zozo'));
+        self::assertSame(['Zoé'], $this->names('/personnes?name=zoe'));
+        self::assertSame(['Zoé'], $this->names('/personnes?name=zozo'));
         self::assertSame(['Léa', 'Zoé'], $this->names('/personnes?role='.$soundDuty->getId()));
-        self::assertSame(['Léa'], $this->names('/personnes?nom=lea&role='.$soundDuty->getId()));
+        self::assertSame(['Léa'], $this->names('/personnes?name=lea&role='.$soundDuty->getId()));
         self::assertSelectorTextContains('#compte-personnes', '1 personne correspond');
         self::assertSelectorExists('#filtres a[href="/personnes"]');
-        self::assertSame([], $this->names('/personnes?nom=%25'));
+        self::assertSame([], $this->names('/personnes?name=%25'));
         self::assertSelectorTextContains('#compte-personnes', 'Aucune personne ne correspond');
         // Un rôle inconnu ne filtre rien.
         self::assertCount(3, $this->names('/personnes?role=999999'));
         // Le formulaire envoie toujours ses deux champs, vides compris (« Tous les rôles », nom vide).
-        self::assertSame(['Zoé'], $this->names('/personnes?nom=zo&role='));
+        self::assertSame(['Zoé'], $this->names('/personnes?name=zo&role='));
         self::assertResponseIsSuccessful();
-        self::assertSame(['Léa', 'Zoé'], $this->names('/personnes?nom=&role='.$soundDuty->getId()));
-        $this->client->submitForm('Filtrer', ['nom' => 'lé', 'role' => ''], 'GET');
+        self::assertSame(['Léa', 'Zoé'], $this->names('/personnes?name=&role='.$soundDuty->getId()));
+        $this->client->submitForm('Filtrer', ['name' => 'lé', 'role' => ''], 'GET');
         self::assertResponseIsSuccessful();
         self::assertSame(['Léa'], $this->client->getCrawler()->filter('tbody th a')->each(fn ($a) => $a->text()));
         // Des valeurs bricolées n'aboutissent pas à une erreur.
@@ -91,8 +91,8 @@ final class ListePersonnesTest extends WebTestCase
         self::assertCount(3, $this->names('/personnes?page=2'));
         self::assertSelectorExists('.pagination [aria-current="page"]');
         // Le filtre suit d'une page à l'autre.
-        $this->names('/personnes?nom=anne');
-        self::assertSelectorExists('.pagination a[href="/personnes?nom=anne&page=2"]');
+        $this->names('/personnes?name=anne');
+        self::assertSelectorExists('.pagination a[href="/personnes?name=anne&page=2"]');
         // Une page au-delà de la dernière ramène à la dernière.
         $this->client->request('GET', '/personnes?page=9');
         self::assertResponseRedirects('/personnes?page=2');

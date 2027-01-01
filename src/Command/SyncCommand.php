@@ -66,10 +66,10 @@ final class SyncCommand extends Command
         // Les étapes du prochain trimestre (création du Sheet…), si l'automatisme est activé.
         try {
             $cycle = $this->cycle->skip();
-            foreach ($cycle['faites'] as $row) {
+            foreach ($cycle['done'] as $row) {
                 $io->writeln($row);
             }
-            $errors = [...$errors, ...$cycle['erreurs']];
+            $errors = [...$errors, ...$cycle['errors']];
         } catch (\Throwable $e) {
             $errors[] = 'Cycle du trimestre : '.$e->getMessage();
         }
@@ -80,7 +80,7 @@ final class SyncCommand extends Command
                 if ($reminders['envoyes'] > 0) {
                     $io->writeln($reminders['envoyes'].' rappel(s) envoyé(s) par WhatsApp.');
                 }
-                $errors = [...$errors, ...$reminders['erreurs']];
+                $errors = [...$errors, ...$reminders['errors']];
             } catch (\Throwable $e) {
                 $errors[] = 'Rappels : '.$e->getMessage();
             }

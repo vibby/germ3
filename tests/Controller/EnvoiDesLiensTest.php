@@ -92,7 +92,7 @@ final class EnvoiDesLiensTest extends WebTestCase
         // Suivi : où en est chacun.
         self::connect($this->client);
         $crawler = $this->client->request('GET', '/trimestres/2027-T1/disponibilites');
-        $sending = fn (string $name) => $crawler->filter('tr[data-personne]')->reduce(fn ($tr) => str_contains($tr->text(), $name))->filter('[data-envoi]')->text();
+        $sending = fn (string $name) => $crawler->filter('tr[data-person]')->reduce(fn ($tr) => str_contains($tr->text(), $name))->filter('[data-sending]')->text();
         self::assertStringContainsString('envoyé', $sending('Iris'));
         self::assertStringContainsString('refusé', $sending('Jules'));
         self::assertSame('sans numéro ou accord', $sending('Karl'));
@@ -125,7 +125,7 @@ final class EnvoiDesLiensTest extends WebTestCase
             self::assertStringStartsWith('aucun lien envoyé', $e->getMessage());
         }
         $step = $cycle->schedule($this->period, new \DateTimeImmutable('2026-12-02'))[1];
-        self::assertSame('erreur', $step['etat']);
+        self::assertSame('error', $step['state']);
     }
 
     public function testUneReponseAuLienNEstPasUneReponseAUnRappel(): void
@@ -149,7 +149,7 @@ final class EnvoiDesLiensTest extends WebTestCase
 
         self::assertSame(LinkSending::TEMPLATE, $this->whatsapp->submitted[0][1]);
         self::assertSame([], $this->whatsapp->submitted[0][5]);
-        self::assertSame(['texte' => 'Mes disponibilités', 'adresse' => 'http://localhost/disponibilites/{{1}}', 'exemple' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->submittedLinks[0]);
+        self::assertSame(['text' => 'Mes disponibilités', 'address' => 'http://localhost/disponibilites/{{1}}', 'exemple' => 'http://localhost/disponibilites/exemple'], $this->whatsapp->submittedLinks[0]);
 
         $this->client->request('GET', '/parametres/messages/inconnu');
         self::assertResponseStatusCodeSame(404);

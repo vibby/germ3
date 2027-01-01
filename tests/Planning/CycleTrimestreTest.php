@@ -38,7 +38,7 @@ final class CycleTrimestreTest extends KernelTestCase
     /** @return array<string, string> code => état */
     private function states(QuarterPeriod $period, string $day): array
     {
-        return array_column($this->cycle->schedule($period, self::day($day)), 'etat', 'code');
+        return array_column($this->cycle->schedule($period, self::day($day)), 'state', 'code');
     }
 
     private function quarters(): int
@@ -52,7 +52,7 @@ final class CycleTrimestreTest extends KernelTestCase
 
         self::assertSame(['sheet', 'disponibilites', 'planning', 'sabbats'], array_column($steps, 'code'));
         self::assertSame(['2027-01-01', '2027-03-02', '2027-03-17', '2027-03-17'], array_map(fn ($e) => $e['date']->format('Y-m-d'), $steps));
-        self::assertSame(['a_venir', 'a_venir', 'a_venir', 'a_venir'], array_column($steps, 'etat'));
+        self::assertSame(['upcoming', 'upcoming', 'upcoming', 'upcoming'], array_column($steps, 'state'));
         self::assertSame('2027-T2', QuarterPeriod::nextAfter(self::day('2027-01-01'))->code());
         self::assertSame('2027-T1', QuarterPeriod::nextAfter(self::day('2026-12-31'))->code());
     }
@@ -60,7 +60,7 @@ final class CycleTrimestreTest extends KernelTestCase
     public function testRienNeSeLanceSansAutomatisme(): void
     {
         self::assertFalse($this->cycle->isActive());
-        self::assertSame(['faites' => [], 'erreurs' => []], $this->cycle->skip(self::day('2027-01-02')));
+        self::assertSame(['done' => [], 'errors' => []], $this->cycle->skip(self::day('2027-01-02')));
         self::assertSame(0, $this->quarters());
     }
 
@@ -74,18 +74,18 @@ final class CycleTrimestreTest extends KernelTestCase
         $this->cycle->activate(true);
 
         $result = $this->cycle->skip(self::day('2027-01-02'));
-        self::assertSame([], $result['erreurs']);
-        self::assertStringContainsString('Google Sheet vierge « Avril – juin 2027 » créé', $result['faites'][0]);
+        self::assertSame([], $result['errors']);
+        self::assertStringContainsString('Google Sheet vierge « Avril – juin 2027 » créé', $result['done'][0]);
         self::assertSame(1, $this->quarters());
-        self::assertSame('faite', $this->states(new QuarterPeriod(2027, 2), '2027-01-02')['sheet']);
+        self::assertSame('done', $this->states(new QuarterPeriod(2027, 2), '2027-01-02')['sheet']);
         // Les responsables sont prévenus, dans germ et par e-mail.
         $alert = $this->em->getRepository(\App\Entity\Alert::class)->findOneBy([]);
         self::assertStringContainsString('rangez-le dans le bon dossier du Drive', $alert->getMessage());
-        self::assertStringContainsString('1 responsable(s) prévenu(s)', $result['faites'][0]);
+        self::assertStringContainsString('1 responsable(s) prévenu(s)', $result['done'][0]);
         self::assertEmailCount(1);
 
         // Le passage suivant ne refait rien.
-        self::assertSame(['faites' => [], 'erreurs' => []], $this->cycle->skip(self::day('2027-01-02')));
+        self::assertSame(['done' => [], 'errors' => []], $this->cycle->skip(self::day('2027-01-02')));
         self::assertSame(1, $this->quarters());
     }
 
@@ -100,7 +100,7 @@ final class CycleTrimestreTest extends KernelTestCase
 
         $result = $this->cycle->skip(self::day('2027-01-01'));
 
-        self::assertStringContainsString('à partir de « T1 2027 »', $result['faites'][0]);
+        self::assertStringContainsString('à partir de « T1 2027 »', $result['done'][0]);
         self::assertSame(2, $this->quarters());
     }
 
@@ -120,9 +120,9 @@ final class CycleTrimestreTest extends KernelTestCase
         $period = new QuarterPeriod(2027, 2);
 
         self::assertSame('due', $this->states($period, '2027-01-08')['sheet']);
-        self::assertSame('manquee', $this->states($period, '2027-01-09')['sheet']);
+        self::assertSame('missed', $this->states($period, '2027-01-09')['sheet']);
 
-        self::assertSame([], $this->cycle->skip(self::day('2027-01-09'))['faites']);
+        self::assertSame([], $this->cycle->skip(self::day('2027-01-09'))['done']);
         self::assertSame(0, $this->quarters());
 
         // À la main, c'est toujours possible.
@@ -136,13 +136,13 @@ final class CycleTrimestreTest extends KernelTestCase
         $this->sheets->outage = 'Google ne répond pas';
 
         $result = $this->cycle->skip(self::day('2027-01-02'));
-        self::assertSame(['Avril – juin 2027, créer le google sheet du trimestre : Google ne répond pas'], $result['erreurs']);
+        self::assertSame(['Avril – juin 2027, créer le google sheet du trimestre : Google ne répond pas'], $result['errors']);
         $step = $this->cycle->schedule(new QuarterPeriod(2027, 2), self::day('2027-01-02'))[0];
-        self::assertSame('erreur', $step['etat']);
+        self::assertSame('error', $step['state']);
         self::assertSame('Google ne répond pas', $step['detail']);
 
         $this->sheets->outage = null;
-        self::assertCount(1, $this->cycle->skip(self::day('2027-01-03'))['faites']);
+        self::assertCount(1, $this->cycle->skip(self::day('2027-01-03'))['done']);
         self::assertSame(1, $this->quarters());
     }
 

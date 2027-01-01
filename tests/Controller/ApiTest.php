@@ -45,7 +45,7 @@ final class ApiTest extends WebTestCase
         $this->client->loginUser(AdminUser::of($this->person($email)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
         self::assertResponseIsSuccessful();
-        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => $name, 'duree' => '30']));
+        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => $name, 'duration' => '30']));
         self::assertResponseIsSuccessful();
         self::assertStringContainsString('no-store', (string) $this->client->getResponse()->headers->get('Cache-Control'));
         $token = $crawler->filter('#nouveau-jeton code')->text();
@@ -117,7 +117,7 @@ final class ApiTest extends WebTestCase
         // L'usage est noté sur la page des jetons.
         $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
         $this->client->request('GET', '/jetons-api');
-        self::assertSelectorTextContains('[data-jeton]', 'utilisé le');
+        self::assertSelectorTextContains('[data-token]', 'utilisé le');
     }
 
     public function testUnResponsableDeDepartementNeLitQueSesPostes(): void
@@ -191,7 +191,7 @@ final class ApiTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->client->loginUser(AdminUser::of($this->person(DemoData::SUPER_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
-        $this->client->submit($crawler->filter('[data-jeton]')->eq(0)->selectButton('Révoquer')->form());
+        $this->client->submit($crawler->filter('[data-token]')->eq(0)->selectButton('Révoquer')->form());
         self::assertResponseRedirects('/jetons-api');
         $this->client->getCookieJar()->clear();
         self::assertSame(401, $this->read('/me', $new)['error']['code']);
@@ -218,16 +218,16 @@ final class ApiTest extends WebTestCase
     {
         $this->client->loginUser(AdminUser::of($this->person(DemoData::DEPARTMENT_ADMIN)), 'main');
         $crawler = $this->client->request('GET', '/jetons-api');
-        $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => ' ']));
+        $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => ' ']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'Donnez un nom au jeton');
         self::assertSame(0, $this->em->getRepository(\App\Entity\ApiToken::class)->count([]));
 
         // Un jeton en écriture, si la case est cochée.
-        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['nom' => 'Outil', 'ecriture' => true]));
+        $crawler = $this->client->submit($crawler->selectButton('Créer le jeton')->form(['name' => 'Outil', 'write' => true]));
         self::assertResponseIsSuccessful();
         self::assertTrue($this->em->getRepository(\App\Entity\ApiToken::class)->findOneBy([])->canWrite());
-        self::assertSelectorTextContains('[data-jeton]', 'lecture et écriture');
+        self::assertSelectorTextContains('[data-token]', 'lecture et écriture');
         // Son lien de compte mène à ses jetons.
         self::assertSelectorExists('#lien-mon-compte[href="/jetons-api"]');
     }

@@ -35,7 +35,7 @@ final class RejoindreTest extends WebTestCase
     {
         $crawler = $this->client->request('GET', '/');
         self::assertResponseIsSuccessful();
-        $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['prenom' => $firstName, 'nom_de_famille' => $lastName, 'email' => $email, 'site_web' => $website]));
+        $this->client->submit($crawler->selectButton('Envoyer ma demande')->form(['first_name' => $firstName, 'last_name' => $lastName, 'email' => $email, 'website' => $website]));
     }
 
     /** @return list<\App\Entity\SignupRequest> */
@@ -71,8 +71,8 @@ final class RejoindreTest extends WebTestCase
 
         self::connect($this->client);
         $crawler = $this->client->request('GET', '/personnes');
-        self::assertSelectorTextContains('[data-demande]', 'zoe@example.org');
-        self::assertSelectorTextContains('[data-demande]', 'Zoé Garnier');
+        self::assertSelectorTextContains('[data-request]', 'zoe@example.org');
+        self::assertSelectorTextContains('[data-request]', 'Zoé Garnier');
         $this->client->submit($crawler->selectButton('Valider')->form());
         $mail = self::getMailerMessages()[0];
         self::assertSame('Planning : comment veux-tu recevoir tes messages ?', $mail->getSubject());
@@ -91,7 +91,7 @@ final class RejoindreTest extends WebTestCase
         // Zoé fait sa demande sur la page en anglais ; le responsable valide en allemand.
         $this->client->setServerParameter('HTTP_ACCEPT_LANGUAGE', 'en');
         $crawler = $this->client->request('GET', '/');
-        $this->client->submit($crawler->selectButton('Send my request')->form(['prenom' => 'Zoé', 'nom_de_famille' => 'Garnier', 'email' => 'zoe@example.org']));
+        $this->client->submit($crawler->selectButton('Send my request')->form(['first_name' => 'Zoé', 'last_name' => 'Garnier', 'email' => 'zoe@example.org']));
         self::assertSame('en', $this->requests()[0]->getLanguage());
 
         self::connect($this->client);
@@ -134,8 +134,8 @@ final class RejoindreTest extends WebTestCase
         self::connect($this->client);
         $crawler = $this->client->request('GET', '/personnes');
         // La fiche de Karl est proposée d'office.
-        $form = $crawler->filter('[data-demande]')->eq(0)->selectButton('Valider')->form();
-        self::assertSame((string) $karl->getId(), $form['personne']->getValue());
+        $form = $crawler->filter('[data-request]')->eq(0)->selectButton('Valider')->form();
+        self::assertSame((string) $karl->getId(), $form['person']->getValue());
         $this->client->submit($form);
         self::assertSame('karl@example.org', self::getMailerMessages()[0]->getTo()[0]->getAddress());
         $this->em->clear();
@@ -145,7 +145,7 @@ final class RejoindreTest extends WebTestCase
         self::assertCount(1, $this->em->getRepository(\App\Entity\Person::class)->findAll());
 
         $crawler = $this->client->request('GET', '/personnes');
-        $this->client->submit($crawler->filter('[data-demande]')->selectButton('Refuser')->form());
+        $this->client->submit($crawler->filter('[data-request]')->selectButton('Refuser')->form());
         self::assertSame([], $this->requests());
         self::assertCount(0, self::getMailerMessages(), 'un refus n’écrit pas');
     }

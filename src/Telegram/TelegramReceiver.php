@@ -92,7 +92,7 @@ final class TelegramReceiver
         // Le bot ne sait pas répondre : il donne les liens vers les réglages et les prochains services.
         $response = $this->personalSpace->response($person);
         if (null !== $response) {
-            $this->write($chat, $response['texte'], $response['liens']);
+            $this->write($chat, $response['text'], $response['links']);
         }
     }
 
@@ -152,7 +152,7 @@ final class TelegramReceiver
         try {
             $this->client->send($chat, $text, $links);
         } catch (\Throwable $e) {
-            $this->logger->info('Réponse Telegram non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
+            $this->logger->info('Réponse Telegram non envoyée : {erreur}', ['error' => $e->getMessage()]);
         }
     }
 

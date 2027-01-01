@@ -1,43 +1,43 @@
 {% extends 'base.html.twig' %}
 
-{% set titre = poste ? poste.label : 'Add a position'|trans %}
-{% block title %}{{ titre }} · germ{% endblock %}
+{% set title = duty ? duty.label : 'Add a position'|trans %}
+{% block title %}{{ title }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader :title="titre" :back="{text: 'Positions', href: path('duties')}" />
-    {% if erreur %}<twig:Alert type="error" class="g-narrow">{{ erreur|trans }}</twig:Alert>{% endif %}
+    <twig:PageHeader :title="title" :back="{text: 'Positions', href: path('duties')}" />
+    {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
     <form method="post" class="g-stack g-narrow">
         <input type="hidden" name="_token" value="{{ csrf_token('poste') }}">
         <twig:Section>
-            <twig:Field label="Event" name="evenement">
-                <select name="evenement" id="champ-evenement" required>
-                    {% for e in evenements %}<option value="{{ e.id }}" {{ saisie.evenement == e.id ? 'selected' }}>{{ e.label }} · {{ e.venue.name }}</option>{% endfor %}
+            <twig:Field label="Event" name="event">
+                <select name="event" id="field-event" required>
+                    {% for e in events %}<option value="{{ e.id }}" {{ input.event == e.id ? 'selected' }}>{{ e.label }} · {{ e.venue.name }}</option>{% endfor %}
                 </select>
             </twig:Field>
-            <twig:Field label="Role" name="libelle" :value="saisie.libelle" required maxlength="100" :placeholder="'Chantres'|trans" list="roles" autocomplete="off"
+            <twig:Field label="Role" name="label" :value="input.label" required maxlength="100" :placeholder="'Chantres'|trans" list="roles" autocomplete="off"
                 help="What one must know how to do. A role already used by another position (for example “Prise de parole” at Nord Loire and Les Brouzils): the same people are proposed there, each in their own place. A new name creates a new role." />
             <datalist id="roles">{% for r in roles %}<option value="{{ r.label }}">{% endfor %}</datalist>
-            <twig:Field label="Label of its row in the Google Sheet (column B)" name="libelle_sheet" :value="saisie.libelle_sheet" required maxlength="100" :placeholder="'CHANTRES'|trans"
+            <twig:Field label="Label of its row in the Google Sheet (column B)" name="sheet_label" :value="input.sheet_label" required maxlength="100" :placeholder="'CHANTRES'|trans"
                 help="Accents, capitals and line breaks do not count. A star at the end accepts any continuation: DIAPORAMA* matches “DIAPORAMAS PROD. VIDÉO”. Positions with the same label share the cell: the names go to them in schedule order." />
-            <twig:Field label="Department" name="departement" help="Its coordinators fill this position in the schedule. Without a department, only super admins (coordinators without a department) fill it.">
-                <select name="departement" id="champ-departement">
+            <twig:Field label="Department" name="department" help="Its coordinators fill this position in the schedule. Without a department, only super admins (coordinators without a department) fill it.">
+                <select name="department" id="field-department">
                     <option value="0">{{ 'None'|trans }}</option>
-                    {% for d in departements %}<option value="{{ d.id }}" {{ saisie.departement == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
+                    {% for d in departments %}<option value="{{ d.id }}" {{ input.department == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
                 </select>
             </twig:Field>
             <div class="g-fields">
-                <twig:Field label="People each week" name="places" type="number" :value="saisie.places" required min="1" :max="places_max" />
-                <twig:Field label="Order in the schedule" name="ordre" type="number" :value="saisie.ordre" required min="0" max="1000" />
+                <twig:Field label="People each week" name="slots" type="number" :value="input.slots" required min="1" :max="slots_max" />
+                <twig:Field label="Order in the schedule" name="order" type="number" :value="input.order" required min="0" max="1000" />
             </div>
         </twig:Section>
         <twig:Actions><twig:Alps:Button>{{ 'Save'|trans }}</twig:Alps:Button></twig:Actions>
     </form>
 
-    {% if poste %}
+    {% if duty %}
         <twig:Section id="supprimer" title="Delete" tone="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
-            <twig:Form :action="path('duty_delete', {id: poste.id})" token="poste_supprimer">
+            <twig:Form :action="path('duty_delete', {id: duty.id})" token="poste_supprimer">
                 <twig:Alps:Button variant="danger" :confirm="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button>
             </twig:Form>
         </twig:Section>

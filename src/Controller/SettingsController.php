@@ -23,23 +23,23 @@ final class SettingsController extends AbstractController
     {
         return $this->render('settings/index.html.twig', [
             'google_client_id' => $google->clientId(),
-            'google_a_un_secret' => $google->hasSecret(),
-            'google_cle_api' => $google->apiKey(),
-            'google_retour' => $this->generateUrl('google_callback', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'google_configure' => $google->isConfigured(),
-            'google_connecte' => $google->isConnected(),
-            'outils_dev' => $devTools,
-            'tache' => $task->lastRun(),
+            'google_has_secret' => $google->hasSecret(),
+            'google_api_key' => $google->apiKey(),
+            'google_callback' => $this->generateUrl('google_callback', [], UrlGeneratorInterface::ABSOLUTE_URL),
+            'google_configured' => $google->isConfigured(),
+            'google_connected' => $google->isConnected(),
+            'dev_tools' => $devTools,
+            'task' => $task->lastRun(),
             'whatsapp' => $whatsapp,
-            'whatsapp_a_un_jeton' => '' !== $whatsapp->token(),
-            'whatsapp_a_un_secret' => '' !== $whatsapp->appSecret(),
+            'whatsapp_has_token' => '' !== $whatsapp->token(),
+            'whatsapp_has_secret' => '' !== $whatsapp->appSecret(),
             'whatsapp_webhook' => $this->generateUrl('webhook_whatsapp', [], UrlGeneratorInterface::ABSOLUTE_URL),
-            'coordonnees' => $coordinates,
-            'coordonnees_max' => ContactDetails::MAX_LENGTH,
-            'lignes' => BlankTemplate::rows(),
-            'departements' => $departments->byRow(),
-            'departement_max' => Departments::MAX_LENGTH,
-            'noms_departements' => array_map(static fn ($d) => mb_strtoupper($d->getName()), $departmentList->inOrder()),
+            'contact' => $coordinates,
+            'contact_max' => ContactDetails::MAX_LENGTH,
+            'rows' => BlankTemplate::rows(),
+            'departments' => $departments->byRow(),
+            'department_max' => Departments::MAX_LENGTH,
+            'department_names' => array_map(static fn ($d) => mb_strtoupper($d->getName()), $departmentList->inOrder()),
             'notes' => $notes->all(),
             'telegram' => $telegram,
         ]);
@@ -51,7 +51,7 @@ final class SettingsController extends AbstractController
         if (!$this->isCsrfTokenValid('departements', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $departments->save($request->request->all('departements'));
+        $departments->save($request->request->all('departments'));
         $this->addFlash('success', 'Departments saved. They will be written into the next blank Google Sheets.');
 
         return $this->redirectToRoute('settings');
@@ -63,7 +63,7 @@ final class SettingsController extends AbstractController
         if (!$this->isCsrfTokenValid('textes', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $notes->replace(explode("\n", (string) $request->request->get('textes')));
+        $notes->replace(explode("\n", (string) $request->request->get('texts')));
         $this->addFlash('success', 'Texts saved. They count from the next change of their cell in the Google Sheet.');
 
         return $this->redirectToRoute('settings', ['_fragment' => 'textes']);

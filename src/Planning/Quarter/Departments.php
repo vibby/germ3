@@ -24,7 +24,7 @@ final class Departments
         $chosen = json_decode($this->settings->read(self::SETTING) ?? '[]', true) ?: [];
         $departments = [];
         foreach (BlankTemplate::rows() as $key => $row) {
-            $departments[$key] = $chosen[$key] ?? $row['departement'];
+            $departments[$key] = $chosen[$key] ?? $row['department'];
         }
 
         return $departments;

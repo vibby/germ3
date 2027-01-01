@@ -26,7 +26,7 @@ export default class extends Controller {
         for (const p of this.pointsValue) {
             const cercle = L.circleMarker([p.lat, p.lon], { radius: 8, color: '#fff', weight: 2, fillColor: couleur, fillOpacity: 0.9 });
             cercle.bindPopup(this.popup(p));
-            cercle.bindTooltip(p.nom);
+            cercle.bindTooltip(p.name);
             cercle.addTo(this.carte);
             this.cercles.set(String(p.id), cercle);
         }
@@ -41,7 +41,7 @@ export default class extends Controller {
             const titre = document.createElement('strong');
             titre.textContent = trans('The church');
             const adresse = document.createElement('div');
-            adresse.textContent = this.churchValue.adresse;
+            adresse.textContent = this.churchValue.address;
             adresse.style.whiteSpace = 'pre-line';
             bulle.append(titre, adresse);
             eglise.bindPopup(bulle);
@@ -68,11 +68,11 @@ export default class extends Controller {
     popup(p) {
         const div = document.createElement('div');
         const nom = document.createElement('strong');
-        nom.textContent = p.nom;
+        nom.textContent = p.name;
         div.append(nom);
-        if (p.adresse) {
+        if (p.address) {
             const adresse = document.createElement('div');
-            adresse.textContent = p.adresse;
+            adresse.textContent = p.address;
             div.append(adresse);
         }
         if (p.roles.length) {
@@ -82,7 +82,7 @@ export default class extends Controller {
             div.append(roles);
         }
         const lien = document.createElement('a');
-        lien.href = p.fiche;
+        lien.href = p.record;
         lien.textContent = trans('See the record');
         div.append(lien);
         return div;

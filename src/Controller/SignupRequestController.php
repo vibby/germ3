@@ -28,7 +28,7 @@ final class SignupRequestController extends AbstractController
         if (!$this->isCsrfTokenValid('demande_inscription', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $recordId = (int) $request->request->get('personne');
+        $recordId = (int) $request->request->get('person');
         $record = 0 === $recordId ? null : $people->find($recordId);
         $user = $this->getUser();
         try {

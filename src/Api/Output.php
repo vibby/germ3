@@ -75,7 +75,7 @@ final class Output
             'id' => $p->getId(),
             'key' => $p->getKey(),
             'label' => $p->getLabel(),
-            'slots' => $p->getPlaces(),
+            'slots' => $p->getSlots(),
             'role' => self::role($p->getRole()),
             'event_id' => $p->getEvent()->getId(),
             'department' => self::department($p->getDepartment()),

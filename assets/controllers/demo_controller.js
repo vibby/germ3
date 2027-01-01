@@ -131,14 +131,14 @@ export default class extends Controller {
     applyWithoutAnimation(action) {
         switch (action.type) {
             case 'chat': this.showChat(); break;
-            case 'jour': this.addDay(action.texte); break;
+            case 'jour': this.addDay(action.text); break;
             case 'recu': this.addReceived(action); break;
-            case 'ecrit': this.addSent(action.texte); break;
+            case 'ecrit': this.addSent(action.text); break;
             case 'toucher': {
-                const bouton = this.buttonOfLast(action.bouton);
+                const bouton = this.buttonOfLast(action.button);
                 bouton?.classList.add('g-phone__button--tapped');
-                if (bouton && !bouton.dataset.lien) {
-                    this.addSent(action.bouton);
+                if (bouton && !bouton.dataset.link) {
+                    this.addSent(action.button);
                 }
                 break;
             }
@@ -156,7 +156,7 @@ export default class extends Controller {
                 }
                 break;
             case 'jour':
-                this.addDay(action.texte);
+                this.addDay(action.text);
                 this.scroll(true);
                 await this.wait(500, g);
                 break;
@@ -168,16 +168,16 @@ export default class extends Controller {
                 ecrit.remove();
                 this.addReceived(action);
                 this.scroll(true);
-                await this.wait(lecture(action.texte), g);
+                await this.wait(lecture(action.text), g);
                 break;
             }
             case 'toucher': {
-                const bouton = this.buttonOfLast(action.bouton);
+                const bouton = this.buttonOfLast(action.button);
                 await this.tapElement(bouton, g);
                 bouton.classList.add('g-phone__button--tapped');
-                if (!bouton.dataset.lien) {
+                if (!bouton.dataset.link) {
                     await this.wait(300, g);
-                    this.addSent(action.bouton);
+                    this.addSent(action.button);
                     this.scroll(true);
                     await this.wait(2200, g);
                 }
@@ -185,26 +185,26 @@ export default class extends Controller {
             }
             case 'toucherLien': {
                 const liens = this.threadTarget.lastElementChild.querySelectorAll('.g-phone__link');
-                await this.tapElement(liens[action.lien], g);
+                await this.tapElement(liens[action.link], g);
                 break;
             }
             case 'ecrit':
-                for (const lettre of action.texte) {
+                for (const lettre of action.text) {
                     this.inputTarget.textContent += lettre;
                     await this.wait(70, g);
                 }
                 await this.wait(400, g);
                 await this.tapElement(this.inputTarget.nextElementSibling, g);
                 this.inputTarget.textContent = '';
-                this.addSent(action.texte);
+                this.addSent(action.text);
                 this.scroll(true);
                 await this.wait(2000, g);
                 break;
             case 'page':
                 this.pageTarget.hidden = false;
                 this.chatTarget.hidden = true;
-                this.addressTarget.textContent = action.adresse;
-                this.hauteurPage = action.hauteur;
+                this.addressTarget.textContent = action.address;
+                this.hauteurPage = action.height;
                 await this.load(action.image, g);
                 await this.wait(2500, g);
                 break;
@@ -218,7 +218,7 @@ export default class extends Controller {
                 await this.wait(300, g);
                 break;
             case 'charger':
-                this.hauteurPage = action.hauteur;
+                this.hauteurPage = action.height;
                 await this.load(action.image, g);
                 await this.wait(4000, g);
                 break;
@@ -343,8 +343,8 @@ export default class extends Controller {
     }
 
     addReceived(action) {
-        const bulle = this.addBubble('g-phone__bubble g-phone__bubble--received', action.texte);
-        for (const lien of action.liens || []) {
+        const bulle = this.addBubble('g-phone__bubble g-phone__bubble--received', action.text);
+        for (const lien of action.links || []) {
             const p = document.createElement('p');
             const [libelle, adresse] = lien.split(' : ');
             p.append(`${libelle} : `);
@@ -354,15 +354,15 @@ export default class extends Controller {
             p.append(a);
             bulle.append(p);
         }
-        if (action.boutons?.length) {
+        if (action.buttons?.length) {
             const boutons = document.createElement('div');
             boutons.className = 'g-phone__buttons';
-            for (const b of action.boutons) {
+            for (const b of action.buttons) {
                 const bouton = document.createElement('span');
                 bouton.className = 'g-phone__button';
-                bouton.textContent = b.texte;
-                if (b.lien) {
-                    bouton.dataset.lien = '1';
+                bouton.textContent = b.text;
+                if (b.link) {
+                    bouton.dataset.link = '1';
                 }
                 boutons.append(bouton);
             }

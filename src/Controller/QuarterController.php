@@ -39,18 +39,18 @@ final class QuarterController extends AbstractController
         $previous = $generator->quarterOf($next->previous());
 
         return $this->render('quarters/list.html.twig', [
-            'outils_dev' => $devTools,
-            'trimestres' => $this->quarters->findBy([], ['id' => 'DESC']),
-            'prochain' => $next,
-            'modele' => null !== $previous && $previous->isLinked() ? $previous : null,
-            'google_configure' => $google->isConfigured(),
-            'google_connecte' => $google->isConnected(),
-            'selecteur_pret' => $google->pickerReady(),
+            'dev_tools' => $devTools,
+            'quarters' => $this->quarters->findBy([], ['id' => 'DESC']),
+            'next' => $next,
+            'template' => null !== $previous && $previous->isLinked() ? $previous : null,
+            'google_configured' => $google->isConfigured(),
+            'google_connected' => $google->isConnected(),
+            'picker_ready' => $google->pickerReady(),
             'cycle' => [
-                'periode' => $cyclePeriod,
-                'actif' => $cycle->isActive(),
-                'etapes' => $cycle->schedule($cyclePeriod),
-                'rattrapage' => QuarterCycle::CATCH_UP_DAYS,
+                'period' => $cyclePeriod,
+                'active' => $cycle->isActive(),
+                'steps' => $cycle->schedule($cyclePeriod),
+                'catch_up' => QuarterCycle::CATCH_UP_DAYS,
             ],
         ]);
     }
@@ -61,8 +61,8 @@ final class QuarterController extends AbstractController
         if (!$this->isCsrfTokenValid('trimestre', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $label = trim((string) $request->request->get('libelle'));
-        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('adresse'));
+        $label = trim((string) $request->request->get('label'));
+        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('address'));
         if ('' === $label || null === $id) {
             $this->addFlash('error', 'Enter a name and choose the Google Sheet in Google Drive.');
 
@@ -91,7 +91,7 @@ final class QuarterController extends AbstractController
             $this->addFlash('error', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+        return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
     }
 
     #[Route(['fr' => '/trimestres/vierge', 'en' => '/en/quarters/blank', 'de' => '/de/quartale/leer', 'es' => '/es/trimestres/en-blanco', 'pt' => '/pt/trimestres/em-branco'], name: 'quarter_blank', methods: ['POST'])]
@@ -102,7 +102,7 @@ final class QuarterController extends AbstractController
         }
         $period = $generator->upcomingPeriod();
         // Un double envoi du formulaire ne doit pas créer aussi le trimestre d'après.
-        if ($period->code() !== $request->request->get('periode')) {
+        if ($period->code() !== $request->request->get('period')) {
             $this->addFlash('error', 'This quarter already has a Google Sheet, or the page was out of date. Check the list before trying again.');
 
             return $this->redirectToRoute('quarters');
@@ -124,7 +124,7 @@ final class QuarterController extends AbstractController
         if (!$this->isCsrfTokenValid('cycle', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $active = '1' === $request->request->get('actif');
+        $active = '1' === $request->request->get('active');
         $cycle->activate($active);
         $this->addFlash('success', $active
             ? 'Automation on: the hourly task will run the steps on their date.'
@@ -163,7 +163,7 @@ final class QuarterController extends AbstractController
             $this->addFlash('success', t('%trimestre% is unlinked from its Google Sheet: the schedule stays in germ, and nothing more is read from or written to the file, which is not deleted.', ['%trimestre%' => $quarter->getLabel()]));
         }
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+        return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
     }
 
     /**
@@ -176,8 +176,8 @@ final class QuarterController extends AbstractController
         if (!$this->isCsrfTokenValid('relier_'.$quarter->getId(), (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('adresse'));
-        $back = $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+        $id = \App\Entity\Quarter::idFromUrl((string) $request->request->get('address'));
+        $back = $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
         if ($quarter->isLinked() || null === $id) {
             $this->addFlash('error', $quarter->isLinked() ? 'This quarter is already linked: unlink it first.' : 'Choose the Google Sheet in Google Drive.');
 
@@ -236,7 +236,7 @@ final class QuarterController extends AbstractController
         } catch (\Throwable $e) {
             $this->addFlash('error', t('The next quarter’s Google Sheet could not be prepared: %erreur%', ['%erreur%' => Translatable::of($e)]));
 
-            return $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+            return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
         }
 
         return $this->announceNew($new);
@@ -249,7 +249,7 @@ final class QuarterController extends AbstractController
             ['%trimestre%' => $new->getLabel()],
         ));
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $new->getId()]);
+        return $this->redirectToRoute('schedule', ['quarter' => $new->getId()]);
     }
 
     private function syncAndReturn(\App\Entity\Quarter $quarter): Response
@@ -260,7 +260,7 @@ final class QuarterController extends AbstractController
             $this->addFlash('error', t('Reading the Google Sheet failed: %erreur%', ['%erreur%' => Translatable::of($e)]));
         }
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+        return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
     }
 
     public static function summary(Report $report): Phrases

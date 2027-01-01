@@ -73,7 +73,7 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorTextContains('#apercu-email', 'Camille');
         self::assertSelectorTextContains('#apercu-telegram', 'Je confirme');
 
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => str_replace("\n", "\r\n", self::NOUVEAU)]);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => str_replace("\n", "\r\n", self::NOUVEAU)]);
         self::assertResponseRedirects(self::PAGE);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'Texte enregistré. WhatsApp : soumis à Meta');
@@ -99,19 +99,19 @@ final class MessagesTest extends WebTestCase
         $this->templates->save('remplacement', 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?');
         self::assertSame('Bonjour Iris, Marc ne peut pas assurer son le samedi 9 janv. Tu prends ?', $this->templates->fill('remplacement', ['Iris', 'Marc', 'son', 'samedi 9 janv']));
         $this->templates->save('reponse_libre', 'Je suis un assistant : voici tes liens.');
-        self::assertSame('Je suis un assistant : voici tes liens.', static::getContainer()->get(\App\Messaging\PersonalSpace::class)->response(self::person())['texte']);
+        self::assertSame('Je suis un assistant : voici tes liens.', static::getContainer()->get(\App\Messaging\PersonalSpace::class)->response(self::person())['text']);
     }
 
     public function testUnTexteRefuseResteAffiche(): void
     {
         $this->client->request('GET', self::PAGE);
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}} !']);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Bonjour {{1}} !']);
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('.is-error', 'une fois chacun {{1}}, {{2}} et {{3}}');
         self::assertSelectorTextContains('textarea', 'Bonjour {{1}} !');
 
         // Une règle de Meta : refusé pour tous, puisque le texte est commun.
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}}, le {{2}} pour {{3}}']);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Bonjour {{1}}, le {{2}} pour {{3}}']);
         self::assertSelectorTextContains('.is-error', 'commence ou finit par une variable');
         self::assertSame([], $this->whatsapp->submitted);
         self::assertSame(Reminders::TEXT, $this->templates->text('rappel'));
@@ -121,7 +121,7 @@ final class MessagesTest extends WebTestCase
     {
         $this->whatsapp->template = new WhatsappTemplate('42', 'PENDING', 'UTILITY', Reminders::TEXT, null, self::BOUTONS);
         $this->client->request('GET', self::PAGE);
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => self::NOUVEAU]);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => self::NOUVEAU]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'WhatsApp : Meta n’accepte pas de modification');
         self::assertSame(self::NOUVEAU, $this->templates->text('rappel'));
@@ -175,7 +175,7 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorNotExists('#etat-whatsapp [data-url]');
         self::assertSelectorTextContains('#etat-whatsapp', 'renseignez l’identifiant du compte WhatsApp');
 
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?']);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Bonjour {{1}}, {{2}} ne peut pas assurer {{3}} le {{4}}. Tu prends ?']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'à soumettre à Meta quand le compte WhatsApp sera relié');
         self::assertTrue($this->templates->isModified('remplacement'));
@@ -190,9 +190,9 @@ final class MessagesTest extends WebTestCase
         self::assertSelectorTextContains('#apercu-telegram', 'Tes prochains services');
         self::assertSelectorTextContains('#etat-whatsapp', 'sans modèle à faire approuver');
 
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Je ne lis pas les messages {{1}}.']);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Je ne lis pas les messages {{1}}.']);
         self::assertSelectorTextContains('.is-error', 'pas de variable');
-        $this->client->submitForm('Enregistrer pour tous les canaux', ['texte' => 'Je suis un assistant : je ne lis pas les messages.']);
+        $this->client->submitForm('Enregistrer pour tous les canaux', ['text' => 'Je suis un assistant : je ne lis pas les messages.']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'Telegram : utilisé dès maintenant.');
         self::assertSame([], $this->whatsapp->submitted);

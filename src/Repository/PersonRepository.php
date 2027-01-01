@@ -31,7 +31,7 @@ class PersonRepository extends ServiceEntityRepository
         $query->setFirstResult(($page - 1) * $perPage)->setMaxResults($perPage);
         $pages = new \Doctrine\ORM\Tools\Pagination\Paginator($query, fetchJoinCollection: false);
 
-        return ['personnes' => iterator_to_array($pages, false), 'total' => \count($pages)];
+        return ['people' => iterator_to_array($pages, false), 'total' => \count($pages)];
     }
 
     /** Toutes les personnes de ce filtre, sans pages (pour la carte). @return list<Person> */

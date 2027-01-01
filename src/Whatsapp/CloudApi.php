@@ -132,7 +132,7 @@ final class CloudApi implements WhatsappClient
             // Le lien d'abord (bouton 0, celui que complète envoyerModele), puis les réponses rapides :
             // Meta veut des boutons groupés par type.
             ['type' => 'BUTTONS', 'buttons' => [
-                ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['texte'], 'url' => $link['adresse'], 'example' => [$link['exemple']]]]),
+                ...(null === $link ? [] : [['type' => 'URL', 'text' => $link['text'], 'url' => $link['address'], 'example' => [$link['exemple']]]]),
                 ...array_map(static fn (string $b) => ['type' => 'QUICK_REPLY', 'text' => $b], $buttons),
             ]],
         ]];

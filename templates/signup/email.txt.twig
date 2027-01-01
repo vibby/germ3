@@ -1,8 +1,8 @@
-{{ 'Hello %prenom%,'|trans({'%prenom%': prenom}) }}
+{{ 'Hello %prenom%,'|trans({'%prenom%': first_name}) }}
 
-{{ '%qui% invites you to receive the schedule messages: reminders before your services, a request for your availability each quarter, replacement requests. You choose how to receive them (%canaux%):'|trans({'%qui%': invite_par, '%canaux%': canaux|join(', ')|lower}) }}
+{{ '%qui% invites you to receive the schedule messages: reminders before your services, a request for your availability each quarter, replacement requests. You choose how to receive them (%canaux%):'|trans({'%qui%': invited_by, '%canaux%': channels|join(', ')|lower}) }}
 
-{{ lien }}
+{{ link }}
 
 {{ 'This link is for you alone and stays valid for 30 days. You can come back to change your choices.'|trans }}
 

@@ -9,7 +9,7 @@ test.beforeEach(() => {
 });
 
 test('les réglages : choisir WhatsApp', async ({ page }) => {
-  await page.goto('/inscription/' + jetons.inscription);
+  await page.goto('/inscription/' + jetons.signup);
   await expect(page.locator('h1')).toHaveText('Tes messages du planning');
 
   await page.locator('input[value=whatsapp]').check();
@@ -21,7 +21,7 @@ test('les réglages : choisir WhatsApp', async ({ page }) => {
 });
 
 test('les réglages : WhatsApp sans accord est refusé', async ({ page }) => {
-  await page.goto('/inscription/' + jetons.inscription);
+  await page.goto('/inscription/' + jetons.signup);
   await page.locator('input[value=whatsapp]').check();
   await page.getByLabel('Numéro de téléphone').fill('06 00 00 00 01');
   await page.getByRole('button', { name: 'Enregistrer mes choix' }).click();
@@ -29,9 +29,9 @@ test('les réglages : WhatsApp sans accord est refusé', async ({ page }) => {
 });
 
 test('les disponibilités : dire ses samedis', async ({ page }) => {
-  await page.goto('/disponibilites/' + jetons.disponibilites);
+  await page.goto('/disponibilites/' + jetons.availability);
   await expect(page.locator('h1')).toHaveText('Tes disponibilités');
-  const samedis = page.locator('[data-samedi]');
+  const samedis = page.locator('[data-saturday]');
   expect(await samedis.count()).toBeGreaterThan(10);
 
   await samedis.nth(2).locator('input[value=non]').check();
@@ -39,8 +39,8 @@ test('les disponibilités : dire ses samedis', async ({ page }) => {
   await page.getByRole('button', { name: 'Enregistrer' }).click();
 
   await expect(page.locator('#merci')).toContainText('C’est enregistré, merci');
-  await expect(page.locator('[data-samedi]').nth(2).locator('input[value=non]')).toBeChecked();
-  await expect(page.locator('[data-samedi]').nth(3).locator('input[value=peut_etre]')).toBeChecked();
+  await expect(page.locator('[data-saturday]').nth(2).locator('input[value=non]')).toBeChecked();
+  await expect(page.locator('[data-saturday]').nth(3).locator('input[value=peut_etre]')).toBeChecked();
 });
 
 test('mes services : se dire indisponible', async ({ page }) => {
@@ -60,7 +60,7 @@ test('un lien personnel inconnu mène à une page d’erreur', async ({ page }) 
 
 test('les pages personnelles suivent la langue choisie', async ({ page }) => {
   await page.goto('/langue/es');
-  await page.goto('/disponibilites/' + jetons.disponibilites);
+  await page.goto('/disponibilites/' + jetons.availability);
   await expect(page.locator('html')).toHaveAttribute('lang', 'es');
   await expect(page.locator('h1')).not.toHaveText('Tes disponibilités');
   // Le trimestre est écrit en espagnol.

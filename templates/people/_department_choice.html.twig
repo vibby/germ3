@@ -1,9 +1,9 @@
 {# Département d'un responsable ; attend departements, choisi (id, 0 : aucun) et peut-être id_champ. #}
-{% set id_champ = id_champ ?? 'champ-departement' %}
-<twig:Field label="Department" name="departement" :id="id_champ" help="Department coordinator: sees in the schedule only the positions of their department, and can only fill them. Without a department: super admin, who manages everything (people, positions, quarters, settings).">
-    <select name="departement" id="{{ id_champ }}">
+{% set field_id = field_id ?? 'field-department' %}
+<twig:Field label="Department" name="department" :id="field_id" help="Department coordinator: sees in the schedule only the positions of their department, and can only fill them. Without a department: super admin, who manages everything (people, positions, quarters, settings).">
+    <select name="department" id="{{ field_id }}">
         <option value="0">{{ 'None: super admin'|trans }}</option>
-        {% for d in departements %}<option value="{{ d.id }}" {{ choisi == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
+        {% for d in departments %}<option value="{{ d.id }}" {{ chosen == d.id ? 'selected' }}>{{ d.name }}</option>{% endfor %}
     </select>
 </twig:Field>
-{% if departements is empty %}<p class="g-help">{{ 'To limit a coordinator to a department, first create the departments on the page'|trans }} <a href="{{ path('duties') }}#departements">{{ 'Positions'|trans }}</a>.</p>{% endif %}
+{% if departments is empty %}<p class="g-help">{{ 'To limit a coordinator to a department, first create the departments on the page'|trans }} <a href="{{ path('duties') }}#departements">{{ 'Positions'|trans }}</a>.</p>{% endif %}

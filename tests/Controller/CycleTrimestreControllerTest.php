@@ -33,8 +33,8 @@ final class CycleTrimestreControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorTextContains('#cycle', 'Préparation de '.mb_strtolower($period->label()));
-        self::assertCount(4, $crawler->filter('tr[data-etape]'));
-        self::assertNotSame('bientot', $crawler->filter('tr[data-etape="disponibilites"]')->attr('data-etat'), 'Toutes les étapes sont programmées.');
+        self::assertCount(4, $crawler->filter('tr[data-step]'));
+        self::assertNotSame('soon', $crawler->filter('tr[data-step="disponibilites"]')->attr('data-state'), 'Toutes les étapes sont programmées.');
         self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme suspendu');
 
         $this->client->submit($crawler->selectButton('Activer l’automatisme')->form());
@@ -43,12 +43,12 @@ final class CycleTrimestreControllerTest extends WebTestCase
 
         $crawler = $this->client->request('GET', '/trimestres');
         self::assertSelectorTextContains('[aria-labelledby="cycle"] .g-section__intro', 'Automatisme activé');
-        $this->client->submit($crawler->filter('tr[data-etape="sheet"]')->selectButton('Lancer')->form());
+        $this->client->submit($crawler->filter('tr[data-step="sheet"]')->selectButton('Lancer')->form());
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', $period->label());
-        self::assertSame('faite', $crawler->filter('tr[data-etape="sheet"]')->attr('data-etat'));
+        self::assertSame('done', $crawler->filter('tr[data-step="sheet"]')->attr('data-state'));
         self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
-        self::assertCount(0, $crawler->filter('tr[data-etape="sheet"] button'));
+        self::assertCount(0, $crawler->filter('tr[data-step="sheet"] button'));
     }
 
     public function testLancerDemandeLeJetonDuFormulaire(): void

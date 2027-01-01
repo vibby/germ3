@@ -59,10 +59,11 @@ final class QuarterCycle
     }
 
     /**
-     * Les étapes du prochain trimestre, avec leur date et leur état :
-     * faite, erreur, due, a_venir, manquee ou bientot (pas encore programmée dans germ).
+     * The next quarter's steps, with their date and state: done, error, due,
+     * upcoming, missed or soon (not yet programmed in germ). The stored
+     * memory keeps its French keys (le, faite, erreur).
      *
-     * @return list<array{code: string, libelle: string, date: \DateTimeImmutable, etat: string, le: ?\DateTimeImmutable, detail: ?string}>
+     * @return list<array{code: string, label: string, date: \DateTimeImmutable, state: string, on: ?\DateTimeImmutable, detail: ?string}>
      */
     public function schedule(QuarterPeriod $period, ?\DateTimeImmutable $today = null): array
     {
@@ -73,19 +74,19 @@ final class QuarterCycle
             $date = $period->start()->modify(sprintf('-%d days', $days));
             $note = $memory[$code] ?? null;
             $state = match (true) {
-                isset($note['faite']) => 'faite',
-                !isset($this->actions[$code]) => 'bientot',
-                $date > $today => 'a_venir',
-                $date < $today->modify(sprintf('-%d days', self::CATCH_UP_DAYS)) => isset($note['erreur']) ? 'erreur' : 'manquee',
-                isset($note['erreur']) => 'erreur',
+                isset($note['faite']) => 'done',
+                !isset($this->actions[$code]) => 'soon',
+                $date > $today => 'upcoming',
+                $date < $today->modify(sprintf('-%d days', self::CATCH_UP_DAYS)) => isset($note['erreur']) ? 'error' : 'missed',
+                isset($note['erreur']) => 'error',
                 default => 'due',
             };
             $steps[] = [
                 'code' => $code,
-                'libelle' => $label,
+                'label' => $label,
                 'date' => $date,
-                'etat' => $state,
-                'le' => isset($note['le']) ? new \DateTimeImmutable($note['le']) : null,
+                'state' => $state,
+                'on' => isset($note['le']) ? new \DateTimeImmutable($note['le']) : null,
                 'detail' => $note['faite'] ?? $note['erreur'] ?? null,
             ];
         }
@@ -98,27 +99,27 @@ final class QuarterCycle
      * prochain trimestre. Une étape en erreur arrête les suivantes ; elle est
      * relancée au passage suivant.
      *
-     * @return array{faites: list<string>, erreurs: list<string>}
+     * @return array{done: list<string>, errors: list<string>}
      */
     public function skip(?\DateTimeImmutable $today = null): array
     {
-        $result = ['faites' => [], 'erreurs' => []];
+        $result = ['done' => [], 'errors' => []];
         if (!$this->isActive()) {
             return $result;
         }
         $today ??= $this->today();
         $period = QuarterPeriod::nextAfter($today);
         foreach ($this->schedule($period, $today) as $step) {
-            if ('a_venir' === $step['etat']) {
+            if ('upcoming' === $step['state']) {
                 break;
             }
-            if (!\in_array($step['etat'], ['due', 'erreur'], true) || $step['date'] < $today->modify(sprintf('-%d days', self::CATCH_UP_DAYS))) {
+            if (!\in_array($step['state'], ['due', 'error'], true) || $step['date'] < $today->modify(sprintf('-%d days', self::CATCH_UP_DAYS))) {
                 continue;
             }
             try {
-                $result['faites'][] = $period->label().' : '.$this->launch($step['code'], $period);
+                $result['done'][] = $period->label().' : '.$this->launch($step['code'], $period);
             } catch (\Throwable $e) {
-                $result['erreurs'][] = $period->label().', '.mb_strtolower(\App\Language\Translatable::french($step['libelle'])).' : '.$e->getMessage();
+                $result['errors'][] = $period->label().', '.mb_strtolower(\App\Language\Translatable::french($step['label'])).' : '.$e->getMessage();
                 break;
             }
         }

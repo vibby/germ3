@@ -44,7 +44,7 @@ final class DemoCommand extends Command
             return Command::SUCCESS;
         }
         $load = $this->demo->load(true);
-        $io->success(sprintf('%d personnes, 2 départements et un trimestre de %d services chargés.', $load['personnes'], $load['services']));
+        $io->success(sprintf('%d personnes, 2 départements et un trimestre de %d services chargés.', $load['people'], $load['services']));
         $io->table(['Compte', 'Identifiant', 'Password'], [
             ['Super admin', DemoData::SUPER_ADMIN, DemoData::PASSWORD],
             ['Responsable « Son et vidéo »', DemoData::DEPARTMENT_ADMIN, DemoData::PASSWORD],

@@ -1,14 +1,14 @@
 {# État d'un message sur un canal ; chargé après la page pour WhatsApp. #}
 <span class="g-channel-status">
-    <twig:Badge :tone="{ok: 'ok', warning: 'warning', error: 'error'}[etat.tone] ?? 'neutral'">{{ canal.label }}</twig:Badge>
-    <span>{{ etat.summary|trans }}{% if etat.detail %} {{ etat.detail|trans }}{% endif %}</span>
+    <twig:Badge :tone="{ok: 'ok', warning: 'warning', error: 'error'}[state.tone] ?? 'neutral'">{{ channel.label }}</twig:Badge>
+    <span>{{ state.summary|trans }}{% if state.detail %} {{ state.detail|trans }}{% endif %}</span>
 </span>
-{% if etat.outdated %}
-    <details class="g-channel-status__old"><summary>{{ 'Text that %canal% still sends'|trans({'%canal%': canal.label}) }}</summary><p class="g-quote">{{ etat.outdated }}</p></details>
+{% if state.outdated %}
+    <details class="g-channel-status__old"><summary>{{ 'Text that %canal% still sends'|trans({'%canal%': channel.label}) }}</summary><p class="g-quote">{{ state.outdated }}</p></details>
 {% endif %}
-{% if etat.action %}
-    <form method="post" action="{{ path('settings_message_publish', {code: modele.code, channel: canal.code}) }}" class="g-row">
-        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
-        <twig:Alps:Button variant="secondary" small>{{ etat.action|trans }}</twig:Alps:Button>
+{% if state.action %}
+    <form method="post" action="{{ path('settings_message_publish', {code: template.code, channel: channel.code}) }}" class="g-row">
+        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
+        <twig:Alps:Button variant="secondary" small>{{ state.action|trans }}</twig:Alps:Button>
     </form>
 {% endif %}

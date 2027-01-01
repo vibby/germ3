@@ -101,9 +101,9 @@ final class Messenger
             // Court : Telegram limite les données d'un bouton à 64 octets.
             $token = rtrim(strtr(base64_encode(random_bytes(16)), '+/', '-_'), '=');
             $message->byChannel(\App\Entity\Person::CHANNEL_TELEGRAM, $token);
-            $buttons = array_map(fn (string $r) => ['texte' => Reply::label($r), 'reponse' => Reply::buttonPayload($token, $r)], $replies);
+            $buttons = array_map(fn (string $r) => ['text' => Reply::label($r), 'response' => Reply::buttonPayload($token, $r)], $replies);
             if (null !== $availabilityToken) {
-                $buttons[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($person), 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
+                $buttons[] = ['text' => 'Mes disponibilités', 'address' => $this->urls->generate('availability', ['_locale' => InLanguage::of($person), 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
             }
             $message->sent($this->telegram->send((string) $person->getTelegramChat(), $message->getText(), $buttons));
 
@@ -119,10 +119,10 @@ final class Messenger
         $message->byChannel(\App\Entity\Person::CHANNEL_EMAIL, $token);
         $links = [];
         foreach ($replies as $response) {
-            $links[] = ['texte' => Reply::label($response), 'adresse' => $this->urls->generate('reply', ['_locale' => InLanguage::of($person), 'token' => $token, 'response' => $response], UrlGeneratorInterface::ABSOLUTE_URL)];
+            $links[] = ['text' => Reply::label($response), 'address' => $this->urls->generate('reply', ['_locale' => InLanguage::of($person), 'token' => $token, 'response' => $response], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
         if (null !== $availabilityToken) {
-            $links[] = ['texte' => 'Mes disponibilités', 'adresse' => $this->urls->generate('availability', ['_locale' => InLanguage::of($person), 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
+            $links[] = ['text' => 'Mes disponibilités', 'address' => $this->urls->generate('availability', ['_locale' => InLanguage::of($person), 'token' => $availabilityToken], UrlGeneratorInterface::ABSOLUTE_URL)];
         }
         $this->email($person, self::subject($message), $message->getText(), $links);
         $message->sent('email');
@@ -144,7 +144,7 @@ final class Messenger
                 $this->whatsapp->sendText($person->getPhone(), $text);
             }
         } catch (\Throwable $e) {
-            $this->logger->info('Message à {nom} non envoyé : {erreur}', ['nom' => $person->getName(), 'erreur' => $e->getMessage()]);
+            $this->logger->info('Message à {nom} non envoyé : {erreur}', ['name' => $person->getName(), 'error' => $e->getMessage()]);
         }
     }
 
@@ -156,7 +156,7 @@ final class Messenger
     private function email(\App\Entity\Person $person, string $subject, string $text, array $links): void
     {
         // Au pied de chaque e-mail : sans réponse possible au bot, c'est le seul chemin vers ses services et ses réglages.
-        $variables = ['texte' => $text, 'liens' => $links, 'pied' => null === $person->getId() ? [] : $this->personalLinks->create($person)];
+        $variables = ['text' => $text, 'links' => $links, 'footer' => null === $person->getId() ? [] : $this->personalLinks->create($person)];
         try {
             $this->mailer->send((new Email())
                 ->to((string) $person->getEmail())

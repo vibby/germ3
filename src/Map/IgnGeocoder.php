@@ -40,6 +40,6 @@ final class IgnGeocoder implements Geocoder
             return null;
         }
 
-        return ['latitude' => (float) $latitude, 'longitude' => (float) $longitude, 'libelle' => (string) ($venue['properties']['label'] ?? $address)];
+        return ['latitude' => (float) $latitude, 'longitude' => (float) $longitude, 'label' => (string) ($venue['properties']['label'] ?? $address)];
     }
 }

@@ -93,10 +93,10 @@ final class Invitations
         // Dans la langue de la personne invitée, pas dans celle du responsable.
         $language = InLanguage::of($person);
         $variables = [
-            'prenom' => null === $person ? null : $person->getFirstName(),
-            'invite_par' => $invitedBy,
-            'lien' => $this->urls->generate('invitation', ['_locale' => $language, 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
-            'langue' => $language,
+            'first_name' => null === $person ? null : $person->getFirstName(),
+            'invited_by' => $invitedBy,
+            'link' => $this->urls->generate('invitation', ['_locale' => $language, 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
+            'language' => $language,
         ];
         $this->mailer->send($this->inLanguage->run($language, fn () => (new Email())
             ->to($email)

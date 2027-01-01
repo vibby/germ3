@@ -38,7 +38,7 @@ final class FillController extends AbstractController
             foreach ($peopleList as $p) {
                 $byId[$p->getId()] = $p;
             }
-            $input = $request->request->all('choix');
+            $input = $request->request->all('choice');
             $choices = $toWrite = [];
             foreach ($proposal->freeSlots($quarter, $today) as $date => $byDuty) {
                 foreach ($dutyList as $duty) {
@@ -59,7 +59,7 @@ final class FillController extends AbstractController
                     $result['ignorees'] > 0 ? t('%n% left aside: the cell was filled in the meantime, contains other text, or does not exist in the Sheet.', ['%n%' => $result['ignorees']]) : null,
                 ));
 
-                return $this->redirectToRoute('schedule', ['trimestre' => $quarter->getId()]);
+                return $this->redirectToRoute('schedule', ['quarter' => $quarter->getId()]);
             } catch (\Throwable $e) {
                 // On garde les choix à l'écran.
                 $error = t('The Google Sheet could not be filled: %erreur%', ['%erreur%' => Translatable::of($e)]);
@@ -99,15 +99,15 @@ final class FillController extends AbstractController
         }
 
         return $this->render('fill/preview.html.twig', [
-            'trimestre' => $quarter,
-            'postes' => $dutyList,
-            'personnes' => $peopleList,
-            'choix' => $choices,
+            'quarter' => $quarter,
+            'duties' => $dutyList,
+            'people' => $peopleList,
+            'choice' => $choices,
             'dates' => $dates,
-            'deja' => $alreadyPlaced,
+            'already' => $alreadyPlaced,
             'total' => $total,
-            'manque' => $lacking,
-            'erreur' => $error,
+            'lacking' => $lacking,
+            'error' => $error,
         ], new Response(status: null === $error ? 200 : 502));
     }
 }

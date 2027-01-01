@@ -2,7 +2,7 @@
 
 {% block title %}{{ 'Link expired'|trans }} · germ{% endblock %}
 
-{% block bandeau %}
+{% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'This link no longer works'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'It has expired, been replaced, or the address is incomplete.'|trans }} {% if compte|default(false) %}{{ 'Write a message to the schedule assistant (WhatsApp or Telegram): it will send you a new link.'|trans }}{% else %}{{ 'Ask your schedule coordinator for a new link.'|trans }}{% endif %}</p>
+    <p class="u-font--primary--m">{{ 'It has expired, been replaced, or the address is incomplete.'|trans }} {% if account|default(false) %}{{ 'Write a message to the schedule assistant (WhatsApp or Telegram): it will send you a new link.'|trans }}{% else %}{{ 'Ask your schedule coordinator for a new link.'|trans }}{% endif %}</p>
 {% endblock %}

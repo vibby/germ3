@@ -167,7 +167,7 @@ final class RemplissageTest extends WebTestCase
             $crawler = $this->client->request('GET', '/planning');
             $this->client->request('POST', $crawler->filter('#relier-sheet form')->attr('action'), [
                 '_token' => $crawler->filter('#relier-sheet input[name="_token"]')->attr('value'),
-                'adresse' => $address,
+                'address' => $address,
             ]);
 
             return $this->client->followRedirect();
@@ -206,8 +206,8 @@ final class RemplissageTest extends WebTestCase
         $form = $this->client->request('GET', '/remplissage/'.$this->quarter->getId())->selectButton('Écrire dans le Google Sheet')->form();
         // Le 2 : personne au diaporama. Le 9 : un prénom composé, seul dans la case.
         foreach (['2027-01-02' => 'OLGA', '2027-01-09' => 'JEAN PAUL'] as $date => $name) {
-            $form["choix[$date][$slideshow][0]"]->setValue('');
-            $form["choix[$date][$video][0]"]->setValue($find(\App\Entity\Person::class, ['name' => $name]));
+            $form["choice[$date][$slideshow][0]"]->setValue('');
+            $form["choice[$date][$video][0]"]->setValue($find(\App\Entity\Person::class, ['name' => $name]));
         }
         $this->client->submit($form);
 

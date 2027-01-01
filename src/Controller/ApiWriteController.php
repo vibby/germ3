@@ -264,7 +264,7 @@ final class ApiWriteController extends AbstractController
             } else {
                 // Locator reads the page form's keys.
                 $input += ['street' => '', 'postcode' => '', 'town' => ''];
-                $address = array_map(fn ($v) => trim((string) $v), ['rue' => $input['street'], 'code_postal' => $input['postcode'], 'commune' => $input['town']]);
+                $address = array_map(fn ($v) => trim((string) $v), ['street' => $input['street'], 'postcode' => $input['postcode'], 'town' => $input['town']]);
                 $problem = $this->locator->complete($address);
                 if (null !== $message = $problem['message'] ?? Locator::error($address)) {
                     $errors['address'] = Translatable::inEnglish($message);

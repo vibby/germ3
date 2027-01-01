@@ -80,15 +80,15 @@ final class DepartementTest extends WebTestCase
         self::connect($this->client);
         $crawler = $this->client->request('GET', '/postes');
         self::assertSelectorTextContains('section[aria-labelledby="departements"]', 'Un responsable rattaché à un département');
-        $this->client->submit($crawler->selectButton('Ajouter un département')->form(['nom' => '  Son   et vidéo ']));
+        $this->client->submit($crawler->selectButton('Ajouter un département')->form(['name' => '  Son   et vidéo ']));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', '« Son et vidéo » est créé');
         // Un doublon, même sans accents ni majuscules, est refusé.
-        $this->client->submit($crawler->selectButton('Ajouter un département')->form(['nom' => 'SON ET VIDEO']));
+        $this->client->submit($crawler->selectButton('Ajouter un département')->form(['name' => 'SON ET VIDEO']));
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'existe déjà');
         self::assertSame(1, $this->em->getRepository(\App\Entity\Department::class)->count([]));
-        $this->client->submit($crawler->selectButton('Renommer')->form(['nom' => 'Son']));
+        $this->client->submit($crawler->selectButton('Renommer')->form(['name' => 'Son']));
         $this->client->followRedirect();
         $sound = $this->em->getRepository(\App\Entity\Department::class)->findOneBy([]);
         self::assertSame('Son', $sound->getName());
@@ -96,10 +96,10 @@ final class DepartementTest extends WebTestCase
         // Le poste sonorisation rejoint le département.
         $soundDuty = $this->duties['sonorisation'];
         $crawler = $this->client->request('GET', '/postes/'.$soundDuty->getId());
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['departement' => (string) $sound->getId()]));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => (string) $sound->getId()]));
         $crawler = $this->client->followRedirect();
         self::assertSame($sound->getId(), $this->em->find(\App\Entity\Duty::class, $soundDuty->getId())->getDepartment()?->getId());
-        self::assertSelectorTextContains('[data-departement="'.$sound->getId().'"]', 'Sonorisation');
+        self::assertSelectorTextContains('[data-department="'.$sound->getId().'"]', 'Sonorisation');
 
         // Iris, déjà admin, en devient responsable, depuis sa fiche.
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
@@ -108,7 +108,7 @@ final class DepartementTest extends WebTestCase
         $iris->setPassword('empreinte-de-test');
         $this->em->flush();
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['departement' => (string) $sound->getId()]));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => (string) $sound->getId()]));
         $this->client->followRedirect();
         $this->em->clear();
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
@@ -117,19 +117,19 @@ final class DepartementTest extends WebTestCase
 
         // Supprimer le département ferait d'Iris une super admin : refusé.
         $crawler = $this->client->request('GET', '/postes');
-        self::assertSelectorTextContains('[data-departement="'.$sound->getId().'"]', 'Iris');
-        $this->client->submit($crawler->filter('[data-departement="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
+        self::assertSelectorTextContains('[data-department="'.$sound->getId().'"]', 'Iris');
+        $this->client->submit($crawler->filter('[data-department="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'a encore 1 responsable(s)');
         self::assertSame(1, $this->em->getRepository(\App\Entity\Department::class)->count([]));
 
         // Sans responsable, il se supprime ; ses postes n'ont plus de département.
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['departement' => '0']));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['department' => '0']));
         $this->em->clear();
         self::assertTrue($this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS'])->isSuperAdmin());
         $crawler = $this->client->request('GET', '/postes');
-        $this->client->submit($crawler->filter('[data-departement="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
+        $this->client->submit($crawler->filter('[data-department="'.$sound->getId().'"]')->selectButton('Supprimer')->form());
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'est supprimé');
         $this->em->clear();
@@ -166,9 +166,9 @@ final class DepartementTest extends WebTestCase
         // Même une saisie forgée pour un autre poste n'écrit que les siens.
         $form = $crawler->selectButton('Écrire dans le Google Sheet')->form();
         $values = $form->getPhpValues();
-        $date = array_key_first($values['choix']);
+        $date = array_key_first($values['choice']);
         $felix = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'FÉLIX']);
-        $values['choix'][$date][$this->duties['diaporama']->getId()][0] = (string) $felix->getId();
+        $values['choice'][$date][$this->duties['diaporama']->getId()][0] = (string) $felix->getId();
         $this->client->request('POST', $form->getUri(), $values);
         $this->client->followRedirect();
         $this->em->clear();

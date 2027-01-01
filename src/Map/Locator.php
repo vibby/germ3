@@ -32,8 +32,8 @@ final class Locator
      */
     public function complete(array &$input, bool $informal = false): ?array
     {
-        $postcode = $input['code_postal'];
-        $town = $input['commune'];
+        $postcode = $input['postcode'];
+        $town = $input['town'];
         if (('' === $postcode) === ('' === $town) || mb_strlen($town) > 100) {
             return null;
         }
@@ -42,16 +42,16 @@ final class Locator
             if ('' === $postcode) {
                 $matches = $this->towns->byName($town);
                 if (1 === \count($matches) && 1 === \count($matches[0]['codes_postaux'])) {
-                    $input['code_postal'] = $matches[0]['codes_postaux'][0];
-                    $input['commune'] = $matches[0]['commune'];
+                    $input['postcode'] = $matches[0]['codes_postaux'][0];
+                    $input['town'] = $matches[0]['town'];
 
                     return null;
                 }
 
                 return match (\count($matches)) {
-                    0 => ['champ' => 'commune', 'message' => t($v('The town “%commune%” was not found: check it, or enter the postcode. (formal)', 'The town “%commune%” was not found: check it, or enter the postcode.'), ['%commune%' => $town])],
-                    1 => ['champ' => 'code_postal', 'message' => t($v('Several postcodes for %commune% (%codes%): specify it. (formal)', 'Several postcodes for %commune% (%codes%): specify it.'), ['%commune%' => $matches[0]['commune'], '%codes%' => implode(', ', $matches[0]['codes_postaux'])])],
-                    default => ['champ' => 'code_postal', 'message' => t($v('Several towns are called %commune%: enter the postcode. (formal)', 'Several towns are called %commune%: enter the postcode.'), ['%commune%' => $town])],
+                    0 => ['field' => 'town', 'message' => t($v('The town “%commune%” was not found: check it, or enter the postcode. (formal)', 'The town “%commune%” was not found: check it, or enter the postcode.'), ['%commune%' => $town])],
+                    1 => ['field' => 'postcode', 'message' => t($v('Several postcodes for %commune% (%codes%): specify it. (formal)', 'Several postcodes for %commune% (%codes%): specify it.'), ['%commune%' => $matches[0]['town'], '%codes%' => implode(', ', $matches[0]['codes_postaux'])])],
+                    default => ['field' => 'postcode', 'message' => t($v('Several towns are called %commune%: enter the postcode. (formal)', 'Several towns are called %commune%: enter the postcode.'), ['%commune%' => $town])],
                 };
             }
             // Un code postal étranger n'a rien à chercher en France.
@@ -63,30 +63,30 @@ final class Locator
             return null;
         }
         if (1 === \count($names)) {
-            $input['commune'] = $names[0];
+            $input['town'] = $names[0];
 
             return null;
         }
 
         return [] === $names
-            ? ['champ' => 'code_postal', 'message' => t($v('No town has the postcode %code%: check it, or enter the town. (formal)', 'No town has the postcode %code%: check it, or enter the town.'), ['%code%' => $postcode])]
-            : ['champ' => 'commune', 'message' => t($v('Several towns have the postcode %code% (%communes%): specify it. (formal)', 'Several towns have the postcode %code% (%communes%): specify it.'), ['%code%' => $postcode, '%communes%' => implode(', ', $names)])];
+            ? ['field' => 'postcode', 'message' => t($v('No town has the postcode %code%: check it, or enter the town. (formal)', 'No town has the postcode %code%: check it, or enter the town.'), ['%code%' => $postcode])]
+            : ['field' => 'town', 'message' => t($v('Several towns have the postcode %code% (%communes%): specify it. (formal)', 'Several towns have the postcode %code% (%communes%): specify it.'), ['%code%' => $postcode, '%communes%' => implode(', ', $names)])];
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
     public static function input(Request $request): array
     {
         return [
-            'rue' => trim((string) $request->request->get('rue')),
-            'code_postal' => trim((string) $request->request->get('code_postal')),
-            'commune' => trim((string) $request->request->get('commune')),
+            'street' => trim((string) $request->request->get('street')),
+            'postcode' => trim((string) $request->request->get('postcode')),
+            'town' => trim((string) $request->request->get('town')),
         ];
     }
 
     /** @return array{rue: string, code_postal: string, commune: string} */
     public static function fromPerson(?\App\Entity\Person $person): array
     {
-        return ['rue' => $person?->getStreet() ?? '', 'code_postal' => $person?->getPostcode() ?? '', 'commune' => $person?->getTown() ?? ''];
+        return ['street' => $person?->getStreet() ?? '', 'postcode' => $person?->getPostcode() ?? '', 'town' => $person?->getTown() ?? ''];
     }
 
     /**
@@ -96,10 +96,10 @@ final class Locator
     public static function error(array $input, bool $informal = false): ?string
     {
         return match (true) {
-            mb_strlen($input['rue']) > 200 => 'Number and street are at most 200 characters.',
-            mb_strlen($input['commune']) > 100 => 'The town is at most 100 characters.',
-            '' !== $input['code_postal'] && !preg_match('/^[0-9A-Za-z][0-9A-Za-z -]{1,9}$/', $input['code_postal']) => 'This postcode is not valid (for example 44000).',
-            '' !== $input['rue'] && ('' === $input['commune'] || '' === $input['code_postal']) => $informal ? 'With the street, also enter the postcode and the town.' : 'With the street, also enter the postcode and the town. (formal)',
+            mb_strlen($input['street']) > 200 => 'Number and street are at most 200 characters.',
+            mb_strlen($input['town']) > 100 => 'The town is at most 100 characters.',
+            '' !== $input['postcode'] && !preg_match('/^[0-9A-Za-z][0-9A-Za-z -]{1,9}$/', $input['postcode']) => 'This postcode is not valid (for example 44000).',
+            '' !== $input['street'] && ('' === $input['town'] || '' === $input['postcode']) => $informal ? 'With the street, also enter the postcode and the town.' : 'With the street, also enter the postcode and the town. (formal)',
             default => null,
         };
     }
@@ -120,7 +120,7 @@ final class Locator
     public function locate(\App\Entity\Person $person, array $input, ?array $gps = null, bool $withGps = false): ?array
     {
         $before = [$person->getAddress(), $person->getLatitude(), $person->getLongitude()];
-        $person->setAddress($input['rue'], $input['code_postal'], $input['commune']);
+        $person->setAddress($input['street'], $input['postcode'], $input['town']);
         $newAddress = $person->getAddress() !== $before[0];
         if (null !== $gps) {
             $unchanged = null !== $before[1] && round($gps[0], 6) === $before[1] && round($gps[1], 6) === $before[2];
@@ -148,7 +148,7 @@ final class Locator
         if (\is_array($found)) {
             $person->locate($found['latitude'], $found['longitude']);
 
-            return ['success', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $found['libelle']])];
+            return ['success', t('GPS coordinates found for “%adresse%”.', ['%adresse%' => $found['label']])];
         }
         $person->locate(null, null);
 

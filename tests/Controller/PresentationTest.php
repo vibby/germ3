@@ -38,7 +38,7 @@ final class PresentationTest extends WebTestCase
         self::assertCount(6, $crawler->filter('#parcours .g-steps li'));
         self::assertSame('#rejoindre', $crawler->selectLink('Recevoir les messages du planning')->attr('href'));
         $steps = json_decode($crawler->filter('#parcours')->attr('data-demo-steps-value'), true);
-        $texts = implode(' ', array_column(array_merge(...array_column($steps, 'actions')), 'texte'));
+        $texts = implode(' ', array_column(array_merge(...array_column($steps, 'actions')), 'text'));
         self::assertStringContainsString('Petit rappel : tu es au planning du samedi 16 janv. pour sonorisation.', $texts);
         self::assertStringNotContainsString('..', $texts);
         foreach (array_merge(...array_column($steps, 'actions')) as $action) {

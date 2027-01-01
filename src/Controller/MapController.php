@@ -13,6 +13,6 @@ final class MapController extends AbstractController
     #[Route(['fr' => '/carte', 'en' => '/en/map', 'de' => '/de/karte', 'es' => '/es/mapa', 'pt' => '/pt/mapa'], name: 'map', methods: ['GET'])]
     public function map(Request $request): RedirectResponse
     {
-        return $this->redirectToRoute('people', array_filter(['vue' => 'carte', 'personne' => $request->query->getString('personne')]), 301);
+        return $this->redirectToRoute('people', array_filter(['view' => 'map', 'person' => $request->query->getString('person')]), 301);
     }
 }

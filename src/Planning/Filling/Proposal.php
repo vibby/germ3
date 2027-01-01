@@ -61,7 +61,7 @@ final class Proposal
                 if ($date < $today->format('Y-m-d')) {
                     continue;
                 }
-                $rest = $duty->getPlaces() - ($taken[$date.'/'.$duty->getId()] ?? 0);
+                $rest = $duty->getSlots() - ($taken[$date.'/'.$duty->getId()] ?? 0);
                 if ($rest > 0) {
                     $free[$date][$duty->getId()] = $rest;
                 }

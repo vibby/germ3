@@ -214,7 +214,7 @@ final class Replies
                     $reached += $this->replacements->request($slot);
                 } catch (\Throwable $e) {
                     // La réception du message ne doit pas échouer.
-                    $this->logger->warning('Demande de remplacement non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
+                    $this->logger->warning('Demande de remplacement non envoyée : {erreur}', ['error' => $e->getMessage()]);
                 }
             }
         }

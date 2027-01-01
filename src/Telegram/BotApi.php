@@ -39,7 +39,7 @@ final class BotApi implements TelegramClient
         $parameters = ['chat_id' => $chat, 'text' => $text, 'link_preview_options' => ['is_disabled' => true]];
         if ([] !== $buttons) {
             $parameters['reply_markup'] = ['inline_keyboard' => array_map(
-                static fn (array $b) => [isset($b['adresse']) ? ['text' => $b['texte'], 'url' => $b['adresse']] : ['text' => $b['texte'], 'callback_data' => $b['reponse'] ?? '']],
+                static fn (array $b) => [isset($b['address']) ? ['text' => $b['text'], 'url' => $b['address']] : ['text' => $b['text'], 'callback_data' => $b['response'] ?? '']],
                 $buttons,
             )];
         }

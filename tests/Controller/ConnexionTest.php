@@ -37,7 +37,7 @@ final class ConnexionTest extends WebTestCase
     private function logIn(string $identifier, string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
-        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => $identifier, 'mot_de_passe' => $password]));
+        $this->client->submit($crawler->selectButton('Se connecter')->form(['username' => $identifier, 'password' => $password]));
     }
 
     /** Un admin ouvre la fiche d'Iris et l'enregistre. */
@@ -65,9 +65,9 @@ final class ConnexionTest extends WebTestCase
         // La fiche ne fait pas entrer au groupe admin, et ne donne pas de mot de passe : c'est l'invitation.
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         $crawler = $this->client->request('GET', '/personnes/'.$iris->getId());
-        self::assertCount(0, $crawler->filter('input[name="mot_de_passe"], input[name="admin"]'));
+        self::assertCount(0, $crawler->filter('input[name="password"], input[name="admin"]'));
         self::assertSelectorTextContains('section[aria-labelledby="acces"]', 'Inviter comme responsable');
-        $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'prenom' => 'Iris', 'nom_de_famille' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'mot_de_passe' => self::MOT_DE_PASSE]);
+        $this->client->request('POST', '/personnes/'.$iris->getId(), ['_token' => $crawler->filter('input[name="_token"]')->attr('value'), 'first_name' => 'Iris', 'last_name' => 'Test', 'admin' => '1', 'email' => 'iris@example.org', 'password' => self::MOT_DE_PASSE]);
         $this->em->clear();
         $iris = $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
         self::assertFalse($iris->isAdmin(), 'Une saisie forgée ne fait pas entrer au groupe.');
@@ -97,7 +97,7 @@ final class ConnexionTest extends WebTestCase
         $this->client->followRedirect();
         self::assertResponseStatusCodeSame(401);
         self::assertSelectorTextContains('[role=alert]', 'E-mail ou mot de passe incorrect');
-        self::assertInputValueSame('identifiant', 'iris@example.org');
+        self::assertInputValueSame('username', 'iris@example.org');
 
         $this->logIn('IRIS@example.org', self::MOT_DE_PASSE);
         self::assertResponseRedirects('/planning');

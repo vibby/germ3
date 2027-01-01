@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ langue|default('fr') }}">
+<html lang="{{ language|default('fr') }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
-    <p>{{ (prenom ? 'Hello %prenom%,' : 'Hello,')|trans({'%prenom%': prenom}) }}</p>
-    <p>{{ '%qui% invites you to manage the schedule in germ.'|trans({'%qui%': invite_par}) }}</p>
-    <p><a href="{{ lien }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">{{ 'Create my account'|trans }}</a></p>
+    <p>{{ (first_name ? 'Hello %prenom%,' : 'Hello,')|trans({'%prenom%': first_name}) }}</p>
+    <p>{{ '%qui% invites you to manage the schedule in germ.'|trans({'%qui%': invited_by}) }}</p>
+    <p><a href="{{ link }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">{{ 'Create my account'|trans }}</a></p>
     <p style="color:#555;font-size:14px">{{ 'This link is for you alone, works only once and stays valid for 24 hours. If you were not expecting this invitation, ignore this e-mail.'|trans }}</p>
 </body>
 </html>

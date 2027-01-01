@@ -140,7 +140,7 @@ final class Synchronizer
         }
 
         $group = self::group($duty, $duties);
-        $rows = Text::bySlot($text, array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getPlaces(), $group)));
+        $rows = Text::bySlot($text, array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getSlots(), $group)));
         $rows[$index] = $replacement->getName();
         $newText = Text::join($rows);
 
@@ -194,14 +194,14 @@ final class Synchronizer
                 foreach ($group as $r) {
                     $names = array_values(array_filter(self::dutyNames($text, $r, $duties), static fn (?string $n) => null !== $n));
                     foreach ($byDuty[$r->getId()] ?? [] as $person) {
-                        if (\count($names) >= $r->getPlaces() || \in_array($person->getName(), array_map([Text::class, 'name'], $names), true)) {
+                        if (\count($names) >= $r->getSlots() || \in_array($person->getName(), array_map([Text::class, 'name'], $names), true)) {
                             ++$ignored;
                             continue;
                         }
                         $additions[] = [$r, $date, \count(array_filter($names, [Text::class, 'isPerson'])), $person];
                         $names[] = $person->getName();
                     }
-                    array_push($box, ...array_pad($names, $r->getPlaces(), null));
+                    array_push($box, ...array_pad($names, $r->getSlots(), null));
                 }
                 if ([] === $additions) {
                     continue;
@@ -256,7 +256,7 @@ final class Synchronizer
                 $names = array_map(fn (\App\Entity\Assignment $a) => Text::name($a->getNameInSheet()), $slots);
                 $position = [] === $slots ? 0 : max(array_map(fn (\App\Entity\Assignment $a) => $a->getPosition(), $slots)) + 1;
                 foreach ($people as $person) {
-                    if (\count($names) >= $duty->getPlaces() || \in_array($person->getName(), $names, true)) {
+                    if (\count($names) >= $duty->getSlots() || \in_array($person->getName(), $names, true)) {
                         ++$ignored;
                         continue;
                     }
@@ -307,11 +307,11 @@ final class Synchronizer
             if ($other === $duty) {
                 break;
             }
-            $start += $other->getPlaces();
+            $start += $other->getSlots();
         }
-        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getPlaces(), $group));
+        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getSlots(), $group));
 
-        return \array_slice(Text::bySlot($text, $total), $start, $duty === end($group) ? null : $duty->getPlaces(), true);
+        return \array_slice(Text::bySlot($text, $total), $start, $duty === end($group) ? null : $duty->getSlots(), true);
     }
 
     /**
@@ -327,7 +327,7 @@ final class Synchronizer
     private function dutyCells(string $text, \App\Entity\Duty $duty, array $duties): array
     {
         $group = self::group($duty, $duties);
-        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getPlaces(), $group));
+        $total = array_sum(array_map(fn (\App\Entity\Duty $r) => $r->getSlots(), $group));
         $parts = array_values(array_filter(Text::bySlot($text, $total), static fn (?string $m) => null !== $m));
         if (\count($parts) > $total && [] !== array_filter($parts, fn (string $m) => null === $this->findPerson($m) && $this->notes->isNote($m))) {
             return [0 => [Text::note($text), true]];

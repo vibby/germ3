@@ -142,6 +142,6 @@ final class WhatsappChannel implements MessageChannel
     {
         $address = $this->urls->generate('availability', ['_locale' => 'fr', 'token' => 'JETON'], UrlGeneratorInterface::ABSOLUTE_URL);
 
-        return ['texte' => LinkSending::BUTTON, 'adresse' => str_replace('JETON', '{{1}}', $address), 'exemple' => str_replace('JETON', 'exemple', $address)];
+        return ['text' => LinkSending::BUTTON, 'address' => str_replace('JETON', '{{1}}', $address), 'exemple' => str_replace('JETON', 'exemple', $address)];
     }
 }

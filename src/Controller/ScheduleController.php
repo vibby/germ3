@@ -30,8 +30,8 @@ final class ScheduleController extends AbstractController
     public function home(Request $request, \App\Repository\QuarterRepository $quarters, \App\Repository\AssignmentRepository $assignments, \App\Repository\AlertRepository $alerts, \App\Repository\DutyRepository $duties, QuarterGenerator $generator, ClockInterface $clock, UnknownNames $unknown, MissingDuties $missing, Proposal $proposal, \App\Repository\PersonRepository $people, \App\Google\GoogleAuthorization $google, Scope $scope, TranslatorInterface $translator): Response
     {
         $super = $scope->isSuperAdmin();
-        $quarter = $request->query->has('trimestre')
-            ? $quarters->find($request->query->getInt('trimestre'))
+        $quarter = $request->query->has('quarter')
+            ? $quarters->find($request->query->getInt('quarter'))
             : $quarters->findOneBy([], ['id' => 'DESC']);
 
         $today = $clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
@@ -53,39 +53,39 @@ final class ScheduleController extends AbstractController
                 }
                 // Une semaine : ses événements, chacun avec ses postes et leurs places.
                 $events = [];
-                $tally = ['places' => 0, 'confirme' => 0, 'attente' => 0, 'vide' => 0];
+                $tally = ['slots' => 0, 'confirmed' => 0, 'waiting' => 0, 'empty' => 0];
                 foreach ($dutyList as $duty) {
                     $event = $duty->getEvent();
                     $day = $duty->dateForSaturday($date);
-                    $events[$event->getId()] ??= ['evenement' => $event, 'date' => Synchronizer::readableDate($day, $request->getLocale()), 'postes' => []];
+                    $events[$event->getId()] ??= ['event' => $event, 'date' => Synchronizer::readableDate($day, $request->getLocale()), 'duties' => []];
                     $boxes = [];
-                    for ($p = 0; $p < $duty->getPlaces(); ++$p) {
+                    for ($p = 0; $p < $duty->getSlots(); ++$p) {
                         $a = $slots[$day][$duty->getKey()][$p] ?? null;
                         $boxes[] = $a;
                         // Une note (« Baptême »…) n'est pas une place à tenir.
                         if (true === $a?->isNote()) {
                             continue;
                         }
-                        ++$tally['places'];
+                        ++$tally['slots'];
                         match (true) {
-                            null === $a?->getPerson() || Status::Refused === $a->getStatus() => ++$tally['vide'],
-                            Status::Confirmed === $a->getStatus() => ++$tally['confirme'],
-                            default => ++$tally['attente'],
+                            null === $a?->getPerson() || Status::Refused === $a->getStatus() => ++$tally['empty'],
+                            Status::Confirmed === $a->getStatus() => ++$tally['confirmed'],
+                            default => ++$tally['waiting'],
                         };
                     }
-                    $events[$event->getId()]['postes'][] = ['poste' => $duty, 'places' => $boxes];
+                    $events[$event->getId()]['duties'][] = ['duty' => $duty, 'slots' => $boxes];
                 }
                 // La semaine en cours (jusqu'au vendredi qui suit son samedi), ou sinon la prochaine, est ouverte.
                 $toOpen = !$open && $date >= $today->modify('-6 days')->format('Y-m-d');
                 $open = $open || $toOpen;
                 $rows[] = [
                     'date' => Synchronizer::readableDate($date, $request->getLocale()),
-                    'semaine' => self::week($date, $request->getLocale(), $translator),
-                    'jour' => $date,
-                    'a_venir' => $date >= $today->format('Y-m-d'),
-                    'ouverte' => $toOpen,
-                    'compte' => $tally,
-                    'evenements' => array_values($events),
+                    'week' => self::week($date, $request->getLocale(), $translator),
+                    'day' => $date,
+                    'upcoming' => $date >= $today->format('Y-m-d'),
+                    'open' => $toOpen,
+                    'account' => $tally,
+                    'events' => array_values($events),
                 ];
             }
         }
@@ -93,22 +93,22 @@ final class ScheduleController extends AbstractController
         $following = null === $quarter ? null : $generator->nextPeriod($quarter);
 
         return $this->render('schedule/home.html.twig', [
-            'trimestre' => $quarter,
-            'postes' => $dutyList,
-            'suivant' => $following,
-            'suivant_proche' => $following?->isNear($today) ?? false,
-            'suivant_existe' => null === $quarter ? null : $generator->alreadyGenerated($quarter),
-            'lignes' => $rows,
-            'selecteur_pret' => null !== $quarter && !$quarter->isLinked() && $google->pickerReady(),
-            'passees' => $pastOnes,
+            'quarter' => $quarter,
+            'duties' => $dutyList,
+            'following' => $following,
+            'following_near' => $following?->isNear($today) ?? false,
+            'following_exists' => null === $quarter ? null : $generator->alreadyGenerated($quarter),
+            'rows' => $rows,
+            'picker_ready' => null !== $quarter && !$quarter->isLinked() && $google->pickerReady(),
+            'past_ones' => $pastOnes,
             // Reconnaître un nom, donner un rôle : des fiches de personnes, donc pour un super admin.
-            'inconnus' => null === $quarter || !$super ? [] : $unknown->of($quarter),
-            'manquants' => null === $quarter || !$super ? [] : $missing->of($quarter),
-            'a_remplir' => null !== $quarter && self::remainingToFill($proposal->freeSlots($quarter, $today), $dutyList),
-            'personnes' => $super ? $people->findBy([], ['name' => 'ASC']) : [],
-            'alertes' => null === $quarter ? [] : $scope->alerts($alerts->findBy(['quarter' => $quarter, 'handledAt' => null], ['id' => 'DESC'])),
+            'unknowns' => null === $quarter || !$super ? [] : $unknown->of($quarter),
+            'missing' => null === $quarter || !$super ? [] : $missing->of($quarter),
+            'to_fill' => null !== $quarter && self::remainingToFill($proposal->freeSlots($quarter, $today), $dutyList),
+            'people' => $super ? $people->findBy([], ['name' => 'ASC']) : [],
+            'alerts' => null === $quarter ? [] : $scope->alerts($alerts->findBy(['quarter' => $quarter, 'handledAt' => null], ['id' => 'DESC'])),
             'super' => $super,
-            'departement' => $scope->department(),
+            'department' => $scope->department(),
         ]);
     }
 
@@ -121,7 +121,7 @@ final class ScheduleController extends AbstractController
         $alert->handle();
         $em->flush();
 
-        return $this->redirectToRoute('schedule', ['trimestre' => $alert->getQuarter()?->getId()]);
+        return $this->redirectToRoute('schedule', ['quarter' => $alert->getQuarter()?->getId()]);
     }
 
     /**

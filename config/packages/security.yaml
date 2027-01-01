@@ -42,8 +42,8 @@ security:
                 check_path: login
                 enable_csrf: true
                 default_target_path: schedule
-                username_parameter: identifiant
-                password_parameter: mot_de_passe
+                username_parameter: username
+                password_parameter: password
             logout:
                 path: logout
                 target: home

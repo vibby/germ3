@@ -20,7 +20,7 @@ final class ConfidentialiteTest extends WebTestCase
     use Connexion;
     use ClockSensitiveTrait;
 
-    private const SAISIE = ['responsable' => 'Association Exemple', 'email' => 'contact@example.org', 'adresse' => '1 rue de l’Exemple, 44000 Nantes'];
+    private const SAISIE = ['coordinator' => 'Association Exemple', 'email' => 'contact@example.org', 'address' => '1 rue de l’Exemple, 44000 Nantes'];
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -70,7 +70,7 @@ final class ConfidentialiteTest extends WebTestCase
 
     public function testMentionsLegalesUneFoisToutSaisi(): void
     {
-        $notices = ['directeur' => 'Dominique Exemple', 'hebergeur' => 'Hébergeur Exemple', 'hebergeur_adresse' => '2 rue de l’Hébergeur, 75000 Paris', 'hebergeur_telephone' => '01 00 00 00 00'];
+        $notices = ['director' => 'Dominique Exemple', 'host' => 'Hébergeur Exemple', 'host_address' => '2 rue de l’Hébergeur, 75000 Paris', 'host_phone' => '01 00 00 00 00'];
         self::connect($this->client);
         $this->client->request('GET', '/parametres');
         self::assertSelectorTextContains('#confidentialite', 'Informations légales');
@@ -100,7 +100,7 @@ final class ConfidentialiteTest extends WebTestCase
         $this->client->request('GET', '/parametres');
         $this->client->submitForm('Enregistrer les coordonnées', self::SAISIE);
         $this->client->request('GET', '/parametres');
-        $this->client->submitForm('Enregistrer les mentions légales', ['directeur' => 'Dominique Exemple', 'hebergeur' => '', 'hebergeur_adresse' => 'x', 'hebergeur_telephone' => 'x']);
+        $this->client->submitForm('Enregistrer les mentions légales', ['director' => 'Dominique Exemple', 'host' => '', 'host_address' => 'x', 'host_phone' => 'x']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('body', 'Indiquez le directeur de la publication');
         $this->client->request('GET', '/mentions-legales');

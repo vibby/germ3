@@ -6,29 +6,29 @@
 <div class="g-page">
     <twig:PageHeader title="API access tokens" intro="A token lets a script or an application read the schedule with your rights, in JSON, without your password. A write token can also fill in the schedule and edit records." />
 
-    {% if sans_fiche %}
+    {% if without_record %}
         <twig:Alert type="info" class="g-narrow">{{ 'The emergency account has no tokens: log in with your own coordinator account.'|trans }}</twig:Alert>
     {% else %}
-        {% if nouveau %}
+        {% if new %}
             <twig:Alert type="success" class="g-narrow" id="nouveau-jeton" title="Token created: copy it now">
-                <p><code class="g-token">{{ nouveau }}</code></p>
+                <p><code class="g-token">{{ new }}</code></p>
                 <p>{{ 'It will not be shown again. Keep it like a password; if it is lost or leaked, revoke it and create another.'|trans }}</p>
             </twig:Alert>
         {% endif %}
-        {% if erreur %}<twig:Alert type="error" class="g-narrow">{{ erreur|trans }}</twig:Alert>{% endif %}
+        {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
         <twig:Section id="jetons" title="Your tokens">
-            {% if jetons is empty %}
+            {% if tokens is empty %}
                 <p class="g-help">{{ 'No tokens yet.'|trans }}</p>
             {% else %}
                 <ul class="g-list">
-                    {% for j in jetons %}
-                        <li class="g-list__item g-list__item--row" data-jeton>
+                    {% for j in tokens %}
+                        <li class="g-list__item g-list__item--row" data-token>
                             <span>
                                 <strong>{{ j.name }}</strong> <span class="u-color--gray">· …{{ j.ending }}</span>
                                 {% if j.canWrite %} <twig:Badge tone="warning">{{ 'read and write'|trans }}</twig:Badge>{% else %} <twig:Badge>{{ 'read only'|trans }}</twig:Badge>{% endif %}
-                                {% if not j.isValid(maintenant) %} <twig:Badge tone="empty">{{ 'expired'|trans }}</twig:Badge>{% endif %}
-                                <br><span class="g-help">{{ (j.isValid(maintenant) ? 'Created on %cree%, valid until %fin%' : 'Created on %cree%, was valid until %fin%')|trans({'%cree%': j.createdAt|date('d/m/Y', 'Europe/Paris'), '%fin%': j.expiresAt|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.usedAt ? 'used on %date%'|trans({'%date%': j.usedAt|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'never used'|trans }}</span>
+                                {% if not j.isValid(now) %} <twig:Badge tone="empty">{{ 'expired'|trans }}</twig:Badge>{% endif %}
+                                <br><span class="g-help">{{ (j.isValid(now) ? 'Created on %cree%, valid until %fin%' : 'Created on %cree%, was valid until %fin%')|trans({'%cree%': j.createdAt|date('d/m/Y', 'Europe/Paris'), '%fin%': j.expiresAt|date('d/m/Y', 'Europe/Paris')}) }} · {{ j.usedAt ? 'used on %date%'|trans({'%date%': j.usedAt|date('d/m/Y, H:i'|trans, 'Europe/Paris')}) : 'never used'|trans }}</span>
                             </span>
                             <twig:Form :action="path('api_token_revoke', {id: j.id})" :token="'revoquer_jeton_' ~ j.id">
                                 <twig:Alps:Button variant="secondary" small :confirm="'Revoke the token “%nom%”? Whatever uses it will lose access.'|trans({'%nom%': j.name})">{{ 'Revoke'|trans }}</twig:Alps:Button>
@@ -42,13 +42,13 @@
         <twig:Section id="nouveau" title="Create a token">
             <form method="post" class="g-stack">
                 <input type="hidden" name="_token" value="{{ csrf_token('jeton_api') }}">
-                <twig:Field label="Name" name="nom" :value="saisie.nom" required maxlength="100" autocomplete="off" help="What it will be used for: “Dashboard”, “Sound team script”…" />
-                <twig:Field label="Valid" name="duree">
-                    <select name="duree" id="champ-duree">
-                        {% for jours, libelle in durees %}<option value="{{ jours }}" {{ saisie.duree == jours ? 'selected' }}>{{ libelle }}</option>{% endfor %}
+                <twig:Field label="Name" name="name" :value="input.name" required maxlength="100" autocomplete="off" help="What it will be used for: “Dashboard”, “Sound team script”…" />
+                <twig:Field label="Valid" name="duration">
+                    <select name="duration" id="field-duration">
+                        {% for days, label in durations %}<option value="{{ days }}" {{ input.duration == days ? 'selected' }}>{{ label }}</option>{% endfor %}
                     </select>
                 </twig:Field>
-                <label class="g-choice"><input type="checkbox" name="ecriture" value="1" {{ saisie.ecriture ? 'checked' }}> {{ 'Also allow writing: fill in the schedule, confirm or withdraw, request a replacement, edit a record'|trans }}</label>
+                <label class="g-choice"><input type="checkbox" name="write" value="1" {{ input.write ? 'checked' }}> {{ 'Also allow writing: fill in the schedule, confirm or withdraw, request a replacement, edit a record'|trans }}</label>
                 <p class="g-help">{{ 'Without this box, the token can only read. Tick it only for a tool that needs it.'|trans }}</p>
                 <twig:Actions><twig:Alps:Button>{{ 'Create the token'|trans }}</twig:Alps:Button></twig:Actions>
             </form>

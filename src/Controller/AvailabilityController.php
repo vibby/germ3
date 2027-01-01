@@ -43,7 +43,7 @@ final class AvailabilityController extends AbstractController
         if (null === $link) {
             $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
 
-            return $this->protect($this->render('availability/not_found.html.twig', ['coordonnees' => $this->coordinates], new Response('', 404)));
+            return $this->protect($this->render('availability/not_found.html.twig', ['contact' => $this->coordinates], new Response('', 404)));
         }
 
         [$year, $number] = explode('-T', $link->getPeriod());
@@ -53,7 +53,7 @@ final class AvailabilityController extends AbstractController
 
         if ($request->isMethod('POST')) {
             // Un samedi sans choix reste disponible.
-            $choices = $request->request->all('reponse');
+            $choices = $request->request->all('response');
             $state = fn (string $saturday) => \is_string($choices[$saturday] ?? null) ? $choices[$saturday] : \App\Entity\AvailabilityResponse::AVAILABLE;
             $this->availabilities->answer(
                 $person,
@@ -64,22 +64,22 @@ final class AvailabilityController extends AbstractController
             // Déjà placée un samedi devenu indisponible : la place est proposée à d'autres.
             $this->replies->withdrawUnavailable($person, $period);
 
-            return $this->protect($this->redirectToRoute('availability', ['token' => $token, 'enregistre' => 1], Response::HTTP_SEE_OTHER));
+            return $this->protect($this->redirectToRoute('availability', ['token' => $token, 'saved' => 1], Response::HTTP_SEE_OTHER));
         }
 
         $response = $this->availabilities->response($person, $period);
 
         return $this->protect($this->render('availability/page.html.twig', [
-            'coordonnees' => $this->coordinates,
-            'prenom' => $person->getFirstName(),
-            'periode' => $period,
-            'reponse' => $response,
-            'enregistre' => $request->query->has('enregistre'),
-            'expire_le' => $link->getExpiresAt()->modify('-1 day'),
-            'samedis' => array_map(fn (string $saturday) => [
+            'contact' => $this->coordinates,
+            'first_name' => $person->getFirstName(),
+            'period' => $period,
+            'response' => $response,
+            'saved' => $request->query->has('saved'),
+            'expires_at' => $link->getExpiresAt()->modify('-1 day'),
+            'saturdays' => array_map(fn (string $saturday) => [
                 'date' => $saturday,
-                'libelle' => ucfirst(Synchronizer::readableDate($saturday, $request->getLocale())),
-                'etat' => $response?->state($saturday) ?? \App\Entity\AvailabilityResponse::AVAILABLE,
+                'label' => ucfirst(Synchronizer::readableDate($saturday, $request->getLocale())),
+                'state' => $response?->state($saturday) ?? \App\Entity\AvailabilityResponse::AVAILABLE,
             ], $period->saturdays()),
         ]));
     }

@@ -122,7 +122,7 @@ class Duty
         return $this->sheetLabel;
     }
 
-    public function getPlaces(): int
+    public function getSlots(): int
     {
         return $this->slots;
     }

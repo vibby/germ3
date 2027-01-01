@@ -51,13 +51,13 @@ final class TelegramController extends AbstractController
         if (!$this->isCsrfTokenValid('telegram', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        if ($request->request->getBoolean('oublier')) {
+        if ($request->request->getBoolean('forget')) {
             $this->settings->forget();
             $this->addFlash('success', 'The Telegram bot is disconnected from germ.');
 
             return $this->redirectToRoute('settings', ['_fragment' => 'telegram']);
         }
-        $token = trim((string) $request->request->get('jeton')) ?: $this->settings->token();
+        $token = trim((string) $request->request->get('token')) ?: $this->settings->token();
         if ('' === $token) {
             $this->addFlash('error', 'Paste the token given by @BotFather.');
 
@@ -85,7 +85,7 @@ final class TelegramController extends AbstractController
         }
         if (!$this->settings->isConfigured()) {
             $this->addFlash('error', 'First link a Telegram bot in the settings.');
-        } elseif ($request->request->getBoolean('delier')) {
+        } elseif ($request->request->getBoolean('unlink')) {
             $person->unlinkTelegram();
             $em->flush();
             $this->addFlash('success', t('Telegram is no longer linked to %nom%.', ['%nom%' => $person->getFullName()]));

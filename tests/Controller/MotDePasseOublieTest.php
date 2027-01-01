@@ -60,7 +60,7 @@ final class MotDePasseOublieTest extends WebTestCase
     private function logIn(string $password): void
     {
         $crawler = $this->client->request('GET', '/connexion');
-        $this->client->submit($crawler->selectButton('Se connecter')->form(['identifiant' => 'iris@example.org', 'mot_de_passe' => $password]));
+        $this->client->submit($crawler->selectButton('Se connecter')->form(['username' => 'iris@example.org', 'password' => $password]));
     }
 
     public function testChoisirUnNouveauMotDePasse(): void
@@ -79,17 +79,17 @@ final class MotDePasseOublieTest extends WebTestCase
 
         $crawler = $this->client->request('GET', $link);
         self::assertSelectorTextContains('main', 'Bonjour Iris');
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['mot_de_passe' => self::NOUVEAU, 'confirmation' => 'autre chose']));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['password' => self::NOUVEAU, 'confirmation' => 'autre chose']));
         self::assertResponseStatusCodeSame(422);
         self::assertSelectorTextContains('[role=alert]', 'différentes');
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['mot_de_passe' => 'court', 'confirmation' => 'court']));
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['password' => 'court', 'confirmation' => 'court']));
         self::assertSelectorTextContains('[role=alert]', 'au moins 10 caractères');
 
-        $this->client->submit($crawler->selectButton('Enregistrer')->form(['mot_de_passe' => self::NOUVEAU, 'confirmation' => self::NOUVEAU]));
-        self::assertResponseRedirects('/connexion?identifiant=iris@example.org');
+        $this->client->submit($crawler->selectButton('Enregistrer')->form(['password' => self::NOUVEAU, 'confirmation' => self::NOUVEAU]));
+        self::assertResponseRedirects('/connexion?username=iris@example.org');
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role=status]', 'Mot de passe changé');
-        self::assertInputValueSame('identifiant', 'iris@example.org');
+        self::assertInputValueSame('username', 'iris@example.org');
 
         // Le lien ne sert qu'une fois.
         $this->client->request('GET', $link);

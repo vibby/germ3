@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ langue|default('fr') }}">
+<html lang="{{ language|default('fr') }}">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
-    <p>{{ 'Hello %prenom%,'|trans({'%prenom%': prenom}) }}</p>
-    <p>{{ '%qui% invites you to receive the schedule messages: reminders before your services, a request for your availability each quarter, replacement requests. You choose how to receive them (%canaux%).'|trans({'%qui%': invite_par, '%canaux%': canaux|join(', ')|lower}) }}</p>
-    <p><a href="{{ lien }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">{{ 'Choose how to receive my messages'|trans }}</a></p>
+    <p>{{ 'Hello %prenom%,'|trans({'%prenom%': first_name}) }}</p>
+    <p>{{ '%qui% invites you to receive the schedule messages: reminders before your services, a request for your availability each quarter, replacement requests. You choose how to receive them (%canaux%).'|trans({'%qui%': invited_by, '%canaux%': channels|join(', ')|lower}) }}</p>
+    <p><a href="{{ link }}" style="display:inline-block;background:#cd4900;color:#fff;padding:12px 20px;text-decoration:none;font-weight:600">{{ 'Choose how to receive my messages'|trans }}</a></p>
     <p style="color:#555;font-size:14px">{{ 'This link is for you alone and stays valid for 30 days. You can come back to change your choices. If you don’t want to receive anything, ignore this e-mail.'|trans }}</p>
 </body>
 </html>

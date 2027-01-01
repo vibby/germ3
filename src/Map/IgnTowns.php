@@ -31,7 +31,7 @@ final class IgnTowns implements Towns
         $matches = [];
         foreach ($this->search(['q' => mb_substr($town, 0, 100), 'type' => 'municipality', 'limit' => 20]) as $venue) {
             if (self::key($venue['name'] ?? '') === $searched && isset($venue['citycode'])) {
-                $matches[$venue['citycode']] ??= ['commune' => (string) $venue['name'], 'codes_postaux' => []];
+                $matches[$venue['citycode']] ??= ['town' => (string) $venue['name'], 'codes_postaux' => []];
                 $matches[$venue['citycode']]['codes_postaux'][] = (string) ($venue['postcode'] ?? '');
             }
         }
@@ -49,7 +49,7 @@ final class IgnTowns implements Towns
             $codes = array_values(array_unique(array_filter($c['codes_postaux'])));
             sort($codes);
 
-            return ['commune' => $c['commune'], 'codes_postaux' => $codes];
+            return ['town' => $c['town'], 'codes_postaux' => $codes];
         }, $matches));
     }
 

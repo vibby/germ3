@@ -8,12 +8,12 @@
     <twig:PageHeader title="Coordinators" intro="Members of the admin group log in to germ. A department coordinator fills the positions of their department in the schedule; without a department, a super admin manages everything." />
 
     <twig:Section id="groupe-admin" title="Admin group">
-        {% if responsables is empty %}
+        {% if coordinators is empty %}
             <p class="g-help">{{ 'No coordinators yet: only the emergency account logs in. Invite one below.'|trans }}</p>
         {% else %}
             <ul class="g-list">
-                {% for p in responsables %}
-                    <li class="g-list__item g-list__item--row" data-responsable>
+                {% for p in coordinators %}
+                    <li class="g-list__item g-list__item--row" data-coordinator>
                         <span>
                             <a href="{{ path('person_edit', {id: p.id}) }}#acces">{{ p.fullName }}</a>
                             · {{ p.department ? 'department %nom%'|trans({'%nom%': p.department.name}) : 'super admin'|trans }}
@@ -21,7 +21,7 @@
                             {% if p.email %}<span class="u-color--gray"> · {{ p.email }}</span>{% endif %}
                         </span>
                         {% if app.user.id is defined and app.user.id == p.id %}
-                            <span class="g-help" data-soi-meme>{{ 'That’s you'|trans }}</span>
+                            <span class="g-help" data-self>{{ 'That’s you'|trans }}</span>
                         {% else %}
                         <twig:Form :action="path('person_demote', {id: p.id})" :token="'declasser_' ~ p.id">
                             <twig:Alps:Button variant="secondary" small :confirm="'Demote %nom% to a plain member? Their password will be erased and their sessions closed.'|trans({'%nom%': p.fullName})">{{ 'Demote to plain member'|trans }}</twig:Alps:Button>
@@ -37,18 +37,18 @@
         <form method="post" action="{{ path('invitation_send') }}" class="g-stack">
             <input type="hidden" name="_token" value="{{ csrf_token('invitation') }}">
             <twig:Field label="E-mail address" name="email" type="email" required maxlength="180" autocomplete="off" />
-            {% if sans_compte is not empty %}
-                <twig:Field label="For the record" name="personne">
-                    <select name="personne" id="champ-personne">
+            {% if without_account is not empty %}
+                <twig:Field label="For the record" name="person">
+                    <select name="person" id="field-person">
                         <option value="">{{ 'New person (they will give their name)'|trans }}</option>
-                        {% for p in sans_compte %}<option value="{{ p.id }}">{{ p.fullName }}</option>{% endfor %}
+                        {% for p in without_account %}<option value="{{ p.id }}">{{ p.fullName }}</option>{% endfor %}
                     </select>
                 </twig:Field>
             {% endif %}
-            <twig:Field label="Department" name="departement" help="Department coordinator: fills in the schedule only the positions of their department. Without a department: super admin, who manages everything.">
-                <select name="departement" id="champ-departement">
+            <twig:Field label="Department" name="department" help="Department coordinator: fills in the schedule only the positions of their department. Without a department: super admin, who manages everything.">
+                <select name="department" id="field-department">
                     <option value="0">{{ 'None: super admin'|trans }}</option>
-                    {% for d in departements %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
+                    {% for d in departments %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}
                 </select>
             </twig:Field>
             <twig:Actions><twig:Alps:Button>{{ 'Send the invitation'|trans }}</twig:Alps:Button></twig:Actions>

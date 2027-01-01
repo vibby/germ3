@@ -53,12 +53,12 @@ final class CompletionAdresseTest extends WebTestCase
     public function testUnSeulCodePostalOuUneSeuleCommuneSeComplete(): void
     {
         $zoe = $this->zoe();
-        $this->save($zoe, ['rue' => '', 'code_postal' => '', 'commune' => 'st herblain']);
+        $this->save($zoe, ['street' => '', 'postcode' => '', 'town' => 'st herblain']);
         self::assertResponseRedirects();
         $zoe = $this->reread($zoe);
         self::assertSame(['44800', 'Saint-Herblain'], [$zoe->getPostcode(), $zoe->getTown()]);
 
-        $this->save($zoe, ['rue' => '', 'code_postal' => '44300', 'commune' => '']);
+        $this->save($zoe, ['street' => '', 'postcode' => '44300', 'town' => '']);
         self::assertResponseRedirects();
         self::assertSame(['44300', 'Nantes'], [$this->reread($zoe)->getPostcode(), $this->reread($zoe)->getTown()]);
     }
@@ -67,17 +67,17 @@ final class CompletionAdresseTest extends WebTestCase
     {
         $zoe = $this->zoe();
         foreach ([
-            [['code_postal' => '', 'commune' => 'Nantes'], 'code_postal', 'Plusieurs codes postaux pour Nantes (44000, 44100, 44200, 44300) : précisez-le.'],
-            [['code_postal' => '', 'commune' => 'Saint-Denis'], 'code_postal', 'Plusieurs communes s’appellent Saint-Denis : indiquez le code postal.'],
-            [['code_postal' => '', 'commune' => 'Nulle-part'], 'commune', 'La commune « Nulle-part » n’a pas été trouvée'],
-            [['code_postal' => '44470', 'commune' => ''], 'commune', 'Plusieurs communes ont le code postal 44470 (Carquefou, Thouaré-sur-Loire) : précisez-la.'],
-            [['code_postal' => '44999', 'commune' => ''], 'code_postal', 'Aucune commune n’a le code postal 44999'],
+            [['postcode' => '', 'town' => 'Nantes'], 'postcode', 'Plusieurs codes postaux pour Nantes (44000, 44100, 44200, 44300) : précisez-le.'],
+            [['postcode' => '', 'town' => 'Saint-Denis'], 'postcode', 'Plusieurs communes s’appellent Saint-Denis : indiquez le code postal.'],
+            [['postcode' => '', 'town' => 'Nulle-part'], 'town', 'La commune « Nulle-part » n’a pas été trouvée'],
+            [['postcode' => '44470', 'town' => ''], 'town', 'Plusieurs communes ont le code postal 44470 (Carquefou, Thouaré-sur-Loire) : précisez-la.'],
+            [['postcode' => '44999', 'town' => ''], 'postcode', 'Aucune commune n’a le code postal 44999'],
         ] as [$fields, $field, $message]) {
-            $this->save($zoe, ['rue' => '1 rue du Jardin'] + $fields);
+            $this->save($zoe, ['street' => '1 rue du Jardin'] + $fields);
             self::assertResponseStatusCodeSame(422);
             // Le message est sous le champ à préciser, marqué invalide.
-            self::assertSelectorTextContains('#champ-'.$field.'-erreur', $message);
-            self::assertSelectorExists('#champ-'.$field.'[aria-invalid="true"]');
+            self::assertSelectorTextContains('#field-'.$field.'-error', $message);
+            self::assertSelectorExists('#field-'.$field.'[aria-invalid="true"]');
         }
         self::assertNull($this->reread($zoe)->getAddress());
     }
@@ -86,11 +86,11 @@ final class CompletionAdresseTest extends WebTestCase
     {
         $zoe = $this->zoe();
         static::getContainer()->get(FauxCommunes::class)->broken = true;
-        $this->save($zoe, ['rue' => '', 'code_postal' => '', 'commune' => 'Nantes']);
+        $this->save($zoe, ['street' => '', 'postcode' => '', 'town' => 'Nantes']);
         self::assertResponseRedirects();
         self::assertSame('Nantes', $this->reread($zoe)->getTown());
 
-        $this->save($zoe, ['rue' => '', 'code_postal' => 'SW1A 1AA', 'commune' => '']);
+        $this->save($zoe, ['street' => '', 'postcode' => 'SW1A 1AA', 'town' => '']);
         self::assertResponseRedirects();
     }
 
@@ -102,14 +102,14 @@ final class CompletionAdresseTest extends WebTestCase
         $this->em->flush();
         $token = '/mon-compte/jeton-de-test-commune';
         $form = $this->client->request('GET', $token)->selectButton('Enregistrer mes choix')->form();
-        $form['canal']->select('email');
-        $this->client->submit($form, ['code_postal' => '', 'commune' => 'Nantes']);
+        $form['channel']->select('email');
+        $this->client->submit($form, ['postcode' => '', 'town' => 'Nantes']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('#champ-code_postal-erreur', 'précise-le');
+        self::assertSelectorTextContains('#field-postcode-error', 'précise-le');
 
         $form = $this->client->request('GET', $token)->selectButton('Enregistrer mes choix')->form();
-        $form['canal']->select('email');
-        $this->client->submit($form, ['code_postal' => '44800', 'commune' => '']);
+        $form['channel']->select('email');
+        $this->client->submit($form, ['postcode' => '44800', 'town' => '']);
         self::assertResponseRedirects();
         self::assertSame('Saint-Herblain', $this->reread($zoe)->getTown());
     }

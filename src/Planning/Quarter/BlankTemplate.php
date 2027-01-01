@@ -69,7 +69,7 @@ final class BlankTemplate
 
         $byKey = [];
         foreach ($rows as [$label, $department, $row]) {
-            $byKey[Text::label($label)] = ['libelle' => str_replace("\n", ' ', $label), 'departement' => $department, 'a1' => 'A'.$row];
+            $byKey[Text::label($label)] = ['label' => str_replace("\n", ' ', $label), 'department' => $department, 'a1' => 'A'.$row];
         }
 
         return $byKey;

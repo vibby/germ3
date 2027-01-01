@@ -71,9 +71,9 @@ $settings = new App\Settings\Settings($em, $conteneur->getParameter('kernel.secr
 (new App\Whatsapp\WhatsappSettings($settings))->save('numero-e2e', 'jeton-e2e-factice', 'rappel_planning');
 
 $token = static fn (): string => rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-$tokens = ['inscription' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];
-$tokens['disponibilites'] = $token();
-$em->persist(new \App\Entity\AvailabilityLink($gens['CAMILLE'], $period->code(), hash('sha256', $tokens['disponibilites']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
+$tokens = ['signup' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];
+$tokens['availability'] = $token();
+$em->persist(new \App\Entity\AvailabilityLink($gens['CAMILLE'], $period->code(), hash('sha256', $tokens['availability']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
 $tokens['services'] = $token();
 $em->persist(new \App\Entity\PersonalLink($gens['CAMILLE'], hash('sha256', $tokens['services']), new DateTimeImmutable(), new DateTimeImmutable('+30 days')));
 $em->flush();

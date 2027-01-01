@@ -35,12 +35,12 @@ final class MapView
             if ($p->hasCoordinates()) {
                 $points[] = [
                     'id' => $p->getId(),
-                    'nom' => $p->getFullName(),
-                    'adresse' => $p->getAddress(),
+                    'name' => $p->getFullName(),
+                    'address' => $p->getAddress(),
                     'roles' => array_map(fn ($r) => $r->getLabel(), $p->getRoles()),
                     'lat' => $p->getLatitude(),
                     'lon' => $p->getLongitude(),
-                    'fiche' => $this->urls->generate('person_edit', ['id' => $p->getId()]),
+                    'record' => $this->urls->generate('person_edit', ['id' => $p->getId()]),
                 ];
             } elseif (null !== $p->getAddress()) {
                 $withoutPosition[] = $p;
@@ -49,7 +49,7 @@ final class MapView
             }
         }
 
-        return ['points' => $points, 'sans_position' => $withoutPosition, 'sans_adresse' => $withoutAddress, 'eglise' => $this->church->position(), 'tuiles' => self::TILES];
+        return ['points' => $points, 'without_position' => $withoutPosition, 'without_address' => $withoutAddress, 'church' => $this->church->position(), 'tiles' => self::TILES];
     }
 
     /** Les tuiles d'OpenStreetMap, et rien d'autre. */

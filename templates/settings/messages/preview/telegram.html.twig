@@ -1,9 +1,9 @@
 <div class="g-chat g-preview g-preview--telegram">
     <div class="g-bubble is-in">
         {#- pre-line : pas d'espace autour du texte -#}
-        <span data-preview-target="preview">{{ rempli }}</span>
+        <span data-preview-target="preview">{{ filled }}</span>
     </div>
-    {% if modele.buttons or modele.link or modele.followUp %}
-        <div class="g-preview__keyboard">{% for b in modele.buttons %}<span>{{ b }}</span>{% endfor %}{% if modele.link %}<span>↗ Mes disponibilités</span>{% endif %}{% if modele.followUp %}<span>↗ Tes prochains services</span><span>↗ Modifier tes paramètres</span>{% endif %}</div>
+    {% if template.buttons or template.link or template.followUp %}
+        <div class="g-preview__keyboard">{% for b in template.buttons %}<span>{{ b }}</span>{% endfor %}{% if template.link %}<span>↗ Mes disponibilités</span>{% endif %}{% if template.followUp %}<span>↗ Tes prochains services</span><span>↗ Modifier tes paramètres</span>{% endif %}</div>
     {% endif %}
 </div>

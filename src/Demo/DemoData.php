@@ -123,7 +123,7 @@ final class DemoData
         $this->em->flush();
 
 
-        return ['personnes' => \count($byName) + 1, 'services' => $count];
+        return ['people' => \count($byName) + 1, 'services' => $count];
     }
 
     /**
@@ -159,12 +159,12 @@ final class DemoData
                 continue;
             }
             foreach ($saturdays as $s => $saturday) {
-                for ($position = 0; $position < min($duty->getPlaces(), \count($candidates)); ++$position) {
+                for ($position = 0; $position < min($duty->getSlots(), \count($candidates)); ++$position) {
                     // Les dernières places du trimestre restent libres, pour voir ce qu'il reste à pourvoir.
                     if ($s >= \count($saturdays) - 2 && $position > 0) {
                         continue;
                     }
-                    $person = $candidates[($s * $duty->getPlaces() + $position) % \count($candidates)];
+                    $person = $candidates[($s * $duty->getSlots() + $position) % \count($candidates)];
                     $assignment = new \App\Entity\Assignment($quarter, \DateTimeImmutable::createFromFormat('Y-m-d', $duty->dateForSaturday($saturday->format('Y-m-d')))->setTime(0, 0), $duty, $position);
                     $status = $saturday < $today ? Status::Confirmed : [Status::Planned, Status::Confirmed, Status::Planned, Status::Refused][($s + $position) % 4];
                     $assignment->assign($person, $person->getName(), 'démo', $status);

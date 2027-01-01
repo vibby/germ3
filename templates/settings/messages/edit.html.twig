@@ -1,38 +1,38 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}{{ modele.title|trans }} · germ{% endblock %}
+{% block title %}{{ template.title|trans }} · germ{% endblock %}
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader :title="modele.title" :intro="modele.when|trans ~ ' ' ~ modele.explanation|trans" :back="{text: 'Assistant messages', href: path('settings_messages')}" />
-    {% if erreur %}<twig:Alert type="error" class="g-narrow">{{ erreur|trans }}</twig:Alert>{% endif %}
+    <twig:PageHeader :title="template.title" :intro="template.when|trans ~ ' ' ~ template.explanation|trans" :back="{text: 'Assistant messages', href: path('settings_messages')}" />
+    {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
-    <form method="post" class="g-stack" data-controller="preview" data-preview-example-value="{{ modele.example|json_encode }}">
-        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ modele.code) }}">
+    <form method="post" class="g-stack" data-controller="preview" data-preview-example-value="{{ template.example|json_encode }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
         <twig:Section title="Text" class="g-narrow">
-            <twig:Field label="Text, the same on all channels" name="texte" id="texte">
-                <textarea id="texte" name="texte" rows="6" required aria-describedby="texte-aide" data-preview-target="text" data-action="input->preview#update">{{ texte }}</textarea>
-                <p id="texte-aide" class="g-field__help">
-                    {% if modele.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': modele.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
-                    {% if modele.buttons %}{{ 'The buttons (“%boutons%”) are always added, because germ understands these replies.'|trans({'%boutons%': modele.buttons|join(' », « ')}) }}{% endif %}
+            <twig:Field label="Text, the same on all channels" name="text" id="texte">
+                <textarea id="text" name="text" rows="6" required aria-describedby="text-help" data-preview-target="text" data-action="input->preview#update">{{ text }}</textarea>
+                <p id="text-help" class="g-field__help">
+                    {% if template.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': template.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
+                    {% if template.buttons %}{{ 'The buttons (“%boutons%”) are always added, because germ understands these replies.'|trans({'%boutons%': template.buttons|join(' », « ')}) }}{% endif %}
                     {{ 'Avoid naming the church: religious affiliation is sensitive data.'|trans }}
                 </p>
             </twig:Field>
-            {% if modele.whatsappName %}
+            {% if template.whatsappName %}
                 <p class="g-help">{{ 'On WhatsApp, Meta checks each new text: until it is approved, WhatsApp sends the old one. An approved template can be edited at most once every 24 hours. E-mail and Telegram use the new text immediately.'|trans }}</p>
             {% endif %}
             <twig:Actions>
                 <twig:Alps:Button>{{ 'Save for all channels'|trans }}</twig:Alps:Button>
-                {% if modifie %}<button class="g-link" type="submit" name="retablir" value="1" formnovalidate>{{ 'Restore the original text'|trans }}</button>{% endif %}
+                {% if modified %}<button class="g-link" type="submit" name="restore" value="1" formnovalidate>{{ 'Restore the original text'|trans }}</button>{% endif %}
             </twig:Actions>
         </twig:Section>
 
         <twig:Section title="Preview" width="full" intro="With sample values. The preview follows what you type.">
             <div class="g-grid g-previews">
-                {% for canal in canaux %}
-                    <div class="g-stack g-stack--tight" id="apercu-{{ canal.code }}">
-                        <h3 class="g-subtitle">{{ canal.label }}</h3>
-                        {{ include(['settings/messages/preview/' ~ canal.code ~ '.html.twig', 'settings/messages/preview/_default.html.twig'], {rempli: modele.fill(texte, modele.example)}) }}
+                {% for channel in channels %}
+                    <div class="g-stack g-stack--tight" id="apercu-{{ channel.code }}">
+                        <h3 class="g-subtitle">{{ channel.label }}</h3>
+                        {{ include(['settings/messages/preview/' ~ channel.code ~ '.html.twig', 'settings/messages/preview/_default.html.twig'], {filled: template.fill(text, template.example)}) }}
                     </div>
                 {% endfor %}
             </div>
@@ -41,12 +41,12 @@
 
     <twig:Section id="canaux" title="On each channel" class="g-narrow">
         <ul class="g-status-list">
-            {% for canal in canaux %}
-                <li id="etat-{{ canal.code }}">
-                    {% if canal.statusIsSlow(modele) %}
-                        <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: modele.code, channel: canal.code}) }}" data-url="{{ path('settings_message_status', {code: modele.code, channel: canal.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
+            {% for channel in channels %}
+                <li id="etat-{{ channel.code }}">
+                    {% if channel.statusIsSlow(template) %}
+                        <div class="g-stack g-stack--tight" role="status" data-controller="loader" data-loader-url-value="{{ path('settings_message_status', {code: template.code, channel: channel.code}) }}" data-url="{{ path('settings_message_status', {code: template.code, channel: channel.code}) }}"><p class="g-help">{{ 'Reading the status at Meta…'|trans }}</p></div>
                     {% else %}
-                        {{ include('settings/messages/_status.html.twig', {canal: canal, etat: canal.status(modele, texte)}) }}
+                        {{ include('settings/messages/_status.html.twig', {channel: channel, state: channel.status(template, text)}) }}
                     {% endif %}
                 </li>
             {% endfor %}

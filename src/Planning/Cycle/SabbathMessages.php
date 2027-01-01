@@ -58,7 +58,7 @@ final class SabbathMessages implements CycleStep
         $already = 0;
         $byChannel = [];
         $unreachable = $failures = [];
-        foreach ($this->services($quarter) as $id => ['personne' => $person, 'services' => $services]) {
+        foreach ($this->services($quarter) as $id => ['person' => $person, 'services' => $services]) {
             if (null !== $absence = $this->messenger->obstacle($person)) {
                 $unreachable[] = sprintf('%s (%s)', self::firstName($person), $absence);
                 continue;
@@ -141,7 +141,7 @@ final class SabbathMessages implements CycleStep
                 ksort($labels, \SORT_NATURAL);
                 $rows[] = sprintf('%s (%s)', Synchronizer::readableDate($date), implode(' et ', array_unique($labels)));
             }
-            $services[$id] = ['personne' => $person, 'services' => $rows];
+            $services[$id] = ['person' => $person, 'services' => $rows];
         }
 
         return $services;

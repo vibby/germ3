@@ -34,7 +34,7 @@ final class MessagesController extends AbstractController
     {
         $messages = [];
         foreach ($this->templates->all() as $code => $template) {
-            $messages[] = ['modele' => $template, 'texte' => $this->templates->text($code), 'modifie' => $this->templates->isModified($code), 'canaux' => $this->channelsOf($template)];
+            $messages[] = ['template' => $template, 'text' => $this->templates->text($code), 'modified' => $this->templates->isModified($code), 'channels' => $this->channelsOf($template)];
         }
 
         return $this->render('settings/messages/list.html.twig', ['messages' => $messages]);
@@ -51,7 +51,7 @@ final class MessagesController extends AbstractController
             if (!$this->isCsrfTokenValid('message_'.$code, (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $text = $request->request->has('retablir') ? $template->default : str_replace("\r\n", "\n", (string) $request->request->get('texte'));
+            $text = $request->request->has('restore') ? $template->default : str_replace("\r\n", "\n", (string) $request->request->get('text'));
             $error = $this->textError($template, $text);
             if (null === $error) {
                 $this->templates->save($code, $text);
@@ -64,7 +64,7 @@ final class MessagesController extends AbstractController
                         $failures[] = t('%canal%: %erreur%', ['%canal%' => $channel->label(), '%erreur%' => Translatable::of($e)]);
                     }
                 }
-                $this->addFlash('success', new Phrases($request->request->has('retablir') ? 'Original text restored.' : 'Text saved.', ...$done));
+                $this->addFlash('success', new Phrases($request->request->has('restore') ? 'Original text restored.' : 'Text saved.', ...$done));
                 foreach ($failures as $failure) {
                     $this->addFlash('error', $failure);
                 }
@@ -74,11 +74,11 @@ final class MessagesController extends AbstractController
         }
 
         return $this->render('settings/messages/edit.html.twig', [
-            'modele' => $template,
-            'texte' => $text,
-            'modifie' => $text !== $template->default,
-            'canaux' => $this->channelsOf($template),
-            'erreur' => $error,
+            'template' => $template,
+            'text' => $text,
+            'modified' => $text !== $template->default,
+            'channels' => $this->channelsOf($template),
+            'error' => $error,
         ], new Response(status: null === $error ? Response::HTTP_OK : Response::HTTP_UNPROCESSABLE_ENTITY));
     }
 
@@ -89,9 +89,9 @@ final class MessagesController extends AbstractController
         $template = $this->template($code);
 
         return $this->render('settings/messages/_status.html.twig', [
-            'modele' => $template,
-            'canal' => $this->channelOf($template, $channel),
-            'etat' => $this->channelOf($template, $channel)->status($template, $this->templates->text($code)),
+            'template' => $template,
+            'channel' => $this->channelOf($template, $channel),
+            'state' => $this->channelOf($template, $channel)->status($template, $this->templates->text($code)),
         ]);
     }
 

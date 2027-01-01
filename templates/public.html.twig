@@ -26,7 +26,7 @@
     <header class="c-header u-border--bottom g-public-header" role="banner">
         <div class="c-header--inner g-row u-flex--justify-between">
             <a class="g-brand" href="{{ path('home') }}">
-                <span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decoratif: true} %}germ</span>
+                <span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decorative: true} %}germ</span>
                 <span class="g-brand-subtitle">{{ 'Seventh-day Adventist Church'|trans }}</span>
             </a>
             <div class="c-header__nav-secondary g-public-header__right">
@@ -46,24 +46,24 @@
             <div class="c-page-header__simple--inner g-row u-flex--justify-between">
                 <div class="g-narrow u-color--white u-spacing">
                     <twig:Alps:Kicker color="u-theme--color--lighter">germ · {{ 'church service schedule'|trans }}</twig:Alps:Kicker>
-                    {% block bandeau %}{% endblock %}
+                    {% block banner %}{% endblock %}
                 </div>
-                <span class="u-hide-until--m">{% include 'home/_germ.svg.twig' with {decoratif: true} %}</span>
+                <span class="u-hide-until--m">{% include 'home/_germ.svg.twig' with {decorative: true} %}</span>
             </div>
         </section>
         <div class="g-content__public">
-            {% block contenu %}{% endblock %}
+            {% block content %}{% endblock %}
         </div>
     </main>
 
     <footer class="c-footer g-footer u-theme--background-color--darker" role="contentinfo">
         <div class="g-row u-flex--justify-between u-font--secondary--s">
-            <p>germ, {{ 'the church schedule assistant'|trans }}{% if coordonnees.controller %}<br>{{ 'Published by %nom%'|trans({'%nom%': '<span class="g-org">' ~ coordonnees.controller|e ~ '</span>'})|raw }}{% endif %}</p>
+            <p>germ, {{ 'the church schedule assistant'|trans }}{% if contact.controller %}<br>{{ 'Published by %nom%'|trans({'%nom%': '<span class="g-org">' ~ contact.controller|e ~ '</span>'})|raw }}{% endif %}</p>
             <ul class="g-row">
-                {% if coordonnees.isComplete %}
+                {% if contact.isComplete %}
                     <li><a class="u-link--white" href="{{ path('privacy') }}">{{ 'Privacy policy'|trans }}</a></li>
-                    {% if coordonnees.legalNoticeComplete %}<li><a class="u-link--white" href="{{ path('legal_notice') }}">{{ 'Legal notice'|trans }}</a></li>{% endif %}
-                    <li><a class="u-link--white" href="mailto:{{ coordonnees.email }}">{{ 'Contact'|trans }} : {{ coordonnees.email }}</a></li>
+                    {% if contact.legalNoticeComplete %}<li><a class="u-link--white" href="{{ path('legal_notice') }}">{{ 'Legal notice'|trans }}</a></li>{% endif %}
+                    <li><a class="u-link--white" href="mailto:{{ contact.email }}">{{ 'Contact'|trans }} : {{ contact.email }}</a></li>
                 {% endif %}
             </ul>
         </div>
@@ -71,7 +71,7 @@
     </div>
     {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbath">
-        <a class="l-sabbath__logo g-sabbath__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decoratif: true} %}</a>
+        <a class="l-sabbath__logo g-sabbath__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decorative: true} %}</a>
     </div>
     </div>
 </body>

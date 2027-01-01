@@ -56,7 +56,7 @@ final class WhatsappTest extends WebTestCase
     private function configure(): void
     {
         $crawler = $this->client->request('GET', '/parametres');
-        $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['id_numero' => '123456789', 'jeton' => 'jeton-secret']));
+        $this->client->submit($crawler->selectButton('Enregistrer WhatsApp')->form(['number_id' => '123456789', 'token' => 'jeton-secret']));
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Réglages WhatsApp enregistrés');
     }
@@ -93,7 +93,7 @@ final class WhatsappTest extends WebTestCase
         self::assertStringNotContainsString('jeton-secret', $this->client->getResponse()->getContent());
         self::assertStringNotContainsString('jeton-secret', static::getContainer()->get(Settings::class)->raw('whatsapp_jeton'));
 
-        $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
+        $this->client->submitForm('Envoyer un essai', ['number' => '06 39 98 00 09']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'essai accepté');
         self::assertSame(['+33639980009', 'rappel_planning', 'fr'], \array_slice($this->whatsapp->messages[0], 0, 3));
@@ -102,11 +102,11 @@ final class WhatsappTest extends WebTestCase
     public function testEssaiAvecLeModeleHelloWorldDeMeta(): void
     {
         $this->configure();
-        $this->client->submitForm('Enregistrer le modèle', ['modele' => 'hello_world']);
+        $this->client->submitForm('Enregistrer le modèle', ['template' => 'hello_world']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'Modèle du rappel enregistré');
 
-        $this->client->submitForm('Envoyer un essai', ['numero' => '06 39 98 00 09']);
+        $this->client->submitForm('Envoyer un essai', ['number' => '06 39 98 00 09']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', 'essai accepté');
         self::assertSame(['+33639980009', 'hello_world', 'en_US', []], $this->whatsapp->messages[0]);
@@ -115,12 +115,12 @@ final class WhatsappTest extends WebTestCase
     public function testLeModeleEtLAccesSEnregistrentSeparement(): void
     {
         $this->configure();
-        $this->client->submitForm('Enregistrer le modèle', ['modele' => 'autre_rappel']);
+        $this->client->submitForm('Enregistrer le modèle', ['template' => 'autre_rappel']);
         $this->client->followRedirect();
-        $this->client->submitForm('Enregistrer le modèle', ['modele' => 'Nom Refusé']);
+        $this->client->submitForm('Enregistrer le modèle', ['template' => 'Nom Refusé']);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'minuscules');
-        $this->client->submitForm('Enregistrer WhatsApp', ['id_numero' => '555555555', 'jeton' => '']);
+        $this->client->submitForm('Enregistrer WhatsApp', ['number_id' => '555555555', 'token' => '']);
 
         $settings = static::getContainer()->get(WhatsappSettings::class);
         self::assertSame(['555555555', 'jeton-secret', 'autre_rappel'], [$settings->numberId(), $settings->token(), $settings->template()]);
@@ -133,7 +133,7 @@ final class WhatsappTest extends WebTestCase
         // Les rappels par e-mail peuvent partir ; ceux par WhatsApp, non.
         self::assertSelectorTextContains('.g-flash', 'pour WhatsApp, configurez-le');
         self::assertStringContainsString('WhatsApp n’est pas configuré', implode(' ', $crawler->filter('.g-reminder')->each(fn ($n) => $n->text())));
-        self::assertSame($crawler->filter('input[name="personnes[]"]')->count(), $crawler->filter('input[name="personnes[]"][disabled]')->count());
+        self::assertSame($crawler->filter('input[name="people[]"]')->count(), $crawler->filter('input[name="people[]"][disabled]')->count());
         $this->client->submit($crawler->selectButton('Envoyer aux personnes cochées')->form());
         self::assertSame([], $this->whatsapp->messages);
     }

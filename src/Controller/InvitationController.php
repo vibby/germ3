@@ -30,9 +30,9 @@ final class InvitationController extends AbstractController
             throw $this->createAccessDeniedException();
         }
         $email = mb_strtolower(trim((string) $request->request->get('email')));
-        $id = (int) $request->request->get('personne');
+        $id = (int) $request->request->get('person');
         $person = $id > 0 ? $people->find($id) : null;
-        $departmentId = (int) $request->request->get('departement');
+        $departmentId = (int) $request->request->get('department');
         $department = $departmentId > 0 ? $departments->find($departmentId) : null;
         if ($departmentId > 0 && null === $department) {
             $this->addFlash('error', 'This department no longer exists. Choose another one.');
@@ -51,7 +51,7 @@ final class InvitationController extends AbstractController
         } catch (\InvalidArgumentException $e) {
             $this->addFlash('error', Translatable::of($e));
         } catch (TransportExceptionInterface $e) {
-            $logger->error('Invitation non envoyée : {erreur}', ['erreur' => $e->getMessage()]);
+            $logger->error('Invitation non envoyée : {erreur}', ['error' => $e->getMessage()]);
             $this->addFlash('error', 'The e-mail could not be sent. Try again later.');
         }
 
@@ -65,9 +65,9 @@ final class InvitationController extends AbstractController
         $everyOne = $people->findBy([], ['name' => 'ASC']);
 
         return $this->render('people/admins.html.twig', [
-            'responsables' => array_values(array_filter($everyOne, fn ($p) => $p->isAdmin())),
-            'sans_compte' => array_values(array_filter($everyOne, fn ($p) => !$p->canLogIn())),
-            'departements' => $departments->inOrder(),
+            'coordinators' => array_values(array_filter($everyOne, fn ($p) => $p->isAdmin())),
+            'without_account' => array_values(array_filter($everyOne, fn ($p) => !$p->canLogIn())),
+            'departments' => $departments->inOrder(),
             'invitations' => $this->invitations->pending(),
         ]);
     }
@@ -105,7 +105,7 @@ final class InvitationController extends AbstractController
     /** Envoyée ou annulée depuis la fiche d'une personne, on y revient ; sinon, à la page Responsables. */
     private function back(Request $request, ?\App\Entity\Person $person): Response
     {
-        return $request->request->getBoolean('depuis_la_fiche') && null !== $person
+        return $request->request->getBoolean('from_record') && null !== $person
             ? $this->redirectToRoute('person_edit', ['id' => $person->getId(), '_fragment' => 'acces'])
             : $this->redirectToRoute('admins', ['_fragment' => 'inviter']);
     }
@@ -129,14 +129,14 @@ final class InvitationController extends AbstractController
         if (null === $invitation) {
             return self::protect($this->render('invitation/expired.html.twig', [], new Response(status: Response::HTTP_NOT_FOUND)));
         }
-        $firstName = trim((string) $request->request->get('prenom'));
-        $family = trim((string) $request->request->get('nom_de_famille'));
+        $firstName = trim((string) $request->request->get('first_name'));
+        $family = trim((string) $request->request->get('last_name'));
         $error = null;
         if ($request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('invitation_compte', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $password = (string) $request->request->get('mot_de_passe');
+            $password = (string) $request->request->get('password');
             $address = \App\Map\Locator::input($request);
             $error = $this->invitations->nameRefusal($invitation, $firstName, $family);
             $problem = null === $error ? $this->locator->complete($address) : null;
@@ -154,22 +154,22 @@ final class InvitationController extends AbstractController
                 }
                 $this->addFlash('success', 'Account created. Log in with your e-mail address and this password.');
 
-                return $this->redirectToRoute('login', ['identifiant' => $person->getEmail()]);
+                return $this->redirectToRoute('login', ['username' => $person->getEmail()]);
             }
         }
 
         return self::protect($this->render('invitation/account.html.twig', [
             'invitation' => $invitation,
-            'prenom' => $invitation->getPerson()?->getFirstName(),
+            'first_name' => $invitation->getPerson()?->getFirstName(),
             // Le prénom et le nom ne sont demandés que s'ils manquent.
-            'identifiee' => true === $invitation->getPerson()?->isIdentified(),
-            'saisie' => [
-                'prenom' => '' !== $firstName ? $firstName : ($invitation->getPerson()?->getFirstName() ?? ''),
-                'nom_de_famille' => $family,
+            'identified' => true === $invitation->getPerson()?->isIdentified(),
+            'input' => [
+                'first_name' => '' !== $firstName ? $firstName : ($invitation->getPerson()?->getFirstName() ?? ''),
+                'last_name' => $family,
             ],
-            'adresse' => $address ?? \App\Map\Locator::fromPerson($invitation->getPerson()),
-            'probleme_adresse' => $problem ?? null,
-            'erreur' => $error,
+            'address' => $address ?? \App\Map\Locator::fromPerson($invitation->getPerson()),
+            'address_problem' => $problem ?? null,
+            'error' => $error,
             'minimum' => PersonController::MIN_PASSWORD_LENGTH,
         ], new Response(status: null === $error ? 200 : 422)));
     }

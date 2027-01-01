@@ -193,7 +193,7 @@ final class ApiController extends AbstractController
         $fields = $this->fields($request);
 
         return new JsonResponse([
-            'data' => array_map(fn (\App\Entity\Person $p) => Output::person($p, $fields), $result['personnes']),
+            'data' => array_map(fn (\App\Entity\Person $p) => Output::person($p, $fields), $result['people']),
             'pagination' => ['page' => $page, 'per_page' => self::PER_PAGE, 'total' => $result['total'], 'pages' => max(1, (int) ceil($result['total'] / self::PER_PAGE))],
         ]);
     }

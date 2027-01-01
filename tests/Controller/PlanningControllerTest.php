@@ -55,8 +55,8 @@ final class PlanningControllerTest extends WebTestCase
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
         $client->submit($crawler->selectButton('Relier et importer')->form([
-            'libelle' => 'Janvier – mars 2027',
-            'adresse' => self::ADRESSE,
+            'label' => 'Janvier – mars 2027',
+            'address' => self::ADRESSE,
         ]));
         self::assertResponseRedirects();
         $crawler = $client->followRedirect();
@@ -81,7 +81,7 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
 
         static::getContainer()->get(FauxSheets::class)->type('sheet-de-test-0000000000', 'D8', "HUGO\nZOÉ");
@@ -102,15 +102,15 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         static::getContainer()->get(FauxSheets::class)->type('sheet-de-test-0000000000', 'D8', "HUGO\nZOÉ");
         $client->submit($crawler->selectButton('Synchroniser')->form());
         $crawler = $client->followRedirect();
-        self::assertStringContainsString('Lui donner le rôle Vidéo, qu’elle soit créée ou associée', $crawler->filter('[data-inconnu]')->text());
+        self::assertStringContainsString('Lui donner le rôle Vidéo, qu’elle soit créée ou associée', $crawler->filter('[data-unknown]')->text());
 
         $form = $crawler->selectButton('Créer Zoé')->form();
-        $form['avec_postes']->untick();
+        $form['with_duties']->untick();
         $client->submit($form);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'ZOÉ est maintenant dans la liste');
@@ -123,7 +123,7 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FauxSheets::class);
         // Une faute de frappe : Karl, qui ne faisait que la sono.
@@ -132,7 +132,7 @@ final class PlanningControllerTest extends WebTestCase
         $crawler = $client->followRedirect();
 
         // La personne au nom le plus proche est déjà choisie.
-        self::assertSame('Karl', $crawler->filter('select[name=personne] option[selected]')->text());
+        self::assertSame('Karl', $crawler->filter('select[name=person] option[selected]')->text());
         $form = $crawler->selectButton('Associer')->form();
         $client->submit($form);
         $crawler = $client->followRedirect();
@@ -158,11 +158,11 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         static::getContainer()->get(FauxSheets::class)->files['copie-du-sheet-00000000'] = FauxSheets::schedule();
 
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'Copie', 'adresse' => 'https://docs.google.com/spreadsheets/d/copie-du-sheet-00000000/edit']));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'Copie', 'address' => 'https://docs.google.com/spreadsheets/d/copie-du-sheet-00000000/edit']));
         $client->followRedirect();
         self::assertSelectorTextContains('.is-error', 'Ce Google Sheet n’est pas relié : ses dates (dont le samedi 2 janv.) sont déjà celles du trimestre « T1 »');
         self::assertSame(1, static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Quarter::class)->count([]));
@@ -172,7 +172,7 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FauxSheets::class);
         $sheets->type('sheet-de-test-0000000000', 'D8', "HUGO\nREUNION");
@@ -197,16 +197,16 @@ final class PlanningControllerTest extends WebTestCase
         // Il figure dans les paramètres, où on peut le retirer.
         $crawler = $client->request('GET', '/parametres');
         self::assertSelectorTextContains('[aria-labelledby=textes] textarea', 'REUNION');
-        $client->submit($crawler->selectButton('Enregistrer les textes')->form(['textes' => "Baptême\n\n"]));
+        $client->submit($crawler->selectButton('Enregistrer les textes')->form(['texts' => "Baptême\n\n"]));
         $client->followRedirect();
-        self::assertSelectorTextContains('textarea[name=textes]', 'Baptême');
+        self::assertSelectorTextContains('textarea[name=texts]', 'Baptême');
     }
 
     public function testUnePersonneSansLePoste(): void
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         $crawler = $client->followRedirect();
         $sheets = static::getContainer()->get(FauxSheets::class);
         $gaspard = fn () => static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'GASPARD']);
@@ -236,7 +236,7 @@ final class PlanningControllerTest extends WebTestCase
         // Associer un nom inconnu sans donner le poste.
         $sheets->type('sheet-de-test-0000000000', 'D8', "HUGO\nIRISS");
         $form = $sync()->selectButton('Associer')->form();
-        $form['avec_postes']->untick();
+        $form['with_duties']->untick();
         $client->submit($form);
         self::assertSame(0, $client->followRedirect()->filter('#a-traiter')->count());
         $iris = static::getContainer()->get(EntityManagerInterface::class)->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'IRIS']);
@@ -247,7 +247,7 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
         // Trop tôt : le trimestre d'avril commence dans plus de deux mois.
         self::mockTime('2027-01-31 12:00');
         $client->followRedirect();
@@ -270,7 +270,7 @@ final class PlanningControllerTest extends WebTestCase
         self::assertStringContainsString('Semaine du 3 avril 2027', $crawler->filter('.g-week')->first()->text());
         self::assertSelectorTextNotContains('main', 'Préparer juillet');
         // Le lien vers un trimestre déjà créé reste affiché.
-        $client->request('GET', '/planning?trimestre=1');
+        $client->request('GET', '/planning?quarter=1');
         self::assertSelectorTextContains('main', 'Trimestre suivant : Avril – juin 2027');
     }
 
@@ -279,7 +279,7 @@ final class PlanningControllerTest extends WebTestCase
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
         self::assertSelectorNotExists('button:contains("Reprendre")');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => self::ADRESSE]));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => self::ADRESSE]));
 
         $generator = static::getContainer()->get(QuarterGenerator::class);
         $next = $generator->upcomingPeriod();
@@ -330,15 +330,15 @@ final class PlanningControllerTest extends WebTestCase
         $client = $this->connected();
         $crawler = $client->request('GET', '/parametres');
         $form = $crawler->selectButton('Enregistrer les départements')->form();
-        self::assertSame('LITURGIE', $form['departements[LECTURE BIBLIQUE]']->getValue());
+        self::assertSame('LITURGIE', $form['departments[LECTURE BIBLIQUE]']->getValue());
         $client->submit($form, [
-            'departements[SONORISATION]' => ' Multimédia ',
-            'departements[LECTURE BIBLIQUE]' => '',
-            'departements[MERCREDI 19H30]' => 'Prière',
+            'departments[SONORISATION]' => ' Multimédia ',
+            'departments[LECTURE BIBLIQUE]' => '',
+            'departments[MERCREDI 19H30]' => 'Prière',
         ]);
         $crawler = $client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Départements enregistrés');
-        self::assertSame('MULTIMÉDIA', $crawler->selectButton('Enregistrer les départements')->form()['departements[SONORISATION]']->getValue());
+        self::assertSame('MULTIMÉDIA', $crawler->selectButton('Enregistrer les départements')->form()['departments[SONORISATION]']->getValue());
 
         $crawler = $client->request('GET', '/trimestres');
         $next = static::getContainer()->get(QuarterGenerator::class)->upcomingPeriod();
@@ -356,7 +356,7 @@ final class PlanningControllerTest extends WebTestCase
     {
         $client = $this->connected();
         $crawler = $client->request('GET', '/trimestres');
-        $client->submit($crawler->selectButton('Relier et importer')->form(['libelle' => 'T1', 'adresse' => 'n’importe quoi']));
+        $client->submit($crawler->selectButton('Relier et importer')->form(['label' => 'T1', 'address' => 'n’importe quoi']));
         $client->followRedirect();
 
         self::assertSelectorTextContains('.g-flash', 'choisissez le Google Sheet');

@@ -34,18 +34,18 @@ final class History
         $rows = [];
         foreach ($this->received->findBy(['person' => $person], ['sentAt' => 'DESC', 'id' => 'DESC'], self::MAX) as $m) {
             $rows[] = [
-                'le' => $m->getSentAt(),
-                'par' => self::by($m),
-                'texte' => $m->getText(),
-                'reponse' => $m->getReply(),
-                'jour' => $m->getDay(),
+                'on' => $m->getSentAt(),
+                'by' => self::by($m),
+                'text' => $m->getText(),
+                'response' => $m->getReply(),
+                'day' => $m->getDay(),
             ];
         }
         $replies = $this->em->getRepository(\App\Entity\AvailabilityResponse::class)->findBy(['person' => $person], ['answeredAt' => 'DESC'], self::MAX);
         foreach ($replies as $r) {
-            $rows[] = ['le' => $r->getAnsweredAt(), 'par' => 'availability page', 'texte' => self::availabilities($r), 'reponse' => null, 'jour' => null];
+            $rows[] = ['on' => $r->getAnsweredAt(), 'by' => 'availability page', 'text' => self::availabilities($r), 'response' => null, 'day' => null];
         }
-        usort($rows, fn (array $a, array $b) => $b['le'] <=> $a['le']);
+        usort($rows, fn (array $a, array $b) => $b['on'] <=> $a['on']);
 
         return \array_slice($rows, 0, self::MAX);
     }

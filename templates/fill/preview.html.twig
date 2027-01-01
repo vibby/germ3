@@ -4,34 +4,34 @@
 
 {% block body %}
 <div class="g-page">
-    <twig:PageHeader title="Fill proposal" :back="{text: trimestre.label, href: path('schedule', {trimestre: trimestre.id})}" />
-    {% if erreur %}<twig:Alert type="error" class="g-narrow">{{ erreur|trans }}</twig:Alert>{% endif %}
+    <twig:PageHeader title="Fill proposal" :back="{text: quarter.label, href: path('schedule', {quarter: quarter.id})}" />
+    {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
 
-    {% if choix is empty %}
+    {% if choice is empty %}
         <twig:Empty>{{ 'No free places on the coming Saturdays.'|trans }}</twig:Empty>
     {% else %}
         <p class="g-header__intro u-color--gray">{{ 'Nothing is written yet. Each person is proposed only for their roles, in their place, once a day at most, spacing out and sharing the services. No one is placed on a Saturday they said they were unavailable: check and edit before confirming. Past Saturdays and retreat Saturdays are not filled.'|trans }}</p>
-        {% if manque %}<twig:Alert type="warning" class="g-narrow">{{ '{1} %count% place without a proposal: not enough people have the role, in the event’s place.|[0,Inf[ %count% places without a proposal: not enough people have the role, in the event’s place.'|trans({'%count%': manque}) }} {% if is_granted('ROLE_SUPER_ADMIN') %}{{ 'You can add it in <a href="%lien%">People</a>.'|trans({'%lien%': path('people')})|raw }}{% else %}{{ 'A super admin can give it to other people.'|trans }}{% endif %}</twig:Alert>{% endif %}
+        {% if lacking %}<twig:Alert type="warning" class="g-narrow">{{ '{1} %count% place without a proposal: not enough people have the role, in the event’s place.|[0,Inf[ %count% places without a proposal: not enough people have the role, in the event’s place.'|trans({'%count%': lacking}) }} {% if is_granted('ROLE_SUPER_ADMIN') %}{{ 'You can add it in <a href="%lien%">People</a>.'|trans({'%lien%': path('people')})|raw }}{% else %}{{ 'A super admin can give it to other people.'|trans }}{% endif %}</twig:Alert>{% endif %}
         <form method="post" class="g-stack">
             <input type="hidden" name="_token" value="{{ csrf_token('remplissage') }}">
             <div class="g-proposals">
-                {% for date, parPoste in choix %}
+                {% for date, byDuty in choice %}
                     <article class="g-proposal" aria-labelledby="p-{{ date }}">
                         <h2 id="p-{{ date }}" class="g-proposal__date">{{ dates[date]|capitalize }}</h2>
-                        {% set evenement = null %}
-                        {% for r in postes|filter(r => parPoste[r.id] is defined or deja[date][r.id] is defined) %}
-                            {% if r.event is not same as(evenement) %}
-                                {% set evenement = r.event %}
-                                <h3 class="g-proposal__event">{{ evenement.label }}</h3>
+                        {% set event = null %}
+                        {% for r in duties|filter(r => byDuty[r.id] is defined or already[date][r.id] is defined) %}
+                            {% if r.event is not same as(event) %}
+                                {% set event = r.event %}
+                                <h3 class="g-proposal__event">{{ event.label }}</h3>
                             {% endif %}
                             <div class="g-proposal__duty">
                                 <span class="g-proposal__label">{{ r.label }}</span>
                                 <div class="g-proposal__slots">
-                                    {% for nom in deja[date][r.id] ?? [] %}<span class="g-chip">{{ nom|title }}</span>{% endfor %}
-                                    {% for propose in parPoste[r.id] ?? [] %}
-                                        <select name="choix[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.label }}, {{ dates[date] }}" class="{{ propose is null ? 'is-empty' }}">
+                                    {% for name in already[date][r.id] ?? [] %}<span class="g-chip">{{ name|title }}</span>{% endfor %}
+                                    {% for proposed in byDuty[r.id] ?? [] %}
+                                        <select name="choice[{{ date }}][{{ r.id }}][{{ loop.index0 }}]" aria-label="{{ r.label }}, {{ dates[date] }}" class="{{ proposed is null ? 'is-empty' }}">
                                             <option value="">{{ 'Leave empty'|trans }}</option>
-                                            {% for p in personnes|filter(p => p.canHold(r)) %}<option value="{{ p.id }}" {{ propose is same as(p) ? 'selected' }}>{{ p.name|title }}</option>{% endfor %}
+                                            {% for p in people|filter(p => p.canHold(r)) %}<option value="{{ p.id }}" {{ proposed is same as(p) ? 'selected' }}>{{ p.name|title }}</option>{% endfor %}
                                         </select>
                                     {% endfor %}
                                 </div>
@@ -41,9 +41,9 @@
                 {% endfor %}
             </div>
             <twig:Section id="total" title="Services in the quarter" width="full" intro="With this proposal, counting what is already on the schedule.">
-                <p class="g-row g-row--tight">{% for nom, n in total %}<twig:Badge>{{ nom|title }} · {{ n }}</twig:Badge>{% endfor %}</p>
+                <p class="g-row g-row--tight">{% for name, n in total %}<twig:Badge>{{ name|title }} · {{ n }}</twig:Badge>{% endfor %}</p>
             </twig:Section>
-            <twig:Actions class="g-actions--sticky"><twig:Alps:Button>{{ (trimestre.isLinked ? 'Write to the Google Sheet' : 'Save the schedule')|trans }}</twig:Alps:Button></twig:Actions>
+            <twig:Actions class="g-actions--sticky"><twig:Alps:Button>{{ (quarter.isLinked ? 'Write to the Google Sheet' : 'Save the schedule')|trans }}</twig:Alps:Button></twig:Actions>
         </form>
     {% endif %}
 </div>

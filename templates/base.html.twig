@@ -26,20 +26,20 @@
     {% set route = app.request.attributes.get('_route') %}
     {% set super = is_granted('ROLE_SUPER_ADMIN') %}
     {% set menu = [
-        {texte: 'Schedule'|trans, route: 'schedule', actif: route == 'schedule'},
-        {texte: 'Quarters'|trans, route: 'quarters', actif: route starts with 'quarter' or route starts with 'availability_tracking' or route starts with 'cycle'},
-        {texte: 'People'|trans, route: 'people', actif: route == 'people' or route starts with 'person_' or route == 'admins'},
-        {texte: 'Positions'|trans, route: 'duties', actif: route == 'duties' or route starts with 'duty_'},
-        {texte: 'Messages'|trans, route: 'messages', actif: route == 'messages'},
-        {texte: 'Settings'|trans, route: 'settings', actif: route starts with 'settings'},
+        {text: 'Schedule'|trans, route: 'schedule', active: route == 'schedule'},
+        {text: 'Quarters'|trans, route: 'quarters', active: route starts with 'quarter' or route starts with 'availability_tracking' or route starts with 'cycle'},
+        {text: 'People'|trans, route: 'people', active: route == 'people' or route starts with 'person_' or route == 'admins'},
+        {text: 'Positions'|trans, route: 'duties', active: route == 'duties' or route starts with 'duty_'},
+        {text: 'Messages'|trans, route: 'messages', active: route == 'messages'},
+        {text: 'Settings'|trans, route: 'settings', active: route starts with 'settings'},
     ]|filter(item => super or item.route == 'schedule') %}
-    {% set icone_personne %}<svg class="g-person-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{% endset %}
+    {% set person_icon %}<svg class="g-person-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><circle cx="8" cy="5" r="3" fill="currentColor"/><path d="M2 15c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5z" fill="currentColor"/></svg>{% endset %}
     {% if app.user and app.user.id is defined %}
-        {% set compte = super ? {href: path('person_edit', {id: app.user.id}), titre: 'Edit my account'|trans} : {href: path('api_tokens'), titre: 'My API access tokens'|trans} %}
+        {% set account = super ? {href: path('person_edit', {id: app.user.id}), title: 'Edit my account'|trans} : {href: path('api_tokens'), title: 'My API access tokens'|trans} %}
     {% else %}
-        {% set compte = null %}
+        {% set account = null %}
     {% endif %}
-    {% block entete %}
+    {% block header %}
     {# En-tête ALPS : components/Alps/EnTeteDuSite. Le bouton « Menu » ouvre le tiroir (c-drawer) sur téléphone. #}
     <twig:Alps:SiteHeader>
         <twig:block name="account">
@@ -47,36 +47,36 @@
             <twig:Alps:LanguageChoice inList />
             <twig:Alps:ThemeToggle />
             {% if app.user %}
-                {% if compte %}
-                    <twig:Alps:AccountLink :href="compte.href" id="lien-mon-compte" :title="compte.titre">{{ icone_personne }}{{ app.user.name }}</twig:Alps:AccountLink>
+                {% if account %}
+                    <twig:Alps:AccountLink :href="account.href" id="lien-mon-compte" :title="account.title">{{ person_icon }}{{ app.user.name }}</twig:Alps:AccountLink>
                 {% else %}
-                    <twig:Alps:AccountLink>{{ icone_personne }}{{ app.user.nom ?? app.user.userIdentifier }}</twig:Alps:AccountLink>
+                    <twig:Alps:AccountLink>{{ person_icon }}{{ app.user.name ?? app.user.userIdentifier }}</twig:Alps:AccountLink>
                 {% endif %}
                 <twig:Alps:AccountLink :href="path('logout')" :title="'Log out'|trans"><svg class="g-logout-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 12h10M17 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="g-logout-label">{{ 'Logout'|trans }}</span></twig:Alps:AccountLink>
             {% endif %}
         </twig:block>
         <twig:block name="logo">
-            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decoratif: true} %}germ</span><span class="g-brand-subtitle">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
+            <a class="c-logo__link g-brand" href="{{ path('home') }}" id="lien-page-publique" title="{{ 'Public page'|trans }}"><span class="g-brand-germ">{% include 'home/_germ.svg.twig' with {decorative: true} %}germ</span><span class="g-brand-subtitle">{{ 'Service schedule'|trans }}</span><span class="g-sr"> : {{ 'public page'|trans }}</span></a>
         </twig:block>
         <twig:block name="menu">
             {% for item in menu %}
-                <twig:Alps:MenuLink :href="path(item.route)" :active="item.actif">{{ item.texte }}</twig:Alps:MenuLink>
+                <twig:Alps:MenuLink :href="path(item.route)" :active="item.active">{{ item.text }}</twig:Alps:MenuLink>
             {% endfor %}
         </twig:block>
     </twig:Alps:SiteHeader>
     {% endblock %}
     {# Le contenu est rendu avant les messages flash : une page avec un en-tête (EnTete) les affiche sous son bandeau, les autres en haut du contenu. #}
-    {% set contenu %}{{ block('body') is defined ? block('body') }}{% endset %}
+    {% set content %}{{ block('body') is defined ? block('body') }}{% endset %}
     <main class="g-content" id="contenu">
         {% block messages %}{{ include('_messages.html.twig') }}{% endblock %}
-        {{ contenu }}
+        {{ content }}
     </main>
-    {% block pied_de_page %}
+    {% block page_footer %}
     {% if app.user %}
     <footer class="c-footer g-footer u-theme--background-color--darker" role="contentinfo">
         <nav class="c-footer__primary-nav" aria-label="{{ 'Footer'|trans }}">
             <ul class="c-footer__primary-nav__list">
-                {% for item in menu %}<li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path(item.route) }}">{{ item.texte }}</a></li>{% endfor %}
+                {% for item in menu %}<li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path(item.route) }}">{{ item.text }}</a></li>{% endfor %}
                 <li><a class="c-footer__primary-nav__link u-font--primary-nav" href="{{ path('home') }}">{{ 'Public page'|trans }}</a></li>
             </ul>
         </nav>
@@ -87,7 +87,7 @@
     </div>
     {# Colonne du sabbat d'ALPS : le symbole de l'Église, tel quel, mène à la page publique. #}
     <div class="l-wrap__sabbath l-sabbath g-sabbath">
-        <a class="l-sabbath__logo g-sabbath__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decoratif: true} %}</a>
+        <a class="l-sabbath__logo g-sabbath__logo" href="{{ path('home') }}" aria-label="{{ 'Public page'|trans }}">{% include 'home/_symbol.svg.twig' with {decorative: true} %}</a>
     </div>
     </div>
 
@@ -98,10 +98,10 @@
         <div class="c-drawer__container u-theme--background-color--darker">
             <nav class="c-drawer__nav" aria-label="{{ 'Menu'|trans }}">
                 <ul class="c-drawer__nav-primary g-drawer__list">
-                    {% for item in menu %}<li><a class="u-font--primary--m" href="{{ path(item.route) }}"{% if item.actif %} aria-current="page"{% endif %}>{{ item.texte }}</a></li>{% endfor %}
+                    {% for item in menu %}<li><a class="u-font--primary--m" href="{{ path(item.route) }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.text }}</a></li>{% endfor %}
                 </ul>
                 <ul class="c-drawer__nav-secondary g-drawer__list g-drawer__list--account">
-                    {% if compte %}<li><a class="u-font--secondary--s" href="{{ compte.href }}">{{ icone_personne }}{{ app.user.name }}</a></li>{% endif %}
+                    {% if account %}<li><a class="u-font--secondary--s" href="{{ account.href }}">{{ person_icon }}{{ app.user.name }}</a></li>{% endif %}
                     <li><a class="u-font--secondary--s" href="{{ path('home') }}">{{ 'Public page'|trans }}</a></li>
                     <li><a class="u-font--secondary--s" href="{{ path('logout') }}">{{ 'Log out'|trans }}</a></li>
                 </ul>

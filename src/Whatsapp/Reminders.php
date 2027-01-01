@@ -55,7 +55,7 @@ final class Reminders
      */
     public function sendDue(): array
     {
-        $result = ['envoyes' => 0, 'erreurs' => []];
+        $result = ['envoyes' => 0, 'errors' => []];
         $now = $this->clock->now()->setTimezone(new \DateTimeZone('Europe/Paris'));
         $time = (int) $now->format('G');
         if ($time < self::START_HOUR || $time >= self::END_HOUR) {
@@ -64,21 +64,21 @@ final class Reminders
         $today = new \DateTimeImmutable($now->format('Y-m-d'));
 
         $days = $this->assignments->createQueryBuilder('a')
-            ->select('IDENTITY(a.quarter) AS trimestre, a.date AS jour')->distinct()
+            ->select('IDENTITY(a.quarter) AS quarter, a.date AS day')->distinct()
             ->where('a.person IS NOT NULL AND a.date >= :debut AND a.date <= :fin')
             ->setParameter('debut', $today, Types::DATE_IMMUTABLE)
             ->setParameter('fin', $today->modify(sprintf('+%d days', max(self::DEADLINES))), Types::DATE_IMMUTABLE)
             ->orderBy('a.date')
             ->getQuery()->getResult();
-        foreach ($days as ['trimestre' => $id, 'jour' => $day]) {
+        foreach ($days as ['quarter' => $id, 'day' => $day]) {
             $quarter = $this->em->find(\App\Entity\Quarter::class, $id);
             $date = $day->format('Y-m-d');
             $dueDate = $this->deadline($day, $today);
             $reminders = $this->preparedOne($quarter, $date);
             $chosen = [];
             foreach ($reminders as $personId => $reminder) {
-                if (null === $reminder['empechement'] && Status::Refused !== $reminder['statut'] && $this->isDue($reminder['personne'], $day, $dueDate, $now)) {
-                    $chosen[$personId] = $reminder['dernier']?->getId() ?? 0;
+                if (null === $reminder['absence'] && Status::Refused !== $reminder['status'] && $this->isDue($reminder['person'], $day, $dueDate, $now)) {
+                    $chosen[$personId] = $reminder['last']?->getId() ?? 0;
                 }
             }
             if ([] === $chosen) {
@@ -86,7 +86,7 @@ final class Reminders
             }
             $sending = $this->send($quarter, $date, $chosen);
             $result['envoyes'] += $sending['envoyes'];
-            $result['erreurs'] = [...$result['erreurs'], ...array_map(fn (string $e) => sprintf('Rappel du %s, %s', Synchronizer::readableDate($date), $e), $sending['erreurs'])];
+            $result['errors'] = [...$result['errors'], ...array_map(fn (string $e) => sprintf('Rappel du %s, %s', Synchronizer::readableDate($date), $e), $sending['errors'])];
         }
 
         return $result;
@@ -145,13 +145,13 @@ final class Reminders
             $parameters = [$person->getFirstName(), Synchronizer::readableDate($date), implode(' et ', array_unique($duties[$id]))];
             $mostRecent = $this->messages->findOneBy(['person' => $person, 'date' => $day], ['id' => 'DESC']);
             $reminders[$id] = [
-                'personne' => $person,
+                'person' => $person,
                 'parametres' => $parameters,
-                'texte' => $this->text($parameters),
-                'empechement' => $this->messenger->obstacle($person),
-                'statut' => 1 === \count($statuses[$id]) ? reset($statuses[$id]) : Status::Planned,
-                'dernier' => $this->messages->findOneBy(['person' => $person, 'date' => $day, 'error' => null], ['id' => 'DESC']),
-                'echec' => $mostRecent?->getError(),
+                'text' => $this->text($parameters),
+                'absence' => $this->messenger->obstacle($person),
+                'status' => 1 === \count($statuses[$id]) ? reset($statuses[$id]) : Status::Planned,
+                'last' => $this->messages->findOneBy(['person' => $person, 'date' => $day, 'error' => null], ['id' => 'DESC']),
+                'failed' => $mostRecent?->getError(),
             ];
         }
 
@@ -169,23 +169,23 @@ final class Reminders
         $sentOnes = 0;
         $errors = [];
         foreach ($this->preparedOne($quarter, $date) as $id => $reminder) {
-            if (!isset($chosen[$id]) || null !== $reminder['empechement'] || ($reminder['dernier']?->getId() ?? 0) !== $chosen[$id]) {
+            if (!isset($chosen[$id]) || null !== $reminder['absence'] || ($reminder['last']?->getId() ?? 0) !== $chosen[$id]) {
                 continue;
             }
-            $message = new \App\Entity\SentMessage($reminder['personne'], new \DateTimeImmutable($date), $reminder['texte'], $this->clock->now());
+            $message = new \App\Entity\SentMessage($reminder['person'], new \DateTimeImmutable($date), $reminder['text'], $this->clock->now());
             try {
                 $this->messenger->send($message, $this->settings->template(), $reminder['parametres'], null, [Reply::CONFIRMED, Reply::NO_LONGER_AVAILABLE]);
                 ++$sentOnes;
             } catch (SendRefused $e) {
                 $message->failed($e->getMessage());
-                $errors[] = sprintf('%s : %s', $reminder['personne']->getName(), $e->getMessage());
+                $errors[] = sprintf('%s : %s', $reminder['person']->getName(), $e->getMessage());
             }
             // Enregistré tout de suite : un arrêt en route ne fait pas oublier ce qui est parti.
             $this->em->persist($message);
             $this->em->flush();
         }
 
-        return ['envoyes' => $sentOnes, 'erreurs' => $errors];
+        return ['envoyes' => $sentOnes, 'errors' => $errors];
     }
 
     /** @param list<string> $parameters */

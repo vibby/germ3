@@ -61,7 +61,7 @@ final class PasswordReset
 
         $link = $this->urls->generate('new_password', ['token' => $token], UrlGeneratorInterface::ABSOLUTE_URL);
         // Dans la langue de la page où la personne l'a demandé.
-        $variables = ['prenom' => $person->getFirstName(), 'lien' => $link, 'langue' => $this->translator->getLocale()];
+        $variables = ['first_name' => $person->getFirstName(), 'link' => $link, 'language' => $this->translator->getLocale()];
         $this->mailer->send((new Email())
             ->to($email)
             ->subject($this->translator->trans('germ: choose a new password'))

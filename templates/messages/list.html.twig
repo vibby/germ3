@@ -9,25 +9,25 @@
         <twig:Alert type="warning" class="g-narrow">{{ 'To receive WhatsApp replies, set up reception in the'|trans }} <a href="{{ path('settings') }}#whatsapp">{{ 'settings'|trans }}</a>.</twig:Alert>
     {% endif %}
 
-    {% if inconnus is not empty %}
+    {% if unknowns is not empty %}
         <twig:Section id="a-traiter" title="To check" tone="warning" intro="To create, write the name as in the Google Sheet. The number is saved in the record, replacing the old one if there is one, and all the sender’s messages are attached to it. Tick consent only if the person has given it.">
             <ul class="g-list">
-                {% for inconnu in inconnus %}
-                    {% set m = inconnu.message %}
-                    {% set qui = m.profileName ?: (m.phone ?: 'this sender'|trans) %}
-                    <li class="g-list__item" data-inconnu>
-                        <p class="g-wrap"><strong>« {{ qui }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.phone ? m.phone ~ ' : ' : '' }}{{ m.text|length > 80 ? m.text|slice(0, 80) ~ '…' : m.text }})</span></p>
+                {% for unknown in unknowns %}
+                    {% set m = unknown.message %}
+                    {% set who = m.profileName ?: (m.phone ?: 'this sender'|trans) %}
+                    <li class="g-list__item" data-unknown>
+                        <p class="g-wrap"><strong>« {{ who }} »</strong> {{ 'wrote and matches no known person'|trans }} <span class="u-color--gray">({{ m.phone ? m.phone ~ ' : ' : '' }}{{ m.text|length > 80 ? m.text|slice(0, 80) ~ '…' : m.text }})</span></p>
                         <twig:Form :action="path('message_identify', {id: m.id})" token="message_identifier">
-                            <input type="text" name="nom" required maxlength="100" value="{{ inconnu.nom|title }}" aria-label="{{ '%qui%’s name in the schedule'|trans({'%qui%': qui}) }}" autocomplete="off">
-                            <label class="g-row"><input type="checkbox" name="accord_whatsapp" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
+                            <input type="text" name="name" required maxlength="100" value="{{ unknown.name|title }}" aria-label="{{ '%qui%’s name in the schedule'|trans({'%qui%': who}) }}" autocomplete="off">
+                            <label class="g-row"><input type="checkbox" name="whatsapp_consent" value="1"> {{ 'agrees to receive reminders'|trans }}</label>
                             <twig:Alps:Button variant="secondary" small name="action" value="creer">{{ 'Create'|trans }}</twig:Alps:Button>
                         </twig:Form>
-                        {% if personnes is not empty %}
+                        {% if people is not empty %}
                             <twig:Form :action="path('message_identify', {id: m.id})" token="message_identifier">
                                 <span class="u-color--gray">{{ 'or'|trans }}</span>
-                                <select name="personne" required aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': qui}) }}">
+                                <select name="person" required aria-label="{{ 'Person to link to %nom%'|trans({'%nom%': who}) }}">
                                     <option value="">{{ 'Choose a person'|trans }}</option>
-                                    {% for p in personnes %}<option value="{{ p.id }}" {{ inconnu.proche is same as(p) ? 'selected' }}>{{ p.fullName }}{{ p.phone ? ' (' ~ p.readablePhone ~ ')' }}</option>{% endfor %}
+                                    {% for p in people %}<option value="{{ p.id }}" {{ unknown.near is same as(p) ? 'selected' }}>{{ p.fullName }}{{ p.phone ? ' (' ~ p.readablePhone ~ ')' }}</option>{% endfor %}
                                 </select>
                                 <twig:Alps:Button variant="secondary" small name="action" value="associer">{{ 'Link'|trans }}</twig:Alps:Button>
                             </twig:Form>

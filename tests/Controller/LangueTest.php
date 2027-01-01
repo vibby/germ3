@@ -61,8 +61,8 @@ final class LangueTest extends WebTestCase
 
         // La langue choisie (cookie) l'emporte : une page dans une autre langue renvoie vers la sienne, requête comprise.
         $client->getCookieJar()->set(new \Symfony\Component\BrowserKit\Cookie(Languages::COOKIE, 'es'));
-        $client->request('GET', '/connexion?retour=1');
-        self::assertResponseRedirects('/es/iniciar-sesion?retour=1');
+        $client->request('GET', '/connexion?back=1');
+        self::assertResponseRedirects('/es/iniciar-sesion?back=1');
         $client->request('GET', '/en/login');
         self::assertResponseRedirects('/es/iniciar-sesion');
         $client->request('GET', '/es/iniciar-sesion');

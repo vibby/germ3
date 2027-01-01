@@ -52,12 +52,12 @@ final class DutyController extends AbstractController
         }
 
         return $this->render('duties/list.html.twig', [
-            'postes' => $this->duties->inOrder(),
-            'evenements' => $this->events->inOrder(),
-            'nombre' => $count,
-            'departements' => $this->departments->inOrder(),
-            'responsables' => $coordinators,
-            'departement_max' => \App\Entity\Department::MAX_LENGTH,
+            'duties' => $this->duties->inOrder(),
+            'events' => $this->events->inOrder(),
+            'count' => $count,
+            'departments' => $this->departments->inOrder(),
+            'coordinators' => $coordinators,
+            'department_max' => \App\Entity\Department::MAX_LENGTH,
         ]);
     }
 
@@ -94,12 +94,12 @@ final class DutyController extends AbstractController
         $existing = $this->duties->inOrder();
         $events = $this->events->inOrder();
         $input = [
-            'evenement' => $duty?->getEvent()->getId() ?? $request->query->getInt('evenement', $events[0]?->getId() ?? 0),
-            'libelle' => $duty?->getLabel() ?? '',
-            'libelle_sheet' => $duty?->getSheetLabel() ?? '',
-            'places' => $duty?->getPlaces() ?? 1,
-            'ordre' => $duty?->getRank() ?? ([] === $existing ? 1 : end($existing)->getRank() + 1),
-            'departement' => $duty?->getDepartment()?->getId() ?? $request->query->getInt('departement'),
+            'event' => $duty?->getEvent()->getId() ?? $request->query->getInt('event', $events[0]?->getId() ?? 0),
+            'label' => $duty?->getLabel() ?? '',
+            'sheet_label' => $duty?->getSheetLabel() ?? '',
+            'slots' => $duty?->getSlots() ?? 1,
+            'order' => $duty?->getRank() ?? ([] === $existing ? 1 : end($existing)->getRank() + 1),
+            'department' => $duty?->getDepartment()?->getId() ?? $request->query->getInt('department'),
         ];
         $error = null;
         if ($request->isMethod('POST')) {
@@ -107,14 +107,14 @@ final class DutyController extends AbstractController
                 throw $this->createAccessDeniedException();
             }
             $input = [
-                'evenement' => (int) $request->request->get('evenement'),
-                'libelle' => trim((string) $request->request->get('libelle')),
-                'libelle_sheet' => trim((string) $request->request->get('libelle_sheet')),
-                'places' => (int) $request->request->get('places'),
-                'ordre' => (int) $request->request->get('ordre'),
-                'departement' => (int) $request->request->get('departement'),
+                'event' => (int) $request->request->get('event'),
+                'label' => trim((string) $request->request->get('label')),
+                'sheet_label' => trim((string) $request->request->get('sheet_label')),
+                'slots' => (int) $request->request->get('slots'),
+                'order' => (int) $request->request->get('order'),
+                'department' => (int) $request->request->get('department'),
             ];
-            $event = $this->events->find($input['evenement']);
+            $event = $this->events->find($input['event']);
             $error = null === $event ? 'Choose the position’s event.' : $this->error($duty, $event, $input, $existing);
             if (null === $error) {
                 return $this->save($duty, $event, $input, $existing);
@@ -122,13 +122,13 @@ final class DutyController extends AbstractController
         }
 
         return $this->render('duties/form.html.twig', [
-            'poste' => $duty,
-            'saisie' => $input,
-            'evenements' => $events,
-            'erreur' => $error,
+            'duty' => $duty,
+            'input' => $input,
+            'events' => $events,
+            'error' => $error,
             'roles' => $this->roles->inOrder(),
-            'departements' => $this->departments->inOrder(),
-            'places_max' => self::MAX_SLOTS,
+            'departments' => $this->departments->inOrder(),
+            'slots_max' => self::MAX_SLOTS,
         ], new Response(status: null === $error ? 200 : 422));
     }
 
@@ -138,21 +138,21 @@ final class DutyController extends AbstractController
      */
     private function error(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): string|TranslatableMessage|null
     {
-        if ('' === $input['libelle'] || '' === rtrim($input['libelle_sheet'], '* ')) {
+        if ('' === $input['label'] || '' === rtrim($input['sheet_label'], '* ')) {
             return 'Enter the position’s role and the label of its row in the Sheet.';
         }
-        if (mb_strlen($input['libelle']) > 100 || mb_strlen($input['libelle_sheet']) > 100) {
+        if (mb_strlen($input['label']) > 100 || mb_strlen($input['sheet_label']) > 100) {
             return 'A label cannot exceed 100 characters.';
         }
-        if ($input['places'] < 1 || $input['places'] > self::MAX_SLOTS) {
+        if ($input['slots'] < 1 || $input['slots'] > self::MAX_SLOTS) {
             return t('The number of people goes from 1 to %n%.', ['%n%' => self::MAX_SLOTS]);
         }
-        if ($input['ordre'] < 0 || $input['ordre'] > 1000) {
+        if ($input['order'] < 0 || $input['order'] > 1000) {
             return 'The order goes from 0 to 1000.';
         }
         // Même libellé : les postes se partagent la case. Des libellés différents qui
         // reconnaissent la même ligne seraient ambigus.
-        $candidate = new \App\Entity\Duty($event, '', $input['libelle'], $input['libelle_sheet']);
+        $candidate = new \App\Entity\Duty($event, '', $input['label'], $input['sheet_label']);
         $normalized = fn (\App\Entity\Duty $r) => Text::label(rtrim($r->getSheetLabel(), '* '));
         foreach ($existing as $other) {
             if ($other !== $duty && !$other->sharesItsRowWith($candidate) && ($other->matches($normalized($candidate)) || $candidate->matches($normalized($other)))) {
@@ -169,16 +169,16 @@ final class DutyController extends AbstractController
      */
     private function save(?\App\Entity\Duty $duty, \App\Entity\Event $event, array $input, array $existing): Response
     {
-        $reread = null === $duty || $duty->getEvent() !== $event || $duty->getSheetLabel() !== $input['libelle_sheet'] || $duty->getPlaces() !== $input['places'] || $duty->getRank() !== $input['ordre'];
-        $role = $this->roles->named($input['libelle']);
+        $reread = null === $duty || $duty->getEvent() !== $event || $duty->getSheetLabel() !== $input['sheet_label'] || $duty->getSlots() !== $input['slots'] || $duty->getRank() !== $input['order'];
+        $role = $this->roles->named($input['label']);
         if (null === $role && null !== $duty && 1 === $this->duties->count(['role' => $duty->getRole()])) {
             // Un nouveau nom pour un rôle que seul ce poste utilise : on le renomme, les personnes le gardent.
             $role = $duty->getRole();
-            $role->rename($input['libelle']);
+            $role->rename($input['label']);
         }
-        $role ??= new Role($input['libelle']);
+        $role ??= new Role($input['label']);
         if (null === $duty) {
-            $duty = new \App\Entity\Duty($event, $this->key($input['libelle'], $existing), $role, $input['libelle_sheet'], $input['places'], $input['ordre']);
+            $duty = new \App\Entity\Duty($event, $this->key($input['label'], $existing), $role, $input['sheet_label'], $input['slots'], $input['order']);
             $this->em->persist($duty);
         } else {
             if ($reread) {
@@ -189,10 +189,10 @@ final class DutyController extends AbstractController
                 $this->em->createQuery('DELETE FROM '.\App\Entity\Assignment::class.' a WHERE a.duty = :poste')->execute(['poste' => $duty]);
                 $duty->move($event);
             }
-            $duty->update($role, $input['libelle_sheet'], $input['places'], $input['ordre']);
+            $duty->update($role, $input['sheet_label'], $input['slots'], $input['order']);
         }
         // Un département inconnu (supprimé entre-temps) : aucun.
-        $duty->setDepartment(0 === $input['departement'] ? null : $this->departments->find($input['departement']));
+        $duty->setDepartment(0 === $input['department'] ? null : $this->departments->find($input['department']));
         if ($reread) {
             $this->rereadRow($duty);
         }

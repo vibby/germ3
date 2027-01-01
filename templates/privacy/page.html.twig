@@ -2,15 +2,15 @@
 
 {% block title %}{{ 'Privacy policy'|trans }} · germ{% endblock %}
 
-{% block bandeau %}
+{% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Privacy policy'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %responsable%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%responsable%': coordonnees.controller}) }}</p>
+    <p class="u-font--primary--m">{{ 'germ is the application that organises the church service schedule and sends WhatsApp reminders to the people who carry out the services. On WhatsApp, these messages come from the account “Eglise Adventiste du Septième Jour de Nantes”, run by %responsable%, and are signed Onésime: it is an automatic assistant, not a person. A coordinator reads the replies it does not understand.'|trans({'%responsable%': contact.controller}) }}</p>
 {% endblock %}
 
-{% block contenu %}
+{% block content %}
     <article class="text g-narrow u-spacing">
         <h2>{{ 'Who is responsible for your data'|trans }}</h2>
-        <p>{{ coordonnees.controller }}<br>{{ coordonnees.address }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
+        <p>{{ contact.controller }}<br>{{ contact.address }}<br><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></p>
 
         <h2>{{ 'What data, and why'|trans }}</h2>
         <ul>
@@ -57,7 +57,7 @@
         </ul>
 
         <h2 id="suppression">{{ 'Your rights and deleting your data'|trans }}</h2>
-        <p>{{ 'You can ask to see, correct or delete your data, to restrict its use, to object to it or to receive a copy. Write to'|trans }} <a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a> {{ 'giving your name and phone number. You will get a reply within one month.'|trans }}</p>
+        <p>{{ 'You can ask to see, correct or delete your data, to restrict its use, to object to it or to receive a copy. Write to'|trans }} <a href="mailto:{{ contact.email }}">{{ contact.email }}</a> {{ 'giving your name and phone number. You will get a reply within one month.'|trans }}</p>
         <p>{{ 'If the reply does not satisfy you, you can contact the <a href="https://www.cnil.fr/fr/plaintes">CNIL</a> (French data protection authority).'|trans|raw }}</p>
 
         <p class="u-font-weight--bold"><a href="{{ path('home') }}">{{ '← About germ'|trans }}</a></p>

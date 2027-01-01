@@ -36,7 +36,7 @@ final class GoogleController extends AbstractController
         }
         $state = bin2hex(random_bytes(16));
         $request->getSession()->set('google_etat', $state);
-        $back = (string) $request->request->get('retour');
+        $back = (string) $request->request->get('back');
         $request->getSession()->set('google_retour_vers', \in_array($back, self::RETURN_ROUTES, true) ? $back : 'quarters');
 
         return $this->redirect($this->authorization->consentUrl($this->callbackUrl(), $state));
@@ -62,7 +62,7 @@ final class GoogleController extends AbstractController
         }
         $had = $this->authorization->isConnected();
         $this->authorization->changeCredentials($clientId, $secret);
-        $this->authorization->saveApiKey((string) $request->request->get('cle_api'));
+        $this->authorization->saveApiKey((string) $request->request->get('api_key'));
         $this->addFlash('success', $had && !$this->authorization->isConnected()
             ? 'Google credentials saved. The client ID has changed: reconnect the Google account.'
             : 'Google credentials saved.');
@@ -102,18 +102,18 @@ final class GoogleController extends AbstractController
     public function picker(TranslatorInterface $translator): JsonResponse
     {
         if (!$this->authorization->pickerReady()) {
-            return $this->noCache(new JsonResponse(['erreur' => $translator->trans('Connect the Google account and fill in the API key in the settings.')], 409));
+            return $this->noCache(new JsonResponse(['error' => $translator->trans('Connect the Google account and fill in the API key in the settings.')], 409));
         }
         try {
             $token = $this->authorization->accessToken();
         } catch (\Throwable $e) {
-            return $this->noCache(new JsonResponse(['erreur' => $translator->trans('Google refused the token: %erreur%', ['%erreur%' => Translatable::of($e)->trans($translator)])], 502));
+            return $this->noCache(new JsonResponse(['error' => $translator->trans('Google refused the token: %erreur%', ['%erreur%' => Translatable::of($e)->trans($translator)])], 502));
         }
 
         return $this->noCache(new JsonResponse([
-            'jeton' => $token,
-            'cle' => $this->authorization->apiKey(),
-            'projet' => $this->authorization->projectNumber(),
+            'token' => $token,
+            'key' => $this->authorization->apiKey(),
+            'project' => $this->authorization->projectNumber(),
         ]));
     }
 

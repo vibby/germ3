@@ -28,11 +28,11 @@ final class UnknownNames
         $unknown = [];
         foreach ($this->assignments->findBy(['quarter' => $quarter, 'person' => null, 'note' => false], ['date' => 'ASC']) as $a) {
             $key = Text::key($a->getNameInSheet());
-            $unknown[$key] ??= ['nom' => $a->getNameInSheet(), 'places' => [], 'postes' => [], 'proche' => $this->people->nearest($key)];
-            if (!\in_array($a->getDuty()->getLabel(), $unknown[$key]['postes'], true)) {
-                $unknown[$key]['postes'][] = $a->getDuty()->getLabel();
+            $unknown[$key] ??= ['name' => $a->getNameInSheet(), 'slots' => [], 'duties' => [], 'near' => $this->people->nearest($key)];
+            if (!\in_array($a->getDuty()->getLabel(), $unknown[$key]['duties'], true)) {
+                $unknown[$key]['duties'][] = $a->getDuty()->getLabel();
             }
-            $unknown[$key]['places'][] = sprintf('%s, %s', Synchronizer::readableDate($a->getDate()->format('Y-m-d')), mb_strtolower($a->getDuty()->getLabel()));
+            $unknown[$key]['slots'][] = sprintf('%s, %s', Synchronizer::readableDate($a->getDate()->format('Y-m-d')), mb_strtolower($a->getDuty()->getLabel()));
         }
 
         return array_values($unknown);

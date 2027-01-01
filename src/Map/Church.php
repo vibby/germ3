@@ -23,7 +23,7 @@ final class Church
     ) {
     }
 
-    /** @return array{adresse: string, lat: float, lon: float}|null */
+    /** @return array{address: string, lat: float, lon: float}|null */
     public function position(): ?array
     {
         $address = trim($this->contactDetails->address());
@@ -31,7 +31,7 @@ final class Church
             return null;
         }
         $kept = json_decode($this->settings->read(self::SETTING) ?? '', true);
-        if (\is_array($kept) && ($kept['adresse'] ?? null) === $address) {
+        if (\is_array($kept) && ($kept['address'] ?? null) === $address) {
             return null === ($kept['lat'] ?? null) ? null : $kept;
         }
         try {
@@ -44,7 +44,7 @@ final class Church
         } catch (\RuntimeException) {
             return null;
         }
-        $position = ['adresse' => $address, 'lat' => $found['latitude'] ?? null, 'lon' => $found['longitude'] ?? null];
+        $position = ['address' => $address, 'lat' => $found['latitude'] ?? null, 'lon' => $found['longitude'] ?? null];
         $this->settings->write(self::SETTING, (string) json_encode($position));
 
         return null === $position['lat'] ? null : $position;

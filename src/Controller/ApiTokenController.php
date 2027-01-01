@@ -36,35 +36,35 @@ final class ApiTokenController extends AbstractController
     {
         $person = $this->owner();
         $new = $error = null;
-        $input = ['nom' => '', 'duree' => 90, 'ecriture' => false];
+        $input = ['name' => '', 'duration' => 90, 'write' => false];
         if (null !== $person && $request->isMethod('POST')) {
             if (!$this->isCsrfTokenValid('jeton_api', (string) $request->request->get('_token'))) {
                 throw $this->createAccessDeniedException();
             }
-            $input = ['nom' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom'))), 'duree' => (int) $request->request->get('duree'), 'ecriture' => $request->request->getBoolean('ecriture')];
+            $input = ['name' => trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('name'))), 'duration' => (int) $request->request->get('duration'), 'write' => $request->request->getBoolean('write')];
             $error = match (true) {
-                '' === $input['nom'] => 'Give the token a name: what will it be used for?',
-                mb_strlen($input['nom']) > 100 => 'The name is at most 100 characters.',
-                !isset(self::DURATIONS[$input['duree']]) => 'Choose a duration.',
+                '' === $input['name'] => 'Give the token a name: what will it be used for?',
+                mb_strlen($input['name']) > 100 => 'The name is at most 100 characters.',
+                !isset(self::DURATIONS[$input['duration']]) => 'Choose a duration.',
                 default => null,
             };
             if (null === $error) {
                 $new = \App\Entity\ApiToken::PREFIX.rtrim(strtr(base64_encode(random_bytes(30)), '+/', '-_'), '=');
                 $now = $this->clock->now();
-                $this->em->persist(new \App\Entity\ApiToken($person, $input['nom'], $new, $now, $now->modify(sprintf('+%d days', $input['duree'])), $input['ecriture']));
+                $this->em->persist(new \App\Entity\ApiToken($person, $input['name'], $new, $now, $now->modify(sprintf('+%d days', $input['duration'])), $input['write']));
                 $this->em->flush();
-                $input = ['nom' => '', 'duree' => 90, 'ecriture' => false];
+                $input = ['name' => '', 'duration' => 90, 'write' => false];
             }
         }
 
         $response = $this->render('api_tokens/list.html.twig', [
-            'jetons' => null === $person ? [] : $this->tokens->de($person),
-            'sans_fiche' => null === $person,
-            'nouveau' => $new,
-            'erreur' => $error,
-            'saisie' => $input,
-            'durees' => self::DURATIONS,
-            'maintenant' => $this->clock->now(),
+            'tokens' => null === $person ? [] : $this->tokens->de($person),
+            'without_record' => null === $person,
+            'new' => $new,
+            'error' => $error,
+            'input' => $input,
+            'durations' => self::DURATIONS,
+            'now' => $this->clock->now(),
         ], new Response(status: null === $error ? 200 : 422));
         // Le jeton affiché ne doit rester dans aucun cache.
         $response->headers->set('Cache-Control', 'no-store');

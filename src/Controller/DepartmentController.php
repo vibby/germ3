@@ -81,7 +81,7 @@ final class DepartmentController extends AbstractController
 
     private static function name(Request $request): string
     {
-        return trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('nom')));
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $request->request->get('name')));
     }
 
     private function error(string $name, ?\App\Entity\Department $department): string|TranslatableInterface|null

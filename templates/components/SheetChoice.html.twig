@@ -6,13 +6,13 @@
 <form class="g-stack" method="post" action="{{ action }}"
       data-controller="google-picker" data-google-picker-url-value="{{ path('google_picker') }}">
     <input type="hidden" name="_token" value="{{ token }}">
-    <input type="hidden" name="adresse" id="sheet-id" data-google-picker-target="field">
+    <input type="hidden" name="address" id="sheet-id" data-google-picker-target="field">
     <div class="g-row">
         <twig:Alps:Button variant="secondary" type="button" id="choisir-sheet" data-google-picker-target="button" data-action="google-picker#open" :disabled="not ready">{{ 'Choose in Google Drive'|trans }}</twig:Alps:Button>
         <span id="sheet-nom" role="status" class="g-help" data-google-picker-target="status">{% if not ready %}{{ 'Connect the Google account and enter the API key in the <a href="%lien%">settings</a>.'|trans({'%lien%': path('settings') ~ '#google'})|raw }}{% endif %}</span>
     </div>
     {% if withLabel %}
-        <twig:Field label="Quarter name" name="libelle" required :placeholder="'January – March 2027'|trans" data-google-picker-target="label" />
+        <twig:Field label="Quarter name" name="label" required :placeholder="'January – March 2027'|trans" data-google-picker-target="label" />
     {% endif %}
     <twig:Actions><twig:Alps:Button id="relier" data-google-picker-target="submit" disabled>{{ 'Link and import'|trans }}</twig:Alps:Button></twig:Actions>
 </form>

@@ -115,7 +115,7 @@ final class AgendaTest extends WebTestCase
 
     public function testLaPageDeServicesDonneEtRenouvelleLeLien(): void
     {
-        $page = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['liens'][0]['adresse'];
+        $page = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['links'][0]['address'];
         $crawler = $this->client->request('GET', $page);
         $https = $crawler->filter('#agenda input[readonly]')->attr('value');
         self::assertSame($this->calendar()->url($this->iris), $https);
@@ -132,7 +132,7 @@ final class AgendaTest extends WebTestCase
 
     public function testLaPageDeReglagesDonneAussiLeLien(): void
     {
-        $tally = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['liens'][1]['adresse'];
+        $tally = static::getContainer()->get(PersonalSpace::class)->response($this->iris)['links'][1]['address'];
         self::assertStringContainsString('/mon-compte/', $tally);
         $crawler = $this->client->request('GET', $tally);
         self::assertResponseIsSuccessful();

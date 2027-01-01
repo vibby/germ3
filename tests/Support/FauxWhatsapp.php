@@ -74,6 +74,6 @@ final class FauxWhatsapp implements WhatsappClient
     {
         $this->submitted[] = [$id, $template, $language, $text, $examples, $buttons];
         $this->submittedLinks[] = $link;
-        $this->template = new WhatsappTemplate($id ?? '1', 'PENDING', 'UTILITY', $text, null, [...(null === $link ? [] : [$link['texte']]), ...$buttons]);
+        $this->template = new WhatsappTemplate($id ?? '1', 'PENDING', 'UTILITY', $text, null, [...(null === $link ? [] : [$link['text']]), ...$buttons]);
     }
 }

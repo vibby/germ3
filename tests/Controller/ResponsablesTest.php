@@ -55,9 +55,9 @@ final class ResponsablesTest extends WebTestCase
         self::assertSelectorNotExists('section[aria-labelledby="inviter"]');
         $this->client->click($crawler->selectLink('Responsables')->link());
         self::assertResponseIsSuccessful();
-        self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-responsable] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(preg_replace('/\s+/', ' ', $s->text())))));
+        self::assertSame(['Marc · super admin', 'Pauline · département Son'], $this->client->getCrawler()->filter('[data-coordinator] > span')->each(fn ($s) => preg_replace('/ · \S+@example\.org$/', '', trim(preg_replace('/\s+/', ' ', $s->text())))));
         // On invite pour une fiche sans compte.
-        self::assertSame(['', (string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="personne"] option')->each(fn ($o) => $o->attr('value')));
+        self::assertSame(['', (string) $this->em->getRepository(\App\Entity\Person::class)->findOneBy(['name' => 'ZOÉ'])->getId()], $this->client->getCrawler()->filter('select[name="person"] option')->each(fn ($o) => $o->attr('value')));
     }
 
     public function testDeclasserEnSimpleMembre(): void
@@ -72,11 +72,11 @@ final class ResponsablesTest extends WebTestCase
         static::getContainer()->get(Invitations::class)->invite('pauline@example.org', $pauline, 'Marc', $sound);
 
         $crawler = $this->client->request('GET', '/personnes/responsables');
-        $this->client->submit($crawler->filter('[data-responsable]')->selectButton('Déclasser en simple membre')->form());
+        $this->client->submit($crawler->filter('[data-coordinator]')->selectButton('Déclasser en simple membre')->form());
         self::assertResponseRedirects('/personnes/responsables#inviter');
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Pauline n’est plus responsable');
-        self::assertSelectorNotExists('[data-responsable]');
+        self::assertSelectorNotExists('[data-coordinator]');
         // Son invitation en attente ne la remettrait pas au groupe.
         self::assertSelectorNotExists('[data-invitation]');
 
@@ -121,8 +121,8 @@ final class ResponsablesTest extends WebTestCase
 
         // La page des responsables ne lui propose pas de se déclasser.
         $crawler = $this->client->request('GET', '/personnes/responsables');
-        $rows = $crawler->filter('[data-responsable]');
-        self::assertCount(1, $rows->filter('[data-soi-meme]'));
+        $rows = $crawler->filter('[data-coordinator]');
+        self::assertCount(1, $rows->filter('[data-self]'));
         self::assertCount(1, $rows->filter('button'), 'Seule Pauline peut être déclassée.');
         $invitationToken = $crawler->filter('form[action="/personnes/inviter"] input[name="_token"]')->attr('value');
 
@@ -134,13 +134,13 @@ final class ResponsablesTest extends WebTestCase
 
         // … ni en se rangeant dans un département depuis sa fiche…
         $crawler = $this->client->request('GET', '/personnes/'.$marc->getId());
-        self::assertSelectorExists('[data-soi-meme]');
-        self::assertSelectorNotExists('select[name="departement"]');
+        self::assertSelectorExists('[data-self]');
+        self::assertSelectorNotExists('select[name="department"]');
         self::assertSelectorNotExists('button[form="declasser"]');
         self::assertSelectorNotExists('form[action$="/supprimer"]');
         $form = $crawler->selectButton('Enregistrer')->form();
-        $form['nom_de_famille'] = 'Martin';
-        $form['departement']->setValue((string) $sound->getId());
+        $form['last_name'] = 'Martin';
+        $form['department']->setValue((string) $sound->getId());
         $this->client->submit($form);
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas changer votre propre département');
 
@@ -152,7 +152,7 @@ final class ResponsablesTest extends WebTestCase
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas supprimer votre propre fiche');
 
         // … ni en s'invitant avec un département.
-        $this->client->request('POST', '/personnes/inviter', ['_token' => $invitationToken, 'email' => 'marc@example.org', 'departement' => (string) $sound->getId()]);
+        $this->client->request('POST', '/personnes/inviter', ['_token' => $invitationToken, 'email' => 'marc@example.org', 'department' => (string) $sound->getId()]);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash.is-error', 'Vous ne pouvez pas vous inviter vous-même');
 

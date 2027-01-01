@@ -19,8 +19,8 @@ final class LoginController extends AbstractController
         $error = $authentication->getLastAuthenticationError();
 
         $response = $this->render('login/login.html.twig', [
-            'identifiant' => $authentication->getLastUsername() ?: (string) $request->query->get('identifiant'),
-            'erreur' => match (true) {
+            'username' => $authentication->getLastUsername() ?: (string) $request->query->get('username'),
+            'error' => match (true) {
                 null === $error => null,
                 $error instanceof TooManyLoginAttemptsAuthenticationException => 'Too many attempts. Try again in a quarter of an hour.',
                 default => 'Incorrect e-mail or password.',

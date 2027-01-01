@@ -2,20 +2,20 @@
 
 {% block title %}{{ 'Legal notice'|trans }} · germ{% endblock %}
 
-{% block bandeau %}
+{% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Legal notice'|trans }}</h1>
 {% endblock %}
 
-{% block contenu %}
+{% block content %}
     <article class="text g-narrow u-spacing">
         <h2>{{ 'Publisher'|trans }}</h2>
-        <p>{{ coordonnees.controller }}<br>{{ coordonnees.address }}<br><a href="mailto:{{ coordonnees.email }}">{{ coordonnees.email }}</a></p>
+        <p>{{ contact.controller }}<br>{{ contact.address }}<br><a href="mailto:{{ contact.email }}">{{ contact.email }}</a></p>
 
         <h2>{{ 'Publication director'|trans }}</h2>
-        <p>{{ coordonnees.publisher }}</p>
+        <p>{{ contact.publisher }}</p>
 
         <h2>{{ 'Host'|trans }}</h2>
-        <p>{{ coordonnees.host }}<br>{{ coordonnees.hostAddress }}<br>{{ coordonnees.hostPhone }}</p>
+        <p>{{ contact.host }}<br>{{ contact.hostAddress }}<br>{{ contact.hostPhone }}</p>
 
         <h2>{{ 'Personal data'|trans }}</h2>
         <p>{{ 'What germ does with personal data, and how to exercise your rights, is described in the %lien%.'|trans({'%lien%': '<a href="' ~ path('privacy') ~ '">' ~ ('privacy policy'|trans|e) ~ '</a>'})|raw }}</p>

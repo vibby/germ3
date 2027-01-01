@@ -52,15 +52,15 @@ final class Signups
         $token = $person->inviteToChoose($this->clock->now());
         $this->em->flush();
         $variables = [
-            'prenom' => $person->getFirstName(),
-            'invite_par' => $invitedBy,
-            'lien' => $this->urls->generate('signup', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
-            'canaux' => array_values($this->channels()),
-            'langue' => InLanguage::of($person),
+            'first_name' => $person->getFirstName(),
+            'invited_by' => $invitedBy,
+            'link' => $this->urls->generate('signup', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL),
+            'channels' => array_values($this->channels()),
+            'language' => InLanguage::of($person),
         ];
         try {
             // Dans la langue de la personne, pas dans celle du responsable qui l'invite.
-            $this->mailer->send($this->inLanguage->run($variables['langue'], fn () => (new Email())
+            $this->mailer->send($this->inLanguage->run($variables['language'], fn () => (new Email())
                 ->to($person->getEmail())
                 ->subject($this->translator->trans('Schedule: how do you want to receive your messages?'))
                 ->text($this->twig->render('signup/email.txt.twig', $variables))

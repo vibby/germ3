@@ -47,7 +47,7 @@ final class DisponibilitesTest extends WebTestCase
     private function createLink(): string
     {
         $crawler = $this->client->request('GET', $this->tracking());
-        $form = $crawler->filter('tr[data-personne="'.$this->iris->getId().'"]')->selectButton('Créer un lien')->form();
+        $form = $crawler->filter('tr[data-person="'.$this->iris->getId().'"]')->selectButton('Créer un lien')->form();
         $this->client->submit($form);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('.g-flash', 'Lien personnel de Iris');
@@ -70,21 +70,21 @@ final class DisponibilitesTest extends WebTestCase
         self::assertSelectorTextContains('h1', 'Tes disponibilités');
         self::assertSelectorTextContains('#bandeau', 'Bonjour Iris');
         self::assertStringNotContainsString('Marc', $crawler->filter('main')->text(), 'Rien sur les autres bénévoles.');
-        self::assertCount(\count($saturdays), $crawler->filter('fieldset[data-samedi]'), 'Trois choix par samedi.');
+        self::assertCount(\count($saturdays), $crawler->filter('fieldset[data-saturday]'), 'Trois choix par samedi.');
         self::assertCount(\count($saturdays), $crawler->filter('input[value="oui"][checked]'), 'Disponible partout par défaut.');
 
         // Pas disponible les deux premiers samedis, ne sait pas encore le troisième.
         $form = $crawler->selectButton('Enregistrer')->form();
-        $form['reponse['.$saturdays[0].']']->select('non');
-        $form['reponse['.$saturdays[1].']']->select('non');
-        $form['reponse['.$saturdays[2].']']->select('peut_etre');
+        $form['response['.$saturdays[0].']']->select('non');
+        $form['response['.$saturdays[1].']']->select('non');
+        $form['response['.$saturdays[2].']']->select('peut_etre');
         $this->client->submit($form);
-        self::assertResponseRedirects($address.'?enregistre=1', 303);
+        self::assertResponseRedirects($address.'?saved=1', 303);
         $crawler = $this->client->followRedirect();
         self::assertSelectorTextContains('#merci', 'C’est enregistré');
         self::assertCount(\count($saturdays) - 3, $crawler->filter('input[value="oui"][checked]'));
         self::assertCount(2, $crawler->filter('input[value="non"][checked]'));
-        self::assertSame($saturdays[2], $crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset')->attr('data-samedi'));
+        self::assertSame($saturdays[2], $crawler->filter('input[value="peut_etre"][checked]')->closest('fieldset')->attr('data-saturday'));
 
         $availabilities = static::getContainer()->get(Availabilities::class);
         self::assertFalse($availabilities->isAvailable($this->iris, $saturdays[0]));
@@ -96,7 +96,7 @@ final class DisponibilitesTest extends WebTestCase
         self::connect($this->client);
         $crawler = $this->client->request('GET', $this->tracking());
         self::assertSelectorTextContains('main', '1 sur 2 ont répondu');
-        self::assertStringContainsString('pas de réponse', $crawler->filter('tr[data-personne]')->eq(1)->text(), 'Marc');
+        self::assertStringContainsString('pas de réponse', $crawler->filter('tr[data-person]')->eq(1)->text(), 'Marc');
         self::assertStringContainsString('1 disponible sur 2', $crawler->filter('main li:not(.c-breadcrumbs__list-item)')->eq(0)->text());
         self::assertStringContainsString('1 disponible sur 2, 1 pas encore sûr', $crawler->filter('main li:not(.c-breadcrumbs__list-item)')->eq(2)->text());
         self::assertStringContainsString('2 disponibles sur 2', $crawler->filter('main li:not(.c-breadcrumbs__list-item)')->eq(3)->text());
@@ -111,7 +111,7 @@ final class DisponibilitesTest extends WebTestCase
     {
         $address = $this->createLink();
         $crawler = $this->client->request('GET', $this->tracking());
-        $this->client->submit($crawler->filter('tr[data-personne="'.$this->iris->getId().'"]')->selectButton('Révoquer')->form());
+        $this->client->submit($crawler->filter('tr[data-person="'.$this->iris->getId().'"]')->selectButton('Révoquer')->form());
 
         $this->client->restart();
         $this->client->request('GET', $address);

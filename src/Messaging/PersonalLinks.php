@@ -32,8 +32,8 @@ final class PersonalLinks
         $this->em->flush();
 
         return [
-            ['texte' => 'Tes prochains services', 'adresse' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
-            ['texte' => 'Modifier tes paramètres', 'adresse' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['text' => 'Tes prochains services', 'address' => $this->urls->generate('my_services', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
+            ['text' => 'Modifier tes paramètres', 'address' => $this->urls->generate('my_account', ['_locale' => InLanguage::of($person), 'token' => $token], UrlGeneratorInterface::ABSOLUTE_URL)],
         ];
     }
 }

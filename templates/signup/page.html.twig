@@ -2,26 +2,26 @@
 
 {% block title %}{{ 'Your schedule messages'|trans }} · germ{% endblock %}
 
-{% block bandeau %}
+{% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Your schedule messages'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Hello %prenom%. Choose how to receive the reminders before your services, the request for your availability each quarter and the replacement requests.'|trans({'%prenom%': prenom}) }}</p>
+    <p class="u-font--primary--m">{{ 'Hello %prenom%. Choose how to receive the reminders before your services, the request for your availability each quarter and the replacement requests.'|trans({'%prenom%': first_name}) }}</p>
 {% endblock %}
 
-{% block contenu %}
+{% block content %}
     <div class="g-narrow g-stack">
-        {% if erreur %}
-            <twig:Alert type="error">{{ erreur|trans }}</twig:Alert>
-        {% elseif enregistre %}
-            <twig:Alert id="merci" type="success">{{ 'Saved, thank you! You will receive the messages by %canal%.'|trans({'%canal%': 'email' == personne.channel ? canaux[personne.channel]|trans|lower : canaux[personne.channel]|trans}) }} {% if expire_le %}{{ 'You can come back to this page to change your choices until %date%.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alert>
+        {% if error %}
+            <twig:Alert type="error">{{ error|trans }}</twig:Alert>
+        {% elseif saved %}
+            <twig:Alert id="merci" type="success">{{ 'Saved, thank you! You will receive the messages by %canal%.'|trans({'%canal%': 'email' == person.channel ? channels[person.channel]|trans|lower : channels[person.channel]|trans}) }} {% if expires_at %}{{ 'You can come back to this page to change your choices until %date%.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}{% endif %}</twig:Alert>
         {% endif %}
 
-        {% if lien_telegram %}
+        {% if telegram_link %}
             <twig:Section id="etape-telegram" title="Last step: open the Telegram bot">
                 <p>{{ 'Open the bot'|trans }} <strong>@{{ bot }}</strong> {{ 'with this button, then tap “Start”. Without it, it cannot write to you.'|trans }}</p>
-                <twig:Actions><twig:Alps:Button id="ouvrir-telegram" :href="lien_telegram" rel="noreferrer">{{ 'Open Telegram'|trans }}</twig:Alps:Button></twig:Actions>
+                <twig:Actions><twig:Alps:Button id="ouvrir-telegram" :href="telegram_link" rel="noreferrer">{{ 'Open Telegram'|trans }}</twig:Alps:Button></twig:Actions>
                 <p class="g-help">{{ 'No Telegram on this device? Open this page on your phone.'|trans }}</p>
             </twig:Section>
-        {% elseif personne.receivesByTelegram and personne.telegramChat %}
+        {% elseif person.receivesByTelegram and person.telegramChat %}
             <twig:Alert type="success">{{ 'The Telegram bot is linked.'|trans }}</twig:Alert>
         {% endif %}
 
@@ -29,33 +29,33 @@
             <twig:Section id="canal" title="Receive messages by">
                 <fieldset class="g-field">
                     <legend class="g-sr">{{ 'Receive messages by'|trans }}</legend>
-                    {% for valeur, libelle in canaux %}
-                        <label class="g-choice"><input type="radio" name="canal" value="{{ valeur }}" {{ saisie.canal == valeur ? 'checked' }} required>
+                    {% for value, label in channels %}
+                        <label class="g-choice"><input type="radio" name="channel" value="{{ value }}" {{ input.channel == value ? 'checked' }} required>
                             <span class="g-choice__text">
-                                <span class="g-choice__name">{{ libelle|trans }}</span>
-                                <span class="g-help">{{ {whatsapp: 'your number is needed'|trans, email: 'to %email%'|trans({'%email%': personne.email}), telegram: 'you will need to open the bot once'|trans}[valeur] }}</span>
+                                <span class="g-choice__name">{{ label|trans }}</span>
+                                <span class="g-help">{{ {whatsapp: 'your number is needed'|trans, email: 'to %email%'|trans({'%email%': person.email}), telegram: 'you will need to open the bot once'|trans}[value] }}</span>
                             </span>
                         </label>
                     {% endfor %}
                 </fieldset>
             </twig:Section>
             <twig:Section id="telephone" title="Phone">
-                <twig:Field label="Phone number" name="telephone" type="tel" :value="saisie.telephone" maxlength="30" :placeholder="'06 39 98 00 01'|trans" autocomplete="tel"
+                <twig:Field label="Phone number" name="phone" type="tel" :value="input.phone" maxlength="30" :placeholder="'06 39 98 00 01'|trans" autocomplete="tel"
                     help="Required for WhatsApp. It stays in the schedule tool and is shown only to the coordinators." />
-                {% if canaux.whatsapp is defined %}
-                    <twig:Checkbox name="accord_whatsapp" :checked="saisie.accord_whatsapp">{{ 'I agree to receive the schedule messages by WhatsApp'|trans }}</twig:Checkbox>
+                {% if channels.whatsapp is defined %}
+                    <twig:Checkbox name="whatsapp_consent" :checked="input.whatsapp_consent">{{ 'I agree to receive the schedule messages by WhatsApp'|trans }}</twig:Checkbox>
                 {% endif %}
             </twig:Section>
             <twig:Section id="domicile" title="Postal address" intro="Optional. It places your home on the map seen by the schedule coordinators, to organise services near where you live.">
-                {{ include('people/_address.html.twig', {legende_cachee: true, probleme: probleme_adresse}) }}
+                {{ include('people/_address.html.twig', {legend_hidden: true, problem: address_problem}) }}
             </twig:Section>
             <twig:Actions><twig:Alps:Button>{{ 'Save my choices'|trans }}</twig:Alps:Button></twig:Actions>
         </form>
 
-        {% if compte %}{{ include('calendar/_subscription.html.twig') }}{% endif %}
+        {% if account %}{{ include('calendar/_subscription.html.twig') }}{% endif %}
 
-        {% if compte %}<p><a id="vers-services" href="{{ path('my_services', {token: jeton}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
-        {% set politique %}{% if coordonnees.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
-        <p class="g-help">{{ 'This link is personal: do not share it. This information is used only to send you the schedule messages (see the %politique%).'|trans({'%politique%': politique})|raw }}</p>
+        {% if account %}<p><a id="vers-services" href="{{ path('my_services', {token: token}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
+        {% set policy %}{% if contact.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
+        <p class="g-help">{{ 'This link is personal: do not share it. This information is used only to send you the schedule messages (see the %politique%).'|trans({'%politique%': policy})|raw }}</p>
     </div>
 {% endblock %}

@@ -120,8 +120,8 @@ final class RemplacementTest extends WebTestCase
         $reminders = static::getContainer()->get(\App\Whatsapp\Reminders::class);
         $prepared = $reminders->preparedOne($this->quarter, self::SAMEDI);
         $iris = $this->person('IRIS');
-        self::assertNull($prepared[$iris->getId()]['empechement']);
-        $sending = $reminders->send($this->quarter, self::SAMEDI, [$iris->getId() => $prepared[$iris->getId()]['dernier']->getId()]);
+        self::assertNull($prepared[$iris->getId()]['absence']);
+        $sending = $reminders->send($this->quarter, self::SAMEDI, [$iris->getId() => $prepared[$iris->getId()]['last']->getId()]);
         self::assertSame(1, $sending['envoyes']);
         self::assertSame([], $this->whatsapp->messages, 'rien par WhatsApp');
         $mail = self::getMailerMessages()[0];
@@ -140,7 +140,7 @@ final class RemplacementTest extends WebTestCase
         self::assertSame(Status::Refused, $this->slot()->getStatus());
         self::assertSame(['+33639980002', '+33639980003'], array_keys($this->receivedRequests()));
         $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
-        self::assertStringContainsString('lien d’un e-mail', $crawler->filter('[data-historique]')->text());
+        self::assertStringContainsString('lien d’un e-mail', $crawler->filter('[data-history]')->text());
 
         // Un lien inventé, ou une réponse que ce message ne propose pas.
         $this->client->request('GET', '/reponse/inconnu/confirme');
@@ -155,7 +155,7 @@ final class RemplacementTest extends WebTestCase
         $reminders = static::getContainer()->get(\App\Whatsapp\Reminders::class);
         $iris = $this->person('IRIS');
         $prepared = $reminders->preparedOne($this->quarter, self::SAMEDI);
-        $reminders->send($this->quarter, self::SAMEDI, [$iris->getId() => $prepared[$iris->getId()]['dernier']->getId()]);
+        $reminders->send($this->quarter, self::SAMEDI, [$iris->getId() => $prepared[$iris->getId()]['last']->getId()]);
         $mail = self::getMailerMessages()[0];
         self::assertStringContainsString('Tes prochains services', (string) $mail->getHtmlBody());
         self::assertStringContainsString('Modifier tes paramètres', (string) $mail->getHtmlBody());
@@ -166,9 +166,9 @@ final class RemplacementTest extends WebTestCase
         $crawler = $this->client->request('GET', $this->emailLink('iris@example.org', 'Modifier tes paramètres'));
         self::assertResponseIsSuccessful();
         $form = $crawler->selectButton('Enregistrer mes choix')->form();
-        $form['canal']->select('whatsapp');
-        $form['accord_whatsapp']->tick();
-        $this->client->submit($form, ['telephone' => '06 39 98 00 01']);
+        $form['channel']->select('whatsapp');
+        $form['whatsapp_consent']->tick();
+        $this->client->submit($form, ['phone' => '06 39 98 00 01']);
         self::assertResponseRedirects();
         $this->em->clear();
         self::assertSame(\App\Entity\Person::CHANNEL_WHATSAPP, $this->person('IRIS')->getChannel());
@@ -229,10 +229,10 @@ final class RemplacementTest extends WebTestCase
     public function testPlusDisponibleSurSaPageLanceUnRemplacement(): void
     {
         $token = static::getContainer()->get(Availabilities::class)->createLink($this->person('IRIS'), new QuarterPeriod(2027, 1));
-        $this->client->request('POST', '/disponibilites/'.$token, ['reponse' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
+        $this->client->request('POST', '/disponibilites/'.$token, ['response' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
         self::assertResponseRedirects();
         $crawler = $this->client->request('GET', '/personnes/'.$this->person('IRIS')->getId());
-        self::assertSame('page des disponibilités Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv.', trim(preg_replace('/\s+\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/', '', $crawler->filter('[data-historique]')->text())));
+        self::assertSame('page des disponibilités Disponibilités de janvier – mars 2027 : pas disponible le samedi 16 janv.', trim(preg_replace('/\s+\d{2}\/\d{2}\/\d{4} à \d{2}:\d{2}/', '', $crawler->filter('[data-history]')->text())));
 
         $this->em->clear();
         $slot = $this->em->getRepository(\App\Entity\Assignment::class)->findOneBy(['person' => $this->person('IRIS')]);
@@ -241,7 +241,7 @@ final class RemplacementTest extends WebTestCase
         self::assertStringContainsString('Iris ne peut pas venir', $this->alerts()[0]);
 
         // Une deuxième réponse identique ne relance rien.
-        $this->client->request('POST', '/disponibilites/'.$token, ['reponse' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
+        $this->client->request('POST', '/disponibilites/'.$token, ['response' => [self::SAMEDI => \App\Entity\AvailabilityResponse::UNAVAILABLE]]);
         self::assertCount(2, $this->receivedRequests());
     }
 

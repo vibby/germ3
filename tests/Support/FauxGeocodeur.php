@@ -29,6 +29,6 @@ final class FauxGeocodeur implements Geocoder
             return null;
         }
 
-        return ['latitude' => $this->knownOnes[$key][0], 'longitude' => $this->knownOnes[$key][1], 'libelle' => ucwords($key)];
+        return ['latitude' => $this->knownOnes[$key][0], 'longitude' => $this->knownOnes[$key][1], 'label' => ucwords($key)];
     }
 }

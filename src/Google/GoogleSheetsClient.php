@@ -60,7 +60,7 @@ final class GoogleSheetsClient implements SheetsClient
 
         return [
             'sheetId' => (int) ($sheet['properties']['sheetId'] ?? 0),
-            'titre' => (string) $sheet['properties']['title'],
+            'title' => (string) $sheet['properties']['title'],
             'fusions' => $merges,
         ];
     }

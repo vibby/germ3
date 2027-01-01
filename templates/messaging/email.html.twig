@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="fr">
 <body style="font-family:'Noto Sans',Arial,sans-serif;color:#361300;font-size:16px;line-height:1.5">
-    <p style="white-space:pre-line">{{ texte }}</p>
-    {% if liens is not empty %}
+    <p style="white-space:pre-line">{{ text }}</p>
+    {% if links is not empty %}
         <p>
-            {% for l in liens %}<a href="{{ l.adresse }}" style="display:inline-block;margin:0 8px 8px 0;{{ loop.first ? 'background:#cd4900;color:#fff' : 'border:2px solid #cd4900;color:#cd4900' }};padding:10px 18px;text-decoration:none;font-weight:600">{{ l.texte }}</a>{% endfor %}
+            {% for l in links %}<a href="{{ l.address }}" style="display:inline-block;margin:0 8px 8px 0;{{ loop.first ? 'background:#cd4900;color:#fff' : 'border:2px solid #cd4900;color:#cd4900' }};padding:10px 18px;text-decoration:none;font-weight:600">{{ l.text }}</a>{% endfor %}
         </p>
     {% endif %}
-    {% if pied is not empty %}
+    {% if footer is not empty %}
         <p style="border-top:1px solid #ddd;padding-top:12px;margin-top:24px;font-size:14px">
-            {% for l in pied %}<a href="{{ l.adresse }}" style="color:#cd4900;font-weight:600;margin-right:16px">{{ l.texte }}</a>{% endfor %}
+            {% for l in footer %}<a href="{{ l.address }}" style="color:#cd4900;font-weight:600;margin-right:16px">{{ l.text }}</a>{% endfor %}
         </p>
     {% endif %}
-    {% if liens is not empty or pied is not empty %}
+    {% if links is not empty or footer is not empty %}
         <p style="color:#555;font-size:14px">Ces liens sont personnels : ne transfère pas cet e-mail.</p>
     {% endif %}
 </body>

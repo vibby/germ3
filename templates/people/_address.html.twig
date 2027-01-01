@@ -3,15 +3,15 @@
  # aide (texte sous le bloc, facultatif), legende_cachee (quand une section porte déjà ce titre),
  # probleme ({champ, message} : le code postal ou la commune à préciser, voir Localisation::completer).
  #}
-{% set probleme = probleme ?? null %}
+{% set problem = problem ?? null %}
 <fieldset class="g-field" id="adresse">
-    <legend{% if legende_cachee is defined and legende_cachee %} class="g-sr"{% endif %}>{{ 'Postal address'|trans }}</legend>
+    <legend{% if legend_hidden is defined and legend_hidden %} class="g-sr"{% endif %}>{{ 'Postal address'|trans }}</legend>
     <div class="g-stack">
-        <twig:Field label="Number and street" name="rue" :value="saisie.rue" maxlength="200" autocomplete="address-line1" :placeholder="'2 place Royale'|trans" />
+        <twig:Field label="Number and street" name="street" :value="input.street" maxlength="200" autocomplete="address-line1" :placeholder="'2 place Royale'|trans" />
         <div class="g-address__city">
-            <twig:Field label="Postcode" name="code_postal" :value="saisie.code_postal" maxlength="10" autocomplete="postal-code" inputmode="numeric" placeholder="44000" :error="probleme and probleme.champ == 'code_postal' ? probleme.message : null" />
-            <twig:Field label="Town" name="commune" :value="saisie.commune" maxlength="100" autocomplete="address-level2" :placeholder="'Nantes'|trans" :error="probleme and probleme.champ == 'commune' ? probleme.message : null" />
+            <twig:Field label="Postcode" name="postcode" :value="input.postcode" maxlength="10" autocomplete="postal-code" inputmode="numeric" placeholder="44000" :error="problem and problem.field == 'postcode' ? problem.message : null" />
+            <twig:Field label="Town" name="town" :value="input.town" maxlength="100" autocomplete="address-level2" :placeholder="'Nantes'|trans" :error="problem and problem.field == 'town' ? problem.message : null" />
         </div>
     </div>
-    {% if aide is defined and aide %}<p class="g-help">{{ aide|trans }}</p>{% endif %}
+    {% if help is defined and help %}<p class="g-help">{{ help|trans }}</p>{% endif %}
 </fieldset>

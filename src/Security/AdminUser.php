@@ -75,11 +75,11 @@ final class AdminUser implements UserInterface, PasswordAuthenticatedUserInterfa
     /** L'empreinte ne va pas dans la session. */
     public function __serialize(): array
     {
-        return ['id' => $this->id, 'email' => $this->email, 'nom' => $this->name, 'motDePasse' => null === $this->password ? null : hash('crc32c', $this->password), 'departement' => $this->department];
+        return ['id' => $this->id, 'email' => $this->email, 'name' => $this->name, 'motDePasse' => null === $this->password ? null : hash('crc32c', $this->password), 'department' => $this->department];
     }
 
     public function __unserialize(array $data): void
     {
-        [$this->id, $this->email, $this->name, $this->password, $this->department] = [$data['id'], $data['email'], $data['nom'], $data['motDePasse'], $data['departement'] ?? null];
+        [$this->id, $this->email, $this->name, $this->password, $this->department] = [$data['id'], $data['email'], $data['name'], $data['motDePasse'], $data['department'] ?? null];
     }
 }

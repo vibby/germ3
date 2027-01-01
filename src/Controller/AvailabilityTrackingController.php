@@ -39,21 +39,21 @@ final class AvailabilityTrackingController extends AbstractController
         foreach ($period->saturdays() as $saturday) {
             $free = array_filter($list, fn (\App\Entity\Person $p) => ($replies[$p->getId()] ?? null)?->isAvailable($saturday) ?? true);
             $uncertainOnes = array_filter($free, fn (\App\Entity\Person $p) => ($replies[$p->getId()] ?? null)?->isUncertain($saturday) ?? false);
-            $saturdays[] = ['libelle' => Synchronizer::readableDate($saturday, $request->getLocale()), 'libres' => \count($free) - \count($uncertainOnes), 'incertains' => \count($uncertainOnes)];
+            $saturdays[] = ['label' => Synchronizer::readableDate($saturday, $request->getLocale()), 'free' => \count($free) - \count($uncertainOnes), 'uncertain_ones' => \count($uncertainOnes)];
         }
 
         return $this->render('availability/tracking.html.twig', [
-            'periode' => $period,
-            'personnes' => array_map(fn (\App\Entity\Person $p) => [
-                'personne' => $p,
-                'reponse' => $replies[$p->getId()] ?? null,
-                'envoi' => $sendings[$p->getId()] ?? null,
-                'indisponible' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($replies[$p->getId()] ?? null)?->getUnavailable() ?? []),
-                'incertain' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($replies[$p->getId()] ?? null)?->getUncertain() ?? []),
+            'period' => $period,
+            'people' => array_map(fn (\App\Entity\Person $p) => [
+                'person' => $p,
+                'response' => $replies[$p->getId()] ?? null,
+                'sending' => $sendings[$p->getId()] ?? null,
+                'unavailable' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($replies[$p->getId()] ?? null)?->getUnavailable() ?? []),
+                'uncertain' => array_map(static fn (string $d) => Synchronizer::readableDate($d, $request->getLocale()), ($replies[$p->getId()] ?? null)?->getUncertain() ?? []),
             ], $list),
-            'samedis' => $saturdays,
+            'saturdays' => $saturdays,
             'total' => \count($list),
-            'repondu' => \count($replies),
+            'replied' => \count($replies),
         ]);
     }
 

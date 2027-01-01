@@ -41,8 +41,8 @@ final class UnknownSenders
             }
             $unknown[$key] = [
                 'message' => $message,
-                'nom' => mb_substr(Text::name($message->getProfileName()), 0, 100),
-                'proche' => $this->closest($message),
+                'name' => mb_substr(Text::name($message->getProfileName()), 0, 100),
+                'near' => $this->closest($message),
             ];
         }
 

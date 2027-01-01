@@ -2,12 +2,12 @@
 
 {% block title %}{{ 'My upcoming services'|trans }} · germ{% endblock %}
 
-{% block bandeau %}
+{% block banner %}
     <h1 class="u-font--primary--xxl u-color--white">{{ 'Your upcoming services'|trans }}</h1>
-    <p class="u-font--primary--m">{{ 'Hello %prenom%. If you cannot carry out a service, say so here: your place is freed, your coordinator is told and a replacement is sought.'|trans({'%prenom%': prenom}) }}</p>
+    <p class="u-font--primary--m">{{ 'Hello %prenom%. If you cannot carry out a service, say so here: your place is freed, your coordinator is told and a replacement is sought.'|trans({'%prenom%': first_name}) }}</p>
 {% endblock %}
 
-{% block contenu %}
+{% block content %}
     <div class="g-narrow g-stack" id="services">
         {% for message in app.flashes('success') %}<twig:Alert id="merci" type="success">{{ message|trans }}</twig:Alert>{% endfor %}
 
@@ -15,13 +15,13 @@
             <twig:Empty>{{ 'You have no services planned for now.'|trans }}</twig:Empty>
         {% else %}
             <ul class="g-list">
-                {% for ligne in services %}
-                    {% set s = ligne.place %}
-                    {% set evenement = s.duty.event %}
+                {% for row in services %}
+                    {% set s = row.slot %}
+                    {% set event = s.duty.event %}
                     <li class="g-list__item" data-service>
                         <p class="g-wrap">
-                            <strong>{{ ligne.date|capitalize }}</strong>{% if evenement.time %} à {{ evenement.time }}{% endif %}<br>
-                            {{ s.duty.label }} · {{ evenement.label }}, {{ evenement.venue.name }}
+                            <strong>{{ row.date|capitalize }}</strong>{% if event.time %} à {{ event.time }}{% endif %}<br>
+                            {{ s.duty.label }} · {{ event.label }}, {{ event.venue.name }}
                         </p>
                         <div class="g-row">
                             {% if s.status.value == 'refuse' %}
@@ -41,7 +41,7 @@
 
         {{ include('calendar/_subscription.html.twig') }}
 
-        <p><a href="{{ path('my_account', {token: jeton}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
-        <p class="g-help">{{ 'This link is personal: do not share it. It works until %date%; after that, write to the schedule assistant to get a new one.'|trans({'%date%': expire_le|date('d/m/Y', 'Europe/Paris')}) }}</p>
+        <p><a href="{{ path('my_account', {token: token}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
+        <p class="g-help">{{ 'This link is personal: do not share it. It works until %date%; after that, write to the schedule assistant to get a new one.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}</p>
     </div>
 {% endblock %}

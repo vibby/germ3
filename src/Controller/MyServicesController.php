@@ -45,12 +45,12 @@ final class MyServicesController extends AbstractController
         if (null === $link) {
             $this->cache->save($attempts->set(($attempts->isHit() ? (int) $attempts->get() : 0) + 1)->expiresAfter(600));
 
-            return self::protect($this->render('signup/expired.html.twig', ['coordonnees' => $this->coordinates, 'compte' => true], new Response('', 404)));
+            return self::protect($this->render('signup/expired.html.twig', ['contact' => $this->coordinates, 'account' => true], new Response('', 404)));
         }
         $person = $link->getPerson();
         $this->language->follow($request, $person);
 
-        if ($request->isMethod('POST') && $request->request->has('renouveler_agenda')) {
+        if ($request->isMethod('POST') && $request->request->has('renew_calendar')) {
             $person->renewCalendar();
             $this->em->flush();
             $this->addFlash('success', 'New calendar link created: the old one no longer works. Subscribe your calendar to this new link.');
@@ -66,12 +66,12 @@ final class MyServicesController extends AbstractController
         }
 
         return self::protect($this->render('my_services/page.html.twig', [
-            'coordonnees' => $this->coordinates,
-            'prenom' => $person->getFirstName(),
+            'contact' => $this->coordinates,
+            'first_name' => $person->getFirstName(),
             'agenda' => $this->calendar->links($person),
-            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['place' => $a, 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->space->upcomingServices($person)),
-            'jeton' => $token,
-            'expire_le' => $link->getExpiresAt(),
+            'services' => array_map(static fn (\App\Entity\Assignment $a) => ['slot' => $a, 'date' => Synchronizer::readableDate($a->getDate()->format('Y-m-d'), $request->getLocale())], $this->space->upcomingServices($person)),
+            'token' => $token,
+            'expires_at' => $link->getExpiresAt(),
         ]));
     }
 

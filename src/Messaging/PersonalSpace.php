@@ -49,15 +49,15 @@ final class PersonalSpace
         if (null === $person->getId() || !$this->reponseAuxMessagesLimiter->create('personne_'.$person->getId())->consume()->isAccepted()) {
             return null;
         }
-        return ['texte' => $this->templates->text('reponse_libre'), 'liens' => $this->links->create($person)];
+        return ['text' => $this->templates->text('reponse_libre'), 'links' => $this->links->create($person)];
     }
 
     /** Pour WhatsApp, où les liens sont dans le texte. */
     public static function asText(array $response): string
     {
-        $rows = [$response['texte'], ''];
-        foreach ($response['liens'] as $link) {
-            $rows[] = $link['texte'].' : '.$link['adresse'];
+        $rows = [$response['text'], ''];
+        foreach ($response['links'] as $link) {
+            $rows[] = $link['text'].' : '.$link['address'];
         }
 
         return implode("\n", $rows);

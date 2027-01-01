@@ -48,18 +48,18 @@ final class WhatsappController extends AbstractController
 
                 return $this->redirectToRoute('reminders', ['id' => $quarter->getId(), 'date' => $date]);
             }
-            $latest = $request->request->all('derniers');
+            $latest = $request->request->all('latest');
             $chosen = [];
-            foreach ($request->request->all('personnes') as $id) {
+            foreach ($request->request->all('people') as $id) {
                 $chosen[(int) $id] = (int) ($latest[$id] ?? 0);
             }
             $result = $reminders->send($quarter, $date, $chosen);
-            foreach ($result['erreurs'] as $error) {
+            foreach ($result['errors'] as $error) {
                 $this->addFlash('error', $error);
             }
             if ($result['envoyes'] > 0) {
                 $this->addFlash('success', t('%n% reminder(s) sent.', ['%n%' => $result['envoyes']]));
-            } elseif ([] === $result['erreurs']) {
+            } elseif ([] === $result['errors']) {
                 $this->addFlash('error', 'No reminder sent: nobody is ticked, or these reminders have just gone out.');
             }
 
@@ -67,11 +67,11 @@ final class WhatsappController extends AbstractController
         }
 
         return $this->render('reminders/preview.html.twig', [
-            'trimestre' => $quarter,
+            'quarter' => $quarter,
             'date' => Synchronizer::readableDate($date, $request->getLocale()),
-            'rappels' => $reminders->preparedOne($quarter, $date),
+            'reminders' => $reminders->preparedOne($quarter, $date),
             'configure' => $this->settings->isConfigured(),
-            'passe' => $past,
+            'past' => $past,
         ]);
     }
 
@@ -83,8 +83,8 @@ final class WhatsappController extends AbstractController
 
         return $this->render('messages/list.html.twig', [
             'messages' => $messages,
-            'inconnus' => $unknown->among($messages),
-            'personnes' => $people->findBy([], ['name' => 'ASC']),
+            'unknowns' => $unknown->among($messages),
+            'people' => $people->findBy([], ['name' => 'ASC']),
             'max' => self::MAX_MESSAGES,
             'whatsapp' => $this->settings,
         ]);
@@ -99,10 +99,10 @@ final class WhatsappController extends AbstractController
         }
         try {
             if ('creer' === $request->request->get('action')) {
-                $person = $unknown->create($message, trim((string) $request->request->get('nom')), $request->request->getBoolean('accord_whatsapp'));
+                $person = $unknown->create($message, trim((string) $request->request->get('name')), $request->request->getBoolean('whatsapp_consent'));
                 $this->addFlash('success', t('%nom% is now in the list of people. Complete their roles and place in their record.', ['%nom%' => $person->getName()]));
             } else {
-                $person = $people->find($request->request->getInt('personne')) ?? throw new \DomainException('Choose the person to link.');
+                $person = $people->find($request->request->getInt('person')) ?? throw new \DomainException('Choose the person to link.');
                 $old = $unknown->associate($message, $person);
                 $this->addFlash('success', new Phrases(
                     t('This sender is now recognised as %nom%.', ['%nom%' => $person->getName()]),
@@ -139,9 +139,9 @@ final class WhatsappController extends AbstractController
         if (!$this->isCsrfTokenValid('whatsapp', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $id = trim((string) $request->request->get('id_numero'));
-        $token = trim((string) $request->request->get('jeton'));
-        $tally = trim((string) $request->request->get('id_compte'));
+        $id = trim((string) $request->request->get('number_id'));
+        $token = trim((string) $request->request->get('token'));
+        $tally = trim((string) $request->request->get('account_id'));
         $error = match (true) {
             !preg_match('/^\d{5,30}$/', $id) => 'The phone number ID contains only digits. It is not the phone number.',
             !preg_match('/^(\d{5,30})?$/', $tally) => 'The WhatsApp account ID contains only digits.',
@@ -183,7 +183,7 @@ final class WhatsappController extends AbstractController
         if (!$this->isCsrfTokenValid('whatsapp_nom', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $template = trim((string) $request->request->get('modele'));
+        $template = trim((string) $request->request->get('template'));
         if (preg_match('/^[a-z0-9_]{1,512}$/', $template)) {
             $this->settings->save($this->settings->numberId(), '', $template, $this->settings->accountId());
             $this->addFlash('success', 'Reminder template saved.');
@@ -200,7 +200,7 @@ final class WhatsappController extends AbstractController
         if (!$this->isCsrfTokenValid('whatsapp_essai', (string) $request->request->get('_token'))) {
             throw $this->createAccessDeniedException();
         }
-        $number = Phone::normalize((string) $request->request->get('numero'));
+        $number = Phone::normalize((string) $request->request->get('number'));
         try {
             if (null === $number) {
                 throw new SendRefused('This phone number is not valid.');
