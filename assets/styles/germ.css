@@ -657,17 +657,15 @@ body.body{background:var(--g-background)}
 .c-header__nav-secondary.g-languages-alone{position:static;order:0;width:auto;margin:0}
 
 /* Light / dark switch: the moon in light mode (switch to dark), the sun in dark mode. */
-body button.g-theme-toggle,body button.g-theme-toggle:hover,body button.g-theme-toggle:focus{background:none;border:0;box-shadow:none;border-radius:0;padding:.625rem .41667rem;width:auto;cursor:pointer;min-height:44px;display:flex;align-items:center;font:inherit;color:inherit}
-body button.g-theme-toggle:hover{color:var(--g-brown)}
+.g-theme-toggle{cursor:pointer}
 .g-theme-toggle svg{flex:none}
-/* ALPS paints buttons and their icons' strokes; this one stays a navigation link. */
+/* ALPS paints icons' strokes; the sun keeps its rays. */
 body .g-theme-toggle svg path,body .g-theme-toggle svg circle{fill:currentColor}
 body .g-theme-toggle svg [stroke]{fill:none;stroke:currentColor}
-.u-theme--campfire .u-theme--dark button.g-theme-toggle,.u-theme--campfire .u-theme--dark button.g-theme-toggle:hover,.u-theme--campfire .u-theme--dark button.g-theme-toggle:focus{background:none;border:0;color:var(--g-brown)}
 .g-theme-toggle .g-sun-icon,.u-theme--dark .g-theme-toggle .g-moon-icon{display:none}
 .u-theme--dark .g-theme-toggle .g-sun-icon{display:block}
 /* On a phone, the items of the secondary navigation squeeze together to fit on one line. */
-@media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link,body .c-header__nav-secondary button.g-theme-toggle{padding-left:.3rem;padding-right:.3rem}}
+@media (max-width:500px){.c-header__nav-secondary .c-secondary-nav__link,body .c-header__nav-secondary .g-theme-toggle{padding-left:.3rem;padding-right:.3rem}}
 .g-review__text{white-space:pre-line}
 
 /* Online review: one French text, then its translation to correct. */
