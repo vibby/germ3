@@ -65,6 +65,9 @@ class Assignment
     #[ORM\Column(name: 'modified_at')]
     private \DateTimeImmutable $modifiedAt;
 
+    /** Not stored: read at the first import of its quarter or position, it is not a change for the history. */
+    private bool $imported = false;
+
     public function __construct(Quarter $quarter, \DateTimeImmutable $date, Duty $duty, int $position)
     {
         $this->quarter = $quarter;
@@ -95,6 +98,20 @@ class Assignment
     public function isNote(): bool
     {
         return $this->note;
+    }
+
+    public function markImported(): void
+    {
+        $this->imported = true;
+    }
+
+    /** Once: the recorder of the history asks at the flush, the changes after it count. */
+    public function wasImported(): bool
+    {
+        $imported = $this->imported;
+        $this->imported = false;
+
+        return $imported;
     }
 
     public function acceptWithoutDuty(): void

@@ -44,6 +44,7 @@ final class Swaps
         private readonly Alerts $alerts,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly \App\Planning\History\ChangeContext $history,
         private readonly \App\Messaging\PersonalLinks $links,
     ) {
     }
@@ -134,8 +135,9 @@ final class Swaps
         $taken = $proposal->getTaken();
         $requester = $proposal->getRequester();
         try {
-            $written = $this->synchronizer->replace($given, $colleague, Status::Confirmed);
-            $written = $written && $this->synchronizer->replace($taken, $requester, Status::Confirmed);
+            // Accepted by the colleague: the change is theirs.
+            $written = $this->history->during(\App\Planning\History\Channel::Swap, $colleague->getName(), fn () => $this->synchronizer->replace($given, $colleague, Status::Confirmed)
+                && $this->synchronizer->replace($taken, $requester, Status::Confirmed));
         } catch (\Throwable $e) {
             $this->logger->warning('Exchange not written: {error}', ['error' => $e->getMessage()]);
             $written = false;

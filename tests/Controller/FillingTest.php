@@ -94,6 +94,11 @@ final class FillingTest extends WebTestCase
         $this->client->submit($form);
         $this->client->followRedirect();
         self::assertSelectorTextContains('.is-success', '51 place(s) remplie(s)');
+        // In the history: 51 names placed by the coordinator, on the schedule.
+        $history = static::getContainer()->get(\App\Repository\ScheduleChangeRepository::class)->latest();
+        $placed = array_filter($history, fn (\App\Entity\ScheduleChange $c) => 'schedule' === $c->getChannel()->value && '' === $c->getBefore());
+        self::assertCount(51, $placed);
+        self::assertSame(['admin'], array_values(array_unique(array_map(fn (\App\Entity\ScheduleChange $c) => $c->getActor(), $placed))));
 
         $byDate = $this->byDate();
         self::assertCount(13, $byDate);

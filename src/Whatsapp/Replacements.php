@@ -63,6 +63,7 @@ final class Replacements
         private readonly EntityManagerInterface $em,
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
+        private readonly \App\Planning\History\ChangeContext $history,
         private readonly Templates $templates,
         private readonly \App\Messaging\Outgoing $outgoing,
         private readonly Alerts $alerts,
@@ -188,7 +189,7 @@ final class Replacements
         }
 
         try {
-            $written = $this->synchronizer->replace($slot, $person, Status::Confirmed);
+            $written = $this->history->during(\App\Planning\History\Channel::Replacement, $person->getName(), fn () => $this->synchronizer->replace($slot, $person, Status::Confirmed));
         } catch (\Throwable $e) {
             $this->logger->warning('Replacement not written: {error}', ['error' => $e->getMessage()]);
             $written = false;

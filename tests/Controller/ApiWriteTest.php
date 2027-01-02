@@ -136,6 +136,9 @@ final class ApiWriteTest extends WebTestCase
         $response = $this->send('POST', '/schedule/assignments', $token, ['date' => $date, 'duty_id' => $duty->getId(), 'person_id' => $who->getId()]);
         self::assertSame(201, $this->code(), json_encode($response, \JSON_THROW_ON_ERROR));
         self::assertSame([$date, $duty->getId(), $who->getId(), 'planned'], [Values::at($response, 'data', 'date'), Values::at($response, 'data', 'duty_id'), Values::at($response, 'data', 'person', 'id'), Values::at($response, 'data', 'status')]);
+        $change = Given::first(static::getContainer()->get(\App\Repository\ScheduleChangeRepository::class)->latest());
+        self::assertSame(['', $who->getName(), 'api'], [$change->getBefore(), $change->getAfter(), $change->getChannel()->value]);
+        self::assertNotNull($change->getActor());
         // A second time: already placed.
         $this->send('POST', '/schedule/assignments', $token, ['date' => $date, 'duty_id' => $duty->getId(), 'person_id' => $who->getId()]);
         self::assertSame(409, $this->code());

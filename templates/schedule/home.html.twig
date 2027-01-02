@@ -36,6 +36,7 @@
                 {% if quarter.isLinked %}<twig:Alps:Button variant="secondary" :href="quarter.url" target="_blank" rel="noopener">{{ 'Open the Google Sheet'|trans }}</twig:Alps:Button>{% endif %}
                 {% if to_fill %}<twig:Alps:Button variant="secondary" :href="path('fill', {id: quarter.id})">{{ 'Suggest a fill'|trans }}</twig:Alps:Button>{% endif %}
                 <twig:Alps:Button variant="secondary" :href="path('schedule_print', {quarter: quarter.id})">{{ 'Print or share'|trans }}</twig:Alps:Button>
+                {% if super %}<twig:Alps:Button variant="secondary" :href="path('history', {quarter: quarter.id})">{{ 'History'|trans }}</twig:Alps:Button>{% endif %}
                 {% if quarter.isLinked and super %}
                     <twig:Form :action="path('quarter_sync', {id: quarter.id})" token="sync"><twig:Alps:Button>{{ 'Synchronise'|trans }}</twig:Alps:Button></twig:Form>
                 {% endif %}

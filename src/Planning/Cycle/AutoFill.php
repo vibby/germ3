@@ -25,6 +25,7 @@ final class AutoFill implements CycleStep
         private readonly EntityManagerInterface $em,
         private readonly \App\Planning\Alerts $alerts,
         private readonly ClockInterface $clock,
+        private readonly \App\Planning\History\ChangeContext $history,
     ) {
     }
 
@@ -57,7 +58,7 @@ final class AutoFill implements CycleStep
                 }
             }
         }
-        $result = [] === $toWrite ? ['written' => 0, 'skipped' => 0] : $this->synchronizer->fill($quarter, $toWrite);
+        $result = [] === $toWrite ? ['written' => 0, 'skipped' => 0] : $this->history->during(\App\Planning\History\Channel::Automatic, null, fn () => $this->synchronizer->fill($quarter, $toWrite));
 
         $summary = (new Summary())->with($quarter->isLinked() ? '%count% place(s) filled in the Google Sheet.' : '%count% place(s) filled in the schedule.', ['%count%' => (string) $result['written']]);
         if ($result['skipped'] > 0) {

@@ -173,6 +173,9 @@
         </twig:Section>
 
         {% if calendar %}
+            <twig:Section id="history" title="History" intro="The changes of the schedule where this person appears.">
+                <p><a href="{{ path('history', {name: person.name}) }}">{{ 'See their history'|trans }}</a></p>
+            </twig:Section>
             <twig:Section id="calendar" title="Calendar" intro="Their services, in their calendar (Google, iPhone, Outlook): it updates by itself. The person also finds this link on their “My upcoming services” page.">
                 <div class="g-copy" data-controller="copy"><input type="text" readonly value="{{ calendar }}" aria-label="{{ 'Their calendar link'|trans }}" data-copy-target="source"><twig:Alps:Button variant="secondary" small type="button" data-copy-target="button" data-action="copy#copy">{{ 'Copy'|trans }}</twig:Alps:Button></div>
                 <p class="g-help">{{ 'Personal link, with no end date: pass it on to them alone.'|trans }}</p>

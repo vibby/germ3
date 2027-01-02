@@ -446,6 +446,10 @@ environment, then redeploying; remove it before putting real data there.
   section, its rows are at the top, with the service. Under "EN SEMAINE" and
   "MERCREDI", the label row carries the dates and the names are on the row
   below.
+  Each event has its record (`/fr/evenements/<id>`, from the Events table of
+  Positions): name, venue, day, time, section, order. A new day or section
+  forgets its positions' schedule in germ, reread at the next sync. An event
+  is deleted only without positions.
 - Each person has a **place of worship** (Nantes by default). They are only
   suggested, when filling as for a replacement, for duties of their roles
   whose event is in their venue. Availability, asked per Saturday, applies to
@@ -754,7 +758,19 @@ From the Schedule page:
   closes it (404). Whoever has the link can open it: share it only with the
   group.
 
-All three views keep to the department of a department coordinator.
+- **History** (`/fr/historique`, super admins; also from a person's record):
+  each change of a slot, the latest 200 first, filtered by quarter or name:
+  the name before and after, or the answer before and after, and who made
+  it, where: a coordinator on the schedule, a program through the API, the
+  volunteer with a reply (button, link, page), a replacement, a swap (the
+  colleague who accepted), the Google Sheet (read at a sync), or the
+  automatic filling. The first import of a quarter or a position, the notes
+  and the demo data are not changes. Names are copied, so the history stays
+  readable after a deletion; it goes with its quarter. Recorded by a Doctrine
+  listener (`App\Planning\History\Recorder`) in the flush of the change;
+  the code of a volunteer's action says so with `ChangeContext::during()`.
+
+The first three views keep to the department of a department coordinator.
 
 ## API
 
@@ -829,7 +845,7 @@ Logout stays with login in `Public/LoginController`: the firewall handles it.
 
 The interface relies on [ALPS](https://alps.adventist.io), the Adventist Church's design system (campfire theme, copied into `public/alps`, not to be modified).
 
-- **Layout** (`templates/base.html.twig`): the ALPS 7-column grid. The content takes the first 6 (`l-wrap__content`): site header (`c-header`), content, footer (`c-footer`). The 7th is the Sabbath column (`l-sabbath`), with the Church's symbol, unchanged, which leads to the public page. Each page starts with `<twig:PageHeader>`: a `c-page-header__simple` banner (kicker, title, introduction), then the breadcrumb and the actions, then the flash messages. On a phone, the "Menu" button opens ALPS's navigation drawer (`c-drawer`); Escape closes it. Without JavaScript, the header's menu stays shown. The public pages (`public.html.twig`: home page, personal pages, privacy) follow the same grid, without a menu. The grid is capped at 2000 px and its columns are marked with a light rule (ALPS computes them over the whole screen width); blocks sit on them: text and forms over 4 columns, tables over 6, cards and schedule events in thirds. On a large screen, People (filters), Quarters (schedules, Google account) and Settings (contents) keep a side that is always visible in the last 2 columns.
+- **Layout** (`templates/base.html.twig`): the ALPS 7-column grid. The content takes the first 6 (`l-wrap__content`): site header (`c-header`), content, footer (`c-footer`). The 7th is the Sabbath column (`l-sabbath`), with the Church's symbol, unchanged, which leads to the public page. Each page starts with `<twig:PageHeader>`: a `c-page-header__simple` banner (kicker, title, introduction), then the breadcrumb and the actions, then the flash messages. On a phone, the "Menu" button opens ALPS's navigation drawer (`c-drawer`); Escape closes it. Without JavaScript, the header's menu stays shown. The public pages (`public.html.twig`: home page, personal pages, privacy) follow the same grid, without a menu. The grid is capped at 2000 px and its columns are marked with a light rule (ALPS computes them over the whole screen width); blocks sit on them: text and forms over 4 columns, tables over 6, cards and schedule events in thirds. On a large screen, People (filters), Quarters (schedules, Google account) and Settings (contents) keep a side that is always visible in the last 2 columns. The records (person, position, event, message) put the record in the first 4 columns and what is around it in the last 2; on a phone, the record first, then its side, "Save", and the deletion.
 
 - **ALPS components** (`templates/components/Alps/`): all the markup taken from ALPS is there, one component per element, and only there: `Alps:Button` (atoms/buttons, `o-button`), `Alps:Kicker` (`o-kicker`), `Alps:Breadcrumb` (`c-breadcrumbs`, parent pages then the current page), `Alps:Pagination` (`pagination`), `Alps:SiteHeader`, `Alps:AccountLink`, `Alps:MenuLink`, `Alps:LanguageChoice` and `Alps:ThemeToggle` (organisms/global/header, `c-header`). Each says at the top where it comes from in the ALPS repository and its version: to follow a new ALPS version, update `public/alps` then these files. Outside this folder, the pages only use ALPS's utility classes (`u-…`, `l-container`).
 - **germ components** (`templates/components/`, Symfony UX Twig Component): `PageHeader`, `Section`, `Accordion`, `Form`, `Field`, `Checkbox`, `Alert`, `Badge`, `Empty`, `Actions`, `Card`, `SheetChoice`, `MetaStatus`, with germ's classes (`g-…`); they rely on the ALPS components. A page is written with them, for instance `<twig:Section id="ajout" title="Link a quarter">…</twig:Section>`.

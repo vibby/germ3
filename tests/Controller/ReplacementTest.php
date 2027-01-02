@@ -306,6 +306,12 @@ final class ReplacementTest extends WebTestCase
         $request = Given::found($this->em->getRepository(ReplacementRequest::class)->findOneBy([]));
         self::assertSame(ReplacementRequest::FILLED, $request->getState());
         self::assertStringContainsString('Jules remplace Iris', $this->alerts()[1]);
+        // In the history: Iris declined, then Jules took her place.
+        $history = \array_slice(static::getContainer()->get(\App\Repository\ScheduleChangeRepository::class)->latest(), 0, 2);
+        self::assertSame(
+            [['IRIS', 'JULES', 'replacement', 'JULES'], ['IRIS', 'IRIS', 'reply', 'IRIS']],
+            array_map(fn (\App\Entity\ScheduleChange $c) => [$c->getBefore(), $c->getAfter(), $c->getChannel()->value, $c->getActor()], $history),
+        );
         self::assertSame([
             ['+33639980002', 'Merci Jules ! C’est noté : le samedi 16 janv., tu es au poste sonorisation.'],
             ['+33639980003', 'C’est réglé pour le samedi 16 janv., quelqu’un a pris la place. Merci Karl !'],

@@ -385,6 +385,9 @@ final class Synchronizer
                 $assignment = new Assignment($quarter, new \DateTimeImmutable($date), $duty, $p);
                 $this->em->persist($assignment);
             }
+            if ($firstImport) {
+                $assignment->markImported();
+            }
             if ($note) {
                 $assignment->setNote($name);
             } else {

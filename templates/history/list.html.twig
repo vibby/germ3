@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'History'|trans }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader title="History" intro="Each change of the schedule: who was in the slot, who is there now, and who made the change, where. The 200 latest, the most recent first." />
+
+    <form method="get" action="{{ path('history') }}" class="g-row g-filters" role="search">
+        <twig:Field label="Name" name="name" type="search" :value="filter.name" maxlength="100" autocomplete="off" :placeholder="'Search for a name'|trans" />
+        <twig:Field label="Quarter" id="field-quarter">
+            <select name="quarter" id="field-quarter">
+                <option value="">{{ 'All quarters'|trans }}</option>
+                {% for q in quarters %}<option value="{{ q.id }}" {{ filter.quarter is same as(q) ? 'selected' }}>{{ q.label }}</option>{% endfor %}
+            </select>
+        </twig:Field>
+        <twig:Alps:Button variant="secondary" small>{{ 'Filter'|trans }}</twig:Alps:Button>
+        {% if filter.name != '' or filter.quarter %}<a href="{{ path('history') }}">{{ 'Show all'|trans }}</a>{% endif %}
+    </form>
+
+    {% if changes is empty %}
+        <twig:Empty>{{ 'No changes yet: they are kept from now on, the first import of a quarter aside.'|trans }}</twig:Empty>
+    {% else %}
+        <div class="g-scroll">
+            <table class="g-table g-cards">
+                <thead><tr><th scope="col">{{ 'When'|trans }}</th><th scope="col">{{ 'Service'|trans }}</th><th scope="col">{{ 'Change'|trans }}</th><th scope="col">{{ 'By'|trans }}</th></tr></thead>
+                <tbody>
+                    {% for c in changes %}
+                        <tr>
+                            <td data-label="{{ 'When'|trans }}"><time datetime="{{ c.at|date('c') }}">{{ c.at|date('d/m/Y, H:i'|trans, 'Europe/Paris') }}</time></td>
+                            <th scope="row" data-label="{{ 'Service'|trans }}">{{ days[c.date|date('Y-m-d')] }} · {{ c.duty }}</th>
+                            <td data-label="{{ 'Change'|trans }}">
+                                {% if c.newName %}
+                                    {% if c.before == '' %}{{ 'free'|trans }}{% else %}<del>{{ c.before }}</del>{% endif %}
+                                    <span aria-hidden="true">→</span><span class="g-sr">{{ 'becomes'|trans }}</span>
+                                    {% if c.after == '' %}{{ 'free'|trans }}{% else %}<strong>{{ c.after }}</strong>{% endif %}
+                                {% else %}
+                                    {{ c.after }} :
+                                    {% if c.statusBefore %}{{ c.statusBefore.label|trans }} <span aria-hidden="true">→</span><span class="g-sr">{{ 'becomes'|trans }}</span>{% endif %}
+                                    <strong>{{ c.statusAfter.label|trans }}</strong>
+                                {% endif %}
+                            </td>
+                            <td data-label="{{ 'By'|trans }}">{% if c.actor %}{{ c.actor }} · {% endif %}<twig:Badge>{{ c.channel.label|trans }}</twig:Badge></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

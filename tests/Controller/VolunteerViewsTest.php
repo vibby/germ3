@@ -201,6 +201,9 @@ final class VolunteerViewsTest extends WebTestCase
         $alert = Given::found($this->em->getRepository(Alert::class)->findOneBy([], ['id' => 'DESC']));
         self::assertSame('Iris et Jules ont échangé leurs services : Jules prend le samedi 9 janv. (sonorisation), Iris prend le samedi 16 janv. (sonorisation).', $alert->getMessage());
         self::assertSame(['+33639980001', 'Jules a accepté l’échange : tu es maintenant au planning le samedi 16 janv. (sonorisation).'], Given::last($this->whatsapp->texts));
+        // In the history: both slots, changed by Jules, who accepted.
+        $history = \array_slice(static::getContainer()->get(\App\Repository\ScheduleChangeRepository::class)->latest(), 0, 2);
+        self::assertSame([['swap', 'JULES'], ['swap', 'JULES']], array_map(fn (\App\Entity\ScheduleChange $c) => [$c->getChannel()->value, $c->getActor()], $history));
     }
 
     public function testAnExchangeCanBeRefusedOrCancelled(): void

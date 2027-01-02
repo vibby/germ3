@@ -167,6 +167,8 @@ final class DemoData
                     $assignment = new Assignment($quarter, new \DateTimeImmutable($duty->dateForSaturday($saturday->format('Y-m-d')).' 00:00'), $duty, $position);
                     $status = $saturday < $today ? Status::Confirmed : [Status::Planned, Status::Confirmed, Status::Planned, Status::Refused][($s + $position) % 4];
                     $assignment->assign($person, $person->getName(), 'démo', $status);
+                    // Made up for the demo, not a change of the schedule.
+                    $assignment->markImported();
                     $this->em->persist($assignment);
                     ++$count;
                 }
