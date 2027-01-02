@@ -578,8 +578,11 @@ body.body{background:var(--g-background)}
 .g-with-sidebar{display:flex;flex-direction:column;gap:1.5rem}
 /* On a narrow screen, a record comes before what is around it. */
 .g-with-sidebar--record>.g-with-sidebar__main{order:-1}
-.g-with-sidebar--record>.g-with-sidebar__actions{order:1}
-.g-with-sidebar--record>.g-with-sidebar__end{order:2}
+/* Narrow screen: the side's blocks, then "Save", then the end cell (deletion), which sits at the foot of the side. */
+.g-with-sidebar--record>.g-with-sidebar__sidebar{display:contents}
+.g-with-sidebar--record>.g-with-sidebar__sidebar>*{order:1}
+.g-with-sidebar--record>.g-with-sidebar__actions{order:2}
+.g-with-sidebar--record>.g-with-sidebar__sidebar>.g-with-sidebar__end{order:3}
 .g-with-sidebar>*,.g-with-sidebar__sidebar>*{margin:0}
 .g-with-sidebar__main,.g-with-sidebar__sidebar{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
 .g-summary{border-left:3px solid var(--g-orange);padding:.25rem 0 .25rem 1rem}
@@ -602,8 +605,11 @@ body.body{background:var(--g-background)}
   .g-with-sidebar__sidebar .g-filters .o-button{align-self:flex-start}
   /* A record (person, position, message): its side can be taller than the screen, so it scrolls with the page. */
   .g-with-sidebar--record>.g-with-sidebar__sidebar{position:static}
+  .g-with-sidebar--record>.g-with-sidebar__sidebar{display:flex}
+  /* With a "Save" row: the side spans it, so "Save" stays right under the record. */
+  .g-with-sidebar--record:has(>.g-with-sidebar__actions){grid-template-rows:auto 1fr}
+  .g-with-sidebar--record:has(>.g-with-sidebar__actions)>.g-with-sidebar__sidebar{grid-row:1/span 2}
   .g-with-sidebar--record>.g-with-sidebar__actions{grid-column:1;grid-row:2;margin:0}
-  .g-with-sidebar--record>.g-with-sidebar__end{grid-column:2;grid-row:2}
   .g-with-sidebar__sidebar .g-views{flex-wrap:wrap;row-gap:.5rem}
 }
 /* Schedule: a week's events side by side, in thirds of the grid (2 columns each). */

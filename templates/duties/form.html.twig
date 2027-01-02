@@ -39,16 +39,16 @@
                 <twig:Field label="People each week" name="slots" type="number" :value="input.slots" required min="1" :max="slots_max" />
                 <twig:Field label="Order in the schedule" name="order" type="number" :value="input.order" required min="0" max="1000" />
             </twig:Section>
+            {% if duty %}
+                {# At the foot of the side on a wide screen, after "Save" on a narrow one. #}
+                <div class="g-with-sidebar__end">
+                    <twig:Section id="delete" title="Delete" tone="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
+                        {# The deletion form is outside this one (no nested form): the button attaches to it through form="duty-delete". #}
+                        <p><twig:Alps:Button variant="danger" form="duty-delete" :confirm="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button></p>
+                    </twig:Section>
+                </div>
+            {% endif %}
         </aside>
-        {% if duty %}
-            {# Its own cell: next to "Save" on a wide screen, after it on a narrow one. #}
-            <div class="g-with-sidebar__end">
-                <twig:Section id="delete" title="Delete" tone="danger" intro="Also deletes from germ this position’s schedule and its confirmations. The Google Sheet is not touched.">
-                    {# The deletion form is outside this one (no nested form): the button attaches to it through form="duty-delete". #}
-                    <p><twig:Alps:Button variant="danger" form="duty-delete" :confirm="'Delete this position and its schedule in germ?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button></p>
-                </twig:Section>
-            </div>
-        {% endif %}
     </form>
     {% if duty %}
         <form method="post" id="duty-delete" action="{{ path('duty_delete', {id: duty.id}) }}" hidden>

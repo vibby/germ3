@@ -1,0 +1,72 @@
+{% extends 'base.html.twig' %}
+
+{% set title = event ? event.label : 'Add an event'|trans %}
+{% block title %}{{ title }} · germ{% endblock %}
+
+{% block body %}
+<div class="g-page">
+    <twig:PageHeader :title="title" :back="{text: 'Positions', href: path('duties') ~ '#events'}" />
+    {% if error %}<twig:Alert type="error" class="g-narrow">{{ error|trans }}</twig:Alert>{% endif %}
+
+    {# The event in the first four columns; where the Sheet has it, its positions and its deletion, in the last two. #}
+    <form method="post" class="g-with-sidebar g-with-sidebar--record">
+        <input type="hidden" name="_token" value="{{ csrf_token('event') }}">
+        <div class="g-with-sidebar__main">
+            <twig:Section id="event" title="Event">
+                <twig:Field label="Name" name="label" :value="input.label" required maxlength="100" :placeholder="'Wednesday evening prayer'|trans" />
+                <twig:Field label="Place" name="venue">
+                    <select name="venue" id="field-venue" required>
+                        {% for v in venues %}<option value="{{ v.id }}" {{ input.venue == v.id ? 'selected' }}>{{ v.name }}</option>{% endfor %}
+                    </select>
+                </twig:Field>
+                <div class="g-identity">
+                    <twig:Field label="Day" name="day" help="Of the week of each Saturday in the Sheet: a Sunday follows its Saturday.">
+                        <select name="day" id="field-day" required>
+                            {% for offset, day in days %}<option value="{{ offset }}" {{ input.day == offset ? 'selected' }}>{{ day|trans }}</option>{% endfor %}
+                        </select>
+                    </twig:Field>
+                    <twig:Field label="Time" name="time" :value="input.time" maxlength="5" pattern="([01][0-9]|2[0-3]):[0-5][0-9]" placeholder="19:30" inputmode="numeric" help="Optional: shown in the schedule, the calendar and “My next services”." />
+                </div>
+            </twig:Section>
+        </div>
+        {# After the side fields on a narrow screen, under the event on a wide one. #}
+        <twig:Actions class="g-with-sidebar__actions"><twig:Alps:Button>{{ 'Save'|trans }}</twig:Alps:Button></twig:Actions>
+
+        <aside class="g-with-sidebar__sidebar" aria-label="{{ 'Around the event'|trans }}">
+            <twig:Section id="sheet" title="In the Google Sheet">
+                <twig:Field label="Sheet section" name="section" :value="input.section" maxlength="100" :placeholder="'WEDNESDAY*'|trans"
+                    help="Label (column B) of the row that opens its section: its positions are looked for below it, up to the next section. Empty: the top of the Sheet, with the service." />
+                <twig:Field label="Order in the schedule" name="order" type="number" :value="input.order" required min="0" max="1000" />
+            </twig:Section>
+            {% if event %}
+                <twig:Section id="positions" title="Positions">
+                    {% if duties is empty %}
+                        <p class="g-help">{{ 'No positions yet.'|trans }}</p>
+                    {% else %}
+                        <ul class="g-list">{% for d in duties %}<li class="g-list__item"><a href="{{ path('duty_edit', {id: d.id}) }}">{{ d.label }}</a></li>{% endfor %}</ul>
+                    {% endif %}
+                    <p><a href="{{ path('duty_new', {event: event.id}) }}">{{ 'Add a position'|trans }}</a></p>
+                </twig:Section>
+            {% endif %}
+            {% if event %}
+                {# At the foot of the side on a wide screen, after "Save" on a narrow one. #}
+                <div class="g-with-sidebar__end">
+                    {% if duties is empty %}
+                        <twig:Section id="delete" title="Delete" tone="danger" intro="The event has no positions: nothing else is deleted.">
+                            {# The deletion form is outside this one (no nested form): the button attaches to it through form="event-delete". #}
+                            <p><twig:Alps:Button variant="danger" form="event-delete" :confirm="'Delete this event?'|trans">{{ 'Delete'|trans }}</twig:Alps:Button></p>
+                        </twig:Section>
+                    {% else %}
+                        <twig:Section id="delete" title="Delete" intro="To delete this event, first move its positions to another event, or delete them." />
+                    {% endif %}
+                </div>
+            {% endif %}
+        </aside>
+    </form>
+    {% if event and duties is empty %}
+        <form method="post" id="event-delete" action="{{ path('event_delete', {id: event.id}) }}" hidden>
+            <input type="hidden" name="_token" value="{{ csrf_token('event_delete') }}">
+        </form>
+    {% endif %}
+</div>
+{% endblock %}

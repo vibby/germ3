@@ -73,10 +73,10 @@
             <table class="g-table g-cards">
                 <thead><tr><th scope="col">{{ 'Event'|trans }}</th><th scope="col">{{ 'Place'|trans }}</th><th scope="col">{{ 'Day'|trans }}</th><th scope="col">{{ 'Sheet section'|trans }}</th><th scope="col">{{ 'Positions'|trans }}</th></tr></thead>
                 <tbody>
-                    {% set days = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
+                    {% set days = constant('App\\Controller\\Admin\\EventController::DAYS') %}
                     {% for e in events %}
                         <tr>
-                            <th scope="row">{{ e.label }}</th>
+                            <th scope="row"><a href="{{ path('event_edit', {id: e.id}) }}">{{ e.label }}</a></th>
                             <td data-label="{{ 'Place'|trans }}">{{ e.venue.name }}</td>
                             <td data-label="{{ 'Day'|trans }}">{{ days[e.dayOffset % 7]|trans }}{% if e.time %} · {{ e.time|replace({':': ' h '}) }}{% endif %}</td>
                             <td data-label="{{ 'Sheet section'|trans }}">{{ e.section ?? 'top of the Sheet, with the service'|trans }}</td>
@@ -86,6 +86,7 @@
                 </tbody>
             </table>
         </div>
+        <p><twig:Alps:Button variant="secondary" :href="path('event_new')">{{ 'Add an event'|trans }}</twig:Alps:Button></p>
     </twig:Section>
 </div>
 {% endblock %}

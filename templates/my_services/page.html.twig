@@ -36,7 +36,7 @@
                     {% set event = s.duty.event %}
                     <li class="g-list__item" data-service>
                         <p class="g-wrap">
-                            <strong>{{ row.date|capitalize }}</strong>{% if event.time %} à {{ event.time }}{% endif %}<br>
+                            <strong>{{ row.date|capitalize }}</strong>{% if event.time %} {{ 'at %time%'|trans({'%time%': event.time}) }}{% endif %}<br>
                             {{ s.duty.label }} · {{ event.label }}, {{ event.venue.name }}
                         </p>
                         <div class="g-row">
