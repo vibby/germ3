@@ -3,9 +3,11 @@
 namespace App\Whatsapp;
 
 use App\Demo\DemoVisit;
+use App\Language\FrenchContent;
 use App\Messaging\MessageLanguage;
 use App\Messaging\Outgoing;
 use App\Messaging\Templates\Templates;
+use App\Planning\Cycle\LinkSending;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -13,8 +15,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Someone the schedule does not know writes to the number: the assistant says what it is, with the link to the home
- * page and a "See a demo" button. The demo then plays the classic messages a volunteer receives (availability,
+ * Someone the schedule does not know writes to the WhatsApp number or to the Telegram bot: the assistant says what it
+ * is, with the link to the home page and a "See a demo" button. The demo then plays the classic messages a volunteer receives (availability,
  * services of the quarter, reminder, replacement, free message), as Camille, with reply buttons and links to the
  * demo pages of the application (DemoController). These taps are not recorded: nothing of the demo is kept.
  */
@@ -33,6 +35,7 @@ final class DemoTour
 
     public function __construct(
         private readonly WhatsappClient $client,
+        private readonly \App\Telegram\TelegramClient $telegram,
         private readonly Templates $templates,
         private readonly Outgoing $outgoing,
         private readonly TranslatorInterface $translator,
@@ -69,81 +72,189 @@ final class DemoTour
         return 'en';
     }
 
-    /** First message of someone unknown: who writes, and the offer of a demo. At most once a day per number. */
+    /** The language Telegram gives for the person ("pt-br"…), if germ speaks it; English otherwise. */
+    public static function telegramLanguage(?string $code): string
+    {
+        $language = substr((string) $code, 0, 2);
+
+        return \App\Language\Languages::isOffered($language) ? $language : 'en';
+    }
+
+    /** First message of someone unknown on WhatsApp: who writes, and the offer of a demo. At most once a day per number. */
     public function introduce(string $phone): void
     {
-        $seen = $this->cache->getItem('demo_intro_'.hash('sha256', $phone));
-        if ($seen->isHit()) {
-            return;
+        if ($this->firstTime('demo_intro_'.hash('sha256', $phone), 86400)) {
+            $this->sendOnWhatsapp($phone, $this->intro(self::language($phone)));
         }
-        $this->cache->save($seen->set(true)->expiresAfter(86400));
-        $language = self::language($phone);
-        $this->send($phone, $this->t('Hello! I am the assistant of germ, the tool that organises the services of a team of volunteers: availability each quarter, reminders before each service, replacements. This number only writes to the people on a schedule.', $language)
-            ."\n\n".$this->t('To find out more: %link%', $language, ['%link%' => $this->link('home', $language)])
-            ."\n\n".$this->t('Want to see what a volunteer receives? Tap “See a demo”: the messages come one after the other, with the pages of the application. Nothing is saved.', $language),
-            ['availability' => $this->t('See a demo', $language)]);
     }
 
     /**
-     * A demo button tapped: the next step. The same message may come twice from Meta: it is played once.
+     * A demo button tapped on WhatsApp: the next step. The same message may come twice from Meta: it is played once.
      *
      * @param string $messageId the id of the received message, at Meta
      */
     public function play(string $phone, string $step, string $messageId): void
     {
-        $done = $this->cache->getItem('demo_step_'.hash('sha256', $messageId));
-        if ($done->isHit()) {
-            return;
+        $message = $this->step($step, self::language($phone));
+        if (null !== $message && $this->firstTime('demo_step_'.hash('sha256', $messageId), 86400)) {
+            $this->sendOnWhatsapp($phone, $message);
         }
-        $this->cache->save($done->set(true)->expiresAfter(86400));
-        $l = self::language($phone);
+    }
+
+    /**
+     * Someone unknown writes to the Telegram bot.
+     *
+     * @param bool $always even if they were already told today (they opened the bot with "Start")
+     */
+    public function introduceOnTelegram(string $chat, string $language, bool $always = false): void
+    {
+        if ($this->firstTime('demo_intro_telegram_'.hash('sha256', $chat), 86400) || $always) {
+            $message = $this->intro($language);
+            array_splice($message, 1, 0, [$this->t('If a schedule coordinator sent you a Telegram link, open it: you will then receive your messages here.', $language)]);
+            $this->sendOnTelegram($chat, $message);
+        }
+    }
+
+    /** A demo button clicked on Telegram: the next step, once per click. */
+    public function playOnTelegram(string $chat, string $step, string $language, string $clickId): void
+    {
+        $message = $this->step($step, $language);
+        if (null !== $message && $this->firstTime('demo_click_'.hash('sha256', $clickId), 86400)) {
+            $this->sendOnTelegram($chat, $message);
+        }
+    }
+
+    /**
+     * A message of the demo: paragraphs of text, links (["link" => label, "address" => …]) and, last, the reply
+     * buttons (["buttons" => [step => title]]).
+     *
+     * @return list<string|array{link: string, address: string}|array{buttons: array<string, string>}>
+     */
+    private function intro(string $l): array
+    {
+        return [
+            $this->t('Hello! I am the assistant of germ, the tool that organises the services of a team of volunteers: availability each quarter, reminders before each service, replacements. This number only writes to the people on a schedule.', $l),
+            $this->t('Want to see what a volunteer receives? Tap “See a demo”: the messages come one after the other, with the pages of the application. Nothing is saved.', $l),
+            ['link' => $this->t('What is germ?', $l), 'address' => $this->link('home', $l)],
+            ['buttons' => ['availability' => $this->t('See a demo', $l)]],
+        ];
+    }
+
+    /** @return list<string|array{link: string, address: string}|array{buttons: array<string, string>}>|null */
+    private function step(string $step, string $l): ?array
+    {
         $name = DemoVisit::FIRST_NAME;
         $day = static fn (string $date): string => MessageLanguage::day($date, $l);
         $services = $this->visit->services($l);
         [$replacementDay, $replacementDuty] = $this->visit->replacement($l);
         $quarter = MessageLanguage::quarter($this->visit->period(), $l);
+        $label = fn (string $key): string => rtrim($this->t($key, $l), " :\u{a0}\u{202f}");
 
-        match ($step) {
-            'availability' => $this->send($phone, '1/5 · '.$this->t('Once a quarter, the assistant asks each volunteer for their Saturdays. In this demo, you are Camille.', $l)
-                ."\n\n".$this->templates->fill('disponibilites', [$name, $quarter], $l)
-                ."\n\n👉 ".$this->link('demo_availability', $l),
-                ['services' => $this->t('Next', $l)]),
-            'services' => $this->send($phone, '2/5 · '.$this->t('Once the schedule is done, each one receives their services of the quarter.', $l)
-                ."\n\n".$this->templates->fill('services', [$name, $quarter, implode(', ', array_map(static fn (array $s): string => sprintf('%s (%s)', $day($s[0]), $s[1]), $services))], $l),
-                ['reminder' => $this->t('All good', $l)]),
-            'reminder' => $this->send($phone, $this->say('Thank you! %count% service(s) confirmed.', $l, ['%count%' => (string) \count($services)])
-                ."\n\n3/5 · ".$this->t('Before each service, a reminder.', $l)
-                ."\n\n".$this->templates->fill('rappel', [$name, $day($services[1][0]), $services[1][1]], $l),
-                ['confirm' => $this->t('I confirm', $l), 'cancel' => $this->t('I can’t make it', $l)]),
-            'confirm', 'cancel' => $this->send($phone, $this->say('confirm' === $step ? 'Thank you, it’s confirmed!' : 'Noted: your place is free again, and your coordinator has been told. Thank you for letting us know.', $l)
-                ."\n\n4/5 · ".$this->t('When someone can’t make it, the people available that day who have the role are asked. The first to accept takes the place.', $l)
-                ."\n\n".$this->templates->fill('remplacement', [$name, DemoVisit::COLLEAGUE, $replacementDuty, $day($replacementDay)], $l),
-                ['replace' => $this->t('I’ll replace', $l), 'decline' => $this->t('Not this time', $l)]),
-            'replace', 'decline' => $this->send($phone, ('replace' === $step
+        return match ($step) {
+            'availability' => [
+                '1/5 · '.$this->t('Once a quarter, the assistant asks each volunteer for their Saturdays. In this demo, you are Camille.', $l),
+                $this->templates->fill('disponibilites', [$name, $quarter], $l),
+                ['link' => $this->t(FrenchContent::key($this->translator, LinkSending::BUTTON), $l), 'address' => $this->link('demo_availability', $l)],
+                ['buttons' => ['services' => $this->t('Next', $l)]],
+            ],
+            'services' => [
+                '2/5 · '.$this->t('Once the schedule is done, each one receives their services of the quarter.', $l),
+                $this->templates->fill('services', [$name, $quarter, implode(', ', array_map(static fn (array $s): string => sprintf('%s (%s)', $day($s[0]), $s[1]), $services))], $l),
+                ['buttons' => ['reminder' => $this->t('All good', $l)]],
+            ],
+            'reminder' => [
+                $this->say('Thank you! %count% service(s) confirmed.', $l, ['%count%' => (string) \count($services)]),
+                '3/5 · '.$this->t('Before each service, a reminder.', $l),
+                $this->templates->fill('rappel', [$name, $day($services[1][0]), $services[1][1]], $l),
+                ['buttons' => ['confirm' => $this->t('I confirm', $l), 'cancel' => $this->t('I can’t make it', $l)]],
+            ],
+            'confirm', 'cancel' => [
+                $this->say('confirm' === $step ? 'Thank you, it’s confirmed!' : 'Noted: your place is free again, and your coordinator has been told. Thank you for letting us know.', $l),
+                '4/5 · '.$this->t('When someone can’t make it, the people available that day who have the role are asked. The first to accept takes the place.', $l),
+                $this->templates->fill('remplacement', [$name, DemoVisit::COLLEAGUE, $replacementDuty, $day($replacementDay)], $l),
+                ['buttons' => ['replace' => $this->t('I’ll replace', $l), 'decline' => $this->t('Not this time', $l)]],
+            ],
+            'replace', 'decline' => [
+                'replace' === $step
                     ? $this->say('Thank you %name%! Noted: on %date%, you are on %duty%.', $l, ['%name%' => $name, '%date%' => $day($replacementDay), '%duty%' => $replacementDuty])
-                    : $this->t('Noted, thank you!', $l))
-                ."\n\n5/5 · ".$this->t('Each one can write to the assistant. It cannot answer, but it keeps the message for the coordinators and sends the personal links:', $l)
-                ."\n\n".$this->templates->fill('reponse_libre', [], $l)
-                ."\n".$this->t('Your upcoming services:', $l).' '.$this->link('demo_services', $l)
-                ."\n".$this->t('Change your settings:', $l).' '.$this->link('demo_settings', $l)
-                ."\n\n".$this->t('That’s the tour! To organise your team’s services with germ: %link%', $l, ['%link%' => $this->link('home', $l)]),
-                ['availability' => $this->t('Start again', $l)]),
+                    : $this->t('Noted, thank you!', $l),
+                '5/5 · '.$this->t('Each one can write to the assistant. It cannot answer, but it keeps the message for the coordinators and sends the personal links:', $l),
+                $this->templates->fill('reponse_libre', [], $l),
+                ['link' => $label('Your upcoming services:'), 'address' => $this->link('demo_services', $l)],
+                ['link' => $label('Change your settings:'), 'address' => $this->link('demo_settings', $l)],
+                $this->t('That’s the tour! To organise your team’s services with germ, everything is on the home page.', $l),
+                ['link' => $this->t('What is germ?', $l), 'address' => $this->link('home', $l)],
+                ['buttons' => ['availability' => $this->t('Start again', $l)]],
+            ],
             default => null,
         };
     }
 
-    /** @param array<string, string> $buttons */
-    private function send(string $phone, string $text, array $buttons): void
+    /**
+     * WhatsApp: the links in the text, each on its line under its label; the reply buttons under the text.
+     *
+     * @param list<string|array{link: string, address: string}|array{buttons: array<string, string>}> $message
+     */
+    private function sendOnWhatsapp(string $phone, array $message): void
     {
-        try {
-            $ids = [];
-            foreach ($buttons as $step => $title) {
-                $ids[self::PREFIX.$step] = $title;
+        $text = '';
+        $buttons = [];
+        $afterLink = false;
+        foreach ($message as $part) {
+            if (\is_string($part)) {
+                $text .= ('' === $text ? '' : "\n\n").$part;
+                $afterLink = false;
+            } elseif (isset($part['link'])) {
+                $text .= ($afterLink ? "\n" : "\n\n").'👉 '.$part['link']."\n".$part['address'];
+                $afterLink = true;
+            } else {
+                foreach ($part['buttons'] as $step => $title) {
+                    $buttons[self::PREFIX.$step] = $title;
+                }
             }
-            $this->client->sendButtons($phone, $text, $ids);
+        }
+        try {
+            $this->client->sendButtons($phone, $text, $buttons);
         } catch (\Throwable $e) {
             $this->logger->warning('WhatsApp demo message not sent: {error}', ['error' => $e->getMessage()]);
         }
+    }
+
+    /**
+     * Telegram: the links become buttons that open the page, above the reply buttons.
+     *
+     * @param list<string|array{link: string, address: string}|array{buttons: array<string, string>}> $message
+     */
+    private function sendOnTelegram(string $chat, array $message): void
+    {
+        $texts = $buttons = [];
+        foreach ($message as $part) {
+            if (\is_string($part)) {
+                $texts[] = $part;
+            } elseif (isset($part['link'])) {
+                $buttons[] = ['text' => $part['link'], 'address' => $part['address']];
+            } else {
+                foreach ($part['buttons'] as $step => $title) {
+                    $buttons[] = ['text' => $title, 'response' => self::PREFIX.$step];
+                }
+            }
+        }
+        try {
+            $this->telegram->send($chat, implode("\n\n", $texts), $buttons);
+        } catch (\Throwable $e) {
+            $this->logger->warning('Telegram demo message not sent: {error}', ['error' => $e->getMessage()]);
+        }
+    }
+
+    private function firstTime(string $key, int $seconds): bool
+    {
+        $item = $this->cache->getItem($key);
+        if ($item->isHit()) {
+            return false;
+        }
+        $this->cache->save($item->set(true)->expiresAfter($seconds));
+
+        return true;
     }
 
     /** @param array<string, string> $values */

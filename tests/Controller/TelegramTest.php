@@ -12,7 +12,6 @@ use App\Planning\Quarter\QuarterPeriod;
 use App\Planning\Status;
 use App\Planning\Sync\Synchronizer;
 use App\Support\Values;
-use App\Telegram\TelegramReceiver;
 use App\Telegram\TelegramSettings;
 use App\Tests\Support\EmptyDatabase;
 use App\Tests\Support\FakeSheets;
@@ -53,6 +52,7 @@ final class TelegramTest extends WebTestCase
         $this->emptyDatabase($this->em);
         $this->telegram = $c->get(FakeTelegram::class);
         $this->telegram->clearAll();
+        $c->get('cache.app')->clear();
         $this->whatsapp = $c->get(FakeWhatsapp::class);
         $this->whatsapp->messages = $this->whatsapp->texts = [];
         $c->get(WhatsappSettings::class)->save('123456', 'jeton', 'rappel_planning', '654321');
@@ -165,9 +165,10 @@ final class TelegramTest extends WebTestCase
         self::assertSelectorTextContains('.g-message', 'Telegram');
         self::assertSelectorTextContains('.g-message__text', 'Je serai en retard samedi');
         self::assertSelectorNotExists('#to-handle');
-        // From an unknown conversation, nothing is kept.
+        // From an unknown conversation, nothing is kept: the bot says who it is and offers the demo.
         $this->write('700002', 'Bonjour');
-        self::assertSame(TelegramReceiver::UNKNOWN, Given::last($this->telegram->messages)[1]);
+        self::assertStringContainsString('assistant of germ', Given::last($this->telegram->messages)[1]);
+        self::assertSame([['text' => 'What is germ?', 'address' => 'http://localhost/en'], ['text' => 'See a demo', 'response' => 'demo:availability']], Given::last($this->telegram->messages)[2]);
         self::assertCount(1, $this->client->request('GET', '/fr/messages')->filter('.g-message'));
 
         $crawler = $this->client->request('GET', '/fr/personnes/'.$iris->getId());
@@ -317,5 +318,37 @@ final class TelegramTest extends WebTestCase
         self::assertSame('has not opened the Telegram bot yet', $preparedOne[Given::found($iris->getId())]['absence']);
         self::assertSame('r:abc:confirme', Reply::buttonPayload('abc', Reply::CONFIRMED));
         self::assertNull(Reply::readButton('r:abc:autre'));
+    }
+
+    public function testSomeoneUnknownCanFollowTheDemo(): void
+    {
+        $this->linkBot();
+        $this->telegram->clearAll();
+        $from = ['id' => 700003, 'language_code' => 'fr'];
+        $this->notifier(['update_id' => 3, 'message' => ['message_id' => 3, 'chat' => ['id' => 700003, 'type' => 'private'], 'from' => $from, 'text' => '/start']]);
+        [$chat, $text, $buttons] = Given::last($this->telegram->messages);
+        self::assertSame('700003', $chat);
+        self::assertStringContainsString('ouvre-le', $text);
+        self::assertSame('demo:availability', $buttons[1]['response'] ?? null);
+
+        $steps = ['availability' => 'services', 'services' => 'reminder', 'reminder' => 'confirm', 'confirm' => 'replace', 'decline' => 'availability'];
+        $n = 0;
+        foreach ($steps as $step => $next) {
+            $this->notifier(['update_id' => 10 + $n, 'callback_query' => ['id' => 'demo-'.++$n, 'from' => $from, 'data' => 'demo:'.$step]]);
+            [, , $buttons] = Given::last($this->telegram->messages);
+            self::assertContains('demo:'.$next, array_column($buttons, 'response'), $step);
+        }
+        [, , $first] = $this->telegram->messages[1];
+        self::assertSame(['Mes disponibilités', 'http://localhost/fr/demo/disponibilites'], [$first[0]['text'], $first[0]['address']]);
+        [, $last, $buttons] = Given::last($this->telegram->messages);
+        self::assertStringContainsString('5/5', $last);
+        self::assertSame(['Tes prochains services', 'Modifier tes paramètres', 'Qu’est-ce que germ ?', 'Recommencer'], array_column($buttons, 'text'));
+        self::assertCount(6, $this->telegram->messages);
+        // Each click answered, nothing kept.
+        self::assertCount(5, $this->telegram->clicks);
+        self::assertSame([], $this->em->getRepository(\App\Entity\ReceivedMessage::class)->findAll());
+        // The same click sent again by Telegram: played once.
+        $this->notifier(['update_id' => 30, 'callback_query' => ['id' => 'demo-1', 'from' => $from, 'data' => 'demo:availability']]);
+        self::assertCount(6, $this->telegram->messages);
     }
 }

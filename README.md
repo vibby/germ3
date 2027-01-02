@@ -948,9 +948,10 @@ browser is in light sets `germ_theme=dark`, going back to light erases it, and
 the page follows the system again (likewise, the other way round, with
 `light`).
 
-## WhatsApp demo
+## WhatsApp and Telegram demo
 
-When someone the schedule does not know writes to the number, the assistant
+When someone the schedule does not know writes to the WhatsApp number, or
+opens or writes to the Telegram bot without their personal link, the assistant
 answers once a day (`App\Whatsapp\DemoTour`): who it is, the link to the home
 page, and a "See a demo" button. The demo then plays, as the invented
 volunteer Camille, the classic messages: availability, services of the
@@ -962,7 +963,8 @@ and settings pages, built in memory. Their forms answer as the real ones do,
 but nothing is saved, nothing is sent and no address is looked up. The taps on
 the demo buttons are not recorded either; the first message of someone
 unknown still is, for the coordinators. The language follows the country code
-of the number (English otherwise).
+of the number on WhatsApp, the language of the app on Telegram (English
+otherwise). On Telegram, the links are buttons that open the page.
 
 ## Tests
 

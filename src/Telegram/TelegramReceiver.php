@@ -10,6 +10,7 @@ use App\Repository\PersonRepository;
 use App\Repository\ReceivedMessageRepository;
 use App\Repository\SentMessageRepository;
 use App\Support\Values;
+use App\Whatsapp\DemoTour;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -20,12 +21,11 @@ use Psr\Log\LoggerInterface;
  * - a click on a button of a schedule message: the answer is applied;
  * - "/stop": the conversation is unlinked;
  * - another text from a linked person: it is kept for the Messages page.
- *   One from an unknown conversation is not kept.
+ *   One from an unknown conversation is not kept: the bot says who it is and offers the demo (DemoTour), whose
+ *   clicks are not kept either.
  */
 final class TelegramReceiver
 {
-    public const UNKNOWN = 'Je ne sais pas encore qui tu es : ouvre le lien Telegram reçu de ton responsable de planning.';
-
     public function __construct(
         private readonly PersonRepository $people,
         private readonly SentMessageRepository $messages,
@@ -36,6 +36,7 @@ final class TelegramReceiver
         private readonly ClockInterface $clock,
         private readonly LoggerInterface $logger,
         private readonly \App\Messaging\PersonalSpace $personalSpace,
+        private readonly DemoTour $demo,
     ) {
     }
 
@@ -59,8 +60,9 @@ final class TelegramReceiver
             return;
         }
 
+        $language = DemoTour::telegramLanguage(Values::nullableString($message, 'from', 'language_code'));
         if (1 === preg_match('#^/start(?:@\w+)?(?:\s+(\S+))?$#', $text, $m)) {
-            $this->start($chat, $m[1] ?? '');
+            $this->start($chat, $m[1] ?? '', $language);
         } elseif (1 === preg_match('#^/stop(?:@\w+)?$#', $text)) {
             foreach ($this->people->findBy(['telegramChat' => $chat]) as $person) {
                 $person->unlinkTelegram();
@@ -68,16 +70,16 @@ final class TelegramReceiver
             $this->em->flush();
             $this->write($chat, 'C’est noté : tu ne recevras plus les messages du planning ici. Préviens ton responsable pour les recevoir autrement.');
         } elseif ('' !== $text) {
-            $this->keep($chat, $message, $text);
+            $this->keep($chat, $message, $text, $language);
         }
     }
 
     /** @param array<mixed> $message */
-    private function keep(string $chat, array $message, string $text): void
+    private function keep(string $chat, array $message, string $text, string $language): void
     {
         $person = $this->people->findOneBy(['telegramChat' => $chat]);
         if (null === $person) {
-            $this->write($chat, self::UNKNOWN);
+            $this->demo->introduceOnTelegram($chat, $language);
 
             return;
         }
@@ -97,9 +99,15 @@ final class TelegramReceiver
         }
     }
 
-    private function start(string $chat, string $token): void
+    private function start(string $chat, string $token, string $language): void
     {
         $now = $this->clock->now();
+        // The bot opened without a link ("Start" after finding it): who it is, and the demo.
+        if ('' === $token && null === $this->people->findOneBy(['telegramChat' => $chat])) {
+            $this->demo->introduceOnTelegram($chat, $language, true);
+
+            return;
+        }
         $person = '' === $token ? null : $this->people->findOneBy(['telegramToken' => hash('sha256', $token)]);
         if (null === $person || !$person->telegramTokenValid($token, $now)) {
             $already = $this->people->findOneBy(['telegramChat' => $chat]);
@@ -120,8 +128,15 @@ final class TelegramReceiver
     {
         $id = self::identifier($click['id'] ?? null);
         $chat = self::identifier(Values::at($click, 'from', 'id'));
-        $button = Reply::readButton(\is_string($click['data'] ?? null) ? $click['data'] : '');
+        $data = \is_string($click['data'] ?? null) ? $click['data'] : '';
+        $button = Reply::readButton($data);
         if (null === $id || null === $chat) {
+            return;
+        }
+        if (str_starts_with($data, DemoTour::PREFIX)) {
+            $this->client->acknowledgeClick($id, '');
+            $this->demo->playOnTelegram($chat, substr($data, \strlen(DemoTour::PREFIX)), DemoTour::telegramLanguage(Values::nullableString($click, 'from', 'language_code')), $id);
+
             return;
         }
         $message = null === $button ? null : $this->messages->byReplyToken($button[0]);
