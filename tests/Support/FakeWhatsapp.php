@@ -52,6 +52,19 @@ final class FakeWhatsapp implements WhatsappClient
         return 'wamid.texte'.\count($this->texts);
     }
 
+    /** @var list<array{string, string, array<string, string>, ?string}> number, text, buttons, image */
+    public array $buttons = [];
+
+    public function sendButtons(string $number, string $text, array $buttons, ?string $image = null): string
+    {
+        if ($number === $this->refused) {
+            throw new SendRefused('Refusé par WhatsApp : essai (code 1).');
+        }
+        $this->buttons[] = [$number, $text, $buttons, $image];
+
+        return 'wamid.boutons'.\count($this->buttons);
+    }
+
     /** The template known to Meta, in every language… */
     public ?WhatsappTemplate $template = null;
 

@@ -45,6 +45,7 @@
                             {% else %}
                                 <form method="post">
                                     <input type="hidden" name="service" value="{{ s.id }}">
+                                    {% for n in withdrawn|default([]) %}<input type="hidden" name="withdrawn[]" value="{{ n }}">{% endfor %}
                                     <twig:Alps:Button variant="secondary" small>{{ 'I can’t'|trans }}</twig:Alps:Button>
                                 </form>
                                 {% if s.status.value == 'confirme' %}<span><twig:Badge tone="ok">{{ 'Confirmed'|trans }}</twig:Badge></span>{% endif %}
@@ -76,9 +77,9 @@
             </ul>
         {% endif %}
 
-        {{ include('calendar/_subscription.html.twig') }}
+        {% if not demo|default(false) %}{{ include('calendar/_subscription.html.twig') }}{% endif %}
 
-        <p><a href="{{ path('my_account', {token: token}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
+        <p><a href="{{ demo|default(false) ? path('demo_settings') : path('my_account', {token: token}) }}">{{ 'Change your settings (WhatsApp, e-mail, Telegram, phone)'|trans }}</a></p>
         <p class="g-help">{{ 'This link is personal: do not share it. It works until %date%; after that, write to the schedule assistant to get a new one.'|trans({'%date%': expires_at|date('d/m/Y', 'Europe/Paris')}) }}</p>
     </div>
 {% endblock %}

@@ -31,6 +31,20 @@ interface WhatsappClient
     public function sendText(string $number, string $text): string;
 
     /**
+     * Free text with up to three reply buttons and, above it, an image
+     * (JPEG or PNG, at a public address). Like free text, only within the 24
+     * hours after a message from the person.
+     *
+     * @param string                $number  international format, "+33…"
+     * @param array<string, string> $buttons id sent back when it is tapped => text (20 characters at most)
+     *
+     * @return string the message's id at Meta
+     *
+     * @throws SendRefused
+     */
+    public function sendButtons(string $number, string $text, array $buttons, ?string $image = null): string;
+
+    /**
      * The sending number at Meta, with the state of its display name.
      *
      * @throws SendRefused

@@ -948,6 +948,22 @@ browser is in light sets `germ_theme=dark`, going back to light erases it, and
 the page follows the system again (likewise, the other way round, with
 `light`).
 
+## WhatsApp demo
+
+When someone the schedule does not know writes to the number, the assistant
+answers once a day (`App\Whatsapp\DemoTour`): who it is, the link to the home
+page, and a "See a demo" button. The demo then plays, as the invented
+volunteer Camille, the classic messages: availability, services of the
+quarter, reminder, replacement request, free message. Each one comes with reply
+buttons (interactive messages, allowed within the 24 hours after a message
+from the person) and links to the demo pages of the application (`/fr/demo/…`,
+`App\Controller\Public\DemoController`): the real availability, "my services"
+and settings pages, built in memory. Their forms answer as the real ones do,
+but nothing is saved, nothing is sent and no address is looked up. The taps on
+the demo buttons are not recorded either; the first message of someone
+unknown still is, for the coordinators. The language follows the country code
+of the number (English otherwise).
+
 ## Tests
 
 ```bash

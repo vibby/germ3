@@ -59,7 +59,7 @@ security:
     # By route name: one rule covers a page's five addresses (the router returns the name without .fr, .en…).
     # The firewall runs after the router; an unknown address falls into the last rule.
     access_control:
-        - { route: '^(home|join|privacy|legal_notice|language|login)$', roles: PUBLIC_ACCESS }
+        - { route: '^(home|join|privacy|legal_notice|language|login|demo_availability|demo_services|demo_settings)$', roles: PUBLIC_ACCESS }
         # Personal links sent by the bot or by e-mail: the address's token is the secret.
         - { route: '^(my_account|my_services|calendar_feed|forgot_password|new_password|invitation|availability|reply|signup|review|schedule_public)$', roles: PUBLIC_ACCESS }
         # API documentation: public; the rest of the API, with a coordinator's token.

@@ -35,6 +35,7 @@ final class Receiver
         private readonly Replacements $replacements,
         private readonly PersonalSpace $personalSpace,
         private readonly TemplateEvents $templateEvents,
+        private readonly DemoTour $demo,
     ) {
     }
 
@@ -57,6 +58,15 @@ final class Receiver
                 foreach (self::listReply($value, 'messages') as $message) {
                     $id = self::textOrNull($message['id'] ?? null);
                     if (null === $id || null !== $this->received->findOneBy(['externalId' => $id])) {
+                        continue;
+                    }
+                    // A button of the demo: the next step is sent, nothing is recorded.
+                    $step = DemoTour::tapped($message);
+                    if (null !== $step) {
+                        $from = $message['from'] ?? null;
+                        if (\is_string($from) && preg_match('/^\d{5,15}$/', $from)) {
+                            $this->demo->play('+'.$from, $step, $id);
+                        }
                         continue;
                     }
                     $received = $this->message($id, $message, self::listReply($value, 'contacts'));
@@ -133,6 +143,12 @@ final class Receiver
     private function sendLinks(ReceivedMessage $received): void
     {
         $person = $received->getPerson();
+        // Someone the schedule does not know: who writes to them, and the offer of a demo.
+        if (null === $person && null !== $received->getPhone()) {
+            $this->demo->introduce($received->getPhone());
+
+            return;
+        }
         if (null === $person || null === $received->getPhone() || null !== $received->getReply() || Replies::isShortReply($received->getText())) {
             return;
         }

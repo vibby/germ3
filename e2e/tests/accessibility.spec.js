@@ -22,7 +22,7 @@ async function check(page, path) {
 }
 
 test.describe('public pages', () => {
-  for (const path of ['/fr', '/en', '/fr/confidentialite', '/fr/mentions-legales', '/fr/connexion']) {
+  for (const path of ['/fr', '/en', '/fr/confidentialite', '/fr/mentions-legales', '/fr/connexion', '/fr/demo/disponibilites', '/fr/demo/mes-services', '/de/demo/mein-konto']) {
     test(path, async ({ page }) => {
       await check(page, path);
     });

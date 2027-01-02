@@ -52,6 +52,9 @@
             </div>
         </section>
         <div class="g-content__public">
+            {% if demo|default(false) %}
+                <div class="g-narrow u-space--bottom"><twig:Alert id="demo-notice">{{ 'Demo: Camille and her services are invented. Try the buttons: nothing you do here is saved or sent.'|trans }} <a href="{{ path('home') }}">{{ 'What is germ?'|trans }}</a></twig:Alert></div>
+            {% endif %}
             {% block content %}{% endblock %}
         </div>
     </main>

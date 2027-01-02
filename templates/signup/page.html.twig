@@ -52,9 +52,9 @@
             <twig:Actions><twig:Alps:Button>{{ 'Save my choices'|trans }}</twig:Alps:Button></twig:Actions>
         </form>
 
-        {% if account %}{{ include('calendar/_subscription.html.twig') }}{% endif %}
+        {% if account and not demo|default(false) %}{{ include('calendar/_subscription.html.twig') }}{% endif %}
 
-        {% if account %}<p><a id="to-services" href="{{ path('my_services', {token: token}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
+        {% if account %}<p><a id="to-services" href="{{ demo|default(false) ? path('demo_services') : path('my_services', {token: token}) }}">{{ 'See my upcoming services'|trans }}</a></p>{% endif %}
         {% set policy %}{% if contact.isComplete %}<a href="{{ path('privacy') }}">{{ 'privacy policy'|trans }}</a>{% else %}{{ 'privacy policy'|trans }}{% endif %}{% endset %}
         <p class="g-help">{{ 'This link is personal: do not share it. This information is used only to send you the schedule messages (see the %policy%).'|trans({'%policy%': policy})|raw }}</p>
     </div>

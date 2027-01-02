@@ -71,6 +71,30 @@ final class CloudApi implements WhatsappClient
         return $id ?? throw self::refusal($status, $data);
     }
 
+    public function sendButtons(string $number, string $text, array $buttons, ?string $image = null): string
+    {
+        if (!$this->settings->isConfigured()) {
+            throw new SendRefused('WhatsApp is not configured.');
+        }
+        $replies = [];
+        foreach (\array_slice($buttons, 0, 3, true) as $id => $title) {
+            $replies[] = ['type' => 'reply', 'reply' => ['id' => $id, 'title' => mb_substr($title, 0, 20)]];
+        }
+        [$status, $data] = $this->call('POST', $this->settings->numberId().'/messages', ['json' => [
+            'messaging_product' => 'whatsapp',
+            'to' => ltrim($number, '+'),
+            'type' => 'interactive',
+            'interactive' => [
+                'type' => 'button',
+                'body' => ['text' => mb_substr($text, 0, 1024)],
+                'action' => ['buttons' => $replies],
+            ] + (null === $image ? [] : ['header' => ['type' => 'image', 'image' => ['link' => $image]]]),
+        ]], 'WhatsApp did not answer: the message may have gone.');
+        $id = Values::nullableString($data, 'messages', 0, 'id');
+
+        return $id ?? throw self::refusal($status, $data);
+    }
+
     public function readNumber(): WhatsappNumber
     {
         $fields = 'display_phone_number,verified_name,name_status,quality_rating';
