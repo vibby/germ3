@@ -342,7 +342,8 @@ final class TelegramTest extends WebTestCase
         self::assertSame(['Mes disponibilités', 'http://localhost/fr/demo/disponibilites'], [$first[0]['text'], $first[0]['address']]);
         [, $last, $buttons] = Given::last($this->telegram->messages);
         self::assertStringContainsString('5/5', $last);
-        self::assertSame(['Tes prochains services', 'Modifier tes paramètres', 'Qu’est-ce que germ ?', 'Recommencer'], array_column($buttons, 'text'));
+        self::assertSame(['Tes prochains services', 'Modifier tes paramètres', 'S’inscrire', 'Recommencer'], array_column($buttons, 'text'));
+        self::assertSame('http://localhost/fr#rejoindre', $buttons[2]['address']);
         self::assertCount(6, $this->telegram->messages);
         // Each click answered, nothing kept.
         self::assertCount(5, $this->telegram->clicks);

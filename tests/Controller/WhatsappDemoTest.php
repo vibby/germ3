@@ -96,6 +96,7 @@ final class WhatsappDemoTest extends WebTestCase
         self::assertStringContainsString('http://localhost/fr/demo/disponibilites', $this->whatsapp->buttons[0][1]);
         self::assertStringContainsString('/fr/demo/mes-services', $this->whatsapp->buttons[4][1]);
         self::assertStringContainsString('/fr/demo/mon-compte', $this->whatsapp->buttons[4][1]);
+        self::assertStringEndsWith("👉 S’inscrire\nhttp://localhost/fr#rejoindre", $this->whatsapp->buttons[4][1]);
         self::assertStringContainsString('Noah', $this->whatsapp->buttons[3][1]);
         self::assertSame([], $this->em->getRepository(ReceivedMessage::class)->findAll());
         self::assertSame([], $this->em->getRepository(Person::class)->findAll());

@@ -955,7 +955,8 @@ opens or writes to the Telegram bot without their personal link, the assistant
 answers once a day (`App\Whatsapp\DemoTour`): who it is, the link to the home
 page, and a "See a demo" button. The demo then plays, as the invented
 volunteer Camille, the classic messages: availability, services of the
-quarter, reminder, replacement request, free message. Each one comes with reply
+quarter, reminder, replacement request, free message. It ends with a "Sign up" link to the
+sign-up form of the home page (`/fr#rejoindre`). Each one comes with reply
 buttons (interactive messages, allowed within the 24 hours after a message
 from the person) and links to the demo pages of the application (`/fr/demo/…`,
 `App\Controller\Public\DemoController`): the real availability, "my services"

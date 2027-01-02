@@ -182,8 +182,8 @@ final class DemoTour
                 $this->templates->fill('reponse_libre', [], $l),
                 ['link' => $label('Your upcoming services:'), 'address' => $this->link('demo_services', $l)],
                 ['link' => $label('Change your settings:'), 'address' => $this->link('demo_settings', $l)],
-                $this->t('That’s the tour! To organise your team’s services with germ, everything is on the home page.', $l),
-                ['link' => $this->t('What is germ?', $l), 'address' => $this->link('home', $l)],
+                $this->t('That’s the tour! To receive your own schedule messages, sign up on germ:', $l),
+                ['link' => $this->t('Sign up', $l), 'address' => $this->link('home', $l, 'rejoindre')],
                 ['buttons' => ['availability' => $this->t('Start again', $l)]],
             ],
             default => null,
@@ -273,8 +273,8 @@ final class DemoTour
         return strtr($this->outgoing->text($key, $language), $values);
     }
 
-    private function link(string $route, string $language): string
+    private function link(string $route, string $language, ?string $fragment = null): string
     {
-        return $this->urls->generate($route, ['_locale' => $language], UrlGeneratorInterface::ABSOLUTE_URL);
+        return $this->urls->generate($route, ['_locale' => $language] + (null === $fragment ? [] : ['_fragment' => $fragment]), UrlGeneratorInterface::ABSOLUTE_URL);
     }
 }
