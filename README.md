@@ -954,6 +954,12 @@ the page follows the system again (likewise, the other way round, with
 php bin/phpunit
 ```
 
+Each test starts from the starting positions alone (`App\Tests\Support\EmptyDatabase`):
+the schema is built once per run, then each test empties the tables (and
+starts the ids again at 1) instead of rebuilding them, which takes 3 ms instead
+of about 900. The whole suite runs in under two minutes; in the CI, MySQL
+keeps its data in memory.
+
 ### Code style and static analysis
 
 The CI's `quality` job runs both; the deployment waits for it.
