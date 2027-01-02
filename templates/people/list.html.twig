@@ -43,7 +43,7 @@
             <form method="get" action="{{ path('people') }}" class="g-row g-filters" role="search" id="filters">
                 {% if view == 'map' %}<input type="hidden" name="view" value="map">{% endif %}
                 <twig:Field label="Name" name="name" type="search" :value="filter.name" maxlength="100" autocomplete="off" :placeholder="'Search for a name'|trans" />
-                <twig:Field label="Role">
+                <twig:Field label="Role" id="field-role">
                     <select name="role" id="field-role">
                         <option value="">{{ 'All roles'|trans }}</option>
                         {% for r in roles %}<option value="{{ r.id }}" {{ filter.role is same as(r) ? 'selected' }}>{{ r.label }}</option>{% endfor %}

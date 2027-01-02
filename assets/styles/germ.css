@@ -18,7 +18,8 @@
   --g-rule:#ddd;
   --g-rule-soft:#eee;
   --g-background:#f5f5f0;
-  --g-ok:#089e00;
+  --g-ok:#077a00;         /* 4.5:1 at least on white and on the peach and gray backgrounds */
+  --g-orange-text:#b33f00; /* the orange as text: 4.5:1 on light backgrounds; fills keep --g-orange */
   --g-pending:#b45309;
   --g-error:#c00;
   --g-space:1rem;
@@ -38,6 +39,7 @@
   --g-ink:#f6e3d6;
   --g-brown:#ffa06c;
   --g-orange:#ff8a4c;
+  --g-orange-text:#ff8a4c;
   --g-peach:#3b2419;
   --g-text:#ece6e1;
   --g-gray:#c9bfb8;
@@ -63,6 +65,12 @@ body.u-theme--dark{background:var(--g-page);color:var(--g-text)}
 .u-theme--campfire .u-theme--dark .c-header .c-primary-nav__link{color:var(--g-ink)}
 .u-theme--campfire .u-theme--dark .c-header .c-primary-nav__link.this-is-active{color:var(--g-brown)}
 .u-theme--campfire .u-theme--dark .u-theme--color--darker,.u-theme--campfire .u-theme--dark h1,.u-theme--campfire .u-theme--dark h2,.u-theme--campfire .u-theme--dark h3{color:var(--g-ink)}
+/* ALPS's orange, red and gray as text are under 4.5:1 on germ's light backgrounds (WCAG AA). */
+.u-theme--campfire .u-theme--color--base,.u-theme--campfire .u-theme--color--base a{color:var(--g-orange-text)}
+.u-theme--campfire .o-button--outline{color:var(--g-orange-text);border-color:var(--g-orange-text)}
+.u-theme--campfire .o-button--outline svg path{fill:var(--g-orange-text)}
+.u-theme--campfire .u-color--error{color:var(--g-error)}
+.u-theme--campfire .u-color--gray{color:#666}
 .u-theme--campfire .u-theme--dark .u-color--gray,.u-theme--campfire .u-theme--dark .u-color--gray--dark{color:var(--g-gray)}
 .u-theme--campfire .u-theme--dark .u-background-color--gray--light{background-color:var(--g-background)}
 .u-theme--campfire .u-theme--dark .u-color--error{color:var(--g-error)}
@@ -259,7 +267,7 @@ fieldset.g-field{border:0;padding:0;margin:0}
 .g-pill.is-ok{border-color:var(--g-ok);color:var(--g-ok)}
 .g-pill.is-pending,.g-pill.is-warning{border-color:var(--g-pending);color:var(--g-pending)}
 .g-pill.is-empty,.g-pill.is-error{border-color:var(--g-error);color:var(--g-error)}
-.g-pill.is-accent{border-color:var(--g-orange);color:var(--g-orange)}
+.g-pill.is-accent{border-color:var(--g-orange-text);color:var(--g-orange-text)}
 /* Old name, kept for the WhatsApp template buttons. */
 .g-badge{display:inline-block;padding:0 6px;border:1px solid var(--g-pending);color:var(--g-pending);font-size:.75rem;font-weight:700}
 
@@ -703,3 +711,4 @@ body .g-theme-toggle svg [stroke]{fill:none;stroke:currentColor}
 .g-choice{display:block;padding:.25rem 0}
 .g-balance__event{font-weight:400;text-transform:none;letter-spacing:0;color:var(--g-muted,#6b5a50)}
 .g-balance__zero{color:var(--g-muted,#8a7b72)}
+

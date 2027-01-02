@@ -977,7 +977,7 @@ type expected or a default. In the tests, `App\Tests\Support\Given` checks
 what a test takes as given (an entity found, an e-mail sent, a value of decoded
 JSON that is text) and fails at once with a clear message when it is not so.
 
-### End to end (public pages)
+### End to end and accessibility
 
 `e2e/` plays the public pages in a real browser with
 [Playwright](https://playwright.dev), on desktop and on phone: the home page
@@ -985,6 +985,17 @@ JSON that is text) and fails at once with a clear message when it is not so.
 personal link pages (settings, availability, my services). Before each
 scenario, `e2e/prepare.php` resets the `germ_e2e` database with invented
 data; PHP's built-in server serves the application in dev.
+
+`e2e/tests/accessibility.spec.js` checks with [axe](https://github.com/dequelabs/axe-core)
+(WCAG 2.1 A and AA) the public pages, the personal pages and the pages
+behind the login (schedule, quarters, people, positions, events, history,
+settings, messages and one record of each), on desktop, on phone and in the
+dark theme. For the login, `prepare.php` creates a super admin whose
+password is drawn for each run. A failure lists each rule broken, with its
+elements and, for a contrast, the colours and the ratio. ALPS's orange, red
+and gray used as text are darkened in `germ.css` (`--g-orange-text`,
+`--g-ok`, `u-color--error`, `u-color--gray`) to reach 4.5:1 on germ's light
+backgrounds; the fills keep ALPS's orange.
 
 ```bash
 mysql -uroot -e "CREATE DATABASE germ_e2e; GRANT ALL ON germ_e2e.* TO 'germ'@'localhost'"

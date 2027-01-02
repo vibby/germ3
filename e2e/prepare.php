@@ -74,6 +74,14 @@ $token = static fn (): string => rtrim(strtr(base64_encode(random_bytes(32)), '+
 $tokens = ['signup' => $gens['CAMILLE']->inviteToChoose(new DateTimeImmutable())];
 $tokens['availability'] = $token();
 $em->persist(new \App\Entity\AvailabilityLink($gens['CAMILLE'], $period->code(), hash('sha256', $tokens['availability']), new DateTimeImmutable(), new DateTimeImmutable('+60 days')));
+// A super admin for the pages behind the login, with a password drawn for this run only.
+$tokens['password'] = $token();
+$admin = new \App\Entity\Person('DOMINIQUE');
+$admin->identify('Dominique', 'Exemple');
+$admin->setEmail('admin-e2e@example.org');
+$admin->setAdmin(true);
+$admin->setPassword((new Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactory([\App\Security\AdminUser::class => ['algorithm' => 'auto']]))->getPasswordHasher(\App\Security\AdminUser::class)->hash($tokens['password']));
+$em->persist($admin);
 $tokens['services'] = $token();
 $em->persist(new \App\Entity\PersonalLink($gens['CAMILLE'], hash('sha256', $tokens['services']), new DateTimeImmutable(), new DateTimeImmutable('+30 days')));
 $em->flush();

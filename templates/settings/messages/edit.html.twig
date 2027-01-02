@@ -13,7 +13,7 @@
         <form method="post" action="{{ path('settings_message', {code: template.code}|merge(language == 'fr' ? {} : {language: language})) }}" class="g-stack" data-controller="preview" data-preview-example-value="{{ template.example|json_encode }}">
             <input type="hidden" name="_token" value="{{ csrf_token('message_' ~ template.code) }}">
             <twig:Section title="Text">
-                <twig:Field :label="'Text in %language%, the same on all channels'|trans({'%language%': languages[language].inPage})" name="text" id="text-field">
+                <twig:Field :label="'Text in %language%, the same on all channels'|trans({'%language%': languages[language].inPage})" name="text" id="text">
                     <textarea id="text" name="text" lang="{{ language }}" rows="6" required aria-describedby="text-help" data-preview-target="text" data-action="input->preview#update">{{ text }}</textarea>
                     <p id="text-help" class="g-field__help">
                         {% if template.variables %}{{ 'Keep each one once: %variables%.'|trans({'%variables%': template.variables|map((v, i) => '{{' ~ (i + 1) ~ '}} ' ~ v|trans)|join(', ')}) }}{% else %}{{ 'This message has no variables.'|trans }}{% endif %}
